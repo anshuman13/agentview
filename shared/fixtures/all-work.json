@@ -118,5 +118,10 @@
     {"row": {"id": "x", "kind": "command", "title": "x", "state": "failed", "startedAt": 1700000000000, "endedAt": 1700000360000}, "now": 1700000000000, "time": "6m", "says": "Failed after 6m"},
     {"row": {"id": "x", "kind": "command", "title": "x", "state": "stopped", "startedAt": 1700000000000, "endedAt": 1700000050000}, "now": 1700000000000, "time": "50s", "says": "Stopped after 50s"},
     {"row": {"id": "x", "kind": "command", "title": "x", "state": "stopped", "startedAt": 1700000000000}, "now": 1700005940000, "time": "", "says": "Stopped"}
+  ],
+  "stops": [
+    {"titles": ["Moving the rules for electric bikes", "bun test prices"], "text": "Moving the rules for electric bikes and bun test prices stop. What is done so far stays."},
+    {"titles": ["a", "b", "c", "d", "e", "f"], "text": "a, b, c, d, e and f stop. What is done so far stays."},
+    {"titles": ["a", "b", "c", "d", "e", "f", "g"], "text": "a, b, c, d, e and 2 more stop. What is done so far stays."}
   ]
 }

@@ -24,7 +24,15 @@ private data class Case(
 private data class TimeCase(val row: WorkRow, val now: Long, val time: String, val says: String)
 
 @Serializable
-private data class Cases(val rows: List<WorkRow>, val cases: List<Case>, val times: List<TimeCase>)
+private data class StopCase(val titles: List<String>, val text: String)
+
+@Serializable
+private data class Cases(
+    val rows: List<WorkRow>,
+    val cases: List<Case>,
+    val times: List<TimeCase>,
+    val stops: List<StopCase>
+)
 
 class WorkGroupTest {
     private val all = protocolJson.decodeFromString<Cases>(File("../../shared/fixtures/all-work.json").readText())
@@ -38,6 +46,10 @@ class WorkGroupTest {
 
     @Test fun aRowSaysHowLongItTook() {
         for (t in all.times) assertEquals("${t.row}", t.time to t.says, rowTime(t.row, t.now) to rowSays(t.row, t.now))
+    }
+
+    @Test fun stopAllNamesWhatStops() {
+        for (s in all.stops) assertEquals(s.text, stopText(s.titles))
     }
 
     @Test fun olderStepsYouLoadedStayWhileAPieceRuns() {

@@ -44,6 +44,16 @@ fun rowSays(r: WorkRow, now: Long): String {
     return if (time.isEmpty()) word else "$word $link $time"
 }
 
+// The most pieces that are named. One more than these is named too.
+private const val NAMED = 5
+
+// What Stop all asks, with the pieces that would stop.
+fun stopText(titles: List<String>): String {
+    val more = titles.size - NAMED
+    val names = if (more > 1) titles.take(NAMED) + "$more more" else titles
+    return "${names.dropLast(1).joinToString()} and ${names.last()} stop. What is done so far stays."
+}
+
 // "40s", "2m", "1h 29m"; with seconds also "1m 29s".
 private fun passed(ms: Long, seconds: Boolean): String {
     val s = (maxOf(ms, 0) + HALF_SECOND_MS) / SECOND_MS

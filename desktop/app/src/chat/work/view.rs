@@ -281,5 +281,18 @@ impl Render for AllWork {
             .text_size(tokens::TEXT_BODY)
             .child(self.header(&c, cx))
             .child(div().flex_1().min_h_0().child(body))
+            .children(self.stop_text().map(|text| {
+                let yes = cx.listener(|w, _, _, cx| w.answer(true, cx));
+                let no = cx.listener(|w, _, _, cx| w.answer(false, cx));
+                kit::dialog(
+                    "work-stop-ask",
+                    "Stop everything in this chat?",
+                    text,
+                    "Stop all",
+                    yes,
+                    no,
+                )
+                .for_good()
+            }))
     }
 }

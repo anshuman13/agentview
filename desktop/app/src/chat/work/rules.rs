@@ -76,6 +76,20 @@ pub fn row_says(r: &WorkRow, now: i64) -> String {
     }
 }
 
+// The most pieces that are named. One more than these is named too.
+const NAMED: usize = 5;
+
+// What Stop all asks, with the pieces that would stop.
+pub fn stop_text(titles: &[&str]) -> String {
+    let mut names: Vec<String> = titles.iter().map(|t| (*t).to_owned()).collect();
+    if names.len() > NAMED + 1 {
+        let more = names.split_off(NAMED).len();
+        names.push(format!("{more} more"));
+    }
+    let last = names.pop().unwrap_or_default();
+    format!("{} and {last} stop. What is done so far stays.", names.join(", "))
+}
+
 // What the rows depend on: they are read again when a piece begins, ends or asks.
 pub fn key(chats: &Chats) -> Value {
     let mine = sessions(chats);

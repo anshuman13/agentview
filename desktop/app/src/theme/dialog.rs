@@ -138,6 +138,7 @@ impl RenderOnce for Dialog {
             .pt(tokens::SPACE_12)
             .child(
                 cancel_button
+                    .debug_selector(|| "dialog-cancel".into())
                     .track_focus(&cancel)
                     .focus_visible(move |d| d.border_color(focus))
                     .on_click({
@@ -148,6 +149,7 @@ impl RenderOnce for Dialog {
             .child(
                 div()
                     .id("dialog-act")
+                    .debug_selector(|| "dialog-act".into())
                     .track_focus(&act)
                     .flex()
                     .flex_none()

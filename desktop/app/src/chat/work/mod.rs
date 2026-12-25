@@ -41,6 +41,8 @@ pub struct AllWork {
     // The rows you stopped, until they have.
     stopping: HashSet<String>,
     not_stopped: Option<String>,
+    // Stop all asks about these.
+    asks: Option<Vec<WorkRow>>,
     // The open row's page, over those it was opened from.
     pieces: Vec<Piece>,
     scroll: UniformListScrollHandle,
@@ -78,6 +80,7 @@ impl AllWork {
             only_failed: false,
             stopping: HashSet::new(),
             not_stopped: None,
+            asks: None,
             pieces: Vec::new(),
             scroll: UniformListScrollHandle::new(),
             times: Vec::new(),
@@ -104,6 +107,7 @@ impl AllWork {
         self.open = false;
         self.pieces.clear();
         (self.read, self.tick, self.not_stopped) = (None, None, None);
+        self.asks = None;
         cx.notify();
     }
 
@@ -243,9 +247,29 @@ impl AllWork {
     }
 
     fn stop_all(&mut self, cx: &mut Context<Self>) {
-        for r in self.held().unwrap_or_default().to_vec() {
+        let rows = rules::picked(self.held().unwrap_or_default(), "", false);
+        let rows: Vec<WorkRow> = rows.into_iter().filter(|r| self.can_stop(r)).cloned().collect();
+        match &rows[..] {
+            [one] => self.stop(one, cx),
+            _ => self.asks = (!rows.is_empty()).then_some(rows),
+        }
+        cx.notify();
+    }
+
+    // Stops what the question named and still runs.
+    fn answer(&mut self, yes: bool, cx: &mut Context<Self>) {
+        let asked = self.asks.take().filter(|_| yes).unwrap_or_default();
+        let runs = |r: &WorkRow| asked.iter().any(|a| a.id == r.id);
+        let rows = self.held().unwrap_or_default().iter().filter(|r| runs(r));
+        for r in rows.cloned().collect::<Vec<_>>() {
             self.stop(&r, cx);
         }
+        cx.notify();
+    }
+
+    fn stop_text(&self) -> Option<String> {
+        let titles: Vec<&str> = self.asks.as_ref()?.iter().map(|r| r.title.as_str()).collect();
+        Some(rules::stop_text(&titles))
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {
@@ -258,6 +282,7 @@ impl AllWork {
             "rows": self.shown(cx).iter().map(row).collect::<Vec<_>>(),
             "pages": self.pieces.iter().map(Piece::bridge_state).collect::<Vec<_>>(),
             "notStopped": self.not_stopped,
+            "asks": self.stop_text(),
         })
     }
 }

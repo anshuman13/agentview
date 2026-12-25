@@ -8,7 +8,7 @@ use gpui_kit::TestAppContext;
 use serde_json::{Value, json};
 
 use super::piece::newest;
-use super::rules::{Group, group, picked, row_says, row_time};
+use super::rules::{Group, group, picked, row_says, row_time, stop_text};
 use crate::chat::composer::ask_tests::Page;
 use crate::protocol::{ChatEvent, ClientMessage, WorkPage, WorkRow};
 
@@ -43,6 +43,12 @@ fn the_rows_stand_as_on_the_phone() {
             json!([row_time(&r, now), row_says(&r, now)]),
             json!([c["time"], c["says"]])
         );
+    }
+    for c in f["stops"].as_array().unwrap() {
+        let titles: Vec<&str> = (c["titles"].as_array().unwrap().iter())
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(json!(stop_text(&titles)), c["text"]);
     }
 }
 
@@ -188,7 +194,27 @@ fn the_whole_of_a_cut_output_loads(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn a_row_stops_alone_and_stop_all_stops_the_rest(cx: &mut TestAppContext) {
+fn stop_all_asks_and_stops_what_it_named(cx: &mut TestAppContext) {
+    let (mut page, _answers) = page(cx);
+    let before = page.sent().len();
+    page.follow("work-stop-all");
+    let text = "bun test prices and Why teal stop. What is done so far stays.";
+    assert_eq!(state(&mut page)["asks"], text);
+    page.follow("dialog-cancel");
+    assert_eq!(
+        (state(&mut page)["asks"].clone(), page.sent().len()),
+        (Value::Null, before)
+    );
+    page.follow("work-stop-all");
+    page.follow("dialog-act");
+    let one = ClientMessage::StopTask {
+        tool_use_id: "t1".into(),
+    };
+    assert_eq!(page.sent()[before..], [one, ClientMessage::Interrupt]);
+}
+
+#[gpui_kit::test]
+fn a_row_and_the_last_that_runs_stop_without_a_question(cx: &mut TestAppContext) {
     let (mut page, _answers) = page(cx);
     page.follow("work-stop-t1");
     let one = ClientMessage::StopTask {

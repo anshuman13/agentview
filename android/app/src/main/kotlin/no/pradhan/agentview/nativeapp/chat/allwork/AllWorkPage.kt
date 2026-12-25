@@ -20,6 +20,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.work.openOver
 import no.pradhan.agentview.nativeapp.net.WorkRow
 import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -32,6 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SearchField
+import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -73,7 +75,8 @@ internal fun AllWorkPage(hub: Hub, chat: String, onBack: () -> Unit) {
 @Composable
 private fun AllHeader(hub: Hub, chat: String, rows: List<WorkRow>, onBack: () -> Unit, onLook: (Look) -> Unit) {
     val title by hub.store.state.select(chat) { st -> st.live.firstOrNull { it.id == chat }?.title.orEmpty() }
-    val stops = rows.filter { it.stop }
+    val stops = ordered(rows).filter { it.stop }
+    val stopAll = rememberStopAll(hub, chat, stops)
     PageHeader("All work", onBack, subtitle = if (title.isBlank()) null else ({ Sub(title) })) {
         if (rows.isEmpty()) return@PageHeader
         IconBtn("search", "Search in the work", { onLook(Look.Search) })
@@ -84,11 +87,34 @@ private fun AllHeader(hub: Hub, chat: String, rows: List<WorkRow>, onBack: () ->
             }, enabled = rows.any { it.state == "failed" })
             MenuItem("Stop all", "debug-stop", {
                 close()
-                stops.forEach(hub::stopRow)
+                stopAll()
             }, danger = true, enabled = stops.isNotEmpty() && !hub.readOnly)
         }
     }
 }
+
+// One piece stops at once. More are named first.
+@Composable
+private fun rememberStopAll(hub: Hub, chat: String, stops: List<WorkRow>): () -> Unit {
+    var asks by remember(chat) { mutableStateOf<List<WorkRow>>(emptyList()) }
+    if (asks.isNotEmpty()) {
+        StopSheet(asks.map { it.title }) { yes ->
+            // What ended meanwhile is left alone.
+            if (yes) stops.filter { r -> asks.any { it.id == r.id } }.forEach(hub::stopRow)
+            asks = emptyList()
+        }
+    }
+    return { if (stops.size == 1) hub.stopRow(stops.single()) else asks = stops }
+}
+
+// Cancel is the main button, so that a quick tap stops nothing.
+@Composable
+private fun StopSheet(titles: List<String>, onAnswer: (Boolean) -> Unit) =
+    Sheet({ onAnswer(false) }, "Stop everything in this chat?") {
+        Text(stopText(titles), Modifier.padding(bottom = Tokens.sp8), style = Type.body, color = av.fgMuted)
+        Button("Cancel", { onAnswer(false) }, variant = ButtonVariant.Filled, fill = true)
+        Button("Stop all", { onAnswer(true) }, variant = ButtonVariant.Danger, fill = true)
+    }
 
 @Composable
 internal fun Sub(text: String) = OneLine(text, style = Type.meta, color = av.fgMuted)
