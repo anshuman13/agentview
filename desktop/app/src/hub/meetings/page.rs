@@ -17,7 +17,7 @@ use super::list::{Part, back_bar, group, header, muted, titled, wrapped};
 use super::rules::{
     Prior, Question, State, actions_of, display_name, first_name, host, is_call, is_solo, links_of, list_of,
     meeting_state, my_actions, no_summary, open_questions, others_of, page_time, people_count, people_of, pins_of,
-    prior_with, starts,
+    prior_with, starts, to_review,
 };
 use super::text::{NOTES_TEMPLATES, agenda_markdown, notes_template_chips, to_markdown};
 use super::{ACTIONS, Meetings, NOTES, Transcript, View};
@@ -480,7 +480,7 @@ impl Meetings {
             mine.push(Part::plain(add_line("action-field", "add", &self.action.input, &c)));
         }
         let mut review = Vec::new();
-        for r in all.iter().filter(|r| text(r, "status") == "suggested") {
+        for r in &to_review(&all) {
             review.push(self.review_row(r, m, cx));
         }
         let part = |label: &str, rows: Vec<Part>| (!rows.is_empty()).then(|| group(header(label, &c), rows, &c));

@@ -252,6 +252,15 @@ pub fn my_actions(all: &[Row]) -> Vec<Row> {
     out
 }
 
+// What waits for Accept or Not mine: first what is probably mine, then what nobody took.
+pub fn to_review(all: &[Row]) -> Vec<Row> {
+    ["suggested", "unassigned"]
+        .iter()
+        .flat_map(|s| all.iter().filter(move |r| text(r, "status") == *s))
+        .cloned()
+        .collect()
+}
+
 pub struct Prior {
     pub meeting: Row,
     pub decisions: Vec<String>,

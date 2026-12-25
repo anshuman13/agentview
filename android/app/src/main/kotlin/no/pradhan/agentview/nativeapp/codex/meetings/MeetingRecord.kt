@@ -89,7 +89,7 @@ private fun mainStep(r: Row, actions: TaskActions): RowSwipe? = when (r.status) 
 
 private fun sideStep(r: Row, c: MeetingCtx): RowSwipe? = when (r.status) {
     "open" -> laterSwipe { c.actions.later(r, nextNine(c.now, r.profile)) }
-    "suggested" -> RowSwipe("Not mine", "circle-slash") { c.actions.dismiss(r, NOT_MINE) }
+    "suggested", UNASSIGNED -> RowSwipe("Not mine", "circle-slash") { c.actions.dismiss(r, NOT_MINE) }
     else -> null
 }
 

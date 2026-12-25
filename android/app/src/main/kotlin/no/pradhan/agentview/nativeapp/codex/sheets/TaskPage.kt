@@ -417,7 +417,7 @@ private fun unsetEntries(c: TaskCtx, m: TaskMoves): List<MenuEntry> {
 // Whether the task is yours, and whether the done check was right about it.
 private fun ownerEntries(c: TaskCtx, m: TaskMoves): List<MenuEntry> {
     val row = c.row
-    val asked = row.status == "suggested"
+    val asked = row.status == "suggested" || row.status == "unassigned"
     val mine = MenuEntry("Mine", "check") {
         m.onClose()
         c.actions.accept(m.latest())

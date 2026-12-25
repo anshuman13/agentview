@@ -265,7 +265,7 @@ fun ColumnScope.TaskMenu(
 
 // Whether a task from a person or from a source is yours.
 private fun ownerEntries(row: Row, actions: TaskActions): List<MenuEntry> {
-    val asked = row.status == "suggested"
+    val asked = row.status == "suggested" || row.status == "unassigned"
     return listOfNotNull(
         if (asked) MenuEntry("Mine", "check") { actions.accept(row) } else null,
         MenuEntry("Not mine", "circle-slash") { actions.dismiss(row, NOT_MINE) }.takeIf { asked || isAsk(row) }

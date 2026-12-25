@@ -497,6 +497,7 @@ impl Render for Sheet {
 
         let state = match status.as_str() {
             "suggested" => "To review",
+            "unassigned" => "Unassigned",
             "dismissed" => "Dismissed",
             "note" => "Note",
             _ => "",
@@ -559,7 +560,7 @@ impl Render for Sheet {
             &c,
             cx,
         );
-        let review = (status == "suggested").then(|| {
+        let review = matches!(status.as_str(), "suggested" | "unassigned").then(|| {
             div()
                 .flex()
                 .flex_none()

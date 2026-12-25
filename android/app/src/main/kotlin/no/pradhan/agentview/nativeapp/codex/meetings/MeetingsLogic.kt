@@ -788,7 +788,7 @@ fun nudgeText(g: Waiting): String =
         " "
     )}, a quick nudge on ${g.rows.joinToString("; ") { it.title }}. Any update when you have a moment? Thanks!"
 
-// A meeting action the hub dropped after 14 days unassigned shows this meta on the meeting page.
+// The hub dropped meeting actions after 14 days until 25 Dec 2026. Those show this meta on the meeting page.
 const val DROPPED_META = "Dropped after 14 days"
 
 fun isDropped(r: Row) = r.status == "dismissed" && "aged-out" in r.str("tags").orEmpty().split(" ")

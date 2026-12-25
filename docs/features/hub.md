@@ -283,9 +283,8 @@ Rules Mordin and server keep:
   is open or suggested, or was closed in the last 30 days ([assistant.md](../assistant.md), Cross-source dedupe)
 - A Slack or Gmail ask is an open task in its source group, one per thread, with its draft and up to 3 `solutions`. A
   dismissed thread is not added again. The Slack scan does not suggest an ask in a DM where I sent the last message
-- An unassigned meeting action is dropped 14 days after its meeting, never one with `keep-open`
-  (`dropStaleUnassigned` in `assistant/src/meetings/transcripts.ts`). Not done on a task the done check closed adds
-  `keep-open` for 14 days
+- A meeting action stays until you add it or say it is not yours, however old the meeting is. Not done on a task the done
+  check closed adds `keep-open` for 14 days
 - A task a chat creates with `data_write` has the source `chat` and a link to that chat
   (`shared/fixtures/chat-session-of.json`)
 - Goal rows and the tasks' `goal` links stay in the database but show nowhere
@@ -416,7 +415,7 @@ and on the person's page, and count as raised once that meeting ends.
 - The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and ends with the
   Library claims that name them (`person-inbox.json`)
 
-It has no Unassigned and Not mine lists, and a person's page has no pinned texts or Copy as Markdown.
+To review also has the actions nobody took. There is no Not mine list, and a person's page has no pinned texts or Copy as Markdown.
 
 **Phone**, in addition:
 
@@ -436,7 +435,7 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 - The page asks if you are on the room's microphone only from an hour before the start until the end, and only when the
   meeting or an earlier one of its series was recorded in a room. After it the question is in the More menu
 - An event without other people or a call link opens a short Event page
-- An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine; a long press
+- An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine, an unassigned one left for Not mine; a long press
   on the heading confirms or dismisses all of them. A long press on an action has Not mine, Assign, Snooze, Copy as message, New
   Linear issue (opens Linear's form in the browser) and Delete with Undo; a tap opens its task
 - Show links, series and more on a meeting has what was decided and asked before it with related claims, the pinned texts, the links, Add an
