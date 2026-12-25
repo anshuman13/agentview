@@ -1017,6 +1017,25 @@ pub fn search(input: &Entity<InputState>, c: &Colors) -> Div {
         .child(div().flex_1().min_w_0().child(Input::new(input).appearance(false)))
 }
 
+// The search over a list of chats: lower and in smaller text, as the rows under it.
+pub fn list_search(input: &Entity<InputState>, c: &Colors) -> Div {
+    let text = Input::new(input)
+        .appearance(false)
+        .px(px(0.))
+        .text_size(tokens::TEXT_SMALL);
+    field(c)
+        .relative()
+        .w_full()
+        .min_w_0()
+        .h(px(32.))
+        .px(px(10.))
+        .gap(tokens::SPACE_8)
+        .rounded(tokens::R_CONTROL)
+        .child(typed_in(input, c.focus))
+        .child(icon("search", px(14.), c.fg_muted))
+        .child(div().flex_1().min_w_0().child(text))
+}
+
 // The group name rows carry, so their hover-only actions show.
 pub const ROW_GROUP: &str = "kit-row";
 

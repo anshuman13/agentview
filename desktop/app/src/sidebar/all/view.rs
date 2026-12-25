@@ -13,8 +13,9 @@ use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::now_ms;
 
 const TITLE: &str = "All chats";
-const LEAD_W: Pixels = px(16.);
-const USED_W: Pixels = px(80.);
+const LEAD_W: Pixels = px(18.);
+const ARCHIVED_W: Pixels = px(80.);
+const USED_W: Pixels = px(86.);
 
 // Why nothing is listed, on the left edge of the title.
 fn muted(text: &'static str, c: &Colors) -> Div {
@@ -69,12 +70,7 @@ impl AllChats {
             .items_center()
             .gap(tokens::SPACE_8)
             .mb(tokens::SPACE_12)
-            .child(
-                kit::search(&self.search, c)
-                    .flex_1()
-                    .h(px(32.))
-                    .rounded(tokens::R_CONTROL),
-            )
+            .child(kit::list_search(&self.search, c).flex_1())
             .child(self.filter_el(cx))
             .children(all)
     }
@@ -82,7 +78,9 @@ impl AllChats {
     // A sign, or the tick of an archived chat: it shows while you point at the row, and on every row once one is picked.
     fn lead(&self, chat: &Chat, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         if self.filter != Filter::Archived {
-            return parts::chat_state(chat.id, chat.state, chat.at, c);
+            return parts::chat_state(chat.id, chat.state, chat.at, c)
+                .w(LEAD_W)
+                .justify_center();
         }
         let on = self.picked.iter().any(|p| p == chat.id);
         let id = chat.id.to_owned();
@@ -92,6 +90,7 @@ impl AllChats {
             .flex()
             .flex_none()
             .items_center()
+            .justify_center()
             .w(LEAD_W)
             .h(parts::CHAT_LINE)
             .when(self.picked.is_empty(), |d| {
@@ -120,18 +119,12 @@ impl AllChats {
             div()
                 .truncate()
                 .text_size(tokens::TEXT_META)
-                .line_height(px(16.))
+                .line_height(px(18.))
                 .text_color(c.fg_muted)
                 .child(StyledText::new(text.to_owned()).with_highlights(marks))
         });
-        let meta = |text: String| {
-            div()
-                .flex_none()
-                .text_size(tokens::TEXT_META)
-                .text_color(c.fg_muted)
-                .child(text)
-        };
-        let archived = (chat.archived && self.filter == Filter::All).then(|| meta("Archived".to_owned()));
+        let meta = |text: String| div().flex_none().text_color(c.fg_muted).child(text);
+        let archived = (chat.archived && self.filter == Filter::All).then(|| meta("Archived".to_owned()).w(ARCHIVED_W));
         let row = div()
             .id(SharedString::from(format!("all-{id}")))
             .debug_selector(|| format!("all-{id}"))
@@ -139,7 +132,10 @@ impl AllChats {
             .relative()
             .flex()
             .items_center()
-            .gap(tokens::SPACE_8)
+            .gap(px(10.))
+            .text_size(tokens::TEXT_SMALL)
+            .line_height(px(20.))
+            .text_color(c.fg_strong)
             .min_h(px(if chat.line.is_some() { 52. } else { 36. }))
             .py(tokens::SPACE_4)
             .px(tokens::SPACE_8)
@@ -182,11 +178,11 @@ impl AllChats {
             .h(px(38.))
             .px(tokens::SPACE_8)
             .rounded(tokens::R_CONTROL)
-            .text_size(tokens::TEXT_META)
+            .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg_muted)
             .cursor_pointer()
             .hover(move |d| d.text_color(strong))
-            .child(kit::icon(name, LEAD_W, c.fg_muted))
+            .child(kit::icon(name, px(16.), c.fg_muted))
             .child(label.clone())
             .on_click(cx.listener(move |p, _, _, cx| {
                 p.folds.insert(label.clone(), !open);

@@ -273,7 +273,7 @@ impl ListPage {
         let table = div().flex().flex_col().mt(tokens::SPACE_12);
         let none = rows.is_empty();
         div()
-            .child(kit::search(&self.search, c).h(px(32.)).rounded(tokens::R_CONTROL))
+            .child(kit::list_search(&self.search, c))
             .child(if none {
                 table.child(kit::empty("No chat matches", c))
             } else {
