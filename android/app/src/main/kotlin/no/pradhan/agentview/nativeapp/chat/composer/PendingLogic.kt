@@ -1,10 +1,12 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.providerModes
 
 private const val QUOTE_MAX = 80
@@ -78,6 +80,27 @@ internal fun moreAfter(more: Int) = when {
     more <= 0 -> null
     more == 1 -> "One more after this"
     else -> "$more more after this"
+}
+
+// What you picked and wrote on one question. Something else counts once it has words.
+@Serializable
+internal data class Reply(val picked: Set<String> = emptySet(), val other: Boolean = false, val typed: String = "") {
+    fun pick(label: String, multi: Boolean) = when {
+        !multi -> copy(picked = setOf(label), other = false)
+        label in picked -> copy(picked = picked - label)
+        else -> copy(picked = picked + label)
+    }
+
+    fun pickOther(multi: Boolean) = if (multi) copy(other = !other) else copy(picked = emptySet(), other = true)
+
+    fun ready(ask: Ask) =
+        if (other || ask.options.isEmpty()) typed.isNotBlank() else picked.isNotEmpty()
+
+    // The picked labels in the order they stand in, then the typed words (desktop pending.rs).
+    fun text(ask: Ask): String {
+        val words = typed.trim().takeIf { other || ask.options.isEmpty() }
+        return (ask.options.map { it.label }.filter { it in picked } + listOfNotNull(words)).joinToString(", ")
+    }
 }
 
 // After Deny the box asks why, until a request comes up that was not open yet (desktop pending.rs asks_why).

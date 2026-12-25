@@ -4,14 +4,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
+import no.pradhan.agentview.nativeapp.net.Ask
+import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.Pending
+import no.pradhan.agentview.nativeapp.net.answerCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.junit.After
@@ -69,6 +77,33 @@ class PendingScreenTest {
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", false)), fx.sent.toList())
         assertEquals(setOf(fx.hub.store.wanted), fx.hub.denied.value.keys)
+    }
+
+    // The answers go out as the picked labels in their order and the typed words, all with the last question.
+    @Test fun aCircleABoxAndSomethingElseAreAnsweredTogether() {
+        val eight = (1..8).map { AskOption("Choice $it", preview = if (it == 1) "an example" else null) }
+        val q = Pending.Question("q1", listOf(Ask("One?", "", false, eight), Ask("Several?", "", true, eight)))
+        rule.setContent { AgentViewTheme("light") { PendingList(listOf(q), "default", fx.hub, "claude") } }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        fun tap(text: String) = rule.onNodeWithText(text, substring = true).performScrollTo().performClick()
+
+        rule.onNodeWithText("Next").assertIsNotEnabled()
+        tap("Choice 1")
+        tap("Choice 8")
+        tap("Next")
+        tap("Choice 3")
+        tap("Choice 2")
+        tap("Something else")
+        rule.onNodeWithText("Send").assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextInput(" by post ")
+        tap("Back")
+        rule.onNodeWithText("Choice 8").assertIsSelected()
+        tap("Next")
+        assertTrue(fx.sent.isEmpty())
+        tap("Send")
+        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        val answers = mapOf("One?" to "Choice 8", "Several?" to "Choice 2, Choice 3, by post")
+        assertEquals(listOf(answerCmd("q1", answers)), fx.sent.toList())
     }
 
     private companion object {

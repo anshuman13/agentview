@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -380,17 +382,31 @@ fun Checkbox(
     Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
     trailing = false
 ) {
-    M3Checkbox(
-        checked,
-        null,
-        enabled = enabled,
-        colors = CheckboxDefaults.colors(
-            checkedColor = av.primary,
-            uncheckedColor = av.borderStrong,
-            checkmarkColor = av.onPrimary
-        )
-    )
+    TickMark(checked, enabled = enabled)
 }
+
+// The box of a choice where several can be on. Its row takes the tap.
+@Composable
+fun TickMark(on: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) = M3Checkbox(
+    on,
+    null,
+    modifier,
+    enabled = enabled,
+    colors = CheckboxDefaults.colors(
+        checkedColor = av.primary,
+        uncheckedColor = av.borderStrong,
+        checkmarkColor = av.onPrimary
+    )
+)
+
+// The circle of a choice where one is on. Its row takes the tap.
+@Composable
+fun RadioMark(on: Boolean, modifier: Modifier = Modifier) = RadioButton(
+    on,
+    null,
+    modifier,
+    colors = RadioButtonDefaults.colors(selectedColor = av.primary, unselectedColor = av.borderStrong)
+)
 
 // A switch that is on is filled with ink, like the main button.
 @Composable

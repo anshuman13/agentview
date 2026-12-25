@@ -279,6 +279,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Cards on the phone**, in the chat, in a build's tasks and in the Chats sheet, have a text field only for a typed answer to a
   question. Send on the keyboard sends it, an empty field changes nothing.
   With the keyboard open the running line and the waiting messages step aside for the card
+- **Question card on the phone** (`chat/composer/QuestionAsk.kt`): each answer is a row to tap, with a circle where you
+  pick one and a box where you may pick several, and its example under it. Something else is the last row and opens the
+  text field. Next goes to the next question, Back shows what you chose, and Send sends all answers together
 - **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
   then allows the request
 - **Plan card on the phone**: tapping a paragraph stages a comment on it, and Keep planning sends one reason

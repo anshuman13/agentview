@@ -1,27 +1,18 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,16 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.allowBlocked
-import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.deny
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.setMode
@@ -61,7 +47,6 @@ import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -241,16 +226,6 @@ private fun Decision(
     }
 }
 
-// The one text field of a question: a typed answer. Send on the keyboard sends it.
-@Composable
-private fun AnswerField(text: String, onText: (String) -> Unit, hint: String, onSend: () -> Unit) = TextField(
-    text,
-    onText,
-    placeholder = hint,
-    keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
-    keyboardActions = KeyboardActions(onSend = { onSend() })
-)
-
 @Composable
 private fun PermissionBody(p: Pending.Permission) {
     val input = p.input
@@ -318,119 +293,6 @@ fun DiffView(lines: List<DiffLine>, lang: Lang = Lang.Plain, modifier: Modifier 
                 style = Type.footnote,
                 color = av.fgMuted,
                 modifier = Modifier.padding(horizontal = Tokens.sp6)
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuestionAsk(q: Pending.Question, hub: Hub) {
-    var step by remember(q.id) { mutableIntStateOf(0) }
-    var answers by remember(q.id) { mutableStateOf(emptyMap<String, String>()) }
-    var picked by remember(q.id) { mutableStateOf(emptyList<String>()) }
-    var typed by rememberSaveable(q.id) { mutableStateOf("") }
-    val chat = LocalCardChat.current?.id
-    val qq = q.questions.getOrNull(step) ?: return
-    val total = q.questions.size
-    val multi = qq.multiSelect
-    fun go(to: Int) {
-        step = to
-        picked = emptyList()
-        typed = ""
-    }
-    fun answer(value: String) {
-        val next = answers + (qq.question to value)
-        if (step + 1 >= total) {
-            hub.answer(q.id, next, chat)
-        } else {
-            answers = next
-            go(step + 1)
-        }
-    }
-    fun pick(label: String) {
-        if (!multi) answer(label) else picked = if (label in picked) picked - label else picked + label
-    }
-    val result = (picked + typed.trim()).filter { it.isNotEmpty() }.joinToString(", ")
-    AskCard(qq.header.ifEmpty { "Question" }, muted = true, meta = if (total > 1) "${step + 1} of $total" else "") {
-        Text(qq.question, style = Type.body, color = av.fg)
-        Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-            for (o in qq.options) OptionRow(
-                multi,
-                o.label in picked || answers[qq.question] == o.label,
-                o.label,
-                o.description,
-                o.preview
-            ) {
-                pick(o.label)
-            }
-            AnswerField(typed, { typed = it }, "Or type your answer") { if (result.isNotEmpty()) answer(result) }
-        }
-        val sends = multi || typed.isNotBlank()
-        if (step > 0 || sends) {
-            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                if (sends) {
-                    Secondary(
-                        if (step + 1 < total) "Next" else "Send answer",
-                        enabled = result.isNotEmpty()
-                    ) {
-                        answer(result)
-                    }
-                }
-                if (step > 0) Secondary("Back") { go(step - 1) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OptionRow(
-    multi: Boolean,
-    on: Boolean,
-    label: String,
-    description: String,
-    preview: String?,
-    onPick: () -> Unit
-) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(
-            min = Tokens.touch
-        ).clickable(onClick = onPick).padding(vertical = Tokens.sp4, horizontal = Tokens.sp2),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
-    ) {
-        if (multi) {
-            Text(if (on) "[x]" else "[ ]", style = Mono, color = if (on) av.fg else av.fgMuted)
-        } else {
-            Box(
-                Modifier.padding(
-                    top = Tokens.gapXs
-                ).size(
-                    Tokens.iconSm
-                ).border(
-                    BorderStroke(Tokens.hairline, if (on) av.fg else av.fgMuted),
-                    CircleShape
-                ).padding(Tokens.gapXs).background(if (on) av.fg else Color.Transparent, CircleShape)
-            )
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
-            Text(label, style = Type.body, color = av.fg)
-            if (description.isNotEmpty()) Desc(description)
-            if (preview != null) CodeBlock(preview, modifier = Modifier.heightIn(max = Tokens.scrollShort))
-        }
-        if (!multi) {
-            Text(
-                "Pick",
-                style = Type.label,
-                color = if (on) av.bg else av.fg,
-                modifier = Modifier.align(
-                    Alignment.CenterVertically
-                ).clip(
-                    RoundedCornerShape(Tokens.radiusPill)
-                ).background(
-                    if (on) av.fg else Color.Transparent
-                ).border(
-                    BorderStroke(Tokens.hairline, if (on) av.fg else av.border),
-                    RoundedCornerShape(Tokens.radiusPill)
-                ).padding(horizontal = Tokens.sp4, vertical = Tokens.gapXs)
             )
         }
     }
