@@ -224,6 +224,12 @@ fun Hub.runControl(run: ChatRun, op: String) {
     if (op == "stop" && !readOnly) undoable.tryEmit(Undoable(stoppedText(run), null))
 }
 
+// Its box no longer asks why, and after the last answer it names the next chat that waits.
+private fun Hub.answering(chat: String) {
+    denied.update { it - chat }
+    if (chat == store.wanted) answered.value = chat
+}
+
 fun Hub.answer(
     id: String,
     answers: Map<String, String>,
@@ -231,7 +237,7 @@ fun Hub.answer(
     done: ((Boolean) -> Unit)? = null
 ) {
     val to = chat ?: store.wanted
-    denied.update { it - to }
+    answering(to)
     post(answerCmd(id, answers), to, done = done)
 }
 
@@ -243,7 +249,7 @@ internal fun Hub.sendReplies(q: Pending.Question, replies: List<Reply>, chat: St
         done(null)
         return
     }
-    denied.update { it - to }
+    answering(to)
     val answers = q.questions.zip(replies) { ask, reply -> ask.question to reply.text(ask) }.toMap()
     viewModelScope.launch {
         val why = send(answerCmd(q.id, answers), to)
@@ -261,7 +267,7 @@ fun Hub.permission(
     done: ((Boolean) -> Unit)? = null
 ) {
     val to = chat ?: store.wanted
-    denied.update { it - to }
+    answering(to)
     post(permissionCmd(id, allow, always, note), to, done = done)
 }
 

@@ -185,6 +185,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // The chats where you denied a request and have not said why yet, with the requests that were open then.
     val denied = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
 
+    // The chat you last answered while it was open.
+    val answered = MutableStateFlow<String?>(null)
+
     val composerFocus = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
     // The integrations the server's settings file turns on (shared/protocol.ts PublicSettings).

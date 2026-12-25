@@ -66,3 +66,10 @@ fun List<SavedSession>.withMark(m: ServerMessage.Seen): List<SavedSession> = map
         else -> s
     }
 }
+
+// The chat the line above the box names after the last answer in `here`: the first other one that waits. None while
+// `here` itself still waits.
+fun nextWaiting(chats: List<LiveChat>, here: String): LiveChat? {
+    val waits = needsYou(chats).filter { it.state == ChatState.Needs }.map { it.chat }
+    return if (waits.any { it.id == here }) null else waits.firstOrNull()
+}

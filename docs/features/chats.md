@@ -87,6 +87,10 @@ Redacted blocks arrive empty and Codex chats send none.
   should do instead" (phone: "Why, or what to do instead"), and what you write is the chat's next message; you can leave it
   empty. The hint goes with your next message or answer, or when another request comes up (`asks_why` in
   `composer/pending.rs`, phone `asksWhy`, `ask-why.json`)
+- **The next chat that waits**: after the last answer in a chat, also a Deny, a line above the box says "Next: <title>" with
+  Open, in both apps. It names the chat that waits longest, in the order of Needs you, and is gone when no other chat waits
+  or this one asks again. The app never opens it by itself (`nextWaiting` in `shared/chat/needsYou.ts`, `chat/next.rs`,
+  phone `chat/waiting/NextLine.kt`, `needs-you.json`)
 - A step you denied is muted and says "Denied"; it does not count as failed (`DENIED` in `transcript/fold.rs`)
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
   outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `transcript/rows.rs`, `plan-step.json`)

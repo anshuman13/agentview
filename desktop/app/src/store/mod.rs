@@ -46,6 +46,8 @@ pub struct Store {
     failed: Option<(String, String)>,
     // The chats where you denied a request and have not said why yet, with the requests that were open then.
     denied: HashMap<String, Vec<String>>,
+    // The chat you last answered while it was open.
+    answered: Option<String>,
     // The text and id of the last Ask that failed: the server may have it all the same.
     unheard: Option<(String, String)>,
     // Counts the switches to another chat, so a late failure does not undo a newer one.
@@ -116,6 +118,7 @@ impl Store {
                 unpaged: None,
                 failed: None,
                 denied: HashMap::new(),
+                answered: None,
                 unheard: None,
                 switches: 0,
                 changed: Changed::default(),
@@ -275,6 +278,10 @@ impl Store {
         self.asked = true;
         #[cfg(test)]
         self.sent.push(msg.clone());
+        let answers = matches!(msg, ClientMessage::Answer { .. } | ClientMessage::Permission { .. });
+        if answers && chat == self.chat_id() {
+            self.answered = Some(chat.clone());
+        }
         self.call_in(chat, msg, cx)
     }
 
@@ -327,6 +334,11 @@ impl Store {
     // The requests that were open when you denied one in the open chat. None when its box has nothing to ask.
     pub fn denied(&self) -> Option<&[String]> {
         self.denied.get(self.chat_id()).map(Vec::as_slice)
+    }
+
+    // The open chat, once you answered something in it.
+    pub fn answered(&self) -> Option<&str> {
+        self.answered.as_deref().filter(|chat| *chat == self.chat_id())
     }
 
     // Why the open chat's last command failed.

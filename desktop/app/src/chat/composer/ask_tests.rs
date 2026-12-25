@@ -225,6 +225,32 @@ fn one_click_denies_and_the_box_asks_why(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn the_last_answer_leads_to_the_next_chat_that_waits(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let live = |mine: usize, other: usize| {
+        json!({ "type": "live", "chats": [
+            { "id": "c1", "sessionId": "s-c1", "lastActive": 1, "pending": mine },
+            { "id": "c2", "sessionId": "s-c2", "title": "Gift cards", "lastActive": 2, "pending": other },
+        ] })
+    };
+    let next = |page: &mut Page| {
+        let state = page.chat.read_with(page.cx, |t, cx| t.above_state(cx));
+        state["next"].clone()
+    };
+    page.show("c1", &json!([plan("p1")]));
+    page.say(&live(1, 1));
+    std::thread::sleep(Duration::from_millis(550));
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    assert_eq!(next(&mut page), Value::Null);
+    page.show("c1", &json!([]));
+    page.say(&live(0, 1));
+    assert_eq!(next(&mut page), "Gift cards");
+    assert!(page.cx.debug_bounds("next-open").is_some());
+    page.say(&live(0, 0));
+    assert_eq!(next(&mut page), Value::Null);
+}
+
+#[gpui_kit::test]
 fn a_permission_of_another_chat_takes_no_keys(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     page.show("c1", &json!([plan("p1")]));

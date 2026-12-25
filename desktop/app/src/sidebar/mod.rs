@@ -11,7 +11,7 @@ use crate::theme::kit::Tip as _;
 pub use folders::chat_place;
 pub use folders::hue_index;
 use rules::Mark;
-pub use rules::{NeedsRow, RowState, row_state, step};
+pub use rules::{NeedsRow, RowState, next_waiting, row_state, step};
 
 pub use folders::is_personal;
 use gpui_kit::prelude::*;

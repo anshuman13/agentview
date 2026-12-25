@@ -6,6 +6,7 @@ mod composer;
 mod find;
 mod fitted;
 pub(crate) mod head;
+mod next;
 mod running;
 mod start;
 pub(crate) mod transcript;
@@ -243,6 +244,7 @@ impl Transcript {
             "design": self.build_line.view.read(cx).design_state(),
             "running": self.running.view.read(cx).bridge_state(),
             "waiting": self.waiting.view.read(cx).bridge_state(),
+            "next": next::next(self.store.read(cx)).map(next::title),
         })
     }
 
@@ -736,6 +738,7 @@ impl Render for Transcript {
         let running = running.then(|| self.running.element(self.wide));
         let waiting = self.waiting.view.read(cx).shows();
         let waiting = waiting.then(|| self.waiting.element(self.wide));
+        let next = next::line(&self.store, &c, cx);
         // At the top of the list the page before the first held event loads.
         let store = self.store.read(cx);
         if store.chats.earlier > 0
@@ -797,6 +800,7 @@ impl Render for Transcript {
             .children(asks)
             .children(running)
             .children(waiting)
+            .children(next)
             .child(self.box_.element(self.wide))
             .children(texts);
         let chat = self.paged(div().flex().flex_col().flex_1().min_w_0().h_full(), cx);

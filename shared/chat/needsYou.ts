@@ -40,3 +40,10 @@ export function needsYou<T extends NeedsRow>(chats: T[]): { chat: T; state: Need
         (a.chat.id < b.chat.id ? -1 : 1),
     );
 }
+
+// The chat the line above the box names after the last answer in `here`: the first other one that waits. None while
+// `here` itself still waits.
+export function nextWaiting<T extends NeedsRow>(chats: T[], here: string): T | null {
+  const waits = needsYou(chats).flatMap(({ chat, state }) => (state === 'needs' ? [chat] : []));
+  return waits.some((c) => c.id === here) ? null : (waits[0] ?? null);
+}

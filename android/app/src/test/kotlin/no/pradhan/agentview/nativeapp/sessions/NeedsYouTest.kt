@@ -18,7 +18,8 @@ internal class NeedsYouCase(
     val name: String,
     val chats: List<LiveChat>,
     val expected: List<Pair<String, ChatState>>,
-    val states: Map<String, ChatState?>
+    val states: Map<String, ChatState?>,
+    val next: Map<String, String?>
 )
 
 private fun state(e: JsonElement) = when (val s = e.jsonPrimitive.contentOrNull) {
@@ -40,7 +41,8 @@ internal fun needsYouCases(): List<NeedsYouCase> =
                 c.getValue(
                     "expected"
                 ).jsonArray.map { it.jsonArray[0].jsonPrimitive.content to state(it.jsonArray[1])!! },
-                c["states"]?.jsonObject?.mapValues { state(it.value) }.orEmpty()
+                c["states"]?.jsonObject?.mapValues { state(it.value) }.orEmpty(),
+                c["next"]?.jsonObject?.mapValues { it.value.jsonPrimitive.contentOrNull }.orEmpty()
             )
         }
 
@@ -51,6 +53,7 @@ class NeedsYouTest {
         for (c in cases) {
             assertEquals(c.name, c.expected, needsYou(c.chats).map { it.chat.id to it.state })
             for ((id, want) in c.states) assertEquals(c.name, want, c.chats.first { it.id == id }.needsState())
+            for ((here, want) in c.next) assertEquals("${c.name}: after $here", want, nextWaiting(c.chats, here)?.id)
         }
     }
 }

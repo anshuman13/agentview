@@ -28,6 +28,7 @@ import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.running.RunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
+import no.pradhan.agentview.nativeapp.chat.waiting.NextLine
 import no.pradhan.agentview.nativeapp.chat.waiting.WaitingStrip
 import no.pradhan.agentview.nativeapp.chat.work.BuildFacts
 import no.pradhan.agentview.nativeapp.chat.work.BuildHead
@@ -112,6 +113,7 @@ private fun ColumnScope.OverBox(hub: Hub, talk: ChatTalk, asks: Boolean, withCha
     if (paused != null) PausedLine(hub, paused)
     if (talk.build?.view != BuildView.Tasks) Running(hub, talk.work, talk.panels, withChats)
     WaitingStrip(hub, talk.live.id, talk.session)
+    if (!asks) NextLine(hub, talk.live.id)
 }
 
 // The questions and permission requests that wait in the chat. onPage: the ids of those the build's page shows itself.

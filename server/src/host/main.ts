@@ -31,6 +31,7 @@ import { startMorningDigest } from '../integrations/morningDigest.js';
 import { tellHeld } from './night/morning.js';
 import { isQuiet, night } from './night/night.js';
 import { refreshMarks, sendMark } from './seen.js';
+import { lastActive } from './summary.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
 import { restoreChats } from './restore/restoreChats.js';
@@ -74,7 +75,13 @@ if (await served()) process.exit(0);
 applyAccountLabels();
 sweepIdle();
 // A night build tells of itself at its stop time.
-startMorningDigest(() => runs.list().filter((r) => !isQuiet(r)));
+startMorningDigest(
+  () => runs.list().filter((r) => !isQuiet(r)),
+  (r) => {
+    const chat = live.get(r.chatId)?.chat;
+    return chat && lastActive(chat);
+  },
+);
 process.on('SIGTERM', saveAndExit);
 process.on('SIGINT', saveAndExit);
 

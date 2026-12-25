@@ -8,6 +8,7 @@
       { "id": "n", "title": "Ask", "lastActive": 70, "pending": 1 }
     ],
     "expected": [["n", "needs"], ["f", "failed"], ["d", "finished"], ["r", "running"]],
+    "next": { "r": "n", "n": null },
     "folded": "needs"
   },
   {
@@ -21,13 +22,25 @@
     "expected": [["n1", "needs"], ["n2", "needs"], ["d2", "finished"], ["d1", "finished"]]
   },
   {
+    "name": "after an answer the longest wait is next, and a chat that still asks leads nowhere",
+    "chats": [
+      { "id": "a", "title": "Answered", "lastActive": 90, "running": true },
+      { "id": "w3", "title": "A", "lastActive": 70, "pending": 1 },
+      { "id": "w1", "title": "C", "lastActive": 20, "pending": 1 },
+      { "id": "w2", "title": "B", "lastActive": 40, "run": { "kind": "build", "state": "paused", "needsYou": true } }
+    ],
+    "expected": [["w1", "needs"], ["w2", "needs"], ["w3", "needs"], ["a", "running"]],
+    "next": { "a": "w1", "w3": null, "closed": "w1" }
+  },
+  {
     "name": "running goes by title, then id",
     "chats": [
       { "id": "z", "title": "Beta", "lastActive": 99, "running": true },
       { "id": "b", "title": "Alpha", "lastActive": 10, "running": true },
       { "id": "a", "title": "Alpha", "lastActive": 50, "agents": 1 }
     ],
-    "expected": [["a", "running"], ["b", "running"], ["z", "running"]]
+    "expected": [["a", "running"], ["b", "running"], ["z", "running"]],
+    "next": { "a": null }
   },
   {
     "name": "a failed chat you have seen keeps its label but leaves the list",
@@ -75,6 +88,7 @@
       { "id": "r", "title": "Run", "lastActive": 30, "running": true }
     ],
     "expected": [["d", "finished"], ["r", "running"]],
+    "next": { "r": null },
     "folded": "finished"
   }
 ]

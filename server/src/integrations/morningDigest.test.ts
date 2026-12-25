@@ -28,17 +28,20 @@ describe('morningDigest', () => {
     expect(morningDigest([run({ endedAt: 5, state: 'done', rounds: [round(5, 'x')] })], 10)).toBeNull();
   });
 
-  it('lists runs with line, cost and needs you', () => {
+  it('lists what needs you first, longest wait first, with line and cost', () => {
     const d = morningDigest(
       [
         run({ title: 'A', rounds: [round(20, 'tests green')] }),
         run({ title: 'B', state: 'done', endedAt: 30, why: 'Goal met', rounds: [round(25, 'x')] }),
-        run({ title: 'C', needsYou: true, rounds: [round(20, 'blocked on key')] }),
+        run({ title: 'C', needsYou: true, rounds: [round(22, 'blocked on key')] }),
+        run({ title: 'D', needsYou: true, rounds: [round(20, 'which one')] }),
       ],
       10,
     );
-    expect(d?.title).toBe('Overnight: 3 runs, 1 needs you');
-    expect(d?.body).toBe('A: tests green, $1.23\nB: Goal met, $1.23\nC: blocked on key, $1.23, needs you');
+    expect(d?.title).toBe('Overnight: 4 runs, 2 need you');
+    expect(d?.body).toBe(
+      'D: which one, $1.23, needs you\nC: blocked on key, $1.23, needs you\nA: tests green, $1.23\nB: Goal met, $1.23',
+    );
   });
 });
 
@@ -47,7 +50,7 @@ it('sends the overnight summary as Finished, opening Sessions', () => {
   try {
     setSystemTime(new Date(2026, 9, 28, 7, 59, 30));
     const send = vi.fn(async (..._: unknown[]) => true);
-    startMorningDigest(() => [run({ rounds: [round(Date.now(), 'x')] })], send);
+    startMorningDigest(() => [run({ rounds: [round(Date.now(), 'x')] })], undefined, send);
     vi.advanceTimersByTime(60_000);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.lastCall?.[5]).toEqual({ kind: 'finished', target: { type: 'view', id: 'sessions' } });

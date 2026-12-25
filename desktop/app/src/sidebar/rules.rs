@@ -142,6 +142,16 @@ pub fn needs_you<'a>(rows: impl Iterator<Item = NeedsRow<'a>>) -> Vec<(NeedsRow<
     out
 }
 
+// The chat the line above the box names after the last answer in `here`: the first other one that waits. None while
+// `here` itself still waits. As `nextWaiting` in `shared/chat/needsYou.ts`.
+pub fn next_waiting<'a>(chats: &'a [LiveChat], here: &str) -> Option<&'a LiveChat> {
+    let rows = needs_you(chats.iter().map(|c| NeedsRow::new(&c.id, c)));
+    let mut waits = rows.into_iter().filter(|(_, state)| *state == RowState::Needs);
+    let first = waits.next()?.0;
+    let here_waits = first.id == here || waits.any(|(r, _)| r.id == here);
+    first.live.filter(|_| !here_waits)
+}
+
 // The chat to open next: the first in `order` that this walk, `seen`, has not opened. After the last one it starts again,
 // with another chat than the one just opened when there is one.
 pub fn next_need<'a>(order: &[&'a str], seen: &mut Vec<String>) -> Option<&'a str> {
@@ -265,6 +275,8 @@ mod tests {
             #[serde(default)]
             states: std::collections::HashMap<String, Option<String>>,
             folded: Option<String>,
+            #[serde(default)]
+            next: std::collections::HashMap<String, Option<String>>,
         }
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/needs-you.json");
         let cases: Vec<Case> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
@@ -276,6 +288,10 @@ mod tests {
                 if let Some(state) = c.states.get(&chat.id) {
                     assert_eq!(row_state(chat).map(RowState::name), state.as_deref(), "{}", c.name);
                 }
+            }
+            for (here, next) in &c.next {
+                let got = next_waiting(&c.chats, here).map(|chat| &chat.id);
+                assert_eq!(got, next.as_ref(), "{}: after {here}", c.name);
             }
             let marks: Vec<Mark> = c.chats.iter().map(|c| Mark::of(None, Some(c))).collect();
             if let Some(state) = c.folded {
