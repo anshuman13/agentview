@@ -108,15 +108,14 @@ private fun settled(settle: Settle, mark: Long?): String {
 private fun look(mark: Long?): Seen {
     val windows = shownWindows()
     val hub = windows.firstNotNullOfOrNull(::hub)
-    val (streams, requests) = calls().partition { it in STREAMS }
     return Seen(
         linked = hub?.connected?.value ?: true,
-        requests = requests,
+        requests = calls().filter { it !in STREAMS },
         frame = Recomposer.runningRecomposers.value.any { it.hasPendingWork },
         // An icon can turn without end.
         layout = windows.map { w -> w.marks.filter { it.kind != Kind.Icon } },
         behind = mark != null && hub != null && (hub.stream.lastId.toLongOrNull() ?: 0) < mark,
-        working = working(scheduler(), streams.count { it == EVENTS })
+        working = working(scheduler(), hub?.stream?.waiting ?: 0)
     )
 }
 
@@ -126,15 +125,15 @@ internal fun scheduler() = (Dispatchers.Default as ExecutorCoroutineDispatcher).
 private val WORK =
     Regex("""CPU = (\d+), blocking = (\d+),.*CPU queue size = (\d+), global blocking queue size = (\d+)""")
 
-// Whether a thread of theirs works or something waits for one. An open event stream holds a thread without work.
+// Whether a thread of theirs works or something waits for one. The event stream holds a thread
+// while it waits for news, and OkHttp no longer lists its call by then.
 internal fun working(threads: String, streams: Int): Boolean {
     val counts = WORK.find(threads)?.groupValues?.drop(1)?.map(String::toInt) ?: return false
     return counts.sum() > streams
 }
 
 // These two stay open for as long as the app runs.
-private const val EVENTS = "/api/events"
-private val STREAMS = setOf(EVENTS, "/ws")
+private val STREAMS = setOf("/api/events", "/ws")
 
 // Every client of the app shares this dispatcher.
 private fun calls(): List<String> = sharedHttp.dispatcher.run { queuedCalls() + runningCalls() }
