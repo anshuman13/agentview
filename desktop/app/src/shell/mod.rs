@@ -1708,6 +1708,11 @@ fn at_label(shell: &Entity<Shell>, l: &Label, window: &mut Window, cx: &mut App)
 fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App) -> (u16, String) {
     match route {
         Route::State => (200, shell.read(cx).state(window, cx).to_string()),
+        Route::Read | Route::Inspect if system::desk().is_none() => {
+            (409, "only in a test copy (AGENTVIEW_BRIDGE_PORT)".to_owned())
+        }
+        Route::Read => (200, words::read(window, cx)),
+        Route::Inspect => (200, words::inspect(window, cx)),
         Route::Keys(_) | Route::Settle => unreachable!("answered over several frames"),
         Route::Open(id) => open(shell, &id, window, cx),
         Route::Label(l) => at_label(shell, &l, window, cx),

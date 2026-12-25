@@ -1,5 +1,7 @@
 // Drives the desktop app through its test bridge on 127.0.0.1:7778 (desktop/app/src/shell/bridge.rs).
 //   bun scripts/desktop.ts state | frames
+//   bun scripts/desktop.ts read                     (every text and icon that shows, with left, top, width and height, in a test copy)
+//   bun scripts/desktop.ts inspect                  (text that is cut or overlaps, and what is past the window's edge, in a test copy)
 //   bun scripts/desktop.ts keys "text hello" "shift+Enter" "Backspace" "hold Escape"
 //   bun scripts/desktop.ts click 120 340 [right] [double]   (window points: a 2x shot's pixels halved)
 //   bun scripts/desktop.ts click "Fix the login bug" [right] [double]   (text, tooltip or icon name that shows, in a test copy)
@@ -22,7 +24,7 @@ import { bodyOf, call } from './desktopBridge';
 const argv = process.argv.slice(2).filter((a) => a !== '--gpui');
 const [cmd, ...args] = argv;
 const usage =
-  'usage: desktop.ts state | frames | open <page or chat id> | keys <key>... | click <label or x y> [right] [double] | click back|forward | hover <label or x y> | scroll <x> <y> <dy> [dx] | swipe back|forward [x y] | drag <x1> <y1> <x2> <y2> | theme light|dark | settle | window minimise|hide|show|size <w> <h> | shot <absolute .png path> | clipboard text <s> | clipboard image <path> | pick <path>...';
+  'usage: desktop.ts state | read | inspect | frames | open <page or chat id> | keys <key>... | click <label or x y> [right] [double] | click back|forward | hover <label or x y> | scroll <x> <y> <dy> [dx] | swipe back|forward [x y] | drag <x1> <y1> <x2> <y2> | theme light|dark | settle | window minimise|hide|show|size <w> <h> | shot <absolute .png path> | clipboard text <s> | clipboard image <path> | pick <path>...';
 try {
   if (!cmd) throw new Error(usage);
   console.log(await call(Number(process.env.AGENTVIEW_BRIDGE_PORT ?? 7778), cmd, bodyOf(cmd, args)));

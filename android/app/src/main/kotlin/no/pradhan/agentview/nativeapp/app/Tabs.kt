@@ -58,6 +58,7 @@ private fun viewPlace(view: String?, chat: Place): Place? = when (view) {
     "meetings" -> Place(Tab.Meetings.route)
     "routines" -> Place(listRoute("jobs"))
     "explorer" -> Place("more/files")
-    "changes", "github" -> Place("more/$view")
+    "wiki", "jobs", "board", "projects" -> Place(listRoute(view))
+    "changes", "github", "terminal", "tools" -> Place("more/$view")
     else -> null
 }

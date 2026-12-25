@@ -43,8 +43,8 @@ const deps: RunnerDeps = {
 };
 const given = (a: Agent, text: string) => {
   prompts.push({ session: a.session, text });
-  // Taken now, so an agent that is closed before it acts leaves nothing for the next one.
-  const act = script.shift() ?? ((x) => x.doTask());
+  // Taken now: a test can end before the agent acts, and the next test's script is not for it.
+  const act = script.shift() ?? ((x: Agent) => x.doTask());
   return () => act(a, text);
 };
 

@@ -19,6 +19,49 @@ it to end. Run it once when a change is done, again only after a fix, and on the
 The full check is `bun run check`, with `bun run check:rust` when `desktop/` changed (verify leaves out its clippy and
 `cargo deny`) and `android/check.sh` when `android/` changed. It runs once at the end of a build and before a push.
 
+## Opening both apps for a test
+
+`bun scripts/apps.ts launch [page or chat id]` compiles what changed and opens the Mac app and the phone app side by side
+on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code is in `scripts/apps/`.
+
+- `--mac` or `--phone` opens only that one. `--state "build working"` posts `working` to `/stub/build` first and can be
+  given more than once; `--state "fail off"` ends every refusal. Page names are the Mac's (`tasks`, `wiki`, `files`).
+- Run it again to open another page: it uses what still runs, installs a newer build and starts again what died. The
+  Mac app is compiled only when its source changed since its last launch. A stub that runs keeps its old code, so after
+  a change in `scripts/stub/` stop first.
+- `bun scripts/apps.ts drive "<steps>"` runs steps in both apps at the same time, `--mac "<steps>"` and `--phone "<steps>"`
+  each app's own: `drive --mac 'click Allow' --phone 'click "Allow"; back'`. A `;` parts them, and `drive` alone lists the
+  steps (click, hold, type, key, scroll, swipe, back, state, lose, restore, restart).
+- After each step it waits until the screen is at rest and prints the text that appeared (`+`), went away (`-`) or changed
+  in its place (`~`), and the requests that app sent. An icon counts as text; a text that only moved does not. A step that
+  misses lists the texts that show and ends that app's steps, a crash comes with its message and stack, and both exit
+  with 1. A screen that never came to rest says what it waits for, and the steps go on.
+- `drive --save <name> "<steps>"` keeps the steps and their answers in `.retest/` of this worktree, and
+  `bun scripts/apps.ts retest <name>` runs them again, after a fix for example, and names each step that answers
+  differently and exits with 1, or says that nothing changed. A run with a step that missed is not saved. Both open the apps anew from what `launch` was given (page and states), with
+  a new stub and empty data, so give all steps from there, a state set by an earlier `drive` too. An app without steps is
+  closed.
+- A saved run does one app after the other, Mac first, each on a new stub of its own, so no app sees what the other did.
+  The Mac app then opens again on the start's page, beside the phone. The run also keeps the screen before the first
+  step and the layout mistakes each step brings. Ids, times and places are no difference, so a changed duration is not
+  found either.
+- `bun scripts/apps.ts inspect` lists the layout mistakes on the screen each running app shows: text that is cut or
+  overlaps, and what is partly outside the screen. Text shortened with an ellipsis comes apart, since it can be meant.
+  An app without mistakes says so in one line. Mistakes exit with 0, an app that gives no answer with 1.
+- `bun scripts/apps.ts compare .mekk/designs/<spec>/<screen>.v2.html` puts the drawing beside the screen each running app
+  shows, light above dark, on a sheet for each app, and prints the path of the sheets and of each picture. `--mac <file>` and `--phone <file>` give
+  each app its own drawing, and `--state empty` picks the drawing's state: bring the app to the same one with `drive` first.
+  Both apps get their theme back. Drawings are kept in `~/Library/Caches/agentview-launch/drawings` by their content,
+  state, theme and size, so one that did not change is not rendered again.
+- Each app has its own address on the stub (`STUB_APPS`), so a write in `/stub/writes` has `app`, and `lose` cuts off one
+  app only, until `restore`. Both share the stub's one open chat, so open the same chat in both.
+- What it started is kept in `~/Library/Caches/agentview-launch/<worktree>/state.json`, with the logs beside it.
+  `bun scripts/apps.ts launch stop` ends only those processes, by process id and start time, and removes the folder.
+- The phone is an emulator of this worktree's own, from port 5556 up, so it runs beside `avn` and other worktrees'. They
+  share one virtual phone in `~/Library/Caches/agentview-launch/avd`, which the first launch makes in a few minutes.
+  Nothing done in it is saved. Delete that folder to make it anew, for example after a new system image.
+- It refuses ports 7777, 7790 and 7778, and any adb device that is not an emulator.
+
 ## Phone
 
 The phone app takes the Mac's address under Settings > Mac and works over NetBird. It listens on one event stream
@@ -128,6 +171,24 @@ and the outbox is sent on every connect.
   `a shell am start -n no.pradhan.agentview.native/no.pradhan.agentview.nativeapp.MainActivity --ez readonly true --es origin http://localhost:7777`.
   Screenshots: `a exec-out screencap -p > /tmp/x.png` (check the file is not empty). Reset any `wm size` or `wm density`
   change and stop it with `a emu kill` as soon as the check is done; never leave it running.
+- The debug build has a test connection on an emulator (`android/app/src/debug/kotlin/.../bridge/`), the phone's
+  counterpart of the Mac's bridge. It starts with the app and listens on the emulator's own localhost, port 7779. A
+  release build and a real phone have none. After `a forward tcp:<free port> tcp:7779`, `curl 127.0.0.1:<free port>/read`
+  lists each window from back to front (page, sheet, dialog), with a line for every text, content description and
+  icon that shows: left, top, width and height in screen pixels, `tap` when it can be tapped, `text`, `description` or `icon`, and the
+  words or the icon's name. An icon with a description is listed by that alone, and a line icon (`shared/text/lineIcons.ts`)
+  without one is not listed. System dialogs, web views and other apps cannot be read; it says so when the app is not in front.
+  `inspect` lists the layout mistakes on show in the Mac's form and by its rules (below), with places in screen pixels.
+  The other words take their body as text (`curl -d '"Allow" long' .../click`). `click` takes a text that shows or `x y`,
+  and `long` holds it: a whole text first, then the start of one, then words in one, then an icon's name, then a part
+  of a word, and only in the window in front. A miss lists the texts it looked through. `keys` has a line for each key (`Enter`, `Backspace`) or `text <s>`,
+  which goes to the field with the focus. `back` closes the keyboard, menu, dialog or page. `scroll` takes `dy`, or
+  `x y dy [dx]`, and `swipe` takes `left`, `right`, `up` or `down`, then a text, `x y` or nothing. `sent` answers once
+  what a tap asked of the server is answered. `settle` answers once the server is linked, no request or other work is on
+  its way and no text has moved for 0.6 s, or after 5 s says what it still waits for. A tap's answer comes over the stream
+  after its request, so `drive` then takes an event id from the stub (`/stub/mark`, sent after all the rest) and gives it
+  to `settle`, which waits until the app has handled it. `theme` takes
+  `light`, `dark` or `system`, or nothing to say which is set, and is not saved.
 - To check pushes with Mekk closed: start `scripts/audit/sandbox.sh --hub --seed` and ntfy's container
   (`podman run -p 127.0.0.1:<port>:80 -e NTFY_BASE_URL=http://127.0.0.1:<port> docker.io/binwiederhier/ntfy serve`), put
   that address as `ntfyServer` in the sandbox's `.mekk/observe.json`, and `adb reverse` all three ports. Build with
@@ -198,7 +259,13 @@ what it waited for: use it in place of a sleep. In a test copy `click` and `hove
 `click "Fix the login bug" right`. It is looked up in what the window shows: a whole text or tooltip first, then the
 start of one, then words in one, then an icon's file name (`ellipsis`), which finds the ··· buttons. The answer says what
 it hit and how many more fit; a miss lists every text that shows. `shell/words` reads the text from the drawn frame, so
-nothing needs a test id. A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
+nothing needs a test id. `read` lists all of it in a test copy, row by row from the top: left, top, width and height in
+window points, `text` or `icon`, and the text or the icon's file name in quotes, as in `10 30 71 13 text "Fix the bug"`.
+`inspect` lists the layout mistakes on show in a test copy, a line for each and nothing without any: `cut`, `overlap`,
+`outside` (text or a control past the window's edge) and `shortened` (an ellipsis), with place and text, as in
+`cut 10 30 110 13 "Fix the login bug" right`. To tell a list that scrolls on from a text that is cut, it scrolls such a
+place a point or two and back. The rules and their cases are in `shared/fixtures/layout-problems.json`.
+A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
 
 **Pictures.** `scripts/shots.ts` is the only way to take desktop pictures. To see a change, take one sheet:
 

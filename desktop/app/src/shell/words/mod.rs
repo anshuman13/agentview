@@ -1,5 +1,6 @@
 // What a test copy's window says and where, so the bridge can click a button or a row by its text, its tooltip or its
 // icon. The words are put together from the drawn frame (`layer`), so whatever shows can be found and nothing else.
+mod inspect;
 mod layer;
 pub mod sheet;
 
@@ -8,15 +9,17 @@ use std::cell::RefCell;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+pub use inspect::inspect;
 pub use layer::{TextLayer, WindowLayer};
 
 #[derive(Debug, Clone, PartialEq)]
 enum What {
     Text(String),
     Icon(String),
+    Button,
 }
 
-// One glyph or icon in window points; `y` is a glyph's baseline and an icon's middle.
+// One glyph, icon or button in window points; `y` is a glyph's baseline and the middle of the others.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Mark {
     what: What,
@@ -24,6 +27,9 @@ pub struct Mark {
     right: f32,
     y: f32,
     em: f32,
+    // All of it, and the area it is cut to.
+    ink: Bounds<f32>,
+    clip: Bounds<f32>,
 }
 
 thread_local! {
@@ -51,10 +57,18 @@ pub fn layout(window: &Window) -> u64 {
     for m in layer::marks(window) {
         match &m.what {
             What::Text(s) | What::Icon(s) => s.hash(&mut h),
+            What::Button => {}
         }
         (m.x.to_bits(), m.y.to_bits()).hash(&mut h);
     }
     h.finish()
+}
+
+// Every text and icon that shows, a line for each: left, top, width and height in window points, `text` or `icon`, and
+// the text or the icon's file name in quotes. The phone's `/read` answers in the same form.
+pub fn read(window: &mut Window, cx: &mut App) -> String {
+    window.draw(cx).clear(cx);
+    listing(&layer::marks(window))
 }
 
 // Where `label` shows. Draws every view again first, since one kept from the frame before does not note its tooltips.
@@ -144,6 +158,54 @@ fn lines(marks: &[Mark]) -> Vec<Line> {
     out
 }
 
+// Middles this close, in points, stand on one row: an icon and the text beside it.
+const ROW: f32 = 4.;
+
+// Row by row from the top, each from left to right.
+fn listing(marks: &[Mark]) -> String {
+    struct Shown {
+        area: Bounds<f32>,
+        kind: &'static str,
+        name: String,
+    }
+    let shown = |[x, right, top, height]: [f32; 4], kind, name| Shown {
+        area: Bounds::new(point(x, top), size(right - x, height)),
+        kind,
+        name,
+    };
+    let texts = lines(marks).into_iter().map(|line| {
+        let of = |f: fn(&Char) -> f32| line.chars.iter().map(f);
+        let em = of(|c| c.em).fold(0., f32::max);
+        let left = of(|c| c.x).fold(f32::MAX, f32::min);
+        let right = of(|c| c.right).fold(f32::MIN, f32::max);
+        // From the top of a tall letter to the bottom of a hanging one.
+        shown([left, right, line.chars[0].y - 0.8 * em, em], "text", line.text())
+    });
+    let icons = marks.iter().filter_map(|m| match &m.what {
+        What::Icon(name) => Some(shown([m.x, m.right, m.y - m.em / 2., m.em], "icon", name.clone())),
+        What::Text(_) | What::Button => None,
+    });
+    let mut all: Vec<Shown> = texts.chain(icons).collect();
+    let middle = |s: &Shown| s.area.origin.y + s.area.size.height / 2.;
+    all.sort_by(|a, b| middle(a).total_cmp(&middle(b)));
+    let mut out = Vec::new();
+    let mut rest = all.as_mut_slice();
+    while let Some(first) = rest.first().map(middle) {
+        let (row, below) = rest.split_at_mut(rest.partition_point(|s| middle(s) - first <= ROW));
+        row.sort_by(|a, b| a.area.origin.x.total_cmp(&b.area.origin.x));
+        out.extend(row.iter().map(|Shown { area, kind, name }| {
+            let (at, size) = (area.origin, area.size);
+            let name = serde_json::Value::from(name.as_str());
+            format!(
+                "{:.0} {:.0} {:.0} {:.0} {kind} {name}",
+                at.x, at.y, size.width, size.height
+            )
+        }));
+        rest = below;
+    }
+    out.join("\n")
+}
+
 fn plain(s: &str) -> Vec<char> {
     s.chars()
         .filter(|c| !c.is_whitespace())
@@ -226,22 +288,35 @@ fn find(label: &str, marks: &[Mark], tips: &[(&str, f32, f32)]) -> Result<Hit, S
 
 #[cfg(test)]
 mod tests {
-    use super::{Hit, Mark, What, find};
+    use gpui_kit::{Bounds, point, size};
+
+    use super::{Hit, Mark, What, find, listing};
+
+    // Cut by nothing.
+    pub fn mark(what: What, x: f32, right: f32, y: f32, em: f32) -> Mark {
+        let (top, height) = match what {
+            What::Text(_) => (y - 10., 10.),
+            _ => (y - em / 2., em),
+        };
+        Mark {
+            what,
+            x,
+            right,
+            y,
+            em,
+            ink: Bounds::new(point(x, top), size(right - x, height)),
+            clip: Bounds::new(point(0., 0.), size(1000., 1000.)),
+        }
+    }
 
     // 13 pt text with 7 pt letters and 4 pt spaces.
-    fn text(s: &str, x: f32, y: f32) -> Vec<Mark> {
+    pub fn text(s: &str, x: f32, y: f32) -> Vec<Mark> {
         let mut at = x;
         let mut out = Vec::new();
         for c in s.chars() {
             let wide = if c == ' ' { 4. } else { 7. };
             if c != ' ' {
-                out.push(Mark {
-                    what: What::Text(c.to_string()),
-                    x: at,
-                    right: at + wide,
-                    y,
-                    em: 13.,
-                });
+                out.push(mark(What::Text(c.to_string()), at, at + wide, y, 13.));
             }
             at += wide;
         }
@@ -286,15 +361,29 @@ mod tests {
     }
 
     #[test]
+    fn a_window_reads_row_by_row_with_its_places() {
+        let icon = mark(What::Icon("ellipsis".into()), 200., 216., 34., 16.);
+        let marks = [
+            text("Second \"row\"", 10., 70.),
+            vec![icon],
+            text("Open", 240., 40.),
+            text("Fix the bug", 10., 40.),
+        ]
+        .concat();
+        let expected = [
+            r#"10 30 71 13 text "Fix the bug""#,
+            r#"200 26 16 16 icon "ellipsis""#,
+            r#"240 30 28 13 text "Open""#,
+            r#"10 60 81 13 text "Second \"row\"""#,
+        ];
+        assert_eq!(listing(&marks), expected.join("\n"));
+        assert_eq!(listing(&[]), "");
+    }
+
+    #[test]
     fn tooltips_and_icons_are_labels_too() {
         let mut marks = text("Closed tasks", 10., 20.);
-        let icon = |x: f32| Mark {
-            what: What::Icon("ellipsis".into()),
-            x,
-            right: x + 16.,
-            y: 30.,
-            em: 16.,
-        };
+        let icon = |x: f32| mark(What::Icon("ellipsis".into()), x, x + 16., 30., 16.);
         marks.push(icon(80.));
         let found = |label: &str| find(label, &marks, &[("Close", 300., 12.)]).map(|h| (h.x, h.y, h.what));
         assert_eq!(found("Close"), Ok((300., 12., "Close".into())));

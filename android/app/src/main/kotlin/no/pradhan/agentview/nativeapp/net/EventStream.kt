@@ -8,7 +8,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Request
+import okio.BufferedSource
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 val BACKOFF_SECONDS = listOf(1, 2, 4, 8, 15)
 fun backoffMs(attempt: Int, random: () -> Double = Math::random): Long {
@@ -69,9 +71,16 @@ class EventStream(
     private var job: Job? = null
 
     @Volatile private var call: Call? = null
-    private var lastId = ""
+
+    // Of the last event that was handled whole.
+    @Volatile var lastId = ""
+        private set
 
     @Volatile var lastSeen = 0L
+
+    // How many threads wait for the next line: a loop cancelled by a restart can still hold one beside the new loop's.
+    private val reading = AtomicInteger()
+    val waiting: Int get() = reading.get()
     private val link = StreamLink(onConnected)
 
     @Synchronized fun start() {
@@ -91,7 +100,7 @@ class EventStream(
                         val parser = SseParser({ lastId = it }, onData)
                         val src = r.body.source()
                         while (isActive) {
-                            val line = src.readUtf8Line() ?: break
+                            val line = next(src) ?: break
                             lastSeen = System.currentTimeMillis()
                             parser.line(line)
                         }
@@ -102,6 +111,15 @@ class EventStream(
                 if (!isActive) break
                 delay(backoffMs(attempt++))
             }
+        }
+    }
+
+    private fun next(src: BufferedSource): String? {
+        reading.incrementAndGet()
+        try {
+            return src.readUtf8Line()
+        } finally {
+            reading.decrementAndGet()
         }
     }
 

@@ -1,0 +1,26 @@
+{
+  "about": "What the Inspect tool says of one screen. A box is left, top, width, height in points (dp on the phone): `box` is the whole text, `clip` the area it is drawn in, the window when left out. `scrolls` are the sides to which its area scrolls on. A `control` is an icon or a button, `shortened` a text the app ended with an ellipsis.",
+  "window": [400, 300],
+  "cases": [
+    { "name": "text that fits is no problem", "shown": [{ "text": "Open", "box": [10, 20, 28, 13], "clip": [10, 16, 28, 20] }], "expected": [] },
+    { "name": "a text wider than its box is cut", "shown": [{ "text": "Fix the login bug", "box": [10, 20, 110, 13], "clip": [10, 16, 60, 20] }], "expected": ["cut 10 20 110 13 \"Fix the login bug\" right"] },
+    { "name": "a text higher than its box is cut", "shown": [{ "text": "Title", "box": [10, 20, 40, 24], "clip": [0, 26, 200, 14] }], "expected": ["cut 10 20 40 24 \"Title\" top bottom"] },
+    { "name": "one point is no cut", "shown": [{ "text": "Open", "box": [10, 20, 29, 13], "clip": [10, 21, 28, 20] }], "expected": [] },
+    { "name": "a list that scrolls on is no problem", "shown": [{ "text": "Last row", "box": [10, 190, 60, 13], "clip": [0, 50, 400, 145], "scrolls": ["bottom"] }], "expected": [] },
+    { "name": "a list at its end still cuts", "shown": [{ "text": "Last row", "box": [10, 190, 60, 13], "clip": [0, 50, 400, 145], "scrolls": ["top"] }], "expected": ["cut 10 190 60 13 \"Last row\" bottom"] },
+    { "name": "a text cut to the side in a list that scrolls down", "shown": [{ "text": "A long row", "box": [10, 190, 80, 13], "clip": [0, 50, 60, 145], "scrolls": ["top", "bottom"] }], "expected": ["cut 10 190 80 13 \"A long row\" right"] },
+    { "name": "a text past the window's edge", "shown": [{ "text": "Save", "box": [380, 20, 30, 13] }], "expected": ["outside 380 20 30 13 \"Save\" right"] },
+    { "name": "a control past the window's edge", "shown": [{ "text": "icon plus", "box": [-6, 20, 16, 16], "control": true }], "expected": ["outside -6 20 16 16 \"icon plus\" left"] },
+    { "name": "a control past its own area only", "shown": [{ "text": "icon plus", "box": [50, 20, 16, 16], "clip": [0, 0, 60, 60], "control": true }], "expected": [] },
+    { "name": "a page that scrolls on past the window's edge", "shown": [{ "text": "More", "box": [10, 292, 30, 13], "scrolls": ["bottom"] }, { "text": "icon plus", "box": [60, 290, 16, 16], "scrolls": ["bottom"], "control": true }], "expected": [] },
+    { "name": "both cut by its box and past the window", "shown": [{ "text": "Long note", "box": [350, 20, 90, 20], "clip": [350, 20, 50, 12] }], "expected": ["cut 350 20 90 20 \"Long note\" bottom", "outside 350 20 90 20 \"Long note\" right"] },
+    { "name": "texts over each other", "shown": [{ "text": "Fix the bug", "box": [10, 20, 71, 12] }, { "text": "3 min", "box": [60, 22, 30, 12] }], "expected": ["overlap 10 20 71 12 \"Fix the bug\" with 60 22 30 12 \"3 min\""] },
+    { "name": "texts that only touch", "shown": [{ "text": "One", "box": [10, 20, 20, 12] }, { "text": "Two", "box": [29, 20, 20, 12] }, { "text": "Three", "box": [10, 30, 30, 12] }], "expected": [] },
+    { "name": "only what shows can overlap", "shown": [{ "text": "Fix the bug", "box": [10, 20, 71, 12], "clip": [10, 16, 40, 20] }, { "text": "3 min", "box": [60, 20, 30, 12] }], "expected": ["cut 10 20 71 12 \"Fix the bug\" right"] },
+    { "name": "a text drawn twice in one place is one", "shown": [{ "text": "Working", "box": [10, 20, 50, 12] }, { "text": "Working", "box": [10, 20, 50, 12] }], "expected": [] },
+    { "name": "an icon on a text is no overlap", "shown": [{ "text": "Working", "box": [10, 20, 50, 12] }, { "text": "icon dot", "box": [50, 20, 8, 8], "control": true }], "expected": [] },
+    { "name": "a shortened text is listed apart", "shown": [{ "text": "Fix the lo…", "box": [10, 20, 70, 13], "clip": [10, 16, 72, 20], "shortened": true }], "expected": ["shortened 10 20 70 13 \"Fix the lo…\""] },
+    { "name": "a sliver under a point does not show", "shown": [{ "text": "Next", "box": [10, 20, 30, 13], "clip": [0, 0, 400, 20.5] }], "expected": [] },
+    { "name": "cuts come first, then overlaps, outside and shortened", "shown": [{ "text": "Fix…", "box": [10, 100, 30, 13], "shortened": true }, { "text": "Save", "box": [380, 20, 30, 13] }, { "text": "Send", "box": [370, 20, 30, 13] }, { "text": "say \"hi\"", "box": [10, 60, 50, 13], "clip": [10, 60, 30, 13] }], "expected": ["cut 10 60 50 13 \"say \\\"hi\\\"\" right", "overlap 380 20 30 13 \"Save\" with 370 20 30 13 \"Send\"", "outside 380 20 30 13 \"Save\" right", "shortened 10 100 30 13 \"Fix…\""] }
+  ]
+}
