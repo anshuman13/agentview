@@ -1,6 +1,6 @@
 // The page of a build on the engine, from its plan to its result, with the conversation beside it. This file reads the
 // plan and the build and sends what you do. frame.rs draws the frame and its header, pictures.rs reads the pictures,
-// lines.rs draws what a build says in the conversation, plan/ has the pages of a plan and feature/ those of a build: its
+// large.rs shows one of them over the whole page, lines.rs draws what a build says in the conversation, plan/ has the pages of a plan and feature/ those of a build: its
 // features, one of them, a task and a review. agent.rs is the chat of the open task, and each other body has its own
 // file: history.rs, question.rs, switch.rs.
 // What a body keeps for itself, such as a field or a fold, is the `State` in its file.
@@ -8,14 +8,16 @@ mod agent;
 mod feature;
 mod frame;
 mod history;
+mod large;
 pub mod lines;
 mod pictures;
 mod plan;
 mod question;
 mod rules;
+mod subtasks;
 mod switch;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use gpui_kit::*;
@@ -169,6 +171,8 @@ pub struct BuildPage {
     part: Option<String>,
     // The place of the open task or step, over the page of its feature.
     task: Option<u32>,
+    // The subtasks whose text is open, each by the place of its task and its own in that task.
+    unfolded: HashSet<(u32, usize)>,
     side: Option<Side>,
     log: Log,
     history: Option<Result<Vec<BuildDecision>, String>>,
@@ -181,6 +185,7 @@ pub struct BuildPage {
     // A narrow window shows the conversation.
     talk: bool,
     pictures: Pictures,
+    large: large::Large,
     reads: Reads,
     // The times last drawn, and the clock that says when one changes.
     times: Vec<String>,
@@ -227,6 +232,7 @@ impl BuildPage {
             pick: None,
             part: None,
             task: None,
+            unfolded: HashSet::new(),
             side: None,
             log: Log::default(),
             history: None,
@@ -235,6 +241,7 @@ impl BuildPage {
             stops: false,
             talk: false,
             pictures: Pictures::default(),
+            large: large::Large::default(),
             reads: Reads::default(),
             times: Vec::new(),
             tick: None,
@@ -270,10 +277,11 @@ impl BuildPage {
         }
         // Beside a large picture there is no room for it.
         if enlarged && rules::talk_width(f32::from(self.room)).is_some() {
-            self.back_in_plan(cx);
+            self.close_large(cx);
         }
         self.close_side(cx);
         self.talk = true;
+        self.hide_live(cx);
         cx.notify();
     }
 
@@ -294,6 +302,7 @@ impl BuildPage {
         let was = std::mem::replace(&mut self.key, key);
         let other = was.chat != self.key.chat;
         if other {
+            self.hide_live(cx);
             self.clear();
         }
         let slug = |k: &Key| k.plan.as_ref().map(|(slug, _)| slug.clone());
@@ -320,11 +329,13 @@ impl BuildPage {
         self.view = None;
         self.pick = None;
         (self.part, self.task, self.side) = (None, None, None);
+        self.unfolded.clear();
         self.log = Log::default();
         self.history = None;
         self.refused = None;
         (self.busy, self.stops, self.talk) = (false, false, false);
         self.pictures.clear();
+        self.large.forget();
         self.reads = Reads::default();
         (self.tick, self.poll) = (None, None);
         self.scroll = ScrollHandle::new();
@@ -406,6 +417,7 @@ impl BuildPage {
                 if !first && id(&view) != id(&self.view) {
                     (self.part, self.task, self.side) = (None, None, None);
                     self.stops = false;
+                    self.large.leave();
                 }
                 self.view_gone = view.is_none();
                 self.view = view;
@@ -571,6 +583,7 @@ impl BuildPage {
     // Back to the page under the task, and to the conversation.
     fn leave_task(&mut self, cx: &mut Context<Self>) {
         self.task = None;
+        self.large.leave();
         if matches!(self.side, Some(Side::Task(_) | Side::Tried)) {
             self.close_side(cx);
         }
@@ -579,6 +592,9 @@ impl BuildPage {
     }
 
     pub(super) fn back_in_build(&mut self, cx: &mut Context<Self>) {
+        if self.enlarged() {
+            return self.close_large(cx);
+        }
         if self.task_on().is_none() {
             self.part = None;
         }
@@ -602,7 +618,9 @@ impl BuildPage {
         let other = matches!(&pick, Pick::Build(id) if on.as_ref() != Some(id));
         self.pick = Some(pick);
         (self.part, self.task) = (None, None);
+        self.unfolded.clear();
         self.plan_state.leave();
+        self.large.leave();
         self.close_side(cx);
         self.scroll = ScrollHandle::new();
         if other {
@@ -655,6 +673,7 @@ impl BuildPage {
 
     fn open_side(&mut self, side: Side, cx: &mut Context<Self>) {
         self.side = Some(side);
+        self.large.leave();
         self.talk = false;
         self.log = Log::default();
         self.history = None;
@@ -938,6 +957,7 @@ impl BuildPage {
             "history": self.history.as_ref().and_then(|h| h.as_ref().ok()).map(Vec::len),
             "switch": self.entries().iter().map(|e| json!([e.title, e.word, e.on])).collect::<Vec<_>>(),
             "pictures": self.pictures.counts(),
+            "large": self.large_state(cx),
             "cwd": !self.cwd(cx).is_empty(),
             "stops": self.stops,
             "busy": self.busy,

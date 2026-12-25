@@ -1,9 +1,20 @@
 #!/bin/sh
 # Keeps desktop/target on a disk in memory, so that compiling does not wear the SSD. desktop/env.sh calls it before each
-# cargo run; a restart empties the disk and the next call makes it again. Only for the main checkout of a Mac that has
-# the file ~/.mekk/ram-target. When it cannot, it says why and cargo uses the SSD folder.
+# cargo run; a restart empties the disk and the next call makes it again. Only for a Mac that has the file
+# ~/.mekk/ram-target. When it cannot, it says why and cargo uses the SSD folder. A worktree gets a link to the folder of
+# the main checkout, on any Mac, so the packages are compiled once for all of them.
 marker="$HOME/.mekk/ram-target"; [ -e "$marker" ] || marker="$HOME/.agentview/ram-target"
-repo=$(cd "$(dirname "$0")/.." && pwd) || exit 0
+repo="${RAM_TARGET_REPO:-$(cd "$(dirname "$0")/.." && pwd)}"
+if [ -f "$repo/.git" ]; then
+  common=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
+  main=$(dirname "$common")
+  [ -d "$main/desktop" ] || exit 0
+  RAM_TARGET_REPO="$main" "$0"
+  [ -e "$main/desktop/target" ] || mkdir "$main/desktop/target"
+  # A folder of its own from before stays.
+  [ -d "$repo/desktop/target" ] && [ ! -L "$repo/desktop/target" ] || ln -sfn "$main/desktop/target" "$repo/desktop/target"
+  exit 0
+fi
 [ -e "$marker" ] && [ -d "$repo/.git" ] || exit 0
 
 name=AgentViewTarget
@@ -18,13 +29,13 @@ linked() { [ "$(readlink "$target")" = "$folder" ]; }
 if linked && mounted && [ -d "$folder" ]; then
   # Room for the compile that follows: the disk is 10 GB.
   used=$(df -m "$volume" | awk 'NR == 2 { print $3 }')
-  [ "${used:-0}" -le 8000 ] || "$repo/scripts/prune-target.sh"
+  [ "${used:-0}" -le 8000 ] || "$(dirname "$0")/prune-target.sh" "$repo"
   exit 0
 fi
 
 # One call at a time makes the disk; the others wait for it.
 if [ "$1" != locked ]; then
-  lockf -k -t 60 "$marker.lock" "$0" locked
+  lockf -k -t 60 "$marker.lock" env RAM_TARGET_REPO="$repo" "$0" locked
   exit 0
 fi
 

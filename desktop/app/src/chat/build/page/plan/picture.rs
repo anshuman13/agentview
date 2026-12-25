@@ -4,23 +4,34 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::super::BuildPage;
+use super::super::large::Choice;
 use super::super::pictures::Shot;
-use super::figure::{DESKTOP_SHAPE, Drawn, PHONE_SHAPE, drawn};
-use super::rules::{At, Opened};
+use super::figure::{Drawn, drawn};
+use super::rules::{At, Opened, version_of};
 use super::small;
-use crate::format::capital;
 use crate::protocol::{BuildPlan, DesignNote, PlanAct, PlanPart, PlanScreen};
 use crate::theme::kit::Tip;
-use crate::theme::menu::{self, Entry};
 use crate::theme::{Colors, Theme, kit, tokens};
-
-const PHONE_MOST: f32 = 390.;
 
 impl BuildPage {
     // The state you chose, else the first it is drawn in.
     fn drawn_state(&self, states: &[String]) -> Option<String> {
         let chosen = self.plan_state.state.as_ref().filter(|s| states.contains(s));
         chosen.or(states.first()).cloned()
+    }
+
+    // The screens there is a picture of, and the id of the open one.
+    pub(in super::super) fn plan_choices(&self, plan: &BuildPlan) -> (Vec<Choice>, String) {
+        let open = match self.at_in(plan) {
+            At::Picture(_, screen) => screen.id.clone(),
+            _ => String::new(),
+        };
+        let choice = |d: Drawn| Choice {
+            id: d.screen.id.clone(),
+            name: d.screen.name.clone(),
+            phone: d.shot.phone,
+        };
+        (drawn(plan, &plan.parts).into_iter().map(choice).collect(), open)
     }
 
     // The choices beside the way back.
@@ -32,86 +43,82 @@ impl BuildPage {
         cx: &Context<Self>,
     ) -> Vec<AnyElement> {
         let all = drawn(plan, &plan.parts);
-        let screens = all.iter().map(|d| {
-            let (me, id) = (cx.weak_entity(), d.screen.id.clone());
-            let icon = if d.shot.phone { "device-mobile" } else { "vm" };
-            Entry::toggle(d.screen.name.clone(), id == screen.id, move |_, cx| {
-                let _ = me.update(cx, |p, cx| p.swap_picture(id.clone(), cx));
-            })
-            .mark(icon, c.fg_muted)
-        });
-        let screens = (all.len() > 1).then(|| menu::narrow("build-picture-screen", screens.collect(), c.fg_muted));
         let own = all.iter().find(|d| d.screen.id == screen.id);
         let states = own.map(Drawn::states).unwrap_or_default();
         let on = self.drawn_state(states);
-        let entries = states.iter().map(|state| {
-            let (me, to) = (cx.weak_entity(), state.clone());
-            Entry::toggle(capital(state), on.as_ref() == Some(state), move |_, cx| {
-                let _ = me.update(cx, |p, cx| {
-                    p.plan_state.state = Some(to.clone());
-                    cx.notify();
-                });
-            })
-        });
-        let states = (states.len() > 1).then(|| menu::narrow("build-picture-state", entries.collect(), c.fg_muted));
-        let screens = screens.map(IntoElement::into_any_element);
-        screens
-            .into_iter()
-            .chain(states.map(IntoElement::into_any_element))
-            .collect()
+        let (screens, _) = self.plan_choices(plan);
+        let set = |p: &mut Self, state: String, cx: &mut Context<Self>| {
+            p.plan_state.state = Some(state);
+            cx.notify();
+        };
+        let acts = (Self::swap_picture as _, set as _);
+        Self::large_menus((screens, &screen.id), (states, on.as_deref()), acts, c, cx)
     }
 
-    pub(super) fn plan_picture(
-        &self,
-        plan: &BuildPlan,
-        part: &PlanPart,
-        screen: &PlanScreen,
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Div {
-        let all = drawn(plan, &plan.parts);
-        let Some(own) = all.into_iter().find(|d| d.screen.id == screen.id) else {
-            return small("This screen has no picture", c.fg_muted);
+    // The large picture in the state you chose.
+    pub(in super::super) fn plan_large(&self, plan: &BuildPlan) -> Option<Shot> {
+        let At::Picture(_, screen) = self.at_in(plan) else {
+            return None;
         };
-        let mut shot = own.shot.clone();
-        if let Some(state) = self.drawn_state(own.states()) {
+        let all = drawn(plan, &plan.parts);
+        let own = all.into_iter().find(|d| d.screen.id == screen.id)?;
+        let state = self.drawn_state(own.states());
+        let mut shot = own.shot;
+        if let Some(state) = state {
             shot.state = state;
         }
-        let room = self.body_width();
-        let (wide, shape) = if shot.phone {
-            (room.min(PHONE_MOST), PHONE_SHAPE)
-        } else {
-            (room, DESKTOP_SHAPE)
+        Some(shot)
+    }
+
+    // One that is an image. A drawing takes the place of the page (`large.rs`).
+    pub(super) fn plan_picture(&self, plan: &BuildPlan, screen: &PlanScreen, c: &Colors, cx: &Context<Self>) -> Div {
+        let Some(shot) = self.plan_large(plan) else {
+            return small("This screen has no picture", c.fg_muted);
         };
-        let frame = div().w(px(wide)).h(px((wide / shape).floor())).mx_auto();
         let picture = if self.picture_failed(&shot, cx) {
             let again = shot.clone();
             let retry = kit::button("build-picture-retry", "Retry", c)
                 .on_click(cx.listener(move |p, _, _, cx| p.read_again_picture(&again, cx)));
-            kit::failed("Could not load the drawing", Some(retry), c)
+            kit::failed("Could not load the picture", Some(retry), c)
         } else {
-            frame.child(self.picture(&shot, c, cx))
+            self.still(&shot, c, cx)
         };
-        let today = own.version.is_none().then(|| {
+        let today = version_of(screen).is_none().then(|| {
             div()
                 .flex()
                 .flex_col()
                 .child(small("The screen as it is today", c.fg_muted))
                 .children((!screen.why.is_empty()).then(|| small(screen.why.clone(), c.fg)))
         });
-        let notes = screen.version.and_then(|version| {
-            let own = screen.notes.iter().find(|n| n.version == version)?;
-            (!own.notes.is_empty()).then(|| self.notes(part, screen, version, &own.notes, c, cx))
-        });
-        let open = !plan.started;
         div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_24)
             .child(picture)
             .children(today)
-            .children(notes.filter(|_| open))
-            .children(open.then(|| self.change_field(c)))
+            .children(self.picture_foot(plan, c, cx))
+    }
+
+    // Under the large picture: the notes that are not sent and the field for what should change. A plan that is being
+    // built has neither.
+    pub(in super::super) fn picture_foot(&self, plan: &BuildPlan, c: &Colors, cx: &Context<Self>) -> Option<Div> {
+        let At::Picture(part, screen) = self.at_in(plan) else {
+            return None;
+        };
+        if plan.started {
+            return None;
+        }
+        let notes = screen.version.and_then(|version| {
+            let own = screen.notes.iter().find(|n| n.version == version)?;
+            (!own.notes.is_empty()).then(|| self.notes(part, screen, version, &own.notes, c, cx))
+        });
+        let foot = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_24)
+            .children(notes)
+            .child(self.change_field(c));
+        Some(foot)
     }
 
     // Enter sends it to the chat, which draws the screen again.
@@ -201,7 +208,7 @@ impl BuildPage {
         self.plan_act(act, cx, |p, ok, _| p.plan_state.wipe |= ok);
     }
 
-    fn swap_picture(&mut self, id: String, cx: &mut Context<Self>) {
+    pub(in super::super) fn swap_picture(&mut self, id: String, cx: &mut Context<Self>) {
         self.trim_opened();
         self.plan_state.opened.pop();
         self.open_in_plan(Opened::Picture(id), cx);

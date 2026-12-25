@@ -213,7 +213,7 @@ describe('the check and the review of a feature', () => {
     expect(p.b.screens?.[0].accepted).toBeUndefined();
   });
 
-  it('come a second time only after a fix, which is a task of the same feature', () => {
+  it('come again only after a fix, which is a task of the same feature', () => {
     const p = reviewed([screen('list', [1])]);
     p.finish(1);
     p.finish(2);
@@ -221,7 +221,7 @@ describe('the check and the review of a feature', () => {
     expect([started(p), states(p)[0]]).toEqual([[1, 2, 1002], 'running']);
     added(p);
     expect([p.b.features[0].tasks, started(p).at(-1)]).toEqual([[1, 2, 6], 6]);
-    p.finish(6);
+    p.finish(6, []);
     look(p, ['list']);
     expect(ran(p)).toEqual(['check a', 'review a', 'check a', 'review a']);
     expect([p.b.tasks.length, ...states(p)]).toEqual([6, 'done', 'running', 'waiting']);

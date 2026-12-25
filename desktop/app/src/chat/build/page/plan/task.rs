@@ -49,6 +49,7 @@ impl BuildPage {
             .gap(px(TASK_GAP))
             .child(top)
             .children((!own.is_empty()).then(|| self.task_pictures(&own, c, cx)))
+            .children(self.subtasks(task.n, &task.subtasks, false, c, cx))
             .children(
                 (!task.done.trim().is_empty())
                     .then(|| section("Done when", None, c).child(text("done", &format!("- {}", task.done)))),

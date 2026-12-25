@@ -15,14 +15,15 @@ A Claude chat that works unattended cannot start a build.
 
 The text comes first (`ENGINE_BUILD_RULES` in `agent/tools/build.ts`): the chat's agent says what it understood, asks one question at a time and writes the spec as text in the chat. It draws only when you agree. With `/build auto` it asks nothing.
 
-Then it draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 1 to 6 parts with their screens, tasks and proof, its decisions
+Then it draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in short steps, as many parts as the request has, with their screens, tasks and proof, its decisions
 (what and why, one sentence each), what stays as it is, the check command and the details for the agents. Each part becomes a feature of the build, and a task marked `first` is built first in its part. A later call sends only the parts and decisions that change.
 
 - `shared/build/plan/plan.ts` reads the plan. `spec.ts` makes the spec from it and reads it back with the parsers of a spec. A plan that fails either is refused with the place that is
   wrong, and no file changes (`session/build/plan/writePlan.ts`).
 - The server keeps `plan.json` beside `state.json` in `.mekk/designs/<slug>/`. The drawings are `<screen>.v<N>.html` in the same folder.
 - Every decision the agent made by itself is saved in `decisions`, also one without options, and a new plan without the list is refused. An older plan has `choices` with options instead: it still opens, its choices are also in the `decisions` of `BuildPlan`, and a new choice is refused.
-- The name of a feature or a task has at most 44 characters (`MAX_NAME`), so it fits one row. A longer one is refused with the limit.
+- Work of a feature that belongs together is one parent task with `subtasks`, so one agent has all of it. Another task is only for what another agent can do on its own.
+- The name of a feature, a task or a subtask has at most 44 characters (`MAX_NAME`), so it fits one row. A longer one is refused with the limit.
 - When the turn that wrote a plan ends, the chat says "The plan is ready" (`PlanActs.turnEnded`). That line has the id `<slug>:plan:<when>`, for the apps to open the plan from, and is there again when the chat is loaded. Until Build all the chat needs you with "Build plan", except while it works.
 - `newCheck` marks a check command that no plan of this project was started with. A plan that starts by itself names such a command in the chat.
 - `before` lists what could stop the work at night, to ask one at a time (`plan/before.ts`): a check command no build of the project has run, the `commands` a task names as needing your permission, and the `questions` you left open in the chat. `settle` answers one, and `approve` with `night` is refused while one is open. By day Build all does not wait for them.
@@ -42,7 +43,7 @@ takes one `PlanAct`: `choose`, `change`, `notes`, `settle` or `approve` with the
 
 The engine (`server/src/session/build/engine/`, [architecture.md](../architecture.md)) runs a build beside its chat: no row of its own, and no turn of the chat's agent.
 Each task is a new agent session with that task's part of the spec. The agent works for as many turns as it needs, and only its calls end the work: `task_done` with a
-summary, or `task_blocked` with a question. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command waits for the whole feature.
+summary, or `task_blocked` with a question. A task can have subtasks: its one agent builds them in order, commits each and ticks it with `subtask_done`, and a new agent goes on after those that are ticked. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command waits for the whole feature.
 
 | Event | What happens |
 | --- | --- |
@@ -73,8 +74,8 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - With `until` no task starts after that time, and what runs is finished. What you ask for later (Send back, a problem to fix, an answer, Start over, a new task or feature) is still built, with the tasks it comes after (`afterStop`). The rest waits for Build the rest or a new stop time. When all is built earlier the build ends, unless it was started with Find more work.
 - Find more work comes with a prompt (`more`): what to try and look for. The plan suggests one from its features and what stays as it is (`morePrompt`), and you can change it. `/build until HH:MM find more work` uses the suggested one.
 - The search starts when your own features are built or wait for you, and work you answer goes on beside it. A fresh agent tries the built app, and reads what the reviews found and the open tasks on the Board. It hands in one thing with its reason (`look_done`), which becomes a feature of its own with `found`.
-  A bug or small change is built and reviewed as your features are. A new feature or layout is only written as a plan (`plan/foundPlan.ts`): `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it. Started while the build still goes on, it waits as the next build of the chat.
-- The build looks no more after two searches in a row that found nothing (`MAX_DRY`), at the stop time or at the weekly limit. A search that runs at the stop time finishes: a plan it wrote is kept, and a small thing is left for you and not built.
+  A bug or small change is built and reviewed as your features are. A new feature or layout is drawn and planned by the search (`plan/foundPlan.ts`), and its parts then join the build and are built and reviewed the same night. One that comes in after the stop time, or that could not be added, stays a plan: `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it.
+- The build looks again and again until the stop time or the weekly limit, also after a search that found nothing. The next search is told where the earlier ones looked. After a search that failed it waits 15 minutes (`SEARCH_AGAIN_MS`). A search that runs at the stop time finishes: a plan it wrote is kept, and a small thing is left for you and not built.
 - A build with a stop time keeps what happened by the clock, in `night` of the `BuildView` (`engine/night.ts`). `look` marks the lines about the search.
 - `why` in the `BuildView` says in one line why such a build ended, is paused or waits: everything was built, nothing more was found, the 5-hour or weekly limit, a restart, a failed check, nothing was finished, your pause or your answer. After the stop time it names what is still built, such as "Goes on until Mute a chat is built". Without `why` the build simply runs until its stop time.
 - Nothing about a build with a stop time rings before that time, on the phone or the Mac, also not a question, a failure or its end (`host/night/night.ts`). At the stop time each such build sends one notification with how things stand then: how it ended, or what still waits for you. Which builds have something to say is kept in `~/.mekk/held-notifications.json`, so a restart loses nothing.
@@ -100,16 +101,16 @@ feature run side by side. A feature that only waits for an answer lets the next 
 When the tasks of a feature are merged, two steps run before the next feature starts (`engine/features.ts` says when, `engine/end.ts` what follows). They have numbers over 1000 (`STEP_FROM`):
 
 1. Check: the server runs the approved command once in the build's folder. The command is what compiles the full app and runs the integration tests. A commit that passed already is not checked again.
-2. Review: a fresh agent that built none of it reads the feature's commits, opens the built app, uses each screen and compares it with its drawing in light and dark. It hands in problems, pictures, differences, what it checked and what it could not. A screen of several features is looked at after the last one that changes it. Single tasks are not reviewed.
+2. Review: a fresh agent that built none of it reads the feature's commits, opens the built app, tries every action, state and error of it, and compares each screen with its drawing in light and dark. It hands in problems, pictures, differences, what it checked and what it could not. A screen of several features is looked at after the last one that changes it. Single tasks are not reviewed.
 
-A failed check, at most 3 serious problems and each screen that differs go back by themselves, as tasks of the feature. After those the check and the review run once more, and the review reads only what is new.
-What is still wrong then goes in the result, and the build goes on. A screen you send back gets the same two steps, and nothing goes back by itself after them. A feature with an open question is reviewed when its last task is merged, or when the build ends.
+A failed check, every problem the review found and each screen that differs go back by themselves: one task fixes the check and the problems, and each screen has its own. Then the check and the review run again, and the review tests what was fixed and what that may have broken. This goes on until nothing is wrong, and the next feature waits for it.
+It ends early when a fix changed nothing or the stop time or weekly limit is reached. What is still wrong is then in the result, and the build goes on. A screen you send back gets the same steps. A feature with an open question is reviewed when its last task is merged, or when the build ends.
 
 At the end of the build a recap says per feature what works now and how to try it, what is left for you and what was not checked. A step that gives no result does not hold the build: the result says so. Only a check that you have to clear, such as a
 folder on another branch, waits for you. "Final check: skip" leaves out all but the review of the drawn screens. After the stop time the steps still run, and add no tasks.
 
-A task that changes a screen hands in real pictures with `screen_done` when the screen works. The server copies them to `built/` in the design's folder, and they take the place of the drawing.
-A task that hands in none is asked for them once. No screen waits for you to say Good. Send back works once a screen is built, also after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
+A task takes no pictures and starts no app, emulator or test server (`TEST_RULE` in `shared/build/build.ts`, which `AGENTS.md` repeats). The review tests the finished feature in the real apps and takes all pictures in that run. The server copies them to `built/` in the design's folder, and they take the place of the drawing.
+No screen waits for you to say Good. Send back works once a screen is built, also after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
 goes on.
 
 The routes take `chat` and, for another build than the one that goes on, `run`. The types are in `shared/protocol.ts`.
@@ -133,14 +134,14 @@ A chat with a plan or a build on the engine shows one page with the conversation
 
 - A plan has its title, its goal, How it looks, How it behaves and Tasks (`plan/mod.rs`), as on the phone. With several features it opens on their list, and each has its own page. With screens of both apps a switch shows those of the Mac or the phone. An older plan's choices stand there as decisions, without their options.
 - How it behaves lists what the feature does, every decision with its reason, the note and what stays as it is (`shared/fixtures/plan-behaves.json`, shared with the phone). A click on a decision starts your change in the message box.
-- A task of the plan opens its own page (`plan/task.rs`): its text, its drawings, Done when and Starts after.
-- A click on a drawing there makes it large (`plan/picture.rs`), with a choice of screen and state in the header. It covers the conversation, and the field under it sends your change to the chat. Dots beside a picture's name say that it is drawn in more than one state. Notes pinned on the phone can be removed or sent there, but not added.
+- A task of the plan opens its own page (`plan/task.rs`): its text, its drawings, its subtasks by name, Done when and Starts after. A click on a subtask unfolds what is to be done in it (`subtasks.rs`).
+- A click on a drawing there makes it large (`large.rs`), with a choice of screen and state in the header. It is the drawing itself, so its steps and choices can be clicked. The right and left arrows go a step further or back in it and then to the next or previous drawing, and Escape goes back to the page. It covers the conversation, and the field under it sends your change to the chat. Notes pinned on the phone can be removed or sent there, but not added.
 - A new check command, and why Build all has to wait, stand whole above the header with Build all.
 - Build overnight stands beside Build all (`plan/evening.rs`). Its card first asks what `before` holds, one question at a time, and then for the stop time and whether to stop or find more work when all is built, as on the phone. The header has no buttons while the card is open.
 - "The plan is ready" in the conversation has Read the plan, which opens the page. It is only there for the chat's newest plan.
-- A build with one feature opens on that feature (`feature/mod.rs`): its title and goal, How it looks with the real screens in place of the drawings as they come, a row per task, and How it behaves. Each row has a mark and a word: grey is not started, yellow is in progress, green is done. The rules are those of the phone (`shared/fixtures/build-feature.json`), but a row without a word there says Waiting or Done here. A click on a row opens the task.
+- A build with one feature opens on that feature (`feature/mod.rs`): its title and goal, How it looks with the real screens in place of the drawings as they come, a row per task, and How it behaves. Each row has a mark and a word: grey is not started, yellow is in progress, green is done. The rules are those of the phone (`shared/fixtures/build-feature.json`), but a row without a word there says Waiting or Done here. A click on a picture makes it large (`large.rs`), and one on a row opens the task.
 - A build with several features opens on their list (`feature/list.rs`): its title and goal, then a row per feature with its number of tasks and its status. The rules are those of the phone (`shared/fixtures/build-features.json`). A click opens the page of the feature, and the header leads back. The recap at the end has a row of its own while it runs.
-- A task opens its own page (`feature/task.rs`): its text, its built screens or drawings, Done when, which is ticked once the task is done, and Starts after. A fix has the page of the task it mends.
+- A task opens its own page (`feature/task.rs`): its text, its built screens or drawings, the names of its subtasks with how far they are, Done when, which is ticked once the task is done, and Starts after. A click on a picture makes it large, as in the plan (`large.rs`). A fix has the page of the task it mends.
 - The conversation at the right then becomes the chat of the task's agent (`agent.rs`), also once the task is done, but not before its agent has started. It opens at its newest message, with a choice between agents when it had more than one, and shows the summary and commits at the end. A message there goes to that agent until the task is done, and is the answer when it is blocked. Main chat leads back, and Chat of this task in the menu opens it again. In a narrow window the Chat button opens it.
 - Start this task over, which asks first, and Set this task aside are in the menu of an open task.
 - The page of a feature that is not done has no main button. Pause stops this feature, and Resume goes on. The list and a task have neither, but the menu has Resume while the build is paused. While a question stands on the page there is no Pause, but the menu still has Pause after this task. The menu also has the history.
@@ -168,10 +169,10 @@ A chat with a plan or a build on the engine shows its page (`chat/buildpage/`). 
 
 - A plan with several features opens on their list, and each opens its own page (`PlanPartBody`). What was decided stands under the list.
 - Build overnight stands beside Build all (`night/NightPanel.kt`). It first asks what `before` holds, one question at a time, and then for the stop time and whether to stop or find more work when all is built. Find more work shows its prompt, which you can change, and what a search always does. The card says when the Mac runs on its battery.
-- The plan of a feature has its goal, How it looks, How it behaves and Tasks (`plan/PlanBody.kt`). With screens of both apps a switch shows those of the Mac or the phone. A screen without a drawing shows how it is today, and says so.
+- The plan of a feature has its goal, How it looks, How it behaves and Tasks (`plan/PlanBody.kt`). With screens of both apps a switch shows those of the Mac or the phone. A screen without a drawing shows how it is today, and says so. A press on a picture makes it large, here and on the page of a feature that is built.
 - How it behaves lists what each part does, every decision with its reason, the note and what stays as it is. A tap on a decision opens the conversation with the start of your change in the box. An older plan's choices stand there as decisions, without their options.
-- A task opens its own page (`plan/PlanTask.kt`): its text, its drawings, Done when and Starts after.
-- A press on a drawing there makes it large (`plan/PlanPicture.kt`), with a choice of screen and state. Dots beside a picture's name say that it is drawn in more than one state. A tap on the drawing pins a note, and what you type goes to the chat with the notes.
+- A task opens its own page (`plan/PlanTask.kt`): its text, its drawings, its subtasks by name, Done when and Starts after. A subtask opens what is to be done in it (`task/Subtasks.kt`).
+- A press on a drawing there makes it large (`plan/PlanPicture.kt`), with a choice of screen and state. A tap on the dots beside a picture's name shows its next state. A tap in the large drawing presses its choices, such as its steps. A tap anywhere else pins a note, which belongs to the step it was pinned on, and what you type goes to the chat with the notes.
 - A new check command stands whole above Build all.
 - "The plan is ready" in the conversation has Read the plan, which opens the page. It is only there for the chat's newest plan.
 
@@ -179,11 +180,11 @@ A chat with a plan or a build on the engine shows its page (`chat/buildpage/`). 
 
 A build with one feature opens on that feature (`chat/buildpage/FeatureBody.kt`). It is the page of its plan, with the built screens in place of the drawings as they come.
 
-- A build with several features opens on their list (`RunningBody.kt`): what the build is for, then a row per feature that opens its page. Its hexagon and word follow the same rules as a task's (`shared/fixtures/build-features.json`), and the word is Building until its check or review runs.
+- A build with several features opens on their list (`RunningBody.kt`): what the build is for, then a row per feature that opens its page. Its hexagon and word follow the same rules as a task's (`shared/fixtures/build-features.json`), and the word is Building until its check or review runs. It says Fixing while a fix is built, and Fix waiting while the fix waits for another feature.
 
-- A task opens its own page (`TaskBody.kt`): its text, its built screens or drawings, Done when, which is ticked once the task is done, and Starts after. The text and Done when come from the build's spec (`what` and `done` of a task, `taskTexts` in `shared/build/taskPart.ts`).
+- A task opens its own page (`TaskBody.kt`): its text, its built screens or drawings, the names of its subtasks with how far they are, Done when, which is ticked once the task is done, and Starts after. A press on a screen makes it large (`task/BuildPicture.kt`), and a tap there steps through a drawing. The text and Done when come from the build's spec (`what` and `done` of a task, `taskTexts` in `shared/build/taskPart.ts`).
 - While the task goes on, the line under its name says how it stands and opens the chat of its agent (`AgentBody.kt`), as the box at the foot does. There you write to it, pick an older try or start it over. Back leads to the task. The chat of a finished task is in the page's menu, and its box writes to the main chat.
-- Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, needs you, was not built or was left out has a word beside it. A task whose screen is built again says Fixing. The check and review of the feature are one row after the tasks, Review, until the feature is done (`shared/fixtures/build-feature.json`).
+- Each task has a mark at its end: grey is not started, yellow is in progress, green is done. Only a task that runs, is paused, needs you, was not built or was left out has a word beside it. A task whose screen is built again says Fixing. The check and review of the feature are one row after the tasks, Review, until the feature is done. It waits while something is fixed (`shared/fixtures/build-feature.json`).
 - A running build has no main button. Pause beside the message box pauses the feature, and Resume goes on. Pause also works on a feature that has not started. While a question stands on the page there is no Pause, but the menu still has Pause after this task. The menu also has the history.
 - What needs you stands in a card over the drawings, one question at a time, with how many come after it (`QuestionPanel.kt`). The same card is on the page of its task. Nothing is picked in advance. A task takes one of its answers or your own words, the check command one of its two answers, and a failed check has Skip and Run it again.
 - A permission shows its whole command with Deny and Allow, and is answered in the chat's `pending`. Several questions at once, or one with several answers, stay in the chat's own card at the foot.
@@ -198,7 +199,7 @@ A build with a stop time has the same page, with what is in `chat/buildpage/nigh
 - After that, or when nothing can go on, the cards come one at a time (`Cards.kt`): the questions, then what was not built, then what the review could not get fixed. Open it comes once the first two are gone.
 - What was not built says why, and from when it can go on. Leave it out takes the feature or the task. The other button starts everything that was not built, so it says Try again only when this is all of it, else Build the rest. At the weekly limit it is not there, and the build's page does not show the card. The row keeps Not built or Left out.
 - Found by itself lists what the build added, apart from what you asked for, and the search while it runs. A search opens a page with its prompt, where it looks and what came of it (`LookBody.kt`). It reports only at its end, so while it runs all places say Looking.
-- A feature it found says why it was added. Remove takes one that is built out again once the night is over, and its row then says Removed. One that is only a plan says what it would do and what is not decided (`FoundPlan.kt`). Go on with it hands the plan to the chat, and Not now leaves it out.
+- A feature it found says why it was added. Remove takes one that is built out again once the night is over, and its row then says Removed. One that stayed a plan says what it would do and what is not decided (`FoundPlan.kt`). Go on with it hands the plan to the chat, and Not now leaves it out.
 - The night lists what happened by the clock, newest first, and a line opens its feature or the search.
 
 ## Review and result on the phone
@@ -286,7 +287,7 @@ MCP tool `start_build` (it opens a new chat in the project, linked under the cal
 spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
 minutes of usage samples, split over the build chat and the helpers the last brief allowed), and allows 1 helper
-when `helperCount` keeps the projected pct at the reset near 90%. `helpers N` (0 to 5, also a field of `start_build`) sets your own number instead,
+when `helperCount` keeps the projected pct at the reset near 90%. `helpers N` (also a field of `start_build`) sets your own number instead,
 and `/build helpers N` alone changes it for a running build; it is used until the 5-hour window is at 90%. There are no rounds: the agent keeps
 that many helpers running, one Agent subagent per task in its own worktree, cherry-picks each one's commits when it ends and starts the next task at once.
 The brief names the tasks to start with and those that share a file or folder on their "Files:" line (`taskFiles`, `openTasks`, `startNow`), which never run
@@ -410,6 +411,6 @@ question or permission to answer; it shows above the box only while the list is 
 on ("Main agent", "Helper 2 · Editing view.rs", "Helper done, waiting to merge"), Next by lane, the tasks set aside and
 Done, folded. A task's name shows whole there and in the chat list, without the requirements after it ("(S3, V1)"). A paused, waiting, retrying or finished build says so first, with Build all, Resume, Try now or Review
 changes. A click on a task opens it in the same panel: its helper's work with Stop helper, or the commits of a finished one, each opening in Changes. The ···
-menu has the number of helpers (None to 5), sent as `/build helpers N` at once.
+menu has the number of helpers (None to 5, or one more than you set), sent as `/build helpers N` at once.
 The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.

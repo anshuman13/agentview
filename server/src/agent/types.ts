@@ -1,7 +1,7 @@
 import type { McpServerDef } from '../integrations/mcpClient.js';
 import type { UnattendedLimits } from '../settings.js';
 import type { ChatTree } from '../workspace/chatTree.js';
-import type { ComparedScreen, ComparePicture } from '../../../shared/build/design.js';
+import type { ComparedScreen } from '../../../shared/build/design.js';
 import type { TurnTokens } from '../../../shared/usage/prices.js';
 import type { RawUsage, UsageKey } from '../usage/store.js';
 import type {
@@ -170,19 +170,21 @@ export type StepReport =
         done: string;
       };
       planned?: { slug: string; why: string };
+      // Where it looked.
+      tried?: string;
     };
 
 // A session that works on one task of a build, or on a step of its end. Only its tools end it; the end of a turn does not.
 export type TaskLink = {
   kind: 'task' | StepReport['kind'];
-  // Real pictures of a screen the task built. Returns what the agent is told, as the two below do.
-  shot(r: { screen: string; pictures: ComparePicture[] }): string;
   step(r: StepReport): string;
   // Writes a plan for the user to decide on later. Throws why it is refused.
   plan(input: Record<string, unknown>): string;
   // What the user said about this tool call before the build started, undefined when they have to be asked.
   settled(tool: string, input: Record<string, unknown>): boolean | undefined;
   done(r: { summary: string; works?: string; noCommit?: string }): Promise<string>;
+  // One of its subtasks is committed, by its place from 1.
+  subtask(place: number): string;
   blocked(q: { question: string; example?: string; answers: { text: string; result: string }[] }): string;
   // Nothing runs any more. failed: why the last turn failed, passing as in TurnResult. limit: the usage limit that
   // cut it off, until then.

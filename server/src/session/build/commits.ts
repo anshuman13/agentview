@@ -1,8 +1,6 @@
 import type { TaskCommit } from '../../../../shared/protocol.js';
 import { safeGit } from '../../workspace/git.js';
 
-export const MAX_COMMITS = 20;
-
 const MAX_FILES = 20;
 
 const FORMAT = '--format=%h%x09%s';
@@ -21,7 +19,7 @@ export const headOf = (cwd: string) =>
   );
 
 export const since = (cwd: string, head: string) =>
-  safeGit(cwd, ['log', '--no-merges', `-${MAX_COMMITS}`, '--reverse', FORMAT, `${head}..HEAD`]).then(parse, () => []);
+  safeGit(cwd, ['log', '--no-merges', '--reverse', FORMAT, `${head}..HEAD`]).then(parse, () => []);
 
 // Without the optional lock, which would make another git command there fail.
 export async function uncommitted(cwd: string) {
@@ -37,7 +35,7 @@ const HASH = /\b[0-9a-f]{7,40}\b/g;
 
 // The commits a text names.
 export async function commitsIn(cwd: string, text: string) {
-  const hashes = [...new Set(text.match(HASH) ?? [])].slice(0, MAX_COMMITS);
+  const hashes = [...new Set(text.match(HASH) ?? [])];
   const found = await Promise.all(
     hashes.map((h) => safeGit(cwd, ['log', '-1', FORMAT, h, '--']).then(parse, () => [] as TaskCommit[])),
   );

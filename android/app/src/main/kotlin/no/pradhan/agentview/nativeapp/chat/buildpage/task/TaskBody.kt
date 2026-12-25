@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.chat.buildpage
+package no.pradhan.agentview.nativeapp.chat.buildpage.task
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,11 +20,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import no.pradhan.agentview.nativeapp.chat.buildpage.Body
+import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
+import no.pradhan.agentview.nativeapp.chat.buildpage.MESSAGE_AGENT
+import no.pradhan.agentview.nativeapp.chat.buildpage.Mark
+import no.pradhan.agentview.nativeapp.chat.buildpage.PageText
+import no.pradhan.agentview.nativeapp.chat.buildpage.Question
+import no.pradhan.agentview.nativeapp.chat.buildpage.SendBack
+import no.pradhan.agentview.nativeapp.chat.buildpage.Shot
+import no.pradhan.agentview.nativeapp.chat.buildpage.ShotSize
+import no.pradhan.agentview.nativeapp.chat.buildpage.TalkBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.TaskLine
+import no.pradhan.agentview.nativeapp.chat.buildpage.Work
+import no.pradhan.agentview.nativeapp.chat.buildpage.WorkMark
+import no.pradhan.agentview.nativeapp.chat.buildpage.WorkRow
+import no.pradhan.agentview.nativeapp.chat.buildpage.agentAt
+import no.pradhan.agentview.nativeapp.chat.buildpage.builtName
+import no.pradhan.agentview.nativeapp.chat.buildpage.builtScreens
+import no.pradhan.agentview.nativeapp.chat.buildpage.canWrite
+import no.pradhan.agentview.nativeapp.chat.buildpage.checksOf
+import no.pradhan.agentview.nativeapp.chat.buildpage.drawingShot
+import no.pradhan.agentview.nativeapp.chat.buildpage.homeOf
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.Cards
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.Waiting
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.missingTask
-import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.ShotFigure
+import no.pradhan.agentview.nativeapp.chat.buildpage.realShot
+import no.pradhan.agentview.nativeapp.chat.buildpage.rememberAsks
+import no.pradhan.agentview.nativeapp.chat.buildpage.returnable
+import no.pradhan.agentview.nativeapp.chat.buildpage.rowsBefore
+import no.pradhan.agentview.nativeapp.chat.buildpage.sentBack
+import no.pradhan.agentview.nativeapp.chat.buildpage.statesOf
+import no.pradhan.agentview.nativeapp.chat.buildpage.workOf
+import no.pradhan.agentview.nativeapp.chat.buildpage.workRow
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
 import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildScreen
@@ -73,6 +101,7 @@ internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Mod
         item(key = "back") { SendBack(page, build, returnable(build, n)) }
         items(back, key = { "back-${it.id}" }) { SentBack(page, build, it) }
         if (screens.isNotEmpty() && back.isEmpty()) item(key = "screens") { Screens(page, screens) }
+        item(key = "subtasks") { Subtasks(page, n, task?.subtasks.orEmpty(), row.mark == Mark.Working) }
         if (checks.isNotEmpty()) item(key = "done") { Checks(checks, row.mark == Mark.Done) }
         if (before.isNotEmpty()) item(key = "after") { SectionHeader("Starts after") }
         items(before, key = { "row-${it.n}" }) { TaskLine(page, it) }
@@ -156,8 +185,9 @@ private fun Screens(page: BuildPage, screens: List<Pair<BuildScreen, Shot>>) = L
     val named = screens.distinctBy { (s) -> s.app }.size < screens.size
     items(screens, key = { (s) -> s.id }) { (s, shot) ->
         val caption = builtName(if (named) s else s.copy(name = if (shot.phone) "Phone" else "Mac"))
-        val states = if (shot.isDrawing) s.drawing?.states.orEmpty().size else 1
-        ShotFigure(page, shot, ShotSize.Large, caption, states, muted = true, onClick = null)
+        ShotFigure(page, shot, ShotSize.Large, caption, statesOf(s, shot), muted = true) {
+            page.open(Body.Picture, s.id)
+        }
     }
 }
 
@@ -191,7 +221,7 @@ internal fun TaskBar(page: BuildPage, build: EngineBuild, n: Int) {
     }
     val name = build.tasks.firstOrNull { it.n == n }?.let { plainTitle(it.text) }
     val canReturn = page.place.note == null && returnable(build, n).isNotEmpty()
-    TalkBar(page, CHANGE, if (name == null) page::talk else ({ page.talkAbout("Task \u201c$name\u201d: ") })) {
+    TalkBar(page, "", if (name == null) page::talk else ({ page.talkAbout("Task \u201c$name\u201d: ") })) {
         if (canReturn) Button("Send back", { page.note("") }, enabled = !page.hub.readOnly)
     }
 }

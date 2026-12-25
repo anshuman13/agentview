@@ -89,7 +89,7 @@ internal fun PlanPartBody(page: BuildPage, whole: BuildPlan, part: PlanPart, mod
         item(key = "goal") { PageText(if (alone) plan.goal else sentence(part.notice)) }
         if (alone) item(key = "night") { NightPanel(page, plan) }
         if (drawn.isNotEmpty()) {
-            item(key = "looks") { PlanLooks(page, tasks, drawn, app) { app = it } }
+            item(key = "looks") { PlanLooks(page, drawn, app) { app = it } }
         }
         if (alone) behaviour(page, plan, lines)
         item(key = "tasks") { SectionHeader("Tasks") }
@@ -112,26 +112,24 @@ internal fun AppTabs(app: String, onApp: (String) -> Unit) = PillTabs(
 @Composable
 private fun PlanLooks(
     page: BuildPage,
-    tasks: List<PlanTask>,
     drawn: List<Drawn>,
     app: String,
     onApp: (String) -> Unit
 ) = Column {
     val both = drawn.distinctBy { it.screen.app }.size > 1
     SectionHeader("How it looks", action = if (both) ({ AppTabs(app, onApp) }) else null)
-    Looks(page, tasks, if (both) drawn.filter { it.screen.app == app } else drawn)
+    Looks(page, if (both) drawn.filter { it.screen.app == app } else drawn)
 }
 
-// The screens beside each other. One opens the first task that changes it.
+// The screens beside each other. A press on one makes it large.
 @Composable
-private fun Looks(page: BuildPage, tasks: List<PlanTask>, drawn: List<Drawn>) = LazyRow(
+private fun Looks(page: BuildPage, drawn: List<Drawn>) = LazyRow(
     contentPadding = PaddingValues(horizontal = Tokens.listPad),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
 ) {
     items(drawn, key = { it.screen.id }) { d ->
-        val task = tasks.firstOrNull { d.screen.id in it.screens }
-        ShotFigure(page, d.shot, ShotSize.Look, d.shot.name(d.screen), d.states().size) {
-            if (task == null) page.open(Body.Picture, d.screen.id) else page.open(Body.Task, task.n.toString())
+        ShotFigure(page, d.shot, ShotSize.Look, d.shot.name(d.screen), d.states()) {
+            page.open(Body.Picture, d.screen.id)
         }
     }
 }
@@ -172,7 +170,7 @@ internal fun LazyListScope.taskRows(page: BuildPage, tasks: List<PlanTask>, draw
 @Composable
 internal fun PlanBar(page: BuildPage, plan: BuildPlan) {
     if (plan.started) return TalkBar(page)
-    if (page.place.night) return TalkBar(page, CHANGE)
+    if (page.place.night) return TalkBar(page, "")
     Column {
         AboveBuild(page, plan)
         PageBar(page) {
@@ -180,15 +178,13 @@ internal fun PlanBar(page: BuildPage, plan: BuildPlan) {
             Button("Build overnight", { page.night(true) }, Modifier.weight(1f), enabled = free, fill = true)
             BuildAll(page, plan, Modifier.weight(1f), fill = true)
         }
-        TalkBar(page, CHANGE)
+        TalkBar(page, "")
     }
 }
 
 @Composable
 internal fun PlanPartBar(page: BuildPage, plan: BuildPlan, part: PlanPart) =
-    if (plan.started) TalkBar(page) else TalkBar(page, CHANGE, { page.talkAbout("\u201c${part.name}\u201d: ") })
-
-internal const val CHANGE = "Change something"
+    if (plan.started) TalkBar(page) else TalkBar(page, "", { page.talkAbout("\u201c${part.name}\u201d: ") })
 
 // What you have to know before you press Build all.
 @Composable

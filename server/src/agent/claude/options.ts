@@ -208,7 +208,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
         { matcher: 'Agent|Task', hooks: [o.beforeAgent] },
         { matcher: EDIT_TOOLS.join('|'), hooks: [o.beforeEdit], timeout: TREE_S },
         {
-          matcher: 'mcp__agentview__(set_status|task_blocked|(task|screen|review|compare|recap)_done)',
+          matcher: 'mcp__agentview__(set_status|task_blocked|(task|subtask|review|compare|recap)_done)',
           hooks: [o.beforeStatus],
         },
         // Making a worktree in a big repo can take minutes.

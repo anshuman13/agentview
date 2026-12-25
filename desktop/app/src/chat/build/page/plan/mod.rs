@@ -17,6 +17,7 @@ use crate::protocol::{BuildPlan, PlanPart, PlanTask};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, keys, kit, tokens};
 pub(super) use evening::settle;
+pub(super) use figure::{DESKTOP_SHAPE, PHONE_SHAPE};
 use figure::{Drawn, Fit, drawn};
 pub(super) use rules::sentence;
 use rules::{At, Behaviour, Opened};
@@ -48,7 +49,7 @@ pub(super) struct State {
 
 impl State {
     pub fn new(window: &mut Window, cx: &mut Context<BuildPage>) -> Self {
-        let field = cx.new(|cx| InputState::new(window, cx).placeholder("Change something"));
+        let field = cx.new(|cx| InputState::new(window, cx));
         let sub = cx.subscribe(&field, |p: &mut BuildPage, _, ev: &InputEvent, cx| {
             if matches!(ev, InputEvent::PressEnter { .. }) {
                 p.send_change(cx);
@@ -151,11 +152,15 @@ impl BuildPage {
 
     // One picture is on show, over the whole room of the chat.
     pub(super) fn enlarged(&self) -> bool {
-        matches!(self.shown(), Some(Shown::Plan(plan)) if matches!(self.at_in(plan), At::Picture(..)))
+        match self.shown() {
+            Some(Shown::Plan(plan)) => matches!(self.at_in(plan), At::Picture(..)),
+            Some(Shown::Build(view)) => self.large_in(view).is_some(),
+            None => false,
+        }
     }
 
-    // How wide the middle gets while a plan is on show.
-    pub(super) fn plan_column(&self) -> Pixels {
+    // How wide the middle gets.
+    pub(super) fn column(&self) -> Pixels {
         if self.enlarged() { LARGE } else { COLUMN }
     }
 
@@ -266,7 +271,7 @@ impl BuildPage {
             At::Features => self.features(plan, c, cx),
             At::Feature(part) => self.feature(plan, part, c, cx),
             At::Task(_, task) => self.plan_task(plan, task, c, cx),
-            At::Picture(part, screen) => self.plan_picture(plan, part, screen, c, cx),
+            At::Picture(_, screen) => self.plan_picture(plan, screen, c, cx),
         };
         body.into_any_element()
     }
@@ -276,7 +281,7 @@ impl BuildPage {
         let room = f32::from(self.room);
         let beside = match self.layout() {
             super::Layout::Beside(w) => w,
-            _ if self.side.is_some() => super::rules::talk_width(room).unwrap_or_default(),
+            _ if self.side.is_some() && !self.enlarged() => super::rules::talk_width(room).unwrap_or_default(),
             _ => 0.,
         };
         let page = (room - beside).min(f32::from(self.column()));
@@ -348,7 +353,7 @@ impl BuildPage {
                 .filter(|d| app.is_none_or(|phone| d.shot.phone == phone))
                 .collect();
             let tabs = app.map(|phone| Self::app_tabs(phone, c, cx));
-            section("How it looks", tabs, c).child(self.looks_of(&shown, &tasks, c, cx))
+            section("How it looks", tabs, c).child(self.looks_of(&shown, c, cx))
         });
         div()
             .flex()
@@ -380,11 +385,10 @@ impl BuildPage {
         )
     }
 
-    // A picture opens the first task that changes the screen.
-    fn looks_of(&self, shown: &[&Drawn<'_>], tasks: &[&PlanTask], c: &Colors, cx: &Context<Self>) -> Div {
+    // A picture opens large.
+    fn looks_of(&self, shown: &[&Drawn<'_>], c: &Colors, cx: &Context<Self>) -> Div {
         let pictures = shown.iter().map(|d| {
-            let task = tasks.iter().find(|t| t.screens.contains(&d.screen.id));
-            let to = task.map_or_else(|| Opened::Picture(d.screen.id.clone()), |t| Opened::Task(t.n));
+            let to = Opened::Picture(d.screen.id.clone());
             self.figure(d, d.name(), self.look_fit(&d.shot), to, c, cx)
         });
         looks(pictures)

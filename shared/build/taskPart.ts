@@ -135,7 +135,7 @@ export const taskList = (markdown: string) =>
     screens: taskScreens(lines).map((s) => s.name),
   }));
 
-const LABEL = /^\s*\**(Files|Screens|After|Spec|What|Done when):\**\s*/i;
+const LABEL = /^\s*\**(Files|Screens|After|Spec|What|Subtasks|Done when):\**\s*/i;
 const PLAIN = /^(?!\s|[-*+|>#]|\d+[.)]\s|`{3}|~{3})/;
 
 // A spec keeps no blank line inside a task, so a line after a finished sentence starts a new paragraph.
@@ -151,7 +151,14 @@ function prose(lines: string[]) {
   return out.trim();
 }
 
-// What each task does and how it is checked, by its place in the spec's list.
+// "1. **Its name** what to build" under "Subtasks:".
+const subtasksOf = (lines: string[]) =>
+  lines.flatMap((l) => {
+    const m = /^\s*\d+\.\s+\*\*(.+?)\*\*\s*(.*)$/.exec(l);
+    return m ? [{ name: m[1], what: m[2] }] : [];
+  });
+
+// What each task does, its subtasks and how it is checked, by its place in the spec's list.
 export const taskTexts = (markdown: string) =>
   splitTasks(markdown).tasks.map(({ lines }) => {
     const said: Record<string, string[]> = {};
@@ -164,7 +171,8 @@ export const taskTexts = (markdown: string) =>
     }
     const what = prose(said.what ?? []);
     const done = prose(said['done when'] ?? []);
-    return { ...(what && { what }), ...(done && { done }) };
+    const subtasks = subtasksOf(said.subtasks ?? []);
+    return { ...(what && { what }), ...(subtasks.length > 0 && { subtasks }), ...(done && { done }) };
   });
 
 // An open task by its place, whether it names its files, and the open tasks it shares one with.

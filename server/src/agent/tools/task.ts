@@ -32,6 +32,16 @@ export const taskDoneTool = defineTool({
   },
 });
 
+const subtaskDoneTool = defineTool({
+  name: 'subtask_done',
+  description:
+    'Tick a subtask of this build task, right after its work is committed. The user sees how far the task is.',
+  schema: { number: z.number().int().min(1).describe('Its number in the list of subtasks.') },
+  async handler({ number }, { host }) {
+    return host.task ? host.task.subtask(number) : NO_TASK;
+  },
+});
+
 export const taskBlockedTool = defineTool({
   name: 'task_blocked',
   description:
@@ -68,16 +78,6 @@ const pictures = z
     }),
   )
   .max(8);
-
-const screenDoneTool = defineTool({
-  name: 'screen_done',
-  description:
-    'Hand in real pictures of a screen this task built, as soon as it works. The user sees them in place of its drawing. Never a picture of the drawing. Call it again when the screen changes after it.',
-  schema: { screen: z.string().describe('Its name or id.'), pictures: pictures.min(1) },
-  async handler(r, { host }) {
-    return host.task ? host.task.shot(r) : NO_TASK;
-  },
-});
 
 const unchecked = z
   .array(z.string().min(1).max(300))
@@ -193,19 +193,27 @@ const lookDoneTool = defineTool({
     planned: z
       .object({ slug: z.string().describe('The slug you gave write_plan.'), why })
       .optional()
-      .describe('A new feature or a new layout, after write_plan has taken its plan.'),
+      .describe(
+        'A new feature or a new layout, after write_plan has taken its plan. The build makes and reviews it now.',
+      ),
+    tried: z
+      .string()
+      .min(1)
+      .max(300)
+      .optional()
+      .describe('Where you looked and what you tried, in one sentence, so the next search looks elsewhere.'),
   },
   async handler(r, { host }) {
     return host.task ? host.task.step({ kind: 'look', ...r }) : NO_TASK;
   },
 });
 
-export const TASK_TOOLS = [taskDoneTool, taskBlockedTool] as Tool[];
+export const TASK_TOOLS = [taskDoneTool, subtaskDoneTool, taskBlockedTool] as Tool[];
 
 // What the agent of a task, or of a step after the tasks of a build, hands its work in with.
 export const taskTools = (kind: TaskLink['kind']) =>
   ({
-    task: [...TASK_TOOLS, screenDoneTool],
+    task: TASK_TOOLS,
     review: [reviewDoneTool],
     recap: [recapDoneTool],
     look: [lookDoneTool, planTool, dataFindTool],

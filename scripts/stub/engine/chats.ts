@@ -1,5 +1,5 @@
-// Four chats whose builds run on the engine, one in each state of the build page: b1 has a plan that waits for Build all,
-// b2 a running build and an older one, b3 a task that asks, b4 a finished build. The server's own plan, engine, views and
+// Six chats whose builds run on the engine, one in each state of the build page: b1 has a plan that waits for Build all,
+// b2 a running build and an older one, b3 a task that asks, b4 a finished build, b5 a build at night that has found more work, b6 the morning after one. The server's own plan, engine, views and
 // routes answer over a project in a temp folder per chat. What you press changes them until the stub stops.
 import { rmSync } from 'node:fs';
 import os from 'node:os';
@@ -26,10 +26,14 @@ import { PlayedBuild } from './play';
 import {
   DID,
   DIFFERENCES,
+  FOUND_PLAN,
+  FOUND_SMALL,
+  LOOK_FOR,
   NOW_FILE,
   PASSWORD,
   PLAN,
   RECAP,
+  REPORT_PLAN,
   REVIEW,
   SHIPPING,
   SLUG,
@@ -48,6 +52,8 @@ const TITLES = {
   b2: ['running', 'Refunds: running'],
   b3: ['question', 'Refunds: question'],
   b4: ['done', 'Refunds: done'],
+  b5: ['night', 'Refunds: night'],
+  b6: ['night', 'Refunds: morning'],
 } as const;
 
 type Wire = {
@@ -75,31 +81,25 @@ function untilEight(p: PlayedBuild, at: (ago: number) => void, late: number, bac
   then(48);
   p.send({ kind: 'begin' });
   then(43);
-  p.shot(1, 'order');
   p.done(1);
   then(38);
   p.done(2);
   then(33);
-  p.shot(3, 'order');
   p.done(3);
   then(31);
   p.ends(REVIEW);
   then(30);
   p.lost(4);
   then(25);
-  p.shot(4, 'form', true);
   p.done(4);
   then(22);
-  p.shot(5, 'form', true);
   p.done(5);
   then(19);
-  p.shot(6, 'form');
   p.done(6);
   then(17);
   p.ends(REVIEW, back ? { form: DIFFERENCES } : {});
   if (back) {
     then(16);
-    p.shot(13, 'form');
     p.done(13);
     p.ends(REVIEW, { form: DIFFERENCES.slice(1, 2) });
   }
@@ -122,10 +122,8 @@ function untilDone(p: PlayedBuild, at: (ago: number) => void) {
   at(112);
   p.blocked(12, PASSWORD);
   at(96);
-  p.shot(9, 'list');
   p.done(9);
   at(60);
-  p.shot(10, 'list');
   p.done(10);
   at(52);
   p.ends(REVIEW);
@@ -137,6 +135,50 @@ function untilDone(p: PlayedBuild, at: (ago: number) => void) {
   p.ends(RECAP);
 }
 
+// All of the plan by itself, then something small that a search found, which is built now.
+function untilFound(p: PlayedBuild, at: (ago: number) => void, late: number, asks = false) {
+  const then = (ago: number) => at(ago + late);
+  untilEight(p, at, late + 72, true);
+  then(62);
+  p.done(9);
+  then(50);
+  p.done(10);
+  then(42);
+  p.ends(REVIEW);
+  then(34);
+  p.done(11);
+  then(26);
+  if (asks) p.blocked(12, PASSWORD);
+  else {
+    p.done(12);
+    then(20);
+    p.ends(REVIEW);
+  }
+  then(12);
+  p.ends({ found: FOUND_SMALL });
+}
+
+function untilMorning(p: PlayedBuild, at: (ago: number) => void) {
+  untilFound(p, at, 230, true);
+  at(210);
+  p.done(14);
+  at(200);
+  p.ends(REVIEW);
+  at(170);
+  p.ends({ found: FOUND_PLAN });
+  at(140);
+  p.ends({});
+  at(110);
+  p.ends({});
+  at(60);
+  p.send({ kind: 'time' });
+  p.ends({});
+  at(57);
+  p.ends(REVIEW);
+  at(54);
+  p.ends(RECAP);
+}
+
 export class EngineChats {
   private readonly runs = new Runs(null);
   private readonly chats = new Map<string, Chat>();
@@ -144,8 +186,9 @@ export class EngineChats {
   private readonly plans = new PlanPresses({
     read: (chat, at) => this.read(this.at(chat.id), at),
     say: (chat, kind, text) => this.say(this.at(chat.id), kind, text),
-    build: (chat, title) => {
+    build: (chat, title, night) => {
       const p = this.build(this.at(chat.id));
+      if (night) p.send({ kind: 'set', ...night });
       this.say(this.at(chat.id), 'system', `${title}: build started`);
       p.send({ kind: 'begin' });
     },
@@ -167,6 +210,19 @@ export class EngineChats {
     });
     const done = this.at('b4');
     this.build(done, now - 202 * MIN).script(now, (at) => untilDone(done.builds[0], at));
+    const night = this.at('b5');
+    this.build(night, now - 132 * MIN).script(now, (at) => {
+      at(132);
+      this.untilLate(night.builds[0], now + 300 * MIN);
+      untilFound(night.builds[0], at, 0);
+    });
+    const morning = this.at('b6');
+    writePlan({ cwd: morning.cwd, chat: morning.sessionId, input: { ...REPORT_PLAN, cut: [] }, at: now - 170 * MIN });
+    this.build(morning, now - 362 * MIN).script(now, (at) => {
+      at(362);
+      this.untilLate(morning.builds[0], now - 60 * MIN);
+      untilMorning(morning.builds[0], at);
+    });
     for (const chat of this.chats.values()) {
       for (const p of chat.builds) this.show(chat, p);
       chat.events.push(...chat.builds.flatMap((p) => linesOf(p.b)));
@@ -282,6 +338,10 @@ export class EngineChats {
     state.approved = Object.fromEntries(Object.entries(saved.drawn).map(([id, d]) => [id, d.version]));
     writeState(chat.cwd, SLUG, state);
     writePlanFile(chat.cwd, { ...saved, approved: { rev: revOf(saved), at: Date.now() } });
+  }
+
+  private untilLate(p: PlayedBuild, until: number) {
+    p.send({ kind: 'set', until, more: LOOK_FOR });
   }
 
   private terms(chat: Chat, now: number) {

@@ -9,8 +9,8 @@ mod session;
 pub use build::{
     BuildAct, BuildAnswer, BuildAsk, BuildDecision, BuildFix, BuildNeeds, BuildPart, BuildPlan, BuildProblem,
     BuildScreen, BuildState, BuildStep, BuildSummary, BuildTask, BuildTranscript, BuildTry, BuildView, FeatureState,
-    NightEvent, NightQuestion, NotBuilt, PlanAct, PlanDecision, PlanNight, PlanPart, PlanScreen, PlanTask, RealScreen,
-    ScreenBack, ScreenCompared, ScreenDrawing, TaskState,
+    NightEvent, NightQuestion, NotBuilt, PlanAct, PlanDecision, PlanNight, PlanPart, PlanScreen, PlanSubtask, PlanTask,
+    RealScreen, ScreenBack, ScreenCompared, ScreenDrawing, TaskState,
 };
 pub use client::ClientMessage;
 pub use design::{

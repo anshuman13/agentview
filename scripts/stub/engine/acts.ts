@@ -1,6 +1,7 @@
 // What a press on the build page does on the stub, with the refusals of server/src/host/builds.ts.
 import { untilAt } from '../../../shared/build/build';
 import { hasRest } from '../../../server/src/session/build/engine/notBuilt';
+import { answerProblem } from '../../../server/src/session/build/engine/problems';
 import { isOver } from '../../../server/src/session/build/engine/view';
 import type { BuildAct } from '../../../shared/protocol';
 import type { PlayedBuild } from './play';
@@ -38,14 +39,15 @@ function steer(p: PlayedBuild, a: Extract<BuildAct, { op: 'pause' | 'resume' | '
   if (isOver(p.b)) refuse('The build has ended');
   if (a.op === 'pause') {
     if (status !== 'running' && status !== 'pausing') refuse('The build does not run now');
-    return p.send({ kind: 'pause', afterTask: !a.now });
+    return p.send({ kind: 'pause', afterTask: !a.now && !a.feature, feature: a.feature });
   }
-  if (a.op === 'resume') return p.send({ kind: 'resume' });
+  if (a.op === 'resume') return p.send({ kind: 'resume', feature: a.feature });
   if (a.helpers !== undefined) {
     p.b = { ...p.b, helpers: a.helpers };
     p.send({ kind: 'set', atOnce: Math.max(1, a.helpers) });
   }
   if (a.until !== undefined) p.send({ kind: 'set', until: a.until === null ? null : untilAt(a.until) });
+  if (a.more !== undefined) p.send({ kind: 'set', more: a.more });
 }
 
 export function act(p: PlayedBuild, a: BuildAct) {
@@ -64,6 +66,10 @@ export function act(p: PlayedBuild, a: BuildAct) {
       return p.send({ kind: 'accept', screen: a.screen });
     case 'send_back':
       return sendBack(p, a.screen, a.text);
+    case 'problem':
+      return p.send(answerProblem(p.b.build, a));
+    case 'remove':
+      return p.send({ kind: 'removed', feature: a.feature });
     case 'set_aside':
       if (a.feature) return p.send({ kind: 'leave_out', feature: a.feature });
       if (!a.task) return refuse('Name a task or a feature');
@@ -78,6 +84,8 @@ export function act(p: PlayedBuild, a: BuildAct) {
     case 'add':
       if (p.b.build.status === 'stopped') refuse('The build has stopped');
       return p.addTask(a.text, a.files);
+    case 'add_feature':
+      return refuse('The stub adds no features');
     case 'stop':
       return p.send({ kind: 'stop' });
     default:

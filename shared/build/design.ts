@@ -168,7 +168,7 @@ export const taskDesigns = (slug: string, screens: DesignScreen[], named: { name
 // For the file of the first task that changes a screen without a design. dir: the design's folder, as a full path,
 // because a helper works in a folder of its own.
 export const beforePictures = (dir: string, screens: DesignScreen[]) => [
-  `Before you change any code, take a picture of each screen below as it is now, filled with content, in light and in dark, in the way this project's AGENTS.md or CLAUDE.md says pictures are taken. Skip a picture whose file exists. When one cannot be taken, go on without it.`,
+  `Before you change any code, take a picture of each screen below as it is now, filled with content, in light and in dark, in the way this project's AGENTS.md says pictures are taken. Skip a picture whose file exists. When one cannot be taken, go on without it.`,
   ...screens.map((s) => `- ${s.name}: ${DESIGN_THEMES.map((t) => `${dir}/${beforeFile(s.id, t)}`).join(' and ')}`),
 ];
 

@@ -106,7 +106,7 @@ class DesignLogicTest {
 
     @Test fun aTapOnAPinOpensItsNote() = cases("near").forEach { c ->
         val (x, y) = listOf("x", "y").map { c.getValue(it).jsonPrimitive.double }
-        assertEquals(c.number("want"), nearNote(notes, c.text("state").orEmpty(), x, y, Reach(NEAR, NEAR)))
+        assertEquals(c.number("want"), nearNote(notes, c.text("state").orEmpty(), Spot(x, y, Reach(NEAR, NEAR))))
     }
 
     @Test fun notesAreWrittenChangedAndRemoved() = cases("written").forEach { c ->

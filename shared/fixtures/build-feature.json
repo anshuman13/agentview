@@ -70,25 +70,32 @@
     "hold": null
   },
   {
-    "name": "a task the review sent back says Fixing, its fix has no row, and the review goes on",
+    "name": "a task the review sent back says Fixing, its fix has no row, and the review waits",
     "state": "running", "feature": "running", "asks": [],
     "tasks": [[1, "done"], [2, "done"], [3, "building", { "task": 2 }]],
     "steps": [[1001, "check", "done", "a"], [1002, "review", "done", "a"]],
-    "rows": [["Task 1", "done", null], ["Task 2", "working", "Fixing"], ["Review", "working", "Reviewing"]],
+    "rows": [["Task 1", "done", null], ["Task 2", "working", "Fixing"], ["Review", "waiting", null]],
     "hold": "Pause"
   },
   {
     "name": "a fix that asks needs you on the row of its task",
     "state": "running", "feature": "running", "asks": [2],
     "tasks": [[1, "done"], [2, "blocked", { "task": 1 }]], "steps": [[1001, "review", "done", "a"]],
-    "rows": [["Task 1", "needs", "Needs you"], ["Review", "working", "Reviewing"]],
+    "rows": [["Task 1", "needs", "Needs you"], ["Review", "waiting", null]],
     "hold": null
+  },
+  {
+    "name": "a fix that has not started has no word, and nothing is reviewed",
+    "state": "running", "feature": "running", "asks": [],
+    "tasks": [[1, "done"], [2, "waiting", { "task": 1 }]], "steps": [[1001, "review", "done", "a"]],
+    "rows": [["Task 1", "waiting", null], ["Review", "waiting", null]],
+    "hold": "Pause"
   },
   {
     "name": "a fix of no screen has its own row",
     "state": "running", "feature": "running", "asks": [],
     "tasks": [[1, "done"], [2, "building", {}]], "steps": [[1001, "review", "done", "a"]],
-    "rows": [["Task 1", "done", null], ["Task 2", "working", "Building"], ["Review", "working", "Reviewing"]],
+    "rows": [["Task 1", "done", null], ["Task 2", "working", "Building"], ["Review", "waiting", null]],
     "hold": "Pause"
   },
   {

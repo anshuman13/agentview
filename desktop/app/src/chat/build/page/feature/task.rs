@@ -8,9 +8,9 @@ use super::super::pictures;
 use super::super::plan::{TASK_GAP, section, task_fit};
 use super::night::{Waiting, missing_task};
 use super::rules::{self, Mark};
-use super::{MARK, mark, or_today, states};
+use super::{MARK, mark, or_today};
 use crate::chat::markdown;
-use crate::protocol::{BuildScreen, BuildTask, BuildView};
+use crate::protocol::{BuildScreen, BuildTask, BuildView, TaskState};
 use crate::theme::{Colors, Theme, tokens};
 use crate::time::now_ms;
 
@@ -56,6 +56,7 @@ impl BuildPage {
             section("Starts after", None, c).child(div().flex().flex_col().children(rows))
         });
         let checks = task.and_then(|t| Self::checks(t, row.mark == Mark::Done, c));
+        let parts = task.and_then(|t| self.subtasks(n, &t.subtasks, t.state == TaskState::Building, c, cx));
         let back = rules::sent_back(view, n);
         // One that is built again shows beside its drawing.
         let pictures = if back.is_empty() {
@@ -72,6 +73,7 @@ impl BuildPage {
             .children(self.back_panel(view, n, c, cx))
             .children(back.iter().filter_map(|s| self.sent_back(view, s, c, cx)))
             .children(pictures)
+            .children(parts)
             .children(checks)
             .children(before);
         Some(page.into_any_element())
@@ -107,7 +109,7 @@ impl BuildPage {
         let figures = pair.into_iter().filter_map(|(side, shot)| {
             let shot = shot?;
             let id = format!("{}-{side}", s.id);
-            let figure = self.framed(&id, &shot, (side.to_owned(), 1), task_fit(&shot, half, false), c, cx);
+            let figure = self.framed(&id, &shot, side.to_owned(), task_fit(&shot, half, false), c, cx);
             Some(figure.cursor_default().text_color(c.fg_muted))
         });
         let yours = (!back.text.is_empty())
@@ -170,12 +172,13 @@ impl BuildPage {
         let phones = all.iter().filter(|(_, p)| p.phone).count();
         let named = phones > 1 || all.len() - phones > 1;
         let figures = all.iter().map(|(s, p)| {
+            let id = s.id.clone();
             let app = if p.phone { "Phone" } else { "Mac" };
             let name = or_today(s, if named { s.name.as_str() } else { app });
             let fit = task_fit(p, self.body_width(), phones > 0);
-            self.framed(&s.id, p, (name, states(s, p)), fit, c, cx)
-                .cursor_default()
+            self.framed(&s.id, p, name, fit, c, cx)
                 .text_color(c.fg_muted)
+                .on_click(cx.listener(move |p, _, _, cx| p.open_large(id.clone(), cx)))
         });
         Some(div().flex().flex_wrap().gap(px(TASK_GAP)).children(figures))
     }

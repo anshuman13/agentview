@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.chat.composer.SendCircle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.InlineField
@@ -62,7 +64,7 @@ private fun Modifier.messageBox(tap: Modifier.() -> Modifier = { this }): Modifi
         .padding(horizontal = Tokens.sp8, vertical = Tokens.sp4)
 }
 
-// A box that opens the conversation, with the page's button beside it.
+// A box that opens the conversation, with the page's button beside it. hint: empty for a box without text.
 @Composable
 internal fun TalkBar(
     page: BuildPage,
@@ -71,7 +73,9 @@ internal fun TalkBar(
     trailing: @Composable RowScope.() -> Unit = {}
 ) = PageBar(page) {
     Box(
-        Modifier.weight(1f).messageBox { clickable(onClickLabel = "Open the conversation", onClick = onTap) },
+        Modifier.weight(1f)
+            .messageBox { clickable(onClickLabel = "Open the conversation", onClick = onTap) }
+            .semantics { if (hint.isEmpty()) contentDescription = "Message this chat" },
         contentAlignment = Alignment.CenterStart
     ) { OneLine(hint, color = av.fgMuted, inRow = true, popup = false) }
     trailing()

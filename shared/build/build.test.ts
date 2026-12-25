@@ -51,7 +51,7 @@ describe('parseBuild', () => {
       request: '',
     });
     expect(parseBuild('/build helpers 0 until 9:00 fix bugs')).toMatchObject({ helpers: 0, until: '09:00' });
-    expect(parseBuild('/build helpers 9 fix bugs')).toMatchObject({ request: 'helpers 9 fix bugs' });
+    expect(parseBuild('/build helpers 9 fix bugs')).toMatchObject({ request: 'fix bugs', helpers: 9 });
     expect(parseBuild('/build')).toBe('usage');
     expect(parseBuild('/builder x')).toBeNull();
     expect(parseBuild('build it')).toBeNull();

@@ -4,7 +4,6 @@ import { asking, closing, everyTask, gaveUp, late, liveTry, underway, type Draft
 import { featuresOf, hasStarted, isDone, madeOf, mayAfterStop, stepsOf } from './features.js';
 import type { Limits } from './notBuilt.js';
 import type { EngineBuild } from './runner.js';
-import { MAX_DRY } from './schedule.js';
 import type { Build, EngineFeature, EngineTask, NightEnd, NightLine } from './types.js';
 
 // What happened by the clock in a build with a stop time, by feature. The history has every step of every task.
@@ -27,7 +26,7 @@ function endOf(d: Draft): NightEnd {
   if (d.b.status === 'stopped') return 'stopped';
   if (d.b.capped) return 'weekly limit';
   if (late(d)) return 'stop time';
-  return d.b.more && (d.b.dry ?? 0) >= MAX_DRY ? 'found nothing' : 'nothing left';
+  return 'nothing left';
 }
 
 const isOver = (b: Build) => b.status === 'done' || b.status === 'stopped';
@@ -84,7 +83,7 @@ export function nightOf(b: EngineBuild): BuildNightLine[] {
       asks: `${name} has a question for you${on}`,
       failed: `${name} could not be built${on}`,
       looks: 'Started looking for more work',
-      small: `Found something small and is building it: ${name}`,
+      small: `Found more to build: ${name}`,
       late: `Found something small too late to build it: ${name}`,
       plan: `Found something new and wrote a plan: ${name}`,
       'stop time': `${until}, so it stopped`,

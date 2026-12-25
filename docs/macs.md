@@ -165,8 +165,9 @@ is a link to a 10 GB disk in memory, so compiling does not wear the SSD. `deskto
 before each cargo run: it makes the disk (`/Volumes/AgentViewTarget`), also after a restart, which empties it. When less
 than 14 GB is free or a step fails, it says so and cargo uses a folder on the SSD. A running compile keeps its folder. The
 SSD folder that was there is kept as `desktop/target.ssd` for that case; delete it when you want the space back.
-`scripts/prune-target.sh` empties the disk above 8 GB, a folder on the SSD above 15 GB. A worktree always uses its own
-folder. To go back, delete the file and the link.
+`scripts/prune-target.sh` empties the disk above 8 GB, a folder on the SSD above 15 GB. A worktree
+links to the same folder, and `scripts/one-compile.sh` lets one checkout compile at a time and builds this repo's own crates
+again when the checkout changed. To go back, delete the file and the link.
 
 Written to the SSD after a one line edit, measured on 22 Dec 2026 for the whole Mac: `cargo check` 140 MB before and 3 MB
 in memory, one `shots.ts` picture 1,035 MB before and about 200 MB in memory (macOS alone wrote up to 180 MB in 30 s).

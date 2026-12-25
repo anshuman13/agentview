@@ -122,7 +122,7 @@ describe('when all is built before the stop time', () => {
     ]);
     expect(p.lines().slice(3)).toEqual([
       'Started looking for more work',
-      `Found something small and is building it: ${small.name}`,
+      `Found more to build: ${small.name}`,
       `${small.name} is built and reviewed`,
     ]);
   });
@@ -133,6 +133,9 @@ describe('when all is built before the stop time', () => {
     p.written();
     p.finish(3);
     p.hand({ findings: [{ serious: false, text: 'The day is grey' }], checked: 'The day', unchecked: [] });
+    p.written();
+    p.finish(4, []);
+    p.b.until = p.at;
     p.hand({ found: plan });
     p.send({ kind: 'stop' });
     const [, , day, folders] = p.b.features;
@@ -164,37 +167,32 @@ describe('when all is built before the stop time', () => {
     expect(p.task(4)).toMatchObject({ fix: true, step: 'build' });
   });
 
-  it('leaves a new feature as a plan and looks on', () => {
+  it('builds every part of a new feature it finds, then looks again', () => {
     const p = new Night().own();
     p.hand({ found: plan });
-    expect([p.b.tasks.length, p.last('add'), p.looks()]).toEqual([2, undefined, 2]);
-    expect(p.lines().at(-1)).toBe('Found something new and wrote a plan: Put chats in folders');
-    const saved = p.saved as unknown as EngineBuild;
-    expect(viewOf(saved, [], {}).parts[2]).toMatchObject({
-      name: plan.name,
-      tasks: [],
-      found: { why: plan.why, plan: 'chat-folders' },
-    });
-    expect(resultOf(saved).parts.map((x) => x.id)).toEqual(['move', 'mute']);
-    expect(resultOf(saved).found).toMatchObject([
-      { name: plan.name, state: 'plan', plan: 'chat-folders', why: plan.why },
-    ]);
-    p.send({ kind: 'leave_out', feature: p.b.features[2].id });
-    const left = viewOf(p.saved as unknown as EngineBuild, [], {}).parts[2];
-    expect(left.notBuilt).toEqual({ why: 'You left it out', out: true, acts: [] });
-    expect([left.found, p.step?.kind]).toEqual([{ why: plan.why, plan: 'chat-folders' }, 'look']);
+    const [item] = p.last('add')?.items ?? [];
+    expect([item, p.looks()]).toMatchObject([{ plan: 'chat-folders' }, 1]);
+    const parts = ['Make a folder', 'Move a chat in'].map((name, i) => ({
+      id: `p${i}`,
+      name,
+      text: name,
+      tasks: [{ text: name, files: [`p${i}.ts`] }],
+    }));
+    p.send({ kind: 'add_features', features: parts, found: { id: item.id, why: plan.why } });
+    expect(p.b.features.slice(2)).toMatchObject(parts.map(({ name }) => ({ name, found: { why: plan.why } })));
+    expect(p.lines().at(-1)).toBe('Found more to build: Move a chat in');
+    p.build(3);
+    p.build(4);
+    expect([p.b.adding, p.step?.kind, p.looks()]).toEqual([[], 'look', 2]);
   });
 
-  it('stops after two searches in a row that find nothing, one that failed too', () => {
+  it('looks on until the stop time, however often it finds nothing', () => {
     const p = new Night().own();
+    for (let i = 0; i < 9; i++) p.hand({ tried: 'The chats' });
+    expect([p.b.status, p.step?.kind, p.looks()]).toEqual(['running', 'look', 10]);
+    p.b.until = p.at;
     p.hand({});
-    p.hand({ found: plan });
-    p.hand({});
-    expect(p.step?.kind).toBe('look');
-    p.send({ kind: 'agent_ended', ...p.live(p.step?.n), reason: 'Refused', passes: false });
-    expect([p.step?.kind, p.looks()]).toEqual(['recap', 4]);
-    p.hand({});
-    expect([p.b.status, p.lines().at(-1)]).toEqual(['done', 'Looked twice, found nothing more and stopped']);
+    expect([p.step?.kind, p.looks()]).toEqual(['recap', 10]);
   });
 
   it('starts nothing after the stop time, and leaves what a search finds then to you', () => {
@@ -248,13 +246,13 @@ describe('a search for more work', () => {
     ]);
   });
 
-  it('that found nothing twice leaves the build open for your answer until the stop time', () => {
+  it('goes on while a feature that failed waits for you', () => {
     const p = new Night();
     p.send({ kind: 'task_blocked', ...p.live(1), needs: { text: 'It stopped twice' } });
     p.build(2);
     p.hand({});
     p.hand({});
-    expect([p.b.status, p.looks(), p.last('wait')?.until]).toEqual(['running', 2, p.b.until]);
+    expect([p.b.status, p.looks()]).toEqual(['running', 3]);
     expect(p.lines()[1]).toBe('Move a chat could not be built. Went on with Mute a chat');
   });
 

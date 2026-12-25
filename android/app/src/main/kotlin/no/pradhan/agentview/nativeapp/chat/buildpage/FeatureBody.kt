@@ -25,7 +25,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.night.missingFeature
 import no.pradhan.agentview.nativeapp.chat.buildpage.night.nightRows
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.AppTabs
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.BehaviourLine
-import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PHONE_APP
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.ShotFigure
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.behaviours
@@ -72,21 +71,18 @@ private fun Looks(page: BuildPage, build: EngineBuild, screens: List<Pair<BuildS
     val both = screens.distinctBy { (s) -> s.app }.size > 1
     var app by rememberSaveable(build.id) { mutableStateOf(PHONE_APP) }
     SectionHeader("How it looks", action = if (both) ({ AppTabs(app) { app = it } }) else null)
-    Screens(page, build, if (both) screens.filter { (s) -> s.app == app } else screens)
+    Screens(page, if (both) screens.filter { (s) -> s.app == app } else screens)
 }
 
-// The screens beside each other. One opens the first task that changes it.
+// The screens beside each other. A press on one makes it large.
 @Composable
-private fun Screens(page: BuildPage, build: EngineBuild, screens: List<Pair<BuildScreen, Shot>>) = LazyRow(
+private fun Screens(page: BuildPage, screens: List<Pair<BuildScreen, Shot>>) = LazyRow(
     Modifier.padding(bottom = Tokens.sp6),
     contentPadding = PaddingValues(horizontal = Tokens.listPad),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
 ) {
     items(screens, key = { (s) -> s.id }) { (s, shot) ->
-        val task = build.tasks.firstOrNull { it.n in s.tasks }
-        val states = if (shot.isDrawing) s.drawing?.states.orEmpty().size else 1
-        val open = task?.let { t -> { page.open(Body.Task, "${t.n}") } }
-        ShotFigure(page, shot, ShotSize.Look, builtName(s), states, onClick = open)
+        ShotFigure(page, shot, ShotSize.Look, builtName(s), statesOf(s, shot)) { page.open(Body.Picture, s.id) }
     }
 }
 
@@ -105,7 +101,7 @@ internal fun FeatureBar(page: BuildPage, build: EngineBuild, part: BuildPart) {
         page.tellBuild(act) { taken -> if (!taken) sending = false }
     }
     val enabled = !sending && !page.hub.readOnly
-    TalkBar(page, CHANGE, talk) {
+    TalkBar(page, "", talk) {
         if (hold != null) Button(hold.label, { tell(hold.act) }, enabled = enabled)
         when {
             part.found == null -> tried?.let { OpenIt(it) }

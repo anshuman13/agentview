@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { errText } from '../../../shared/util.js';
-import { MAX_SET_HELPERS } from '../../../shared/build/build.js';
 import type { BuildAct } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import type { BuildAsk } from '../host/protocol.js';
@@ -38,7 +37,7 @@ const act: z.ZodType<BuildAct> = z.discriminatedUnion('op', [
   z.object({ op: z.literal('stop') }),
   z.object({
     op: z.literal('set'),
-    helpers: z.number().int().min(0).max(MAX_SET_HELPERS).optional(),
+    helpers: z.number().int().min(0).optional(),
     until: clock.nullable().optional(),
     more: text.nullable().optional(),
   }),

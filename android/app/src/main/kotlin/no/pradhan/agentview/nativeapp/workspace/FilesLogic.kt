@@ -157,7 +157,7 @@ fun specPrompt(request: String) =
         "ids it covers, as in \"(R1, R3)\". Indented under it: \"Files:\" with the files it changes, " +
         "\"Screens:\" with each screen it changes by name, if any, and \"Done when:\" with the check that " +
         "proves it. Never write \"every changed screen\", \"the docs\" or \"final checks\" as a task: each " +
-        "task updates its own docs and takes its own pictures. " +
+        "task updates its own docs. " +
         "When the " +
         "change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 " +
         "nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec " +

@@ -120,9 +120,9 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **A design is one HTML file per version, without scripts.** States and themes are chosen by CSS alone, so the desktop app and the phone show the same file in the guarded preview. A small change updates the same version and takes its approval back, so an approval always means the file you saw; a new number is a complete redesign (23 Dec 2026).
 
-**Rust compiles in one place, in memory where a Mac asks for it.** Only the main checkout compiles, since each worktree would write gigabytes of its own, and total writes are what wears an SSD. The memory disk needs the file `~/.mekk/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
+**All checkouts compile Rust in one folder, in memory where a Mac asks for it.** A folder per worktree would write gigabytes each, and total writes are what wears an SSD. They take turns, and a switch compiles only this repo's own crates again (25 Dec 2026). The memory disk needs the file `~/.mekk/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
 
-**Every chat in a git project has its own worktree.** For every project and with no switch, made at the first edit, or at the first prompt on Codex, whose sandbox needs the folder before the turn. Unmerged work is never removed by itself. Mekk's own repo is left out until worktrees can compile Rust cheaply (23 Dec 2026).
+**Every chat in a git project has its own worktree.** For every project and with no switch, made at the first edit, or at the first prompt on Codex, whose sandbox needs the folder before the turn. Unmerged work is never removed by itself. (23 Dec 2026).
 
 **The accent is ink, and red means failed.** Pink links and switches read as failed beside a red-pink error, and blue on running work took colour from what needs you. Colour is now only for a state, a profile, a chart or code (23 Dec 2026).
 
@@ -160,6 +160,8 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **The chat stays at the right of every desktop page.** The chat is the main way to work, so no page takes its place; the page gives up the width, and the Ask bar shows only where the chat has no room (24 Dec 2026).
 
+**One agent builds a parent task with all its subtasks.** Pieces that touch the same files or build on each other were tasks of their own, and each new agent had to read the same code again and wait for the merge before it.
+
 **A build makes its features one after the other.** Each can then be paused, reviewed and seen as finished by itself, which tasks of all parts side by side do not allow. The riskiest task therefore goes first in its part and no longer before the whole build (24 Dec 2026).
 
 **A feature is checked and reviewed once, and a single task is not.** Compiling the full app after every merge costs time for each task, and an agent that sees the whole feature finds what the pieces hide. The merges therefore stay on the branch when the check fails, and the fix is a task of its own. The review sends its mistakes back once and never waits for a Good, so a build runs through the night (24 Dec 2026).
@@ -179,3 +181,7 @@ and each session reports its driver's capabilities, so another provider can be a
 **After its stop time a build starts only what you ask for.** A screen you send back in the morning is not a wish to have the whole night's rest built, so the stop time stays until you press Build the rest or change it (25 Dec 2026).
 
 **At night the page of a build asks nothing.** The night goes on around a question, so its card stands only on the page of its feature and task until the stop time, or until nothing else can go on (24 Dec 2026).
+
+**A build has no limit you did not set.** It takes as many features, steps, helpers and night searches as you ask for, and what it finds at night is built until your stop time. The limits before came from the code and nobody had asked for them (25 Dec 2026).
+
+**A build tests each finished feature once.** A task writes code, runs the quick checks and commits. The app, the emulator, the test server and all pictures wait for the review of the feature, because starting them for each task took most of the time. The rule is `TEST_RULE` in `shared/build/build.ts`, and a plan or spec cannot add to it (25 Dec 2026).

@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.workspace
 
 import android.net.Uri
 import android.view.MotionEvent
+import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -408,6 +409,11 @@ internal fun SketchPreview(html: String, dark: Boolean, desktop: Boolean, modifi
 @Composable
 private fun SketchProblem(hint: String) = EmptyState("Could not show the sketch", hint, small = false)
 
+// Compose lets a view be as tall as its content, and a web view then counts every length in vh of its page as zero.
+internal fun WebView.fillFrame() {
+    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+}
+
 internal fun WebSettings.asSketch() = object : SketchSettings {
     override var javaScript by this@asSketch::javaScriptEnabled
     override var blockNetwork by this@asSketch::blockNetworkLoads
@@ -426,6 +432,7 @@ internal fun SketchFrame(
         modifier = modifier,
         factory = { ctx ->
             WebView(ctx).apply {
+                fillFrame()
                 lockSketch(settings.asSketch())
                 visibility = android.view.View.INVISIBLE
                 // A card cover is a picture: the card names it, so screen readers skip the page inside.

@@ -29,6 +29,14 @@
     "rows": [["a", "working", "Reviewing"], ["b", "working", "Testing"]]
   },
   {
+    "name": "one that is fixed says so, and one whose fix waits for another feature",
+    "state": "running", "asks": [],
+    "tasks": [[1, "done"], [2, "building", { "task": 1 }], [3, "done"], [4, "waiting", { "task": 3 }]],
+    "steps": [[1001, "review", "done", "a"], [1002, "review", "done", "b"]],
+    "features": [["a", "running", [1, 2]], ["b", "running", [3, 4]]],
+    "rows": [["a", "working", "Fixing"], ["b", "waiting", "Fix waiting"]]
+  },
+  {
     "name": "a failed check needs you",
     "state": "running", "asks": [1001],
     "tasks": [[1, "done"]], "steps": [[1001, "check", "blocked", "a"]],

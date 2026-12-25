@@ -10,7 +10,7 @@ import type {
   DesignTheme,
   DrawAsk,
 } from './build/design.js';
-import type { Plan, PlanChoice, PlanDecision, PlanPart, PlanScreen, PlanTask } from './build/plan/plan.js';
+import type { Plan, PlanChoice, PlanDecision, PlanPart, PlanScreen, PlanSubtask, PlanTask } from './build/plan/plan.js';
 import type { TurnTokens } from './usage/prices.js';
 
 // until: you put the request off, so it is quiet everywhere before then. deadline: no later time is any use, as the build
@@ -490,6 +490,8 @@ export type BuildTask = {
   // What it does and how it is checked, in markdown, when the spec says so.
   what?: string;
   done?: string;
+  // The pieces its one agent builds in this order. done: that one is committed.
+  subtasks?: (PlanSubtask & { done: boolean })[];
   // ready: its agent is done, and it waits for its merge. aside: you set it aside, and an answer or Start over takes it back.
   // paused: its agent goes on after Resume.
   state: 'waiting' | 'building' | 'paused' | 'ready' | 'merging' | 'blocked' | 'aside' | 'done';
@@ -610,7 +612,7 @@ export type BuildFeature = {
   screens: string[];
   // What you can do now.
   works: string[];
-  // The build found it by itself, for this reason. plan: a new feature or layout, which is only written as a plan. It has
+  // The build found it by itself, for this reason. plan: a new feature or layout that stayed a plan. It has
   // no tasks, and GET /api/build/plan gives it by this slug.
   found?: { why: string; plan?: string };
   // Part of it is not built. The reason is that of its first task that failed, else of the first that is left.

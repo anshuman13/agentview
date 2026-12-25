@@ -25,9 +25,11 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageShot
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageText
+import no.pradhan.agentview.nativeapp.chat.buildpage.Shot
 import no.pradhan.agentview.nativeapp.chat.buildpage.TalkBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.WriteBar
 import no.pradhan.agentview.nativeapp.chat.design.DESIGN_STATES
+import no.pradhan.agentview.nativeapp.chat.design.Pin
 import no.pradhan.agentview.nativeapp.chat.design.Spot
 import no.pradhan.agentview.nativeapp.chat.design.StateMenu
 import no.pradhan.agentview.nativeapp.net.BuildPlan
@@ -63,7 +65,7 @@ internal fun PlanPictureBody(page: BuildPage, plan: BuildPlan, id: String, modif
     Column(modifier) {
         if (all.size > 1 || states.size > 1) {
             ChipRow {
-                ScreenMenu(all, drawn) { page.swap(Body.Picture, it) }
+                ScreenMenu(all.map { it.choice() }, id) { page.swap(Body.Picture, it) }
                 StateMenu(states, state) { picked = it }
             }
         }
@@ -82,9 +84,10 @@ private fun Shown(
 ) =
     Column(modifier.verticalScroll(rememberScrollState())) {
         val canPoint = drawn.shot.isDrawing && !page.hub.readOnly && !plan.started
-        val point = { spot: Spot -> page.notes.tap(part, drawn.screen, state, spot) }
+        // Without notes a tap still steps through the drawing.
+        val point = { spot: Spot -> if (canPoint) page.notes.tap(part, drawn.screen, state, spot) }
         Hairline()
-        LargeShot(page, drawn, state, point.takeIf { canPoint })
+        LargeShot(page, drawn.shot.copy(state = state), page.notes.pins(drawn.screen, state), point)
         Hairline()
         if (!drawn.shot.isDrawing) {
             PageText(TODAY, Type.footnote, av.fgMuted)
@@ -96,35 +99,44 @@ private const val TODAY = "The screen as it is today"
 
 // A screen of the desktop is wider than the phone, and a swipe shows the rest of it.
 @Composable
-private fun LargeShot(page: BuildPage, drawn: Drawn, state: String, onSpot: ((Spot) -> Unit)?) =
+internal fun LargeShot(page: BuildPage, shot: Shot, pins: List<Pin>, onSpot: (Spot) -> Unit) =
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        val phone = drawn.shot.phone
+        val phone = shot.phone
         val wide = if (phone) minOf(maxWidth, Tokens.fieldW + Tokens.touch * 2) else maxOf(maxWidth, Tokens.pageMax)
         Box(if (phone) Modifier else Modifier.horizontalScroll(rememberScrollState())) {
             PageShot(
                 page,
-                drawn.shot.copy(state = state),
+                shot,
                 Modifier.width(wide),
                 whole = true,
                 edge = false,
-                pins = page.notes.pins(drawn.screen, state),
+                pins = pins,
                 onSpot = onSpot
             )
         }
     }
 
+internal class ScreenChoice(val id: String, val name: String, val phone: Boolean)
+
+private fun Drawn.choice() = ScreenChoice(screen.id, screen.name, shot.phone)
+
 @Composable
-private fun ScreenMenu(all: List<Drawn>, shown: Drawn, onPick: (String) -> Unit) {
+internal fun ScreenMenu(all: List<ScreenChoice>, shown: String, onPick: (String) -> Unit) {
     if (all.size < 2) return
     var open by remember { mutableStateOf(false) }
     Box {
-        Chip(shown.screen.name, { open = true }, trailingIcon = "chevron-down", trailingLabel = "Choose a screen")
+        Chip(
+            all.firstOrNull { it.id == shown }?.name.orEmpty(),
+            { open = true },
+            trailingIcon = "chevron-down",
+            trailingLabel = "Choose a screen"
+        )
         Menu(open, { open = false }) {
             all.forEach { d ->
-                MenuItem(d.screen.name, if (d.shot.phone) "device-mobile" else "device-desktop", {
+                MenuItem(d.name, if (d.phone) "device-mobile" else "device-desktop", {
                     open = false
-                    onPick(d.screen.id)
-                }, checked = d === shown)
+                    onPick(d.id)
+                }, checked = d.id == shown)
             }
         }
     }
@@ -143,7 +155,7 @@ internal fun PlanPictureBar(page: BuildPage, plan: BuildPlan, part: PlanPart) {
         val hint = when {
             spot != null -> "What should change at ${spot.n}?"
             unsent > 0 -> "Send ${plural(unsent, "note")}, or add to it"
-            else -> CHANGE
+            else -> ""
         }
         WriteBar(
             page,

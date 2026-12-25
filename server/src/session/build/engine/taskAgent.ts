@@ -3,7 +3,7 @@ import type { ServerMessage } from '../../../../../shared/protocol.js';
 import { errText } from '../../../../../shared/util.js';
 import type { Fields } from '../../../../../shared/build/fields.js';
 import { providerLabel } from '../../../../../shared/workspace/providers.js';
-import { oneLine, type ComparedScreen, type ComparePicture } from '../../../../../shared/build/design.js';
+import { oneLine, type ComparedScreen } from '../../../../../shared/build/design.js';
 import type { StepReport, TaskLink } from '../../../agent/types.js';
 import type { AgentSession } from '../../session.js';
 import { requestText } from './questions.js';
@@ -27,9 +27,6 @@ const notCommitted = (files: string[]) =>
   `Not done yet: your worktree has files that are not committed: ${files.slice(0, 10).join(', ')}. Commit them, or remove what does not belong to the task, and call task_done again.`;
 const RECORDED = 'Recorded. The build merges and checks it. End your turn now.';
 const STEP_RECORDED = 'Recorded. End your turn now.';
-const SHOWN = 'The user sees it now. Hand it in again when the screen changes.';
-const NOT_SHOWN = (names: string) =>
-  `Not done yet: nobody has seen ${names} as built. Take real pictures and hand them in with screen_done, then call task_done again. When pictures cannot be taken here, call task_done again without them.`;
 const ASKED = 'The user has the question. End your turn now: the answer comes as a message here.';
 
 // Slash commands are for chats: /clear in a task would lose its brief.
@@ -48,10 +45,6 @@ type Options = {
   commits(): Promise<string[] | null>;
   // What is not committed in the task's own worktree.
   loose(): Promise<string[]>;
-  // The names of the screens it changes and has handed in no picture of.
-  unseen(): string[];
-  // Takes in pictures, or says what is wrong with them.
-  shot(r: { screen: string; pictures: ComparePicture[] }): string | { screen: string; pictures: ComparePicture[] };
   compared(r: Extract<StepReport, { kind: 'review' }>): string | ComparedScreen[];
   // Writes the plan of what a search found, and takes in the find, or says what is wrong with it.
   plan(input: Fields): string;
@@ -85,8 +78,6 @@ export class TaskAgent {
   private nearSent = 0;
   // The permission request its agent waits with.
   private asked: string | undefined;
-  // It was asked once for pictures.
-  private askedShots = false;
   private timer: NodeJS.Timeout | undefined;
   // The engine's messages in a prompt, by the prompt's id, and the prompts the agent was given but has not acted on yet.
   private says = new Map<string, number[]>();
@@ -189,16 +180,8 @@ export class TaskAgent {
     return STEP_RECORDED;
   }
 
-  private shot(r: { screen: string; pictures: ComparePicture[] }) {
-    const got = this.o.shot(r);
-    if (typeof got === 'string') return got;
-    this.o.report({ kind: 'shot', ...this.who, ...got });
-    return SHOWN;
-  }
-
   private readonly link: TaskLink = {
     kind: 'task',
-    shot: (r) => this.shot(r),
     step: (r) => this.step(r),
     plan: (input) => this.o.plan(input),
     settled: (tool, input) => this.o.settled(tool, input),
@@ -207,15 +190,14 @@ export class TaskAgent {
       if (loose.length) return notCommitted(loose);
       const commits = await this.o.commits();
       if (commits && !commits.length && !noCommit) return NOT_COMMITTED;
-      const unseen = this.o.unseen();
-      if (unseen.length && !this.askedShots) {
-        this.askedShots = true;
-        return NOT_SHOWN(unseen.join(', '));
-      }
       this.finished = true;
       const text = noCommit ? `${summary}\nNo commit: ${noCommit}` : summary;
       this.o.report({ kind: 'task_done', ...this.who, summary: text, works, commits: commits ?? [] });
       return RECORDED;
+    },
+    subtask: (place) => {
+      this.o.report({ kind: 'subtask_done', ...this.who, place });
+      return 'Recorded. Go on with the next subtask, or call task_done after the last one.';
     },
     blocked: ({ question, example, answers }) => {
       this.o.report({ kind: 'task_blocked', ...this.who, needs: { text: question, example, answers } });

@@ -1,14 +1,25 @@
 import { STEP_FROM } from '../../../../../shared/build/build.js';
-import { fixText, withFixes } from '../fixes.js';
-import type { ComparedScreen } from '../../../../../shared/build/design.js';
+import { fixText } from '../fixes.js';
+import { type ComparedScreen, oneLine } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
 import { askedNow, closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
 import { featureOfScreen, freeId, idOf, LATER, laterOf, stepsOf, type Next } from './features.js';
-import type { Adding, Build, EngineFeature, EngineScreen, EngineTask, Needs, NewTask, StepOut } from './types.js';
+import type {
+  Adding,
+  Build,
+  EngineFeature,
+  EngineScreen,
+  EngineTask,
+  FoundPlan,
+  Needs,
+  NewTask,
+  StepOut,
+} from './types.js';
 
 // What comes after the tasks. Each feature gets a check and one review of its code and its screens by an agent that built
-// none of it, and the build ends with a recap. What a review or a check finds becomes tasks of its feature, once by itself.
+// none of it, and the build ends with a recap. What a review or a check finds becomes tasks of its feature, until nothing is
+// wrong anymore.
 
 // What the user has now, once everything is over.
 export function recapStep(b: Build): Next | null {
@@ -31,20 +42,23 @@ export function openStep(d: Draft, { kind, ...next }: Next) {
 
 function add(
   d: Draft,
-  item: Omit<Extract<Adding, { text: string }>, 'id'> | Omit<Extract<Adding, { screen: string }>, 'id'>,
+  item:
+    | Omit<Extract<Adding, { text: string }>, 'id'>
+    | Omit<Extract<Adding, { screen: string }>, 'id'>
+    | Omit<Extract<Adding, { plan: string }>, 'id'>,
 ) {
   d.b.adding ??= [];
   d.b.adding.push({ ...item, id: ++d.b.says });
 }
 
-// Whether a step may send its feature back by itself: once for the tasks it was made of, and not past the stop time or
-// the weekly cap. After that, what is still wrong is in the result.
+// Whether a step may send its feature back by itself: as long as the work since the last such step changed something, and
+// not past the stop time or the weekly cap. Otherwise what is still wrong is in the result.
 function maySendBack(d: Draft, t: EngineTask) {
-  const first = t.seen?.filter((n) => !d.b.tasks.find((x) => x.n === n)?.fix) ?? [];
-  const before = stepsOf(d.b, t.feature, t.kind as StepKind).filter(
-    (s) => s !== t && !s.out?.problem && (t.kind === 'review' || s.out?.result === 'failed'),
-  );
-  return !closing(d) && !before.some((s) => first.every((n) => s.seen?.includes(n)));
+  const last = stepsOf(d.b, t.feature, t.kind as StepKind)
+    .filter((s) => s !== t && !s.out?.problem)
+    .at(-1);
+  const since = d.b.tasks.filter((x) => t.seen?.includes(x.n) && !last?.seen?.includes(x.n));
+  return !closing(d) && (!last || since.some((x) => x.commits.length));
 }
 
 // Takes in what a step gave, and asks for the tasks that follow from it. detail: what the check command said.
@@ -71,24 +85,33 @@ function gave({ kind, out }: EngineTask, screens: ComparedScreen[]) {
   return `${found}, ${plural(screens.flatMap((s) => s.differences).length, 'difference')} on ${plural(screens.length, 'screen')}`;
 }
 
-// One thing at a time, as a feature of its own. After the stop time its task is only left for you.
+// A plan that is not built: it was found too late, or its parts could not be added. You decide on it.
+export function leavePlan(d: Draft, { name, notice, why, plan }: FoundPlan) {
+  d.b.features.push({ id: freeId(d.b, idOf(name)), name, text: notice, tasks: [], found: { why, plan } });
+}
+
+// One thing at a time. A small one is a feature of its own, and a plan gives a feature for each of its parts. After the
+// stop time it is only left for you.
 function foundMore(d: Draft, { found }: StepOut) {
-  d.b.dry = found ? 0 : (d.b.dry ?? 0) + 1;
   if (!found) return;
+  if ('plan' in found) return closing(d) ? leavePlan(d, found) : add(d, { ...found, files: [] });
   const { name, notice, why } = found;
   const id = freeId(d.b, idOf(name));
-  const plan = 'plan' in found ? { plan: found.plan } : {};
-  d.b.features.push({ id, name, text: notice, tasks: [], found: { why, ...plan } });
-  if ('plan' in found) return;
+  d.b.features.push({ id, name, text: notice, tasks: [], found: { why } });
   const screens = found.screens.length ? [`Screens: ${found.screens.join(', ')}`] : [];
   const under = [...screens, `What: ${found.what}`, `Done when: ${found.done}`, `Why: ${why}`];
   add(d, { text: name, files: found.files, feature: id, found: true, under });
 }
 
 function fixes(d: Draft, t: EngineTask, out: StepOut, detail: string) {
-  const { check, tasks } = withFixes(out.result ?? 'none', out.findings ?? [], d.b.check.command);
-  if (out.findings) out.findings = check.findings;
-  for (const text of tasks) add(d, { text, files: [], feature: t.feature, ...(detail && { detail }) });
+  const failed = out.result === 'failed' ? [`\`${d.b.check.command}\` fails`] : [];
+  const [first, ...more] = [...failed, ...(out.findings ?? []).map((f) => f.text)];
+  if (!first) return;
+  // One agent fixes them all.
+  const text = fixText(first);
+  out.findings = out.findings?.map((f) => ({ ...f, task: text }));
+  const under = more.map((x) => `Also fix: ${oneLine(x)}`);
+  add(d, { text, files: [], feature: t.feature, ...(detail && { detail }), ...(under.length && { under }) });
 }
 
 // You want a problem fixed that the review left.
@@ -155,13 +178,13 @@ export function pushTask(d: Draft, task: NewTask, feature: EngineFeature = later
   return t;
 }
 
-// The task is merged, so its screen is no longer what you or the review looked at, unless it handed in the new one.
+// The task is merged, so its screen is no longer what you or the review looked at.
 export function screensChanged(d: Draft, t: EngineTask) {
   for (const s of d.b.screens ?? []) {
-    if (!s.tasks.includes(t.n) || s.shot?.task === t.n) continue;
+    if (!s.tasks.includes(t.n)) continue;
     lookAgain(s);
-    // The picture you sent back never stands for the new screen.
-    if (s.back?.task === t.n) s.shot = undefined;
+    // The picture you sent back never stands for the new screen. Without a drawing, a new picture is all it needs.
+    if (s.back?.task === t.n || !s.version) s.shot = undefined;
   }
   for (const s of d.b.screens ?? []) if (s.back?.task === t.n) s.back = undefined;
 }

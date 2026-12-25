@@ -8,11 +8,14 @@ import { taskRefs } from '../taskPart.js';
 export type PlanStep = { title: string; detail?: string };
 // now: the path of a picture or an HTML drawing of the screen as it is today.
 export type PlanScreen = DesignScreen & { now?: string };
+export type PlanSubtask = { name: string; what: string };
 export type PlanTask = {
   id: string;
   name: string;
   // For the agent that builds it.
   what: string;
+  // The pieces of it, in the order its one agent builds them.
+  subtasks?: PlanSubtask[];
   files: string[];
   // Ids of screens of the plan.
   screens: string[];
@@ -66,8 +69,6 @@ export type Plan = {
   details: string;
 };
 
-const MAX_PARTS = 6;
-const MAX_STEPS = 5;
 const MAX_OPTIONS = 4;
 // The name of a feature or a task fits one row on the phone.
 export const MAX_NAME = 44;
@@ -130,17 +131,26 @@ function question(value: unknown, at: string) {
   return { question: line(q.question, `${at}.question`, 200), answers };
 }
 
+function subtask(value: unknown, at: string): PlanSubtask {
+  const s = fields(value, at);
+  const name = line(s.name, `${at}.name`, MAX_NAME);
+  if (name.includes('*')) throw new Broken(`${at}.name has a *: use plain words`);
+  return { name, what: oneLine(words(s.what, `${at}.what`)) };
+}
+
 function task(value: unknown, at: string): PlanTask {
   const t = fields(value, at);
   const name = line(t.name, `${at}.name`, MAX_NAME);
   if (taskRefs(name).length) throw new Broken(`${at}.name has requirement ids in brackets: put them in refs`);
   const commands = listOf(t.commands, `${at}.commands`, command);
+  const subtasks = listOf(t.subtasks, `${at}.subtasks`, subtask);
   const questions = listOf(t.questions, `${at}.questions`, question);
   if (t.first !== undefined && typeof t.first !== 'boolean') throw new Broken(`${at}.first is not true or false`);
   return {
     id: kebab(t.id, `${at}.id`),
     name,
     what: words(t.what, `${at}.what`),
+    ...(subtasks.length && { subtasks }),
     files: listOf(t.files, `${at}.files`, file),
     screens: listOf(t.screens, `${at}.screens`, words),
     after: listOf(t.after, `${at}.after`, words),
@@ -260,10 +270,7 @@ function checkWhole(plan: Plan) {
     decisionsOf(plan).map((d) => d.id),
     'decisions have the id',
   );
-  if (plan.parts.length > MAX_PARTS)
-    throw new Broken(`${plan.parts.length} parts are too many: use at most ${MAX_PARTS}`);
-  if (tasks.length > 1 && plan.story.length < 2) throw new Broken(`story needs 2 to ${MAX_STEPS} steps`);
-  if (plan.story.length > MAX_STEPS) throw new Broken(`story has more than ${MAX_STEPS} steps`);
+  if (tasks.length > 1 && plan.story.length < 2) throw new Broken('story needs at least 2 steps');
   if (tasks.length > 1 && !plan.check)
     throw new Broken('check can be "skip" only for a plan of one small task: give the command');
   for (const t of tasks) {

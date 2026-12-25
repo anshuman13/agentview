@@ -307,7 +307,7 @@ async function drawnPlan(check: string) {
   await call('POST', `/api/build/plan?chat=${chat.id}&slug=${plan.slug}`, { op: 'approve', rev: plan.rev });
 }
 test('a plan and an act add features to the build that goes on, and a waiting one can be paused', async () => {
-  acts[1] = [waits, buildsScreen('1.txt')];
+  acts[1] = [waits, (a) => a.doTask('1.txt')];
   await drawnPlan('true');
   await taskIs(1, 'building');
   const input = smallTask();
@@ -366,8 +366,8 @@ test('a plan and an act add features to the build that goes on, and a waiting on
   expect(await act({ op: 'resume', feature: 'mail' })).toBe('409 This feature is not paused');
   expect(await act({ op: 'pause', feature: 'mail' })).toBe('ok');
   expect(await act({ op: 'pause', feature: 'mail' })).toBe('409 This feature is paused already');
-  acts[3] = [buildsList];
-  await act({ op: 'message', task: 1, text: `as PNG in ${shotsIn(prompts.filter((p) => p.task === 1)[0].text)} and` });
+  acts[3] = [(a) => a.doTask('3.txt')];
+  await act({ op: 'message', task: 1, text: 'Go on' });
   await state('paused');
   expect((await view()).parts.map((p) => p.state)).toEqual(['done', 'paused', 'waiting', 'waiting']);
   expect(await act({ op: 'pause', feature: 'button' })).toBe('409 This feature is finished');
@@ -383,25 +383,12 @@ test('a plan and an act add features to the build that goes on, and a waiting on
   );
 });
 
-const shotsIn = (text: string) => /as PNG in (\S+) and/.exec(text)?.[1] ?? '';
-const buildsScreen =
-  (file: string): Act =>
-  (a, text) => {
-    a.shows(shotsIn(text), 'order');
-    return a.doTask(file);
-  };
-
-const buildsList: Act = (a, text) => {
-  a.shows(shotsIn(text), 'list');
-  return a.doTask('3.txt');
-};
-
 test('a screen goes back by itself after the review and by you after the end, with a task set aside', async () => {
   const wide = { state: 'filled', x: 10, y: 20, text: 'The button is wider' };
-  acts[1] = [buildsScreen('1.txt')];
+  acts[1] = [(a) => a.doTask('1.txt')];
   acts[2] = [asks];
-  acts[3] = [buildsScreen('3.txt')];
-  acts[4] = [waits, buildsScreen('4.txt')];
+  acts[3] = [(a) => a.doTask('3.txt')];
+  acts[4] = [waits, (a) => a.doTask('4.txt')];
   stepActs.review = [
     (a, text) => {
       const pictures = a.shots(/in (\S+\/shots\/\S+)\.$/m.exec(text)?.[1] ?? '', 'order');
@@ -478,7 +465,7 @@ test('a screen goes back by itself after the review and by you after the end, wi
   const spec4 = readFileSync(path.join(repo, '.mekk/specs/grey-button.tasks/4.md'), 'utf8');
   expect(spec4).toContain('which goes before the design: Also - [ ] taller');
   const before = again.screens[0].real?.at ?? 0;
-  await act({ op: 'message', task: 4, text: `as PNG in ${shotsIn(prompts.filter((p) => p.task === 4)[0].text)} and` });
+  await act({ op: 'message', task: 4, text: 'Go on' });
   await state('done');
   const last = await view();
   expect(last.screens[0].real?.at).toBeGreaterThan(before);
@@ -592,6 +579,7 @@ test('a small change the build found is removed once nothing works on the branch
     async (a, text) => {
       await until(async () => expect((await view()).parts[1].state).toBe('done'));
       refused = await act({ op: 'remove', feature: 'fix-the-label' });
+      await act({ op: 'set', more: null });
       a.handIn(text);
     },
   ];

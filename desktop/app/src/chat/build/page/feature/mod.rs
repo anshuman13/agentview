@@ -17,7 +17,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::BuildPage;
-use super::pictures::{self, Shot};
+use super::pictures;
 use super::plan::{looks, open_row, section, small};
 use crate::protocol::{BuildAct, BuildPart, BuildScreen, BuildView};
 use crate::theme::kit::Tip;
@@ -25,15 +25,16 @@ use crate::theme::{Colors, Theme, keys, kit, tokens};
 use crate::time::now_ms;
 use night::{Waiting, missing_feature};
 pub(super) use night::{is_night, night_line};
-use rules::{Hold, Mark, WorkRow};
+pub(super) use rules::Mark;
+use rules::{Hold, WorkRow};
 pub(super) use rules::{agent_at, feature_of, feature_steps, home_of, reviewed_at};
 pub(super) use send_back::State as BackState;
 
 const ROW: Pixels = px(44.);
-const MARK: Pixels = px(16.);
+pub(super) const MARK: Pixels = px(16.);
 const STATUS_W: Pixels = px(160.);
 
-fn mark(mark: Mark, c: &Colors) -> Svg {
+pub(super) fn mark(mark: Mark, c: &Colors) -> Svg {
     let (name, tone) = match mark {
         Mark::Waiting => ("status-backlog", c.fg_muted),
         Mark::Working | Mark::Planning => ("status-progress", c.needs),
@@ -83,12 +84,6 @@ fn or_today(s: &BuildScreen, name: &str) -> String {
     }
 }
 
-// How many states its picture is drawn in. A real one shows a single state.
-fn states(s: &BuildScreen, picture: &Shot) -> usize {
-    let drawn = s.drawing.as_ref().filter(|d| d.file == picture.file);
-    drawn.map_or(1, |d| d.states.len())
-}
-
 impl BuildPage {
     // The feature whose page is open, or that of the open task: the only one, or the one you opened.
     pub(super) fn feature_on<'a>(&self, view: &'a BuildView) -> Option<&'a BuildPart> {
@@ -115,7 +110,16 @@ impl BuildPage {
             .items_center()
             .gap(tokens::SPACE_4)
             .text_size(tokens::TEXT_SMALL);
-        let Some((under, name)) = self.crumbs(view) else {
+        let crumbs = self.crumbs(view);
+        // Over the page of a task: its name is the way back.
+        let (large, crumbs) = match self.large_in(view) {
+            Some(screen) => {
+                let task = crumbs.map_or_else(|| view.sum.title.clone(), |(_, name)| name);
+                (self.built_menus(view, screen, c, cx), Some((task.clone(), task)))
+            }
+            None => (Vec::new(), crumbs),
+        };
+        let Some((under, name)) = crumbs else {
             return head;
         };
         let (focus, hover, strong) = (c.focus, c.card_hover, c.fg_strong);
@@ -142,7 +146,7 @@ impl BuildPage {
         let arrow = own
             .is_some()
             .then(|| kit::icon("chevron-right", px(12.), c.fg_muted).flex_none());
-        head.child(back).children(arrow).children(own)
+        head.child(back).children(arrow).children(own).children(large)
     }
 
     pub(super) fn feature_body(
@@ -186,7 +190,7 @@ impl BuildPage {
             .into_any_element()
     }
 
-    // The real screens in place of the drawings as they come. One opens the first task that changes it.
+    // The real screens in place of the drawings as they come. One opens large.
     fn built_looks(&self, view: &BuildView, part: &BuildPart, c: &Colors, cx: &Context<Self>) -> Option<Div> {
         let dark = Theme::of(cx).dark;
         let own = view.screens.iter().filter(|s| part.screens.contains(&s.id));
@@ -202,11 +206,9 @@ impl BuildPage {
         let shown = all.iter().filter(|(_, p)| app.is_none_or(|phone| p.phone == phone));
         let shown = shown.map(|(s, p)| {
             let fit = self.look_fit(p);
-            let picture = self.framed(&s.id, p, (or_today(s, &s.name), states(s, p)), fit, c, cx);
-            match s.tasks.first().copied() {
-                Some(n) => picture.on_click(cx.listener(move |p, _, _, cx| p.open_task(n, cx))),
-                None => picture.cursor_default(),
-            }
+            let id = s.id.clone();
+            self.framed(&s.id, p, or_today(s, &s.name), fit, c, cx)
+                .on_click(cx.listener(move |p, _, _, cx| p.open_large(id.clone(), cx)))
         });
         let tabs = app.map(|phone| Self::app_tabs(phone, c, cx));
         Some(section("How it looks", tabs, c).child(looks(shown)))

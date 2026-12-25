@@ -230,7 +230,7 @@ export function compareBrief(slug: string, screens: CompareScreen[]) {
       ? ['A screen with "no design" only gets its pictures: compare it with nothing and give it no differences.']
       : []),
     '',
-    `Take a picture of the real, built screen for every state above, in light and in dark, in the way this project's AGENTS.md or CLAUDE.md says pictures are taken. Save each as a PNG in ${builtDir(slug)}, named <id>.<state>.<theme>.png,${example}. Never use a picture of the design file as the built screen. Do not end your turn while a command still takes pictures.`,
+    `Take a picture of the real, built screen for every state above, in light and in dark, in the way this project's AGENTS.md says pictures are taken. Save each as a PNG in ${builtDir(slug)}, named <id>.<state>.<theme>.png,${example}. Never use a picture of the design file as the built screen. Do not end your turn while a command still takes pictures.`,
     DIFFERENCE_RULE,
     `Write ${comparePath(slug)} as ${COMPARE_FORMAT}. "file" is the name of the picture without its folder. "x" and "y" say where the difference is in the built picture, in percent from its left and top, and "text" says in one sentence what differs. A screen without differences has an empty list. If a picture cannot be taken, say why in "problem" and go on with the others. If the file exists, replace only the screens above and keep the rest.`,
     'Reply with one sentence per screen: how many differences it has, or why there is no picture.',

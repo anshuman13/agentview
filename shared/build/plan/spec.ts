@@ -36,6 +36,7 @@ function taskBlock(plan: Plan, t: PlanTask, order: PlanTask[], drawn: Drawn, fro
     `  Screens: ${screensLine(plan, t, drawn)}`,
     ...(after.length ? [`  After: ${after.join(', ')}`] : []),
     ...under(`What: ${t.what}`),
+    ...(t.subtasks ? ['  Subtasks:', ...t.subtasks.map((s, i) => `  ${i + 1}. **${s.name}** ${s.what}`)] : []),
     `  Done when: ${t.done}`,
   ];
 }

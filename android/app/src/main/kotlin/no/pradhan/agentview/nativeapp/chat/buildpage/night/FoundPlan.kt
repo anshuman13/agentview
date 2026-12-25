@@ -16,7 +16,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageText
 import no.pradhan.agentview.nativeapp.chat.buildpage.TalkBar
-import no.pradhan.agentview.nativeapp.chat.buildpage.plan.CHANGE
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.sentence
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.BuildPart
@@ -75,7 +74,7 @@ private fun Points(title: String, lines: List<String>) {
 internal fun FoundPlanBar(page: BuildPage, build: EngineBuild, part: BuildPart, slug: String) = Column {
     val over = !isNight(build, System.currentTimeMillis())
     if (over && part.notBuilt == null && page.plan?.slug != slug) Decide(page, build, part, slug)
-    TalkBar(page, CHANGE, { page.talkAbout("\u201c${part.name}\u201d: ") })
+    TalkBar(page, "", { page.talkAbout("\u201c${part.name}\u201d: ") })
 }
 
 @Composable

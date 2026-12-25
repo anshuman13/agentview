@@ -1,6 +1,7 @@
 import type { BuildResult } from '../../../../../shared/protocol.js';
 import { featureOfScreen, featuresOf, isRemoved, madeOf, stepsOf } from './features.js';
 import { whyNot } from './notBuilt.js';
+import { changedNothing } from './problems.js';
 import type { EngineBuild } from './runner.js';
 import type { EngineTask } from './types.js';
 
@@ -72,7 +73,7 @@ export function factsOf(b: EngineBuild) {
     findings: [
       ...reviews
         .flatMap((r) => r.findings ?? [])
-        .filter((f) => !f.left && (!f.task || !done.has(f.task)))
+        .filter((f) => !f.left && (!f.task || !done.has(f.task) || changedNothing(b.build, f.task)))
         .map(({ text, serious }) => ({ text, serious })),
       ...differ,
     ],

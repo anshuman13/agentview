@@ -66,13 +66,13 @@ export class PlanActs {
     this.show(saved);
   }
 
-  // A chat that opens has the lines of its plans again, which are in no transcript.
+  // A chat that opens has its plan and the lines of its plans again, which are in no transcript.
   load() {
     const { sessionId } = this.s.state.session;
     if (!sessionId) return;
     const plans = plansOf(this.s.cwd, [this.s.firstSession, sessionId]);
     this.s.log.weave(plans.flatMap(readyLine));
-    this.ready = plans.length > 0 && isReady(plans[0]);
+    if (plans[0]) this.show(plans[0]);
   }
 
   // Clients read the plan again.

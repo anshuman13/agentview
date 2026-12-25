@@ -1,5 +1,5 @@
-// What the build found by itself. A new feature is only written as a plan: its page says why, what it would do and what
-// is left for you to decide. A small change is built, and Remove takes it out again.
+// What the build found by itself. A new feature the night had no time for stays a plan: its page says why, what it would
+// do and what is left for you to decide. What was built can be taken out again with Remove.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 

@@ -7,7 +7,7 @@ export const BUILD_COMMAND = {
 };
 
 export const BUILD_USAGE =
-  'Usage: /build [auto] [until HH:MM [find more work]] [helpers N] <request or .mekk/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it starts nothing new after that time, and with find more work it looks for more when all is built before then. /build until HH:MM alone moves the stop time of a running build, and /build helpers N alone sets how many helper agents its next tasks may use (0 to 5, 1 unless you set it).';
+  'Usage: /build [auto] [until HH:MM [find more work]] [helpers N] <request or .mekk/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it starts nothing new after that time, and with find more work it looks for more when all is built before then. /build until HH:MM alone moves the stop time of a running build, and /build helpers N alone sets how many helper agents its next tasks may use (1 unless you set it).';
 
 export const BUILD_CAP_PCT = 95;
 // Helpers are picked so the 5-hour pct projects to this at the reset: about 95%, less a margin for swings in the rate.
@@ -15,11 +15,10 @@ export const HELPER_TARGET_PCT = 90;
 // Points per minute one agent is assumed to burn before there are samples to measure it.
 export const DEFAULT_AGENT_RATE = 1;
 export const MAX_HELPERS = 3;
-// Helpers a build may use unless you set another number, and the most you can set.
+// Helpers a build may use unless you set another number.
 export const BUILD_HELPERS = 1;
 // The last steps of a build on the engine are numbered after this, so they never share a number with a task of the spec.
 export const STEP_FROM = 1000;
-export const MAX_SET_HELPERS = 5;
 
 export type BuildArgs = {
   auto: boolean;
@@ -84,7 +83,7 @@ function leadingFlags(text: string) {
   for (;;) {
     const a = /^auto\b\s*/i.exec(rest);
     const u = /^until\s+(\d{1,2}):(\d{2})\b\s*/i.exec(rest);
-    const h = /^helpers\s+(\d)(?=\s|$)\s*/i.exec(rest);
+    const h = /^helpers\s+(\d{1,2})(?=\s|$)\s*/i.exec(rest);
     if (a) {
       auto = true;
       rest = rest.slice(a[0].length);
@@ -97,7 +96,7 @@ function leadingFlags(text: string) {
         more = true;
         rest = rest.slice(m[0].length);
       }
-    } else if (h && +h[1] <= MAX_SET_HELPERS) {
+    } else if (h) {
       helpers = +h[1];
       rest = rest.slice(h[0].length);
     } else break;
@@ -190,12 +189,12 @@ function setHelpers(u: BuildUsage) {
 export const buildHelpers = (u: BuildUsage | null | undefined, now = Date.now()) =>
   u && !u.solo ? (setHelpers(u) ?? Math.min(BUILD_HELPERS, helperCount({ ...u, mins: minsTo(u, now) }))) : 0;
 
-// AGENTS.md says this in the same words; build.test.ts compares them.
+// The testing rules of a build, in one place. AGENTS.md says them in the same words; build.test.ts compares them.
 export const TEST_RULE =
-  'When a change is done, run `bun run verify` once, and again only after a fix. Take one contact sheet if a screen changed. After a merge, run `bun run verify` on the merged result. The full check runs once at the end of a build and before a push.';
+  'A task writes its code, runs `bun run verify` once, and again only after a fix, and commits. It starts no app, emulator or test server and takes no pictures. The review tests a finished feature in the real apps and takes all its pictures in that run. What it finds is fixed and tested again, until nothing is wrong.';
 
 // Builds also run in repos that have no verify script.
-export const TESTING = `${TEST_RULE} So do not run the full check in this task. In a repo without a verify script, run the checks its AGENTS.md or CLAUDE.md names for the files you changed instead.`;
+export const TESTING = `${TEST_RULE} This also holds when the spec or the task asks for more. Without a verify script, run the quick checks AGENTS.md names for the files you changed, never the full check.`;
 
 export const PAUSED_BY_YOU = 'Paused by you';
 export const BLOCKED = 'Needs you: a task is blocked';

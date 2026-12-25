@@ -6,13 +6,11 @@ use super::super::BuildPage;
 use super::super::pictures::{Shot, plan_shot};
 use super::rules::{self, Opened};
 use crate::protocol::{BuildPlan, DesignVersion, PlanPart, PlanScreen};
-use crate::theme::kit::Tip;
 use crate::theme::{Colors, keys, kit, tokens};
 
-pub(super) const PHONE_SHAPE: f32 = 390. / 844.;
-pub(super) const DESKTOP_SHAPE: f32 = 1280. / 800.;
+pub(in super::super) const PHONE_SHAPE: f32 = 390. / 844.;
+pub(in super::super) const DESKTOP_SHAPE: f32 = 1280. / 800.;
 const MINI: (f32, f32) = (60., 36.);
-const DOT: Pixels = px(4.);
 
 // A screen there is a picture of.
 pub(super) struct Drawn<'a> {
@@ -90,31 +88,21 @@ impl BuildPage {
         c: &Colors,
         cx: &Context<Self>,
     ) -> Stateful<Div> {
-        self.framed(&d.screen.id, &d.shot, (name, d.states().len()), fit, c, cx)
+        self.framed(&d.screen.id, &d.shot, name, fit, c, cx)
             .on_click(cx.listener(move |p, _, _, cx| p.open_in_plan(to.clone(), cx)))
     }
 
-    // A picture over its name, for what a press does. Dots beside the name say that it is drawn in more than one state.
+    // A picture over its name, for what a press does.
     pub(in super::super) fn framed(
         &self,
         id: &str,
         shot: &Shot,
-        (name, states): (String, usize),
+        name: String,
         fit: Fit,
         c: &Colors,
         cx: &App,
     ) -> Stateful<Div> {
         let focus = c.focus;
-        let dots = (states > 1).then(|| {
-            let dot = || div().size(DOT).rounded_full().bg(c.fg_muted);
-            div()
-                .id(SharedString::from(format!("build-states-{id}")))
-                .flex()
-                .flex_none()
-                .gap(tokens::SPACE_2)
-                .children((0..states).map(|_| dot()))
-                .tip(format!("{states} states"))
-        });
         let id = SharedString::from(format!("build-figure-{id}"));
         let selector = id.clone();
         div()
@@ -132,15 +120,7 @@ impl BuildPage {
             .hover(|d| d.opacity(0.85))
             .focus_visible(move |d| d.bg(focus.opacity(0.1)))
             .child(self.cropped(shot, (px(fit.wide), px(fit.tall)), px(fit.drawn), c, cx))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_6)
-                    .text_size(tokens::TEXT_SMALL)
-                    .child(kit::cut(name).min_w_0())
-                    .children(dots),
-            )
+            .child(kit::cut(name).text_size(tokens::TEXT_SMALL))
     }
 
     pub(super) fn mini(&self, d: &Drawn<'_>, c: &Colors, cx: &App) -> Div {

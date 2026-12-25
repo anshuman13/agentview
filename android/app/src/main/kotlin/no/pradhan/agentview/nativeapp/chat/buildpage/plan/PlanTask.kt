@@ -14,6 +14,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageText
 import no.pradhan.agentview.nativeapp.chat.buildpage.ShotSize
 import no.pradhan.agentview.nativeapp.chat.buildpage.TalkBar
+import no.pradhan.agentview.nativeapp.chat.buildpage.task.Subtasks
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.PlanTask
 import no.pradhan.agentview.nativeapp.ui.Markdown
@@ -35,6 +36,7 @@ internal fun PlanTaskBody(page: BuildPage, plan: BuildPlan, task: PlanTask, modi
             Markdown(task.what, inset.padding(vertical = Tokens.sp2))
         }
         if (own.isNotEmpty()) item(key = "drawings") { Drawings(page, own) }
+        item(key = "subtasks") { Subtasks(page, task.n, task.subtasks) }
         if (task.done.isNotBlank()) {
             item(key = "done") {
                 SectionHeader("Done when")
@@ -57,7 +59,7 @@ private fun Drawings(page: BuildPage, drawn: List<Drawn>) = LazyRow(
     items(drawn, key = { it.screen.id }) { d ->
         val app = if (d.shot.phone) "Phone" else "Mac"
         val caption = if (named) d.shot.name(d.screen) else if (d.shot.isDrawing) app else "$app today"
-        ShotFigure(page, d.shot, ShotSize.Large, caption, d.states().size, muted = true) {
+        ShotFigure(page, d.shot, ShotSize.Large, caption, d.states(), muted = true) {
             page.open(Body.Picture, d.screen.id)
         }
     }
@@ -65,4 +67,4 @@ private fun Drawings(page: BuildPage, drawn: List<Drawn>) = LazyRow(
 
 @Composable
 internal fun PlanTaskBar(page: BuildPage, plan: BuildPlan, task: PlanTask) =
-    if (plan.started) TalkBar(page) else TalkBar(page, CHANGE, { page.talkAbout("Task \u201c${task.name}\u201d: ") })
+    if (plan.started) TalkBar(page) else TalkBar(page, "", { page.talkAbout("Task \u201c${task.name}\u201d: ") })

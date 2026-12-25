@@ -78,6 +78,11 @@ data class PlanPart(
     val tasks: List<PlanTask> = emptyList()
 )
 
+// done: its work is committed. Only in a build.
+@Immutable
+@Serializable
+data class Subtask(val name: String = "", val what: String = "", val done: Boolean = false)
+
 // n: its place in the spec's list, which is the order they are built in. screens and after are ids.
 @Immutable
 @Serializable
@@ -87,6 +92,8 @@ data class PlanTask(
     val name: String = "",
     // Its text, in markdown.
     val what: String = "",
+    // The pieces its one agent builds, in this order.
+    val subtasks: List<Subtask> = emptyList(),
     val screens: List<String> = emptyList(),
     val after: List<String> = emptyList(),
     val done: String = ""
@@ -188,7 +195,7 @@ data class NotBuilt(
     val acts: List<String> = emptyList()
 )
 
-// The build found the feature by itself, for this reason. plan: it is only written as a plan, with this slug.
+// The build found the feature by itself, for this reason. plan: it stayed a plan, with this slug.
 @Immutable
 @Serializable
 data class FoundWork(val why: String = "", val plan: String? = null)
@@ -265,6 +272,7 @@ data class BuildTask(
     val fix: BuildFix? = null,
     // What it does and how it is checked, in markdown.
     val what: String = "",
+    val subtasks: List<Subtask> = emptyList(),
     val done: String = "",
     val notBuilt: NotBuilt? = null
 )
