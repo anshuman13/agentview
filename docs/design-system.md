@@ -449,6 +449,7 @@ never import material3.
 - `FieldLabel`: a muted label over a group of controls in a sheet
 - `Tabs`: two to five views of one place; `plain` marks the open one with weight and colour only, without lines
 - `PillTabs`: the same as pills, all in sight; with large text they wrap (the statuses of the Board)
+- `Segmented`: one of a few over the whole width (Ask me and Allow changes beside Start of a plan)
 
 **Overlays**
 - `Menu`, `MenuItem`, `MenuSeparator`, `MenuLabel`: a menu, its items, and a muted heading or fact line in it

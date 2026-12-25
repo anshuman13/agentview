@@ -124,6 +124,7 @@ impl Question<'_> {
                     always: false,
                     note: None,
                     read: false,
+                    changes: None,
                 })
             };
             let asked = pending.iter().any(permission);

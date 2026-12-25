@@ -301,6 +301,20 @@ internal fun Modifier.edgeFade(state: ScrollState): Modifier =
         }
     }
 
+// Fades the last line of a text that is cut there.
+internal fun Modifier.bottomFade(): Modifier =
+    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+        drawContent()
+        val h = Tokens.sp12.toPx()
+        val y = size.height - h
+        drawRect(
+            Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = y, endY = size.height),
+            topLeft = Offset(0f, y),
+            size = Size(size.width, h),
+            blendMode = BlendMode.DstIn
+        )
+    }
+
 @Composable
 private fun TableView(t: MdBlock.Table) {
     val cols = maxOf(t.header.size, t.rows.maxOfOrNull { it.size } ?: 0)

@@ -145,6 +145,7 @@ impl AskCard {
             always: false,
             note: Some(text.to_owned()),
             read: false,
+            changes: None,
         };
         self.send(msg, cx)
     }
@@ -396,7 +397,37 @@ impl AskCard {
             a.refuse(cx);
         }));
         let start = filled("read-allow", "Start", c).on_click(cx.listener(|a, _, _, cx| a.press(false, cx)));
-        foot_row(String::new(), c).child(keep).child(start)
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .child(div().flex_1().children(self.goes_on(c, cx)))
+            .child(keep)
+            .child(start)
+    }
+
+    // Beside Start: whether it asks before it changes files. The chat's own setting is chosen already.
+    pub(super) fn goes_on(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let now = self.changes?;
+        let choices = [("goes-ask", "Ask me", false), ("goes-change", "Allow changes", true)];
+        let items = choices.map(|(id, label, to)| {
+            kit::seg_item(id, label, now == to, c)
+                .debug_selector(move || id.into())
+                .on_click(cx.listener(move |a, _, _, cx| {
+                    a.changes = Some(to);
+                    cx.notify();
+                }))
+        });
+        Some(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .child(note("While it works".to_owned(), c.fg_muted))
+                .child(kit::segmented(items, c)),
+        )
     }
 
     pub(super) fn draw_page(&self, c: &Colors, cx: &mut Context<Self>) -> Div {

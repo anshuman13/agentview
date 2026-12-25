@@ -109,3 +109,48 @@ describe('a request nobody answers', () => {
     expect(settled).toHaveBeenCalledWith('allow');
   });
 });
+
+describe('how a chat goes on after a plan', () => {
+  function planning(before: string, set: AgentDriver['setPermissionMode'] = () => Promise.resolve()) {
+    const order: string[] = [];
+    const driver = {
+      provider: 'claude',
+      capabilities: {},
+      accounts: () => [],
+      setPermissionMode: (mode: string) => set(mode).then(() => order.push(mode)),
+    };
+    const chat = new AgentSession('/tmp', () => driver as unknown as AgentDriver);
+    chat.setSession({ permissionMode: before });
+    chat.setSession({ permissionMode: 'plan' });
+    const decision = chat.canUseTool('ExitPlanMode', { plan: 'x' }, { signal: new AbortController().signal });
+    void decision.then((d) => order.push(d.behavior));
+    const start = async (changes?: boolean) => {
+      chat.answerPermission(chat.state.pending[0].id, true, false, undefined, false, changes);
+      const { behavior } = await decision;
+      return { behavior, mode: chat.state.session.permissionMode, order };
+    };
+    return { chat, start };
+  }
+
+  it.each([
+    { before: 'auto', chosen: true, changes: true, mode: 'auto' },
+    { before: 'auto', chosen: true, changes: false, mode: 'default' },
+    { before: 'default', chosen: false, changes: true, mode: 'acceptEdits' },
+    { before: 'default', chosen: false, changes: false, mode: 'default' },
+    { before: 'acceptEdits', chosen: true, changes: true, mode: 'acceptEdits' },
+    { before: 'dontAsk', chosen: false, changes: true, mode: 'acceptEdits' },
+  ])('sets it before the plan starts: %o', async ({ before, chosen, changes, mode }) => {
+    const { chat, start } = planning(before);
+    expect(chat.state.pending[0]).toMatchObject({ changes: chosen });
+    expect(await start(changes)).toEqual({ behavior: 'allow', mode, order: [mode, 'allow'] });
+  });
+
+  it('leaves it to the agent for an app that does not say', async () => {
+    expect(await planning('auto').start()).toEqual({ behavior: 'allow', mode: 'plan', order: ['allow'] });
+  });
+
+  it('does not start when it could not be set', async () => {
+    const { start } = planning('auto', () => Promise.reject(new Error('gone')));
+    expect(await start(false)).toMatchObject({ behavior: 'deny', mode: 'plan' });
+  });
+});

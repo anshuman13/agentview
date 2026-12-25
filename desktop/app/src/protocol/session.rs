@@ -84,6 +84,8 @@ pub enum PendingRequest {
         #[serde(default)]
         confirm_first: bool,
         cant_undo: Option<CantUndo>,
+        // For a plan: the chat changed files without asking before it planned.
+        changes: Option<bool>,
         until: Option<i64>,
         deadline: Option<i64>,
     },

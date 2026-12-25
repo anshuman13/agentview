@@ -459,3 +459,22 @@ fn comments_on_a_plan_that_were_not_sent_are_kept(cx: &mut TestAppContext) {
         json!({ "type": "permission", "id": "p1", "allow": false, "note": note })
     );
 }
+
+#[gpui_kit::test]
+fn a_plan_starts_the_way_that_is_chosen(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let start = |id: &str, own: bool, picks: &[&'static str], page: &mut Page| {
+        let mut asks = plan(id);
+        asks["changes"] = json!(own);
+        page.show(id, &json!([asks]));
+        for pick in picks {
+            page.click(pick);
+        }
+        page.click("ask-Start");
+        serde_json::to_value(page.sent().last().unwrap()).unwrap()["changes"].clone()
+    };
+    assert_eq!(start("p1", false, &[], &mut page), json!(false));
+    assert_eq!(start("p2", true, &[], &mut page), json!(true));
+    assert_eq!(start("p3", false, &["goes-change"], &mut page), json!(true));
+    assert_eq!(start("p4", true, &["goes-ask"], &mut page), json!(false));
+}

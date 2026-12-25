@@ -51,7 +51,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.longPlan
 import no.pradhan.agentview.nativeapp.chat.composer.markLabel
 import no.pradhan.agentview.nativeapp.chat.composer.modelRow
 import no.pradhan.agentview.nativeapp.chat.composer.ownPage
-import no.pradhan.agentview.nativeapp.chat.composer.planApproveModes
 import no.pradhan.agentview.nativeapp.chat.composer.planFeedback
 import no.pradhan.agentview.nativeapp.chat.composer.planLine
 import no.pradhan.agentview.nativeapp.chat.composer.planParagraphs
@@ -641,13 +640,6 @@ class SharedCasesTest {
             c.str("name"),
             c.getValue("expected").jsonPrimitive.boolean,
             canSwitchToAuto(c.str("tool"), c.str("mode"), c.str("provider"))
-        )
-        for (c in f.getValue(
-            "planApprove"
-        ).jsonArray.map { it.jsonObject }) assertEquals(
-            c.str("name"),
-            strings(c.getValue("expected")),
-            planApproveModes(c.str("mode"), c.str("provider")).map { it.first }
         )
     }
 

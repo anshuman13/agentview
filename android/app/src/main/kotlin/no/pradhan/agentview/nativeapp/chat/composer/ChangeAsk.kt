@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -99,13 +98,7 @@ private fun FileRow(name: String, lines: Int?, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         AvIcon("file", null, Tokens.iconSm, tint = av.fgMuted)
-        Text(
-            name,
-            Modifier.weight(1f),
-            style = Type.subheadline,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Text(name, Modifier.weight(1f), style = Type.subheadline)
         if (lines != null) Text(plural(lines, "line"), style = Type.subheadline, color = av.fgMuted)
     }
 }

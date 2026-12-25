@@ -264,6 +264,7 @@ fn client_messages_as_web_sends_them() {
             always: false,
             note: None,
             read: false,
+            changes: None,
         }),
         r#"{"type":"permission","id":"p","allow":true}"#
     );
@@ -274,6 +275,7 @@ fn client_messages_as_web_sends_them() {
             always: false,
             note: None,
             read: false,
+            changes: None,
         }),
         r#"{"type":"permission","id":"p","allow":false}"#
     );

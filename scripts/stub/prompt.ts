@@ -26,6 +26,8 @@ const WORDS = 'The session now lasts one day, and the four login tests pass. I l
 const STOP_MS = 300;
 
 type Ask = { tool: string; title: string; input: Record<string, unknown>; output: string };
+// Goes on with the turn. changes: whether it changes files without asking after a plan.
+type Answered = (allow: boolean, note?: string, changes?: boolean) => string;
 const COMMAND: Ask = {
   tool: 'Bash',
   title: 'Clear the old sessions and run the login tests',
@@ -201,7 +203,7 @@ export class Talk {
   private held: { ids: Set<string>; followed: boolean } | null = null;
   private openStep: string | null = null;
   // The request that waits for an answer, and what comes after it.
-  private asked: { request: PendingPermission; then: (allow: boolean, note?: string) => string } | null = null;
+  private asked: { request: PendingPermission; then: Answered } | null = null;
   // What this turn still asks for, and the tools that were allowed for good.
   private asks: Ask[] = [];
   private always = new Set<string>();
@@ -241,7 +243,7 @@ export class Talk {
         this.stop();
         return true;
       case 'permission':
-        this.answer(msg.id, msg.allow, msg.note?.trim(), msg.always);
+        this.answer(msg.id, msg.allow, msg.note?.trim(), msg.always, msg.changes);
         return true;
       case 'later':
         this.putOff(msg.id, msg.until);
@@ -394,9 +396,9 @@ export class Talk {
   }
   private propose(plan: string) {
     const title = 'Start with this plan?';
-    this.ask('ExitPlanMode', title, { plan }, false, (allow, note) => {
+    this.ask('ExitPlanMode', title, { plan }, false, (allow, note, changes) => {
       if (allow) {
-        this.session({ permissionMode: 'default' });
+        this.session({ permissionMode: changes ? 'acceptEdits' : 'default' });
         this.later(pace / 2, () => this.step(READS));
       } else this.later(pace, () => this.propose(changed(plan, note || 'smaller steps')));
       return 'User has approved your plan. You can now start coding.';
@@ -420,13 +422,21 @@ export class Talk {
     title: string,
     input: Record<string, unknown>,
     canAlwaysAllow: boolean,
-    then: (allow: boolean, note?: string) => string,
+    then: Answered,
   ) {
     const id = this.next('p');
     this.openStep = id;
     this.event({ id, kind: 'tool_use', name: toolName, input, summary: '', at: Date.now() });
     const words = toolName === 'ExitPlanMode' ? { title } : { title: askQuestion(input), detail: title };
-    const request: PendingPermission = { id: `${id}q`, kind: 'permission', toolName, ...words, input, canAlwaysAllow };
+    const request: PendingPermission = {
+      id: `${id}q`,
+      kind: 'permission',
+      toolName,
+      ...words,
+      input,
+      canAlwaysAllow,
+      changes: toolName === 'ExitPlanMode' ? false : undefined,
+    };
     this.asked = { request, then };
     this.state.pending = [request];
     this.wire.tell({ type: 'pending', request });
@@ -453,7 +463,7 @@ export class Talk {
     this.wire.listed();
   }
   // The texts of a refusal are the server's (session/approvals.ts).
-  private answer(id: string, allow: boolean, note?: string, always?: boolean) {
+  private answer(id: string, allow: boolean, note?: string, always?: boolean, changes?: boolean) {
     const step = this.openStep;
     if (!step || this.asked?.request.id !== id || this.state.session.stopping) return;
     const { request, then } = this.asked;
@@ -461,7 +471,7 @@ export class Talk {
     this.settle();
     this.openStep = null;
     const refused = note ? `The user declined this and wrote: ${note}` : 'User denied this action in the Mekk UI.';
-    const done = then(allow, note);
+    const done = then(allow, note, changes);
     const text = allow ? done : refused;
     this.event({ id: `${step}r`, kind: 'tool_result', toolUseId: step, text, isError: !allow, at: Date.now() });
     this.read();

@@ -462,6 +462,8 @@ sealed interface Pending {
         val cantUndo: CantUndo? = null,
         override val until: Long? = null,
         override val deadline: Long? = null,
+        // For a plan: the chat changed files without asking before it planned. Null from a server that does not know.
+        val changes: Boolean? = null,
     ) : Pending {
         // Allow waits until its end was read. Outside its chat it has Open instead of Allow.
         val readFirst get() = confirmFirst || cantUndo != null
@@ -511,6 +513,7 @@ fun parsePending(e: kotlinx.serialization.json.JsonElement): Pending? {
             (o["cantUndo"] as? JsonObject)?.let(::parseCantUndo),
             o.time("until"),
             o.time("deadline"),
+            (o["changes"] as? JsonPrimitive)?.booleanOrNull,
         )
         else -> null
     }
@@ -691,13 +694,15 @@ fun permissionCmd(
     allow: Boolean,
     always: Boolean = false,
     note: String = "",
-    read: Boolean = false
+    read: Boolean = false,
+    changes: Boolean? = null
 ) = cmd("permission") {
     put("id", id)
     put("allow", allow)
     if (always) put("always", true)
     if (!allow && note.isNotBlank()) put("note", note.trim())
     if (allow && read) put("read", true)
+    if (allow && changes != null) put("changes", changes)
 }
 fun answerCmd(id: String, answers: Map<String, String>) = cmd("answer") {
     put("id", id)

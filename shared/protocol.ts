@@ -42,6 +42,8 @@ export type PendingPermission = Later & {
   canAlwaysAllow: boolean;
   confirmFirst?: boolean;
   cantUndo?: CantUndo;
+  // For a plan: the chat changed files without asking before it planned, so Allow changes is chosen already.
+  changes?: boolean;
 };
 
 export type PendingRequest = PendingQuestion | PendingPermission;
@@ -1176,8 +1178,17 @@ export type ClientMessage =
   // Answers by question text: the picked labels, or what the user typed instead.
   | { type: 'answer'; id: string; answers: Record<string, string> }
   // note: why it is denied, or what to do instead. read: it was read to its end in its chat, without which one with
-  // confirmFirst or cantUndo is not allowed.
-  | { type: 'permission'; id: string; allow: boolean; always?: boolean; note?: string; read?: boolean }
+  // confirmFirst or cantUndo is not allowed. changes: whether it changes files without asking after a plan; without it
+  // the agent goes on as it did before the plan.
+  | {
+      type: 'permission';
+      id: string;
+      allow: boolean;
+      always?: boolean;
+      note?: string;
+      read?: boolean;
+      changes?: boolean;
+    }
   // Puts a request off until then.
   | { type: 'later'; id: string; until: number }
   | { type: 'allow_blocked'; id: string }

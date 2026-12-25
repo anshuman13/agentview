@@ -338,8 +338,8 @@ test('native strategy records an approved edit once before continuing and reopen
     const pending = s.state.pending[0];
     expect(pending).toMatchObject({ input, canAlwaysAllow: false });
     expect(readFileSync(path, 'utf8')).toBe('old');
-    s.answerPermission(pending.id, true);
-    s.answerPermission(pending.id, true);
+    s.answerPermission(pending.id, true, false, undefined, true);
+    s.answerPermission(pending.id, true, false, undefined, true);
     await finish(s);
     expect(requests[1].messages.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'edit1', content: 'Edited\n' });
     const id = s.state.session.sessionId ?? '';

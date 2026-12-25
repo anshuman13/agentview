@@ -39,13 +39,12 @@ import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SlotText
-import no.pradhan.agentview.nativeapp.ui.Spinner
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
@@ -139,7 +138,7 @@ internal fun ChangePage(
     FullScreen(name, chat, onBack) {
         Box(Modifier.weight(1f)) {
             if (parts == null) {
-                EmptyState("Loading…", small = false, action = { Spinner() })
+                Loading("Loading…")
             } else {
                 FailedState("This change could not be loaded. ${yes.label} waits until you can read it.", {
                     change.onRetry()

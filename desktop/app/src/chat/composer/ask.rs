@@ -105,6 +105,8 @@ pub struct AskCard {
     // The paragraphs of a plan there, and the one whose comment is written.
     parts: Rc<Vec<String>>,
     commenting: Option<usize>,
+    // Whether it changes files without asking once a plan starts. None for a server that does not know.
+    changes: Option<bool>,
     // What had the keys in the last frame, and whether it still has to scroll into view.
     spot: Option<Spot>,
     reveal: bool,
@@ -207,6 +209,10 @@ impl AskCard {
             }
             PendingRequest::Question { .. } => Default::default(),
         };
+        let changes = match &request {
+            PendingRequest::Permission { changes, .. } => *changes,
+            PendingRequest::Question { .. } => None,
+        };
         let list = page::list_of(&files, parts.len(), why_of(&request).is_some());
         Self {
             page,
@@ -214,6 +220,7 @@ impl AskCard {
             list,
             parts: Rc::new(parts),
             commenting: None,
+            changes,
             store,
             drafts,
             key,
@@ -521,6 +528,7 @@ impl AskCard {
             always,
             note: None,
             read: allow && read_first(&self.request) && self.seen,
+            changes: self.changes.filter(|_| allow),
         };
         self.send(msg, cx).detach();
     }
@@ -913,7 +921,14 @@ impl AskCard {
         };
         // Deny is the main button of one that can't be undone.
         let both = if first { [refuse, allow] } else { [allow, refuse] };
-        let buttons = div().flex().flex_wrap().gap(tokens::SPACE_8).children(both);
+        let goes_on = (!self.page).then(|| self.goes_on(c, cx)).flatten();
+        let buttons = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .children(both)
+            .children(goes_on);
         let title = div()
             .flex()
             .items_start()

@@ -73,6 +73,10 @@ Redacted blocks arrive empty and Codex chats send none.
   them all as one text that quotes each paragraph. Comments that were not sent are kept, also after a restart. Without a
   comment Start comes at the end of the plan (`long_plan` and `plan_feedback` in `composer/pending.rs`, phone
   `chat/composer/PlanAsk.kt`, `plan-comments.json`)
+- **After a plan**: beside Start stands While it works, with Ask me and Allow changes. The chat's own setting from before
+  Plan is chosen already (`changes` on the request). The server sets the permission mode before the plan starts, so the box
+  shows it: Ask me is Default, and Allow changes is the chat's own mode when that changes files without asking, else Accept
+  edits. The plan does not start when the mode could not be set (`goOn` in `server/src/session/approvals.ts`)
 - **One request at a time**: a chat shows only its oldest open request, and a quiet line under it says how many come
   after it ("One more after this"). The next one takes its place after the answer and accepts no click or tap in its
   first 0.5 s, so a double click never answers a request you have not read. The phone does the same (`PendingList` in

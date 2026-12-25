@@ -57,6 +57,9 @@ export const READ_ONLY = "This chat's folder no longer exists, so it is read-onl
 // The tools whose call carries a review's findings.
 const FINDINGS_TOOLS = new Set(['ReportFindings', 'mcp__agentview__report_findings']);
 
+// The modes that change files without asking.
+const CHANGES = new Set(['auto', 'acceptEdits']);
+
 export class AgentSession implements AgentHost {
   readonly driver: AgentDriver;
   closed = false;
@@ -106,6 +109,8 @@ export class AgentSession implements AgentHost {
   private sent: Pick<SessionInfo, 'commands' | 'mcp'> | null = null;
   // How the /clear that left the queue started, until the provider reports the new session id.
   private clearing: SubVia | null = null;
+  // The permission mode before Plan.
+  private modeBefore = 'auto';
   constructor(
     public cwd: string,
     driver: DriverFactory,
@@ -140,6 +145,9 @@ export class AgentSession implements AgentHost {
       recentFiles: [],
     };
     this.approvals = new Approvals(this.state, (m) => this.emit(m));
+    this.approvals.changes = () => CHANGES.has(this.ownMode);
+    this.approvals.goOn = (changes) =>
+      this.setPermissionMode(!changes ? 'default' : CHANGES.has(this.ownMode) ? this.ownMode : 'acceptEdits');
     this.log = new EventLog(
       this.state,
       (m) => this.emit(m),
@@ -260,13 +268,10 @@ export class AgentSession implements AgentHost {
 
   setSession(patch: Partial<SessionInfo>) {
     const wasRunning = this.state.session.running;
-    const oldId = this.state.session.sessionId;
-    if (patch.sessionId && patch.sessionId !== oldId && this.clearing) {
-      if (oldId) this.onSubChat(patch.sessionId, oldId, this.clearing);
-      this.clearing = null;
-    }
+    if (patch.sessionId) this.cleared(patch.sessionId);
     if (patch.running !== undefined && patch.running !== wasRunning)
       patch = { ...patch, turn: patch.running ? { startedAt: Date.now(), tokens: 0 } : null };
+    if (patch.permissionMode === 'plan') this.modeBefore = this.ownMode;
     this.state.session = {
       ...this.state.session,
       ...patch,
@@ -277,6 +282,13 @@ export class AgentSession implements AgentHost {
     if (wasRunning && patch.running === false) this.settled();
     if (patch.sessionId) this.tree?.save();
     this.sendSession(patch);
+  }
+
+  private cleared(id: string) {
+    const oldId = this.state.session.sessionId;
+    if (id === oldId || !this.clearing) return;
+    if (oldId) this.onSubChat(id, oldId, this.clearing);
+    this.clearing = null;
   }
 
   private settled() {
@@ -402,6 +414,12 @@ export class AgentSession implements AgentHost {
     return this.settings.setDirs(dirs);
   }
 
+  // The mode of the chat, and while it plans the one from before.
+  private get ownMode() {
+    const mode = this.state.session.permissionMode;
+    return !mode || mode === 'plan' ? this.modeBefore : mode;
+  }
+
   canUseTool(toolName: string, input: Record<string, unknown>, opts: AskOptions) {
     if (toolName.endsWith('__set_status')) return Promise.resolve({ behavior: 'allow' as const, updatedInput: input });
     const said = this.task?.settled(toolName, input);
@@ -418,8 +436,8 @@ export class AgentSession implements AgentHost {
     return this.approvals.ask(toolName, input, opts);
   }
 
-  answerPermission(id: string, allow: boolean, always?: boolean, note?: string, read?: boolean) {
-    this.approvals.answerPermission(id, allow, always, note, read);
+  answerPermission(id: string, allow: boolean, always?: boolean, note?: string, read?: boolean, changes?: boolean) {
+    this.approvals.answerPermission(id, allow, always, note, read, changes);
   }
 
   eventById(id: string) {

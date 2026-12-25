@@ -42,6 +42,9 @@ pub enum ClientMessage {
         // It was read to its end, without which one that can't be undone is not allowed.
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         read: bool,
+        // Whether it changes files without asking after a plan.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        changes: Option<bool>,
     },
     // Puts a request off until then.
     Later {

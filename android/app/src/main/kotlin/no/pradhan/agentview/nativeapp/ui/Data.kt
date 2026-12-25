@@ -96,6 +96,29 @@ fun PillTabs(items: List<TabItem>, selected: String?, onSelect: (String) -> Unit
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) { for (t in items) Pill(t.label, t.id == selected) { onSelect(t.id) } }
 
+// One of a few, all in sight side by side over the whole width.
+@Composable
+fun Segmented(items: List<TabItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup().clip(CircleShape).background(av.sunken)
+) {
+    for (t in items) Segment(t.label, t.id == selected, { onSelect(t.id) }, Modifier.weight(1f))
+}
+
+@Composable
+private fun Segment(label: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) = Box(
+    modifier.fillMaxHeight().heightIn(min = Tokens.touch).padding(Tokens.sp2).clip(CircleShape)
+        .background(if (on) av.selected else Color.Transparent)
+        .selectable(on, role = Role.RadioButton, onClick = onClick),
+    contentAlignment = Alignment.Center
+) {
+    M3Text(
+        label,
+        style = if (on) Type.callout else Type.subheadline,
+        color = if (on) av.fgStrong else av.fgMuted,
+        textAlign = TextAlign.Center
+    )
+}
+
 @Composable
 private fun Pill(label: String, on: Boolean, onClick: () -> Unit) = Box(
     Modifier.heightIn(min = Tokens.touch).clip(CircleShape).selectable(on, role = Role.Tab, onClick = onClick),

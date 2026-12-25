@@ -31,6 +31,8 @@ import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Markdown
+import no.pradhan.agentview.nativeapp.ui.Segmented
+import no.pradhan.agentview.nativeapp.ui.TabItem
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -42,6 +44,9 @@ private class PlanNotes(private val p: Pending.Permission, private val hub: Hub)
     val parts = planParagraphs(p.input.s("plan"))
     var said by mutableStateOf(hub.keptReplies.get(p, parts.size).replies.map { it.typed })
         private set
+
+    // Whether it changes files without asking once it starts. The chat's own setting is chosen already.
+    var changes by mutableStateOf(p.changes)
     val count get() = said.count { it.isNotBlank() }
 
     fun write(at: Int, text: String) {
@@ -49,7 +54,7 @@ private class PlanNotes(private val p: Pending.Permission, private val hub: Hub)
         hub.keptReplies.set(p, Half(0, said.map { Reply(typed = it) }))
     }
 
-    fun start() = hub.permission(p.id, true, done = ::forget)
+    fun start(chat: String? = null) = hub.permission(p.id, true, chat = chat, changes = changes, done = ::forget)
 
     // Goes on planning, with the comments when there are any.
     fun keep(chat: String?) =
@@ -69,21 +74,11 @@ internal fun PlanAsk(p: Pending.Permission, hub: Hub) {
     var reading by remember(p.id) { mutableStateOf(false) }
     val page = remember(plan) { longPlan(plan) }
     AskCard(p.title, trailing = { MoreWays(p, hub) {} }) {
-        if (page) {
-            Text(
-                planLine(plan),
-                style = Type.subheadline,
-                color = av.fgMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        } else {
-            if (plan.isNotBlank()) Markdown(plan)
-            if (p.detail.isNotEmpty()) Desc(p.detail)
-        }
+        if (page) FirstLine(plan) else WholePlan(plan, p.detail)
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            if (!page) GoesOn(notes)
             when {
-                !page -> Primary("Start") { hub.permission(p.id, true, chat = card?.id) }
+                !page -> Primary("Start") { notes.start(card?.id) }
                 card != null -> Primary("Open", card.open)
                 else -> Primary("Read the plan") { reading = true }
             }
@@ -91,6 +86,21 @@ internal fun PlanAsk(p: Pending.Permission, hub: Hub) {
         }
     }
     if (reading) PlanPage(notes, chatName(hub)) { reading = false }
+}
+
+@Composable
+private fun FirstLine(plan: String) = Text(
+    planLine(plan),
+    style = Type.subheadline,
+    color = av.fgMuted,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis
+)
+
+@Composable
+private fun WholePlan(plan: String, detail: String) {
+    if (plan.isNotBlank()) Markdown(plan)
+    if (detail.isNotEmpty()) Desc(detail)
 }
 
 @Composable
@@ -123,6 +133,18 @@ private fun PlanPage(notes: PlanNotes, chat: String, onClose: () -> Unit) {
 }
 
 @Composable
+private fun GoesOn(notes: PlanNotes) = notes.changes?.let { now ->
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+        Text("While it works", style = Type.footnote, color = av.fgMuted)
+        Segmented(
+            listOf(TabItem("ask", "Ask me"), TabItem("change", "Allow changes")),
+            if (now) "change" else "ask",
+            { notes.changes = it == "change" }
+        )
+    }
+}
+
+@Composable
 private fun Said(text: String) = Row(Modifier.height(IntrinsicSize.Min)) {
     Box(Modifier.width(Tokens.bar).fillMaxHeight().background(av.borderStrong))
     Text(text, Modifier.padding(start = Tokens.sp6), style = Type.subheadline)
@@ -140,7 +162,11 @@ private fun PlanFoot(notes: PlanNotes, at: ReadFoot, onComment: () -> Unit, onCl
             Button("Comment", onComment, Modifier.weight(1f), size = ButtonSize.Lg, fill = true)
             Box(Modifier.weight(1f)) { Primary("Go to the end", at.toEnd) }
         }
-        else -> Column(Modifier.padding(horizontal = Tokens.listPad)) {
+        else -> Column(
+            Modifier.padding(horizontal = Tokens.listPad),
+            verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+        ) {
+            GoesOn(notes)
             EndButton("Start") {
                 onClose()
                 notes.start()

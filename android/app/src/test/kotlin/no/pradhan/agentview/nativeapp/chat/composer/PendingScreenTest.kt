@@ -198,6 +198,29 @@ class PendingScreenTest {
         restarted.close()
     }
 
+    @Test fun aPlanStartsTheWayThatIsChosen() {
+        val input = JsonObject(mapOf("plan" to JsonPrimitive("Add gift cards")))
+        val p = Pending.Permission("p5", "ExitPlanMode", "Start with this plan?", "", input, false, false)
+        var shown by mutableStateOf(p.copy(changes = false))
+        rule.setContent { AgentViewTheme("light") { PendingList(listOf(shown), "plan", fx.hub, "claude") } }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("Ask me").assertIsSelected()
+        rule.onNodeWithText("Allow changes").performClick()
+        rule.onNodeWithText("Start").performClick()
+        rule.waitUntil(WAIT_MS) { fx.sent.size == 1 }
+
+        shown = p.copy(id = "p6", changes = true)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("Allow changes").assertIsSelected()
+        rule.onNodeWithText("Start").performClick()
+        rule.waitUntil(WAIT_MS) { fx.sent.size == 2 }
+        assertEquals(
+            listOf(permissionCmd("p5", true, changes = true), permissionCmd("p6", true, changes = true)),
+            fx.sent.toList()
+        )
+    }
+
     // The answers go out as the picked labels in their order and the typed words, all with the last question.
     @Test fun aCircleABoxAndSomethingElseAreAnsweredTogether() {
         val eight = (1..8).map { AskOption("Choice $it", preview = if (it == 1) "an example" else null) }

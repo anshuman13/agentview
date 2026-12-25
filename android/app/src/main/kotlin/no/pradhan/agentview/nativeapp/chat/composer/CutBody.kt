@@ -9,14 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
@@ -31,6 +23,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.bottomFade
 
 // The command of a request, cut after its first lines. Show all opens it. One that can't be undone has its dangerous
 // part in red, and `onEnd` hears when its last line is on screen.
@@ -78,16 +71,3 @@ private fun Modifier.cut(whole: Boolean, onLong: (Boolean) -> Unit): Modifier = 
     onLong(all.height > most)
     layout(all.width, if (whole) all.height else minOf(all.height, most)) { all.place(0, 0) }
 }
-
-private fun Modifier.bottomFade(): Modifier =
-    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
-        drawContent()
-        val h = Tokens.sp12.toPx()
-        val y = size.height - h
-        drawRect(
-            Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = y, endY = size.height),
-            topLeft = Offset(0f, y),
-            size = Size(size.width, h),
-            blendMode = BlendMode.DstIn
-        )
-    }

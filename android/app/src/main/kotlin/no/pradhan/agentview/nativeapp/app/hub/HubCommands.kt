@@ -266,11 +266,12 @@ fun Hub.permission(
     chat: String? = null,
     note: String = "",
     read: Boolean = false,
+    changes: Boolean? = null,
     done: ((Boolean) -> Unit)? = null
 ) {
     val to = chat ?: store.wanted
     answering(to)
-    post(permissionCmd(id, allow, always, note, read), to, done = done)
+    post(permissionCmd(id, allow, always, note, read, changes), to, done = done)
 }
 
 // Puts a request off. What was filled in stays, and the card goes when the server has it.

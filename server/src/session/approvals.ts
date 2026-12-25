@@ -59,6 +59,9 @@ export class Approvals {
 
   // When the build of this session starts nothing new any more.
   deadline: () => number | undefined = () => undefined;
+  // How the chat goes on after a plan: whether it changed files without asking before, and what sets it.
+  changes: () => boolean = () => false;
+  goOn: (changes: boolean) => Promise<unknown> = () => Promise.resolve();
 
   constructor(
     private state: ServerState,
@@ -85,6 +88,7 @@ export class Approvals {
             // An app that does not know cantUndo yet leaves Allow out of its lists.
             confirmFirst: opts.defaultToNo || Boolean(danger) || undefined,
             cantUndo: danger,
+            changes: toolName === 'ExitPlanMode' ? this.changes() : undefined,
           };
 
     const deadline = this.deadline();
@@ -168,19 +172,27 @@ export class Approvals {
   }
 
   // One that can't be undone is allowed only where it was read, never from a list or a notification.
-  answerPermission(id: string, allow: boolean, always?: boolean, note = '', read = false) {
+  // changes: how it goes on after a plan, which is set before it starts.
+  answerPermission(id: string, allow: boolean, always?: boolean, note = '', read = false, changes?: boolean) {
     const req = this.state.pending.find((p) => p.id === id);
     if (allow && !read && req?.kind === 'permission' && req.confirmFirst)
       throw new Error('Open the chat and read it to the end first');
-    this.shared.get(id)?.answerPermission(id, allow, always, note, read);
+    this.shared.get(id)?.answerPermission(id, allow, always, note, read, changes);
     const w = this.finish(id);
     if (!w) return;
     const said = note.trim();
     if (!allow && said)
       w.resolve({ behavior: 'deny', message: `The user declined this and wrote: ${said}`, note: said });
     else if (!allow) w.resolve({ behavior: 'deny', message: 'User denied this action in the Mekk UI.' });
-    else
-      w.resolve({ behavior: 'allow', updatedInput: w.input, updatedPermissions: always ? w.suggestions : undefined });
+    else {
+      const start = () =>
+        w.resolve({ behavior: 'allow', updatedInput: w.input, updatedPermissions: always ? w.suggestions : undefined });
+      if (changes === undefined || req?.kind !== 'permission' || req.toolName !== 'ExitPlanMode') return start();
+      // Never starts another way than you chose.
+      this.goOn(changes).then(start, () =>
+        w.resolve({ behavior: 'deny', message: 'Mekk could not set how to go on. Ask again to start with this plan.' }),
+      );
+    }
   }
 
   denyAll(message = 'Session closed') {

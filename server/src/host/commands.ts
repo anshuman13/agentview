@@ -128,6 +128,7 @@ function chatCommand(chat: AgentSession, msg: ClientMessage): Promise<unknown> |
         msg.always,
         typeof msg.note === 'string' ? msg.note : undefined,
         msg.read === true,
+        typeof msg.changes === 'boolean' ? msg.changes : undefined,
       );
     case 'later':
       return chat.approvals.later(String(msg.id), Number(msg.until));
