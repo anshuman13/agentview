@@ -37,5 +37,46 @@
       "rows": [],
       "more": false
     }
+  ],
+  "projects": [
+    {
+      "name": "80 chats give five rows, pinned first, then stopped, then the newest, and the link",
+      "chats": [
+        { "id": "chat", "count": 76, "lastActive": 1000 },
+        { "id": "pinned", "lastActive": 10, "pinned": true },
+        { "id": "stopped", "count": 2, "lastActive": 20, "failed": true },
+        { "id": "works", "lastActive": 5000, "running": true }
+      ],
+      "rows": ["pinned", "stopped2", "stopped1", "works", "chat76"],
+      "more": true,
+      "stopped": true
+    },
+    {
+      "name": "five chats need no link",
+      "chats": [{ "id": "chat", "count": 5, "lastActive": 100 }],
+      "rows": ["chat5", "chat4", "chat3", "chat2", "chat1"],
+      "more": false,
+      "stopped": false
+    },
+    {
+      "name": "a folded project says nothing of a chat that works or has a new reply",
+      "chats": [
+        { "id": "works", "lastActive": 20, "running": true },
+        { "id": "reply", "lastActive": 10, "unseen": true }
+      ],
+      "rows": ["works", "reply"],
+      "more": false,
+      "stopped": false
+    },
+    {
+      "name": "a stopped chat behind the link still shows on the folded project",
+      "chats": [
+        { "id": "pinned", "count": 5, "lastActive": 100, "pinned": true },
+        { "id": "stopped", "lastActive": 10, "failed": true }
+      ],
+      "rows": ["pinned5", "pinned4", "pinned3", "pinned2", "pinned1"],
+      "more": true,
+      "stopped": true
+    }
   ]
 }

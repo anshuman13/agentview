@@ -8,8 +8,7 @@
       { "id": "n", "title": "Ask", "lastActive": 70, "pending": 1 }
     ],
     "expected": [["n", "needs"], ["f", "failed"], ["d", "finished"], ["r", "running"]],
-    "next": { "r": "n", "n": null },
-    "folded": "needs"
+    "next": { "r": "n", "n": null }
   },
   {
     "name": "the longest wait comes first, the newest finished comes first",
@@ -46,8 +45,7 @@
     "name": "a failed chat you have seen keeps its label but leaves the list",
     "chats": [{ "id": "f", "title": "Fail", "lastActive": 10, "failed": true }],
     "states": { "f": "failed" },
-    "expected": [],
-    "folded": "failed"
+    "expected": []
   },
   {
     "name": "an idle chat you have seen has no state",
@@ -88,8 +86,7 @@
       { "id": "r", "title": "Run", "lastActive": 30, "running": true }
     ],
     "expected": [["d", "finished"], ["r", "running"]],
-    "next": { "r": null },
-    "folded": "finished"
+    "next": { "r": null }
   },
   {
     "name": "what you put off stands last under needs you, the soonest first, and is not the next one to open",
@@ -100,17 +97,15 @@
       { "id": "l1", "title": "B", "lastActive": 20, "running": true, "pending": 0, "later": 500 }
     ],
     "expected": [["n", "needs"], ["l1", "later"], ["l2", "later"], ["f", "failed"]],
-    "next": { "f": "n", "l1": "n" },
-    "folded": "needs"
+    "next": { "f": "n", "l1": "n" }
   },
   {
-    "name": "a folded project shows a failure and not what you put off",
+    "name": "a failure stands after what you put off",
     "chats": [
       { "id": "l", "title": "A", "lastActive": 10, "running": true, "later": 900 },
       { "id": "f", "title": "Fail", "lastActive": 90, "failed": true, "unseen": true }
     ],
     "expected": [["l", "later"], ["f", "failed"]],
-    "next": { "f": null },
-    "folded": "failed"
+    "next": { "f": null }
   }
 ]

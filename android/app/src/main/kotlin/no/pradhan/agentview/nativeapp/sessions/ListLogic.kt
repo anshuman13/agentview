@@ -24,6 +24,9 @@ data class SessionEntry(
     val sessionId get() = row?.sessionId ?: chat.sessionId
     val place get() = folderName(project)
     val at get() = maxOf(chat.lastActive, row?.lastModified ?: 0)
+
+    // Of the chat or of a build under it.
+    val used get() = maxOf(at, builds.maxOfOrNull { it.at } ?: 0)
     val busy get() = open && (chat.running || chat.pending > 0 || chat.later != null)
 }
 

@@ -284,8 +284,8 @@ impl Render for StatusBar {
                 .text_color(c.needs)
                 .child(Self::icon("bell", c.needs))
                 .child(format!("{waiting} {} you", if waiting == 1 { "needs" } else { "need" }))
-                .tip("Open the next chat that needs you (⇧⌘N)")
-                .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.open_next(cx))))
+                .tip("All that need you")
+                .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.open_waiting(cx))))
         });
         let folder = (!project.is_empty()).then(|| {
             Self::press(Self::item("project", &c), &c)

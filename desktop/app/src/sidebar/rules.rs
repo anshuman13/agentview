@@ -101,14 +101,6 @@ impl Mark {
     }
 }
 
-// What a folded project shows of the chats it hides: the most urgent state, then a failure you have seen, and nothing for
-// what you put off.
-pub fn folded(marks: &[Mark]) -> Option<RowState> {
-    let loud = |s: &RowState| *s != RowState::Later;
-    let calls = marks.iter().filter_map(|m| m.calls()).filter(loud).min();
-    calls.or_else(|| marks.iter().filter_map(|m| m.state).find(loud))
-}
-
 // One row for the list of what needs you.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NeedsRow<'a> {
@@ -258,6 +250,7 @@ pub fn step<'a>(ids: &[&'a str], current: Option<&str>, delta: i32) -> Option<&'
 
 #[cfg(test)]
 mod tests {
+    use super::super::projects::{self, Stand};
     use super::*;
 
     fn live(json: &str) -> LiveChat {
@@ -309,7 +302,6 @@ mod tests {
             expected: Vec<(String, String)>,
             #[serde(default)]
             states: std::collections::HashMap<String, Option<String>>,
-            folded: Option<String>,
             #[serde(default)]
             next: std::collections::HashMap<String, Option<String>>,
         }
@@ -327,10 +319,6 @@ mod tests {
             for (here, next) in &c.next {
                 let got = next_waiting(&c.chats, here).map(|chat| &chat.id);
                 assert_eq!(got, next.as_ref(), "{}: after {here}", c.name);
-            }
-            let marks: Vec<Mark> = c.chats.iter().map(|c| Mark::of(None, Some(c))).collect();
-            if let Some(state) = c.folded {
-                assert_eq!(folded(&marks).map(RowState::name), Some(state.as_str()), "{}", c.name);
             }
         }
     }
@@ -366,6 +354,41 @@ mod tests {
             let (first, more) = short(&rows, NEEDS_ROWS);
             assert_eq!(serde_json::json!(first), case["rows"], "{}", case["name"]);
             assert_eq!(serde_json::json!(more), case["more"], "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn a_project_shows_five_chats() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/chat-list.json");
+        let cases: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for case in cases["projects"].as_array().unwrap() {
+            let chats = listed(case);
+            let saved = chats.iter().map(|c| SavedSession {
+                session_id: c.id.clone(),
+                cwd: "/w/shop".into(),
+                ..SavedSession::default()
+            });
+            let saved: Vec<SavedSession> = saved.collect();
+            let stand = |s: &SavedSession| {
+                let c = chats.iter().find(|c| c.id == s.session_id).unwrap();
+                Stand {
+                    pinned: c.rest.get("pinned") == Some(&Value::Bool(true)),
+                    stopped: Mark::of(Some(s), Some(c)).state == Some(RowState::Failed),
+                    last: c.last_active as f64,
+                }
+            };
+            let mut groups = projects::groups(&saved.iter().collect::<Vec<_>>(), stand);
+            assert_eq!(groups.len(), 1);
+            groups[0].shorten();
+            let rows: Vec<&str> = groups[0].rows.iter().map(|r| r.chat.session_id.as_str()).collect();
+            assert_eq!(serde_json::json!(rows), case["rows"], "{}", case["name"]);
+            assert_eq!(serde_json::json!(groups[0].more), case["more"], "{}", case["name"]);
+            assert_eq!(
+                serde_json::json!(groups[0].stopped),
+                case["stopped"],
+                "{}",
+                case["name"]
+            );
         }
     }
 

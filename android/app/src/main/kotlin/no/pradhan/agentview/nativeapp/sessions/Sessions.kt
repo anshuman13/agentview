@@ -44,6 +44,9 @@ import no.pradhan.agentview.nativeapp.ui.UNTITLED
 private const val SEARCH = "search"
 private const val NEEDS = "needs"
 
+// With the folder of the project after it.
+private const val PROJECT = "project:"
+
 // Sessions: first what needs you, then the pinned chats, those at work and the earlier ones.
 @Composable
 fun SessionsScreen(hub: Hub, onOpen: () -> Unit, modifier: Modifier = Modifier) {
@@ -66,7 +69,11 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, modifier: Modifier = Modifier) 
         when (page) {
             null -> SessionsBody(rows, offline, Modifier.weight(1f)) { pages = pages + it }
             NEEDS -> NeedsPage(rows, back)
-            else -> SessionSearch(rows, back)
+            else -> if (page.startsWith(PROJECT)) {
+                ProjectPage(rows, page.removePrefix(PROJECT), back) { pages = pages + it }
+            } else {
+                SessionSearch(rows, back, page.removePrefix(SEARCH).ifEmpty { null })
+            }
         }
     }
     ShownDialog(rows)
@@ -102,7 +109,7 @@ private fun SessionsBody(
             refreshing = false
         }
     }
-    val list = remember(rows.live, rows.ws) { chatList(sessionGroups(rows.live, rows.ws)) }
+    val list = remember(rows.live, rows.ws) { chatList(sessionGroups(rows.live, rows.ws), System.currentTimeMillis()) }
     PullToRefresh(refreshing, refresh, modifier) {
         when {
             !list.empty -> Chats(rows, list, onPage)
@@ -122,6 +129,7 @@ private fun Chats(rows: SessionRows, list: ChatList, onPage: (String) -> Unit) =
         group("Pinned", list.pinned) { rows.Listed(it) }
         group("Working", list.working) { rows.Listed(it) }
         group("Earlier", list.earlier) { rows.Listed(it) }
+        items(list.projects, key = { "more-$it" }) { MoreRow("All in ${folderName(it)}", { onPage(PROJECT + it) }) }
         item(key = "all") { MoreRow("All chats", { onPage(SEARCH) }) }
     }
 
@@ -149,6 +157,25 @@ private fun ColumnScope.NeedsPage(rows: SessionRows, onBack: () -> Unit) {
     if (waiting.isEmpty()) return EmptyState("Nothing needs you", small = false)
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
         items(waiting, key = { it.key }) { rows.NeedsRow(it) }
+    }
+}
+
+// Every chat of a project, with what it does and when it was last used.
+@Composable
+private fun ColumnScope.ProjectPage(
+    rows: SessionRows,
+    project: String,
+    onBack: () -> Unit,
+    onPage: (String) -> Unit
+) {
+    val chats = remember(rows.live, rows.ws, project) { sessionGroups(rows.live, rows.ws).inProject(project) }
+    PageHeader(folderName(project), onBack) {
+        IconBtn("search", "Search", { onPage(SEARCH + project) })
+        if (!rows.hub.readOnly) IconBtn("add", "New chat", { rows.dialogs.shown = SessionDialog.New(project) })
+    }
+    if (chats.isEmpty()) return EmptyState("No chats yet", small = false)
+    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
+        items(chats, key = { it.key }) { rows.ProjectRow(it) }
     }
 }
 

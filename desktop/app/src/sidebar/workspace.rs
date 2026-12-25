@@ -11,7 +11,7 @@ use super::folders::{self, Folder};
 use super::parts::{self, INSET, act, icon};
 use super::projects::ago;
 use super::rules::{self, Mark};
-use super::{View, live_of, live_rows, place};
+use super::{View, live_of, live_rows};
 use crate::net::{Repo, SavedSession, Worktree};
 use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Store};
@@ -375,9 +375,7 @@ impl Render for WorkspaceView {
                 }
                 let full = !q.is_empty() || self.full.contains(&d.cwd);
                 let n = if full { d.chats.len() } else { d.chats.len().min(PAGE) };
-                let mut chats: Vec<&SavedSession> = d.chats.iter().collect();
-                chats.sort_by_key(|s| place(&states, &s.session_id));
-                for &s in &chats[..n] {
+                for s in &d.chats[..n] {
                     let id = s.session_id.clone();
                     let on = current.as_deref() == Some(id.as_str());
                     let open = live_of(&states, &id);

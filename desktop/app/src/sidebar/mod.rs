@@ -12,6 +12,7 @@ mod workspace;
 use crate::theme::kit::Tip as _;
 pub use folders::chat_place;
 pub use folders::hue_index;
+use projects::Stand;
 use rules::Mark;
 pub use rules::{NeedsRow, RowState, next_waiting, row_state, step};
 
@@ -21,6 +22,7 @@ use gpui_kit::*;
 pub use list_page::ListPage;
 
 use std::cell::Cell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -101,6 +103,8 @@ pub enum Page {
     Sketches,
     // Every chat that waits for you.
     Needs,
+    // Every chat of one project, `Sidebar::project`. Not a page to go to by name.
+    Project,
 }
 
 impl Page {
@@ -130,6 +134,7 @@ impl Page {
             Page::Changes => "changes",
             Page::Sketches => "sketches",
             Page::Needs => "needs",
+            Page::Project => "project",
         }
     }
 
@@ -152,7 +157,7 @@ impl Page {
 
     // A list of chats, with the Sessions list beside it.
     pub fn lists_chats(self) -> bool {
-        self == Page::Needs
+        matches!(self, Page::Needs | Page::Project)
     }
 
     // The Board and Projects show the same tasks, with one list of them at the side.
@@ -262,7 +267,12 @@ pub struct Sidebar {
     filter: Entity<InputState>,
     // The search field shows over the list.
     searching: bool,
-    folded: Vec<String>,
+    // The projects you folded (true) or opened yourself, by folder.
+    pub folds: BTreeMap<String, bool>,
+    // The folder of the project whose page shows.
+    pub project: String,
+    // The listed sessions of the pinned chats.
+    pins: Vec<String>,
     unfolded: Vec<String>,
     // The Sessions row the arrow keys are on, by session id; Enter opens it.
     cursor: Option<String>,
@@ -350,11 +360,6 @@ fn live_rows<'a>(saved: &'a [SavedSession], live: &'a [LiveChat]) -> Vec<(&'a st
             Some((projects::root(saved, id), l))
         })
         .collect()
-}
-
-// Where a chat stands in its project: one you put off first.
-fn place(live: &[(&str, &LiveChat)], session: &str) -> bool {
-    live_of(live, session).and_then(row_state) != Some(RowState::Later)
 }
 
 // The icon of the Explorer or Source control was clicked, also when it shows already: its list takes the keys.
@@ -446,7 +451,9 @@ impl Sidebar {
             failed: false,
             filter,
             searching: false,
-            folded: Vec::new(),
+            folds: Prefs::of(cx).folds.clone(),
+            project: String::new(),
+            pins: Vec::new(),
             unfolded: Vec::new(),
             cursor: None,
             reveal: Rc::default(),
@@ -457,8 +464,8 @@ impl Sidebar {
     fn load_saved(&self, cx: &mut Context<Self>) {
         let (api, edits) = (self.store.read(cx).api(), self.edits);
         cx.spawn(async move |this, cx| {
-            let (saved, bin) = cx
-                .background_spawn(async move { (api.saved_sessions(), api.bin()) })
+            let (saved, bin, pins) = cx
+                .background_spawn(async move { (api.saved_sessions(), api.bin(), api.pins()) })
                 .await;
             let _ = this.update(cx, |s, cx| {
                 if s.edits != edits {
@@ -472,6 +479,12 @@ impl Sidebar {
                     && (s.saved != v || !s.read)
                 {
                     (s.saved, s.read) = (v, true);
+                    cx.notify();
+                }
+                // Without an answer they stay as they were.
+                let pins = pins.map(|p| p.iter().map(|id| projects::root(&s.saved, id).to_owned()).collect());
+                if let Some(pins) = pins.filter(|p| s.pins != *p) {
+                    s.pins = pins;
                     cx.notify();
                 }
                 if s.bin != bin {
@@ -620,7 +633,7 @@ impl Sidebar {
     pub fn other_projects(&self, cx: &App) -> Vec<(String, String)> {
         let here = self.store.read(cx).chats.session.cwd.as_deref();
         let saved: Vec<&SavedSession> = self.saved.iter().collect();
-        projects::groups(&saved, |_| false)
+        projects::groups(&saved, Stand::saved)
             .into_iter()
             .filter(|g| Some(g.cwd) != here)
             .map(|g| (g.name.to_owned(), g.cwd.to_owned()))

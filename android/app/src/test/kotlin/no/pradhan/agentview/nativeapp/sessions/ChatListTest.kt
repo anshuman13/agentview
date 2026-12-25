@@ -46,9 +46,23 @@ class ChatListTest {
         }
     }.map { protocolJson.decodeFromJsonElement<LiveChat>(it).copy(cwd = "/w/shop") }
 
+    @Test fun aProjectShowsFiveChats() {
+        for (c in cases("projects")) {
+            val pinned = c.getValue("chats").jsonArray.map { it.jsonObject }
+                .filter { "pinned" in it }.map { it.text("id") }
+            val chats = c.chats().map { chat ->
+                val pin = pinned.any { chat.id.startsWith(it) }
+                SessionEntry(chat, true, chat.needsState(), null, false, chat.cwd, pin)
+            }
+            val short = projectRows(chats)
+            assertEquals(c.text("name"), c.texts("rows"), short.rows.map { it.chat.id })
+            assertEquals(c.text("name"), c.flag("more"), short.more)
+        }
+    }
+
     @Test fun whatNeedsYouIsFirst() {
         for (c in cases("needs")) {
-            val needs = chatList(sessionGroups(c.chats(), Workspace())).needs
+            val needs = chatList(sessionGroups(c.chats(), Workspace()), 0).needs
             assertEquals(c.text("name"), c.texts("rows"), needs.rows.map { it.chat.id })
             assertEquals(c.text("name"), c.flag("more"), needs.more)
         }

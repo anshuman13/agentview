@@ -1,54 +1,106 @@
-// The Sessions view's Projects list: saved top-level chats grouped by folder, newest group first, with chats a chat
+// The Projects of the Sessions list: saved top-level chats grouped by folder, newest group first, with chats a chat
 // started folded under it.
+use std::cmp::Ordering;
+
 use crate::net::SavedSession;
+
+// How many chats of a project show in the list. All of them are on its page.
+pub const ROWS: usize = 5;
+
+// What a chat's place in its project comes from.
+#[derive(Debug, Clone, Copy)]
+pub struct Stand {
+    pub pinned: bool,
+    pub stopped: bool,
+    pub last: f64,
+}
+
+impl Stand {
+    // Of a closed chat without its pin.
+    pub fn saved(chat: &SavedSession) -> Self {
+        Self {
+            pinned: false,
+            stopped: chat.failed,
+            last: chat.last_modified,
+        }
+    }
+
+    // Pinned first, then stopped, then the newest.
+    fn order(&self, other: &Self) -> Ordering {
+        let stopped = other.stopped.cmp(&self.stopped);
+        other
+            .pinned
+            .cmp(&self.pinned)
+            .then(stopped)
+            .then(other.last.total_cmp(&self.last))
+    }
+}
 
 pub struct Group<'a> {
     pub name: &'a str,
     pub cwd: &'a str,
     pub rows: Vec<Row<'a>>,
+    // A chat in it stopped, also one that has no row here.
+    pub stopped: bool,
+    // Its page has more chats than the rows.
+    pub more: bool,
 }
 
 pub struct Row<'a> {
     pub chat: &'a SavedSession,
     pub under: Vec<&'a SavedSession>,
+    // With the chats it started: one of them stopped or was used last.
+    pub stand: Stand,
 }
 
-// `place` puts a chat that waits on you before the others of its project, with the chat that started it.
-pub fn groups<'a, K: Ord>(chats: &[&'a SavedSession], place: impl Fn(&str) -> K) -> Vec<Group<'a>> {
-    let top: Vec<&SavedSession> = chats.iter().copied().filter(|c| c.parent_id.is_none()).collect();
-    let shown = |id: &str| top.iter().any(|c| c.session_id == id);
-    let mut out: Vec<Group> = Vec::new();
-    let mut ordered = top.clone();
-    ordered.sort_by(|a, b| b.last_modified.total_cmp(&a.last_modified));
-    for c in &ordered {
+impl Group<'_> {
+    pub fn last(&self) -> f64 {
+        self.rows.iter().map(|r| r.stand.last).fold(0.0, f64::max)
+    }
+
+    pub fn shorten(&mut self) {
+        self.more = self.rows.len() > ROWS;
+        self.rows.truncate(ROWS);
+    }
+}
+
+pub fn groups<'a>(chats: &[&'a SavedSession], stand: impl Fn(&SavedSession) -> Stand) -> Vec<Group<'a>> {
+    let top = chats.iter().copied().filter(|c| c.parent_id.is_none());
+    let mut top: Vec<(Stand, &'a SavedSession)> = top.map(|c| (stand(c), c)).collect();
+    top.sort_by(|(a, _), (b, _)| b.last.total_cmp(&a.last));
+    let shown = |id: &str| top.iter().any(|(_, c)| c.session_id == id);
+    let mut out: Vec<Group<'a>> = Vec::new();
+    for (own, c) in &top {
         if c.spawned_by.as_deref().is_some_and(shown) {
             continue;
         }
-        let mut under: Vec<&SavedSession> = ordered
-            .iter()
-            .copied()
-            .filter(|u| u.spawned_by.as_deref() == Some(c.session_id.as_str()))
-            .collect();
-        under.sort_by_key(|u| place(&u.session_id));
-        let row = Row { chat: c, under };
+        let by = |u: &&(Stand, &'a SavedSession)| u.1.spawned_by.as_deref() == Some(c.session_id.as_str());
+        let mut row = Row {
+            chat: c,
+            under: Vec::new(),
+            stand: *own,
+        };
+        for (its, u) in top.iter().filter(by) {
+            row.under.push(u);
+            row.stand.stopped |= its.stopped;
+            row.stand.last = row.stand.last.max(its.last);
+        }
         match out.iter_mut().find(|g| g.cwd == c.cwd) {
             Some(g) => g.rows.push(row),
             None => out.push(Group {
                 name: c.cwd.rsplit('/').next().unwrap_or(&c.cwd),
                 cwd: &c.cwd,
                 rows: vec![row],
+                stopped: false,
+                more: false,
             }),
         }
     }
     for g in &mut out {
-        g.rows.sort_by_key(|r| {
-            let own = place(&r.chat.session_id);
-            match r.under.first() {
-                Some(u) => own.min(place(&u.session_id)),
-                None => own,
-            }
-        });
+        g.stopped = g.rows.iter().any(|r| r.stand.stopped);
+        g.rows.sort_by(|a, b| a.stand.order(&b.stand));
     }
+    out.sort_by(|a, b| b.last().total_cmp(&a.last()));
     out
 }
 
@@ -136,7 +188,7 @@ pub fn ago(ms: f64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{ago, deletable, groups, listed, root, started};
+    use super::{Stand, ago, deletable, groups, listed, root, started};
     use crate::net::SavedSession;
 
     fn s(id: &str, cwd: &str, at: f64, by: Option<&str>) -> SavedSession {
@@ -157,33 +209,10 @@ mod tests {
             s("b", "/w/y", 3.0, None),
             s("c", "/w/x", 2.0, Some("a")),
         ];
-        let g = groups(&all.iter().collect::<Vec<_>>(), |_| false);
+        let g = groups(&all.iter().collect::<Vec<_>>(), Stand::saved);
         assert_eq!(g.iter().map(|g| g.name).collect::<Vec<_>>(), ["y", "x"]);
         assert_eq!(g[1].rows.len(), 1);
         assert_eq!(g[1].rows[0].under[0].session_id, "c");
-    }
-
-    #[test]
-    fn a_chat_that_needs_you_stands_first_in_its_project() {
-        let all = [
-            s("old", "/w/x", 1.0, None),
-            s("new", "/w/x", 5.0, None),
-            s("mid", "/w/x", 3.0, None),
-            s("other", "/w/y", 9.0, None),
-            s("task", "/w/x", 2.0, Some("old")),
-            s("later", "/w/x", 4.0, Some("old")),
-        ];
-        let order = |needs: &'static str| {
-            listed(
-                &groups(&all.iter().collect::<Vec<_>>(), |id| id != needs),
-                |_| true,
-                &["old".into()],
-                |_| false,
-            )
-        };
-        assert_eq!(order("none"), ["other", "new", "mid", "old", "later", "task"]);
-        assert_eq!(order("mid"), ["other", "mid", "new", "old", "later", "task"]);
-        assert_eq!(order("task"), ["other", "old", "task", "later", "new", "mid"]);
     }
 
     #[test]
@@ -193,7 +222,7 @@ mod tests {
             s("b", "/w/y", 3.0, None),
             s("c", "/w/x", 2.0, Some("a")),
         ];
-        let g = groups(&all.iter().collect::<Vec<_>>(), |_| false);
+        let g = groups(&all.iter().collect::<Vec<_>>(), Stand::saved);
         assert_eq!(listed(&g, |_| true, &[], |_| false), ["b", "a"]);
         assert_eq!(listed(&g, |_| true, &["a".into()], |_| false), ["b", "a", "c"]);
         assert_eq!(listed(&g, |g| g.name == "x", &[], |_| false), ["a"]);

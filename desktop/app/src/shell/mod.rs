@@ -397,7 +397,7 @@ impl Shell {
         let update = statusbar.read(cx).update.clone();
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
-        let chat_list = cx.new(|cx| ListPage::new(sidebar.clone(), cx));
+        let chat_list = cx.new(|cx| ListPage::new(sidebar.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts.clone(), window, cx));
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let beside_chat = transcript.read(cx).design.clone();
@@ -722,12 +722,13 @@ impl Shell {
         }
     }
 
-    // The Mordin list stays as you left it, also after a restart.
+    // The Mordin list and the folds of the projects stay as you left them, also after a restart.
     fn keep_sidebar(&self, cx: &mut Context<Self>) {
-        let closed = self.sidebar.read(cx).mordin_closed;
-        if Prefs::of(cx).mordin_closed != closed {
+        let (sidebar, prefs) = (self.sidebar.read(cx), Prefs::of(cx));
+        if prefs.mordin_closed != sidebar.mordin_closed || prefs.folds != sidebar.folds {
             let prefs = Prefs {
-                mordin_closed: closed,
+                mordin_closed: sidebar.mordin_closed,
+                folds: sidebar.folds.clone(),
                 ..Prefs::of(cx).clone()
             };
             prefs.save(&self.dir);
@@ -1166,6 +1167,7 @@ impl Shell {
             Page::Finance => self.finance.read(cx).search_field(),
             Page::Mcp => self.mcp.read(cx).query.clone(),
             Page::Sketches => self.sketches.read(cx).query.clone(),
+            Page::Project => self.chat_list.read(cx).search.clone(),
             Page::Settings => self.settings.read(cx).find.clone(),
             _ => return false,
         };
@@ -1193,7 +1195,7 @@ impl Shell {
             Page::Settings => &self.settings.read(cx).focus,
             Page::Design => &self.design.read(cx).focus,
             Page::Sketches => &self.sketches.read(cx).focus,
-            Page::Needs => &self.chat_list.read(cx).focus,
+            Page::Needs | Page::Project => &self.chat_list.read(cx).focus,
             Page::Changes => &self.workspace.read(cx).changes.read(cx).focus,
             Page::Files => &self.workspace.read(cx).explorer.read(cx).focus,
             Page::Search => return Some(self.workspace.read(cx).search.read(cx).field(cx)),
@@ -1837,7 +1839,7 @@ impl Render for Shell {
         let main = match self.page {
             _ if alone => self.transcript.clone().into_any_element(),
             Page::Sketches => self.sketches.clone().into_any_element(),
-            Page::Needs => self.chat_list.clone().into_any_element(),
+            Page::Needs | Page::Project => self.chat_list.clone().into_any_element(),
             Page::Chat => self.transcript.clone().into_any_element(),
             Page::Home => self.home.clone().into_any_element(),
             Page::Tasks => {

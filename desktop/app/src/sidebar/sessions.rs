@@ -5,7 +5,7 @@ use gpui_kit::*;
 
 use super::projects::{self, Group};
 use super::rules::{self, Mark, NEEDS_ROWS, NeedsRow, RowState, short};
-use super::{OpenSelected, Page, Sidebar, View, live_of, now, parts, place, row_menu};
+use super::{OpenSelected, Page, Sidebar, Stand, live_of, now, parts, row_menu};
 use crate::needs;
 use crate::net::{Binned, SavedSession};
 use crate::protocol::LiveChat;
@@ -26,6 +26,10 @@ struct ChatRow<'a> {
 pub(super) struct Listing<'a> {
     pub needs: Vec<NeedsRow<'a>>,
     pub groups: Vec<Group<'a>>,
+}
+
+fn last_used(chat: &SavedSession, live: Option<&LiveChat>) -> f64 {
+    live.map_or(0.0, |l| l.last_active as f64).max(chat.last_modified)
 }
 
 impl Sidebar {
@@ -49,10 +53,46 @@ impl Sidebar {
         let rest: Vec<&SavedSession> = rest
             .filter(|s| !waiting.iter().any(|w| w.row == s.session_id))
             .collect();
+        let mut groups = projects::groups(&rest, |s| self.stand(s, live));
+        if q.is_empty() {
+            groups.iter_mut().for_each(Group::shorten);
+        }
         Listing {
-            groups: projects::groups(&rest, |id| place(live, id)),
+            groups,
             needs: waiting.into_iter().filter(|w| hit(w.title)).collect(),
         }
+    }
+
+    fn stand(&self, chat: &SavedSession, live: &[(&str, &LiveChat)]) -> Stand {
+        let open = live_of(live, &chat.session_id);
+        Stand {
+            pinned: self.pins.contains(&chat.session_id),
+            stopped: Mark::of(Some(chat), open).state == Some(RowState::Failed),
+            last: last_used(chat, open),
+        }
+    }
+
+    // Every chat of a project, the last used first.
+    pub(super) fn in_project<'a>(&'a self, cwd: &str, cx: &'a App) -> Vec<(&'a SavedSession, Option<RowState>, f64)> {
+        let live = self.live_rows(cx);
+        let saved: Vec<&SavedSession> = self.saved.iter().collect();
+        let groups = projects::groups(&saved, |s| self.stand(s, &live));
+        let rows = groups.into_iter().filter(|g| g.cwd == cwd).flat_map(|g| g.rows);
+        let mut rows: Vec<_> = rows
+            .map(|r| {
+                let open = live_of(&live, &r.chat.session_id);
+                let state = Mark::of(Some(r.chat), open).state;
+                (r.chat, state, last_used(r.chat, open))
+            })
+            .collect();
+        rows.sort_by(|a, b| b.2.total_cmp(&a.2));
+        rows
+    }
+
+    // The page with every chat of a project.
+    pub fn open_project(&mut self, cwd: &str, cx: &mut Context<Self>) {
+        cwd.clone_into(&mut self.project);
+        self.open_page(Page::Project, cx);
     }
 
     // How many waiting chats stand on top: all that match a search, else the first few.
@@ -63,8 +103,8 @@ impl Sidebar {
     pub(super) fn group_open(&self, g: &Group, q: &str, now: f64, cx: &App) -> bool {
         let live = &self.store.read(cx).chats.live;
         let busy = live.iter().any(|l| projects::inside(&l.cwd, g.cwd));
-        let last = g.rows.iter().map(|r| r.chat.last_modified).fold(0.0, f64::max);
-        !q.is_empty() || (projects::idle(busy, last, now) == self.folded.iter().any(|f| f == g.cwd))
+        let folded = self.folds.get(g.cwd).copied();
+        !q.is_empty() || !folded.unwrap_or_else(|| projects::idle(busy, g.last(), now))
     }
 
     // Lies over the cursor's row and scrolls the list just enough to show it after an arrow key.
@@ -160,7 +200,7 @@ impl Sidebar {
                 },
             ))
         });
-        let last = live.map_or(0.0, |l| l.last_active as f64).max(chat.last_modified);
+        let last = last_used(chat, live);
         let open = self.unfolded.contains(&chat.session_id);
         let indent = if started { tokens::SPACE_16 } else { px(0.) };
         let id = chat.session_id.clone();
@@ -263,16 +303,8 @@ impl Sidebar {
         let mut list = div().flex().flex_col();
         for g in &groups {
             let open = self.group_open(g, &q, now, cx);
-            // A folded project shows the most urgent state of the chats it hides.
-            let rows = g
-                .rows
-                .iter()
-                .flat_map(|r| std::iter::once(r.chat).chain(r.under.iter().copied()));
-            let hidden = rows
-                .filter(|_| !open)
-                .map(|s| Mark::of(Some(s), live_of(&live, &s.session_id)))
-                .collect::<Vec<_>>();
-            let hidden = rules::folded(&hidden);
+            // A folded project only tells that a chat in it stopped.
+            let stopped = !open && g.stopped;
             let key = g.cwd.to_owned();
             let start = key.clone();
             let group: SharedString = format!("group-{key}").into();
@@ -296,7 +328,7 @@ impl Sidebar {
                         c.fg_muted,
                     ))
                     .child(div().flex_1().font_weight(FontWeight::MEDIUM).child(g.name.to_owned()))
-                    .children(hidden.map(|s| parts::sign(s, &c)))
+                    .children(stopped.then(|| parts::sign(RowState::Failed, &c)))
                     .child(
                         div().invisible().group_hover(group, |s| s.visible()).child(
                             parts::act(SharedString::from(format!("group-new-{key}")), "add", &c)
@@ -308,11 +340,7 @@ impl Sidebar {
                         ),
                     )
                     .on_click(cx.listener(move |s, _, _, cx| {
-                        if let Some(i) = s.folded.iter().position(|f| *f == key) {
-                            s.folded.remove(i);
-                        } else {
-                            s.folded.push(key.clone());
-                        }
+                        s.folds.insert(key.clone(), open);
                         cx.notify();
                     })),
             );
@@ -340,6 +368,14 @@ impl Sidebar {
                     };
                     list = list.child(self.chat_row(row, view, focused, cx));
                 }
+            }
+            if g.more {
+                let cwd = g.cwd.to_owned();
+                let id = SharedString::from(format!("all-{cwd}"));
+                list = list.child(
+                    parts::link(id, format!("All in {}", g.name), &c)
+                        .on_click(cx.listener(move |s, _, _, cx| s.open_project(&cwd, cx))),
+                );
             }
         }
         let title = parts::title("Sessions", &c)

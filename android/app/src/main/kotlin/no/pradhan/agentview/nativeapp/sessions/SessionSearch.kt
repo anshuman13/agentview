@@ -50,16 +50,16 @@ import no.pradhan.agentview.nativeapp.ui.plural
 
 private const val ALL_PROJECTS = "All"
 
-// The search of Sessions: chats by their words, in one project when one is picked, then the messages that have the
-// words, then the bin.
+// The search of Sessions: chats by their words, in one project when one is picked or was open, then the messages
+// that have the words, then the bin.
 @Composable
-internal fun SessionSearch(rows: SessionRows, onBack: () -> Unit) {
+internal fun SessionSearch(rows: SessionRows, onBack: () -> Unit, inProject: String? = null) {
     var query by rememberSaveable { mutableStateOf("") }
-    var project by rememberSaveable { mutableStateOf<String?>(null) }
+    var project by rememberSaveable { mutableStateOf(inProject) }
     var picking by remember { mutableStateOf(false) }
     val bin = remember { BinState() }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (query.isEmpty() && project == null) focus.requestFocus() }
+    LaunchedEffect(Unit) { if (query.isEmpty() && project == inProject) focus.requestFocus() }
     val groups = remember(rows.live, rows.ws) { sessionGroups(rows.live, rows.ws) }
     val found = remember(groups, query, project) { foundChats(groups, query, project) }
     val hits = rememberMessageHits(rows.hub, query).filter { project == null || rows.projectOf(it.cwd) == project }

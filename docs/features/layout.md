@@ -27,8 +27,10 @@ bottom, and the terminal opens over it.
   its card on Home, MCP servers and Design system from Settings > Tools; the palette finds all four
 - **Sessions view**: **Needs you** on top with the three chats that wait longest, each with what it asks and how long it waits.
   With more there is a link, All that need you, which opens a page with all of them (`sidebar/list_page.rs`). An answered chat
-  leaves the group at once, and without one the group is gone. Under it the other chats by project, with a fold
-  and a New chat button each (`groups` in `sidebar/projects.rs`). A chat is one line with its sign and its age at the right; pointing
+  leaves the group at once, and without one the group is gone. Under it the other chats by project (`groups` in `sidebar/projects.rs`), up to five each:
+  pinned ones first, then stopped ones, then the newest. With more, All in <project> opens a page with every chat of it, their
+  state and last use, a search and New chat. A project folds, stays so after a restart, and has a red cross while folded when a chat in it
+  stopped. One you never folded is folded without an open chat and after two quiet days. A chat is one line with its sign and its age at the right; pointing
   at the sign says its name and since when. Only one you put off has a second line. The builds a chat started fold under it; those that run, wait on
   you or have news show even when folded. The title has a search, which shows every match, New chat here (⌘N) and Start a
   chat in a folder, and at the foot is a Bin fold with Restore. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
@@ -47,7 +49,7 @@ bottom, and the terminal opens over it.
 - **Status bar**: the chat's folder, its branch with what is uncommitted or not merged (both show Sessions) and the turn state
   on the left, with the turn's time while it works. The branch is named without a leading `chat/` and the number at its end
   (`short_branch` in `shell/statusbar.rs`); its tip has the full name. The state opens the chat, or Settings, Macs while
-  there is no connection. On the right the update item, how many chats need you (opens the next one, as ⇧⌘N) and the Mac
+  there is no connection. On the right the update item, how many chats need you (opens the page with all of them; ⇧⌘N opens the next one) and the Mac
   icon. Its menu lists the Macs of Settings > Macs with the one in use ticked, also without a connection. A pick changes the
   window over to that Mac, which opens on its chats
 - **Command palette** (⌘K, ⇧⌘P or F1), the one search. Before you type it lists the 5 rows used last and then the pages. A
@@ -188,7 +190,9 @@ On the phone:
 
 - **Sessions** starts with **Needs you**: the three chats that wait longest, each with what it asks and how long it waits, and
   with more the link All that need you, which opens a page with all of them. Then Pinned, Working and Earlier, the newest
-  first, and All chats, which opens the search (`chatList` in `ChatList.kt`, cases in `shared/fixtures/chat-list.json`). A chat is
+  first, with up to five chats of a project: pinned ones first, then stopped ones, then the newest. All in <project> opens a page with all of
+  them, and what they do. Projects without an open chat for two days only show pinned and stopped chats, except the two used last.
+  All chats opens the search (`chatList` in `ChatList.kt`, cases in `shared/fixtures/chat-list.json`). A chat is
   in one group only. A tap opens it, one that needs you at its question
 - A row is its sign, its title, its project and its age. The sign is the chat's own or that of a build it started, whichever
   asks most of you. One you put off has "Later, 14:00" and Answer now

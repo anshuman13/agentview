@@ -18,7 +18,7 @@ class ListLogicTest {
         open("asks", 9).copy(pending = 1),
         open("stopped", 8).copy(run = LiveRun("x", needsYou = true)),
         open("build", 7).copy(pending = 1, spawnedBy = "parent"),
-        open("works").copy(running = true),
+        open("works", 30).copy(running = true),
         open("agents").copy(agents = 1),
         open("hangs", 4).copy(running = true, stalled = true),
         open("quiet", 6),
@@ -68,21 +68,22 @@ class ListLogicTest {
         list.map { e -> e.chat.id + e.builds.joinToString("") { ">" + it.chat.id } }
 
     @Test fun aBuildThatRunsShowsOnTheChatThatStartedIt() {
-        val build = open("build", 30).copy(running = true, spawnedBy = "parent")
-        val list = chatList(sessionGroups(live.filter { it.id != "build" } + build, ws))
+        val build = open("build", 40).copy(running = true, spawnedBy = "parent")
+        val list = chatList(sessionGroups(live.filter { it.id != "build" } + build, ws), 0)
         assertEquals("parent>build", shape(list.working).first())
         assertEquals(ChatState.Running, list.working.first().mark())
         // Its chat is gone from the list, so it has its own row.
         val alone = sessionGroups(listOf(build.copy(spawnedBy = "gone")), Workspace())
-        assertEquals(listOf("build"), shape(chatList(alone).working))
+        assertEquals(listOf("build"), shape(chatList(alone, 0).working))
     }
 
     @Test fun aChatIsInOneGroupOfTheList() {
-        val list = chatList(groups)
+        val list = chatList(groups, 0)
         assertEquals(listOf("build", "stopped", "asks"), ids(list.needs.rows))
         assertEquals(listOf("pin"), ids(list.pinned))
-        assertEquals(setOf("agents", "works"), ids(list.working).toSet())
-        assertEquals(listOf("open", "broke", "read", "quiet", "seen", "hangs", "parent", "old"), ids(list.earlier))
+        assertEquals(listOf("works"), ids(list.working))
+        assertEquals(listOf("open", "broke", "seen"), ids(list.earlier))
+        assertEquals(listOf("/w/shop"), list.projects)
     }
 
     @Test fun searchFindsTheWordsInOneProject() {

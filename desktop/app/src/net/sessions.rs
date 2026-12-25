@@ -31,6 +31,14 @@ impl Api {
         serde_json::from_value(v).map_err(|e| e.to_string())
     }
 
+    // The sessions of the pinned chats, on every device.
+    pub fn pins(&self) -> Option<Vec<String>> {
+        let v = self
+            .json_call("GET", "/api/sessions/pins", &[], &Value::Null, WAIT)
+            .ok()?;
+        serde_json::from_value(v).ok()
+    }
+
     // The chat is on screen now, or is marked as unread. Any session of its row will do.
     pub fn mark_seen(&self, id: &str, unread: bool) -> Result<(), String> {
         let q = [("id", id), ("unread", "1")];

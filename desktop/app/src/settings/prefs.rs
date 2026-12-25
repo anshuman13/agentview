@@ -1,5 +1,6 @@
 // This Mac's window settings, kept in `gpui-settings.json`: the theme, the editor options and the Mac the window
 // talks to. Read once at start into a global; the Settings page writes it back.
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -23,6 +24,8 @@ pub struct Prefs {
     pub mac: String,
     // The Mordin list in the sidebar.
     pub mordin_closed: bool,
+    // The projects in Sessions you folded or opened, by folder.
+    pub folds: BTreeMap<String, bool>,
 }
 
 impl Default for Prefs {
@@ -35,6 +38,7 @@ impl Default for Prefs {
             word_wrap: true,
             mac: String::new(),
             mordin_closed: false,
+            folds: BTreeMap::new(),
         }
     }
 }

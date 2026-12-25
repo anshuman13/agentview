@@ -83,21 +83,34 @@ class SessionRows(
     @Composable
     fun Row(e: SessionEntry) {
         val mark = e.mark()
-        val line = if (mark == ChatState.Later) laterRow(e.chat.later ?: 0, System.currentTimeMillis()) else e.place
-        ChatRow(e, mark, line, timed = mark != ChatState.Running)
+        ChatRow(e, mark, if (mark == ChatState.Later) e.askedAgain() else e.place, timed = mark != ChatState.Running)
     }
 
     // What the chat asks under the title, and how long it waits.
     @Composable
     fun NeedsRow(e: SessionEntry) = ChatRow(e, ChatState.Needs, e.chat.askText().ifEmpty { e.place })
 
+    // On the page of its project: what it does as a word. One with a new reply is ready to read.
     @Composable
-    private fun ChatRow(e: SessionEntry, mark: ChatState?, line: String, timed: Boolean = true) {
+    fun ProjectRow(e: SessionEntry) {
+        val state = e.mark()
+        val sign = if (state == ChatState.Done) ChatSign.Ready else state?.sign()
+        ChatRow(e, state, if (state == ChatState.Later) e.askedAgain() else sign?.label, sign = sign)
+    }
+
+    @Composable
+    private fun ChatRow(
+        e: SessionEntry,
+        mark: ChatState?,
+        line: String?,
+        timed: Boolean = true,
+        sign: ChatSign? = mark?.sign()
+    ) {
         val pinned = e.pinned && mark != ChatState.Needs
         ItemRow(
             e.chat.title.ifBlank { UNTITLED },
             { open(e) },
-            mark?.sign()?.let { RowLead.Sign(it) } ?: RowLead.Blank,
+            sign?.let { RowLead.Sign(it) } ?: RowLead.Blank,
             line = if (opening.value == e.chat.id) "Opening" else line,
             time = if (timed && !pinned && e.at > 0) rowAge(e.at, System.currentTimeMillis()) else null,
             selected = e.chat.id == shown,
@@ -169,6 +182,9 @@ class SessionRows(
         )
     }
 }
+
+// When one you put off asks again.
+private fun SessionEntry.askedAgain() = laterRow(chat.later ?: 0, System.currentTimeMillis())
 
 // A put off one has words and no sign.
 fun ChatState.sign() = when (this) {

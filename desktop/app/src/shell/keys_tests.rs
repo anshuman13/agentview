@@ -67,7 +67,7 @@ fn next_opens_each_chat_that_needs_you(cx: &mut TestAppContext) {
     assert_eq!(walk(&shell, cx), json!(["s2", "s3"]));
     let at = cx.debug_bounds("status-needs").expect("the count").center();
     cx.simulate_click(at, Modifiers::default());
-    assert_eq!(walk(&shell, cx), json!(["s2"]));
+    assert_eq!(page(&shell, cx), "needs");
 }
 
 #[gpui_kit::test]
