@@ -81,8 +81,8 @@ internal fun rememberCarded(page: BuildPage): Set<String> {
 internal fun askKey(build: EngineBuild, q: Question) = q.request ?: "${build.id} ${q.n} ${q.needs.text}"
 
 // The first of what waits for you, under what you just answered. from: names its task, which opens. later: how many
-// cards of another kind come after the questions, and next is the first of them. inset: off where the page has its own
-// edges.
+// cards of another kind come after the questions, and next is the first of them. given: the keys of those you just
+// answered. inset: off where the page has its own edges.
 @Composable
 internal fun QuestionPanel(
     page: BuildPage,
@@ -91,28 +91,34 @@ internal fun QuestionPanel(
     later: Int = 0,
     from: Boolean = false,
     inset: Boolean = true,
+    given: List<String> = emptyList(),
     next: @Composable () -> Unit = {}
 ) {
-    if (asks.isEmpty() && later == 0) return
-    val answers = page.hub.answers
-    val (given, open) = asks.partition { answers.of(askKey(build, it)) != null }
+    if (asks.isEmpty() && later == 0 && given.isEmpty()) return
+    val (said, open) = asks.partition { page.hub.answers.of(askKey(build, it)) != null }
     val question = open.firstOrNull()
     // What you wrote is there again after an Undo.
     val kept = rememberSaveableStateHolder()
+    UnderGiven(page, said.map { askKey(build, it) } + given, inset) {
+        if (question == null) {
+            next()
+        } else {
+            kept.SaveableStateProvider(askKey(build, question)) {
+                First(page, build, question, moreAfter(open.size - 1 + later), from, inset)
+            }
+        }
+    }
+}
+
+// The next card, under the lines of what you just answered. given: their keys.
+@Composable
+internal fun UnderGiven(page: BuildPage, given: List<String>, inset: Boolean = true, next: @Composable () -> Unit) {
+    val answers = page.hub.answers
     val edge = if (inset) Modifier.padding(horizontal = Tokens.listPad) else Modifier
-    Rests(given.map { askKey(build, it) }) {
+    Rests(given) {
         Column {
-            for (q in given) {
-                val key = askKey(build, q)
-                answers.of(key)?.let { HeldLine(it, { answers.undo(key) }, edge) }
-            }
-            if (question == null) {
-                next()
-            } else {
-                kept.SaveableStateProvider(askKey(build, question)) {
-                    First(page, build, question, moreAfter(open.size - 1 + later), from, inset)
-                }
-            }
+            for (key in given) answers.of(key)?.let { HeldLine(it, { answers.undo(key) }, edge) }
+            next()
         }
     }
 }

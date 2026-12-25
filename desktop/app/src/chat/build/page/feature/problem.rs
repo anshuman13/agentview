@@ -6,7 +6,7 @@ use gpui_kit::*;
 use super::super::BuildPage;
 use super::super::plan::small;
 use super::super::question::{card_title, more_after};
-use super::night::Waiting;
+use super::night::{Waiting, problem_id};
 use super::review_rules::{problem_title, takes_work};
 use crate::chat::build::plain_name;
 use crate::protocol::{BuildAct, BuildProblem, BuildView};
@@ -61,16 +61,29 @@ impl BuildPage {
         c: &Colors,
         cx: &Context<Self>,
     ) -> Option<Div> {
-        let after = waits.missing.len() + waits.problems.len();
+        let run = &view.sum.id;
+        let store = self.store.read(cx);
+        let open = |id: &String| store.held(id).is_none();
+        let missing: Vec<_> = waits.missing.iter().filter(|m| m.ids(run).iter().all(open)).collect();
+        let mut problems = waits.problems.clone();
+        problems.retain(|p| open(&problem_id(run, &p.id)));
+        let after = missing.len() + problems.len();
         let question = self.question_card(view, from, after, c, cx);
         let next = question.or_else(|| {
-            if let Some(first) = waits.missing.first() {
-                return Some(self.missing_panel(first, after - 1, from, c, cx));
+            if let Some(first) = missing.first() {
+                return Some(self.missing_panel(run, first, after - 1, from, c, cx));
             }
-            let (first, rest) = waits.problems.split_first()?;
+            let (first, rest) = problems.split_first()?;
             Some(self.problem_panel(view, first, rest.len(), from, c, cx))
         });
-        self.under_given(view, next, c, cx)
+        let mut ids = self.asked_ids(view, cx);
+        for id in waits.missing.iter().flat_map(|m| m.ids(run)) {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+        ids.extend(waits.problems.iter().map(|p| problem_id(run, &p.id)));
+        self.under_given(ids, next, c, cx)
     }
 
     fn problem_panel(
@@ -87,16 +100,17 @@ impl BuildPage {
         } else {
             None
         };
-        let rests = self.rest.of(&format!("problem {}", problem.id), cx);
+        let held = problem_id(&view.sum.id, &problem.id);
+        let rests = self.rest.of(&held, cx);
         let button = |id: &'static str, label: &'static str, again: bool| {
-            let id_of = problem.id.clone();
+            let (held, id_of) = (held.clone(), problem.id.clone());
             unless(
                 rests,
                 kit::button(id, label, c).debug_selector(move || id.into()),
                 |b| {
                     b.on_click(cx.listener(move |p, _, _, cx| {
                         let id = id_of.clone();
-                        p.tell(BuildAct::Problem { id, again }, cx);
+                        p.hold_card(&held, label, BuildAct::Problem { id, again }, cx);
                     }))
                 },
             )
@@ -122,6 +136,7 @@ impl BuildPage {
             },
             c,
         )
+        .children(self.not_sent(&held, c, cx))
     }
 
     // The task whose screen it is, else its feature.

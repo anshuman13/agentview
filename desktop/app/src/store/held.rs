@@ -5,18 +5,19 @@ use std::time::Duration;
 use gpui_kit::{AppContext, Context, Task};
 
 use super::{Changed, Store};
-use crate::protocol::{BuildAct, ClientMessage};
+use crate::protocol::{BuildAct, ClientMessage, PlanAct};
 
 pub const UNDO: Duration = Duration::from_secs(5);
 
 // How long the line stays once the answer is out, for the server to take the card away.
 const SETTLE: Duration = Duration::from_secs(2);
 
-// What goes out: to the chat, or to a build of it.
+// What goes out: to the chat, to a build of it or to its plan.
 #[derive(Debug, Clone)]
 pub enum Go {
     Chat(ClientMessage),
     Build { run: String, act: BuildAct },
+    Plan { slug: String, act: PlanAct },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -126,6 +127,10 @@ impl Store {
             Go::Build { run, act } => {
                 let api = self.api();
                 cx.background_spawn(async move { api.build_act(&chat, &run, &act) })
+            }
+            Go::Plan { slug, act } => {
+                let api = self.api();
+                cx.background_spawn(async move { api.plan_act(&chat, &slug, &act) })
             }
         };
         self.held_changed(cx);

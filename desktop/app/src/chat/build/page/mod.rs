@@ -942,7 +942,7 @@ impl BuildPage {
         // What Build overnight asks, or "set" once it asks for the stop time.
         let evening = match &shown {
             Some(Shown::Plan(p)) if self.evening_on(p) => {
-                Some(self.evening_question(p).map_or("set", |q| q.needs.text.as_str()))
+                Some(self.evening_question(p, cx).map_or("set", |q| q.needs.text.as_str()))
             }
             _ => None,
         };

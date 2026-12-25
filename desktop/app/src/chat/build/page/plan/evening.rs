@@ -12,6 +12,7 @@ use super::small;
 use crate::chat::markdown;
 use crate::protocol::{BuildPlan, NightQuestion, PlanAct, PlanNight};
 use crate::theme::kit::Tip;
+use crate::theme::rest::unless;
 use crate::theme::{Colors, keys, kit, tokens};
 use crate::time::clock_text;
 
@@ -109,8 +110,16 @@ impl BuildPage {
     }
 
     // What Build overnight asks now.
-    pub(in super::super) fn evening_question<'a>(&self, plan: &'a BuildPlan) -> Option<&'a NightQuestion> {
-        plan.before.first().filter(|_| self.evening_on(plan))
+    pub(in super::super) fn evening_question<'a>(&self, plan: &'a BuildPlan, cx: &App) -> Option<&'a NightQuestion> {
+        self.evening_open(plan, cx).next().filter(|_| self.evening_on(plan))
+    }
+
+    // Those you have not just answered.
+    fn evening_open<'a>(&self, plan: &'a BuildPlan, cx: &App) -> impl Iterator<Item = &'a NightQuestion> {
+        let store = self.store.read(cx);
+        plan.before
+            .iter()
+            .filter(move |q| store.held(&night_key(plan, q)).is_none())
     }
 
     // The quiet button beside Build all.
@@ -144,14 +153,17 @@ impl BuildPage {
         if !self.evening_on(plan) {
             return None;
         }
-        Some(match plan.before.first() {
+        let next = match self.evening_question(plan, cx) {
             Some(q) => self.evening_asks(plan, q, c, cx),
             None => self.evening_set(plan, c, cx),
-        })
+        };
+        let ids = plan.before.iter().map(|q| night_key(plan, q)).collect();
+        self.under_given(ids, Some(next), c, cx)
     }
 
     fn evening_asks(&self, plan: &BuildPlan, q: &NightQuestion, c: &Colors, cx: &Context<Self>) -> Div {
-        self.rest.of(&night_key(plan, q), cx);
+        let key = night_key(plan, q);
+        self.rest.of(&key, cx);
         let name = asked_by(plan, q);
         let from = (!name.is_empty()).then(|| {
             let Some(n) = q.task else {
@@ -171,7 +183,7 @@ impl BuildPage {
             Some(two) => self.two_buttons(two, c, cx),
             None => vec![self.answer_button(c, cx)],
         };
-        let more = plan.before.len() - 1;
+        let more = self.evening_open(plan, cx).count() - 1;
         let after = if more > 0 {
             format!("{more} more before the night")
         } else {
@@ -183,7 +195,7 @@ impl BuildPage {
             answers,
             buttons,
         };
-        ask_card(&q.needs, card, c)
+        ask_card(&q.needs, card, c).children(self.not_sent(&key, c, cx))
     }
 
     // When the night ends, and what happens once all is built.
@@ -274,12 +286,15 @@ impl BuildPage {
 
     fn evening_foot(&self, plan: &BuildPlan, c: &Colors, cx: &Context<Self>) -> Div {
         let state = &self.plan_state.evening;
-        let cancel = kit::button("build-evening-cancel", "Cancel", c)
-            .debug_selector(|| "build-evening-cancel".into())
-            .on_click(cx.listener(|p, _, _, cx| {
+        // It comes up where the last question was answered.
+        let rests = self.rest.now(cx);
+        let cancel = kit::button("build-evening-cancel", "Cancel", c).debug_selector(|| "build-evening-cancel".into());
+        let cancel = unless(rests, cancel, |b| {
+            b.on_click(cx.listener(|p, _, _, cx| {
                 p.plan_state.evening.on = false;
                 cx.notify();
-            }));
+            }))
+        });
         let id = "build-evening-start";
         let until = clock_text(&state.time.read(cx).value());
         let words = state.words.read(cx).value().trim().to_owned();
@@ -288,7 +303,7 @@ impl BuildPage {
             kit::primary_off(id, "Start", "", c).tip("Write the time as HH:MM")
         } else if let Some(why) = &plan.waits {
             kit::primary_off(id, "Start", "", c).tip(why.clone())
-        } else if self.busy || more.as_ref().is_some_and(String::is_empty) {
+        } else if rests || self.busy || more.as_ref().is_some_and(String::is_empty) {
             kit::primary_off(id, "Start", "", c)
         } else {
             let night = until.map(|until| PlanNight { until, more });

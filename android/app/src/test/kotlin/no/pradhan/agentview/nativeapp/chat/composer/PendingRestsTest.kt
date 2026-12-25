@@ -24,8 +24,13 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.Choice
 import no.pradhan.agentview.nativeapp.chat.buildpage.PagePlace
 import no.pradhan.agentview.nativeapp.chat.buildpage.Question
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.Cards
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.Missing
+import no.pradhan.agentview.nativeapp.chat.buildpage.night.Waiting
 import no.pradhan.agentview.nativeapp.codex.UNDO_SECONDS
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
+import no.pradhan.agentview.nativeapp.net.BuildProblem
+import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import no.pradhan.agentview.nativeapp.ui.REST_MS
@@ -128,6 +133,29 @@ class PendingRestsTest {
         assertNull(fx.hub.answers.of("p2"))
         pass(UNDO_SECONDS * 2L)
         assertTrue(fx.sent.none { "p2" in it })
+    }
+
+    @Test fun theCardsOfABuildHaveUndoToo() {
+        val again = "Build the rest"
+        val missing = listOf("a", "b").map { Missing(it, "Not built", "", out = true, again = again, feature = it) }
+        val all = Waiting(emptyList(), missing, listOf(BuildProblem("p", texts = listOf("It is cut off"))))
+        val page = BuildPage(fx.hub, CHAT, PagePlace())
+        rule.setContent { AgentViewTheme("light") { Cards(page, EngineBuild("r1"), all) } }
+        val press = { label: String ->
+            rule.mainClock.advanceTimeBy(REST_MS * 2)
+            rule.onNodeWithText(label).performClick()
+            rule.waitForIdle()
+        }
+        press("Leave it out")
+        rule.onNodeWithText("Answered: Leave it out").assertExists()
+        // It takes all that was not built, so what comes next is the problem.
+        press(again)
+        press("Leave it")
+        rule.onNodeWithText("Answered: Leave it").assertExists()
+        rule.onNodeWithText("Not built").assertDoesNotExist()
+        rule.mainClock.advanceTimeBy(REST_MS * 2)
+        rule.onAllNodesWithText("Undo")[1].performClick()
+        rule.onNodeWithText(again).assertExists()
     }
 
     @Test fun aSecondPressDoesNotAnswerTheNextQuestionOfABuild() {

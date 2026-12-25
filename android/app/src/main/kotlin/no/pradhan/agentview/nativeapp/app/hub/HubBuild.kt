@@ -70,8 +70,17 @@ suspend fun Hub.planFile(chat: String, slug: String, name: String): ByteArray =
 // Your answer to a plan (PlanActs). What the server has against it is shown.
 fun Hub.planAct(chat: String, slug: String, act: JsonObject, done: (Boolean) -> Unit = {}) =
     writes.run("The plan did not take it", {
-        api.post("/api/build/plan?slug=${enc(slug)}", act.toString(), chat)
+        answers.sendNow(chat)
+        api.post(planRoute(slug), act.toString(), chat)
     }, done)
+
+// An answer to what the plan asks before the night, which goes out once its Undo is over.
+fun Hub.answerPlan(key: String, chat: String, slug: String, line: String, act: JsonObject) {
+    if (readOnly) return notify(READ_ONLY_SENT)
+    answers.hold(key, chat, line, holdOn(origin.value, client) { it.post(planRoute(slug), act.toString(), chat) })
+}
+
+private fun planRoute(slug: String) = "/api/build/plan?slug=${enc(slug)}"
 
 private fun runRoute(rest: String, run: String?) =
     "/api/build/run$rest" + run?.let { "?run=${enc(it)}" }.orEmpty()
@@ -111,7 +120,7 @@ fun Hub.buildAct(chat: String, run: String, act: JsonObject, done: (Boolean) -> 
         api.post(runRoute("", run), act.toString(), chat)
     }, done)
 
-// An answer to what a build asks, which goes out once its Undo is over. key names the question.
+// An answer to a card of a build, which goes out once its Undo is over. key names the card.
 fun Hub.answerBuild(key: String, chat: String, run: String, line: String, act: JsonObject) {
     if (readOnly) return notify(READ_ONLY_SENT)
     answers.hold(key, chat, line, holdOn(origin.value, client) { it.post(runRoute("", run), act.toString(), chat) })

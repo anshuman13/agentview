@@ -6,7 +6,7 @@ use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::feature::{feature_of, feature_steps, home_of, is_night, reviewed_at};
+use super::feature::{card_ids, feature_of, feature_steps, home_of, is_night, reviewed_at};
 use super::plan::{settle, small};
 use super::rules::{self, Layout};
 use super::{BuildPage, Shown};
@@ -248,7 +248,7 @@ impl BuildPage {
                 Some((q.key(view), picks(&q.ask.needs)))
             }
             Shown::Plan(plan) => {
-                let q = self.evening_question(plan)?;
+                let q = self.evening_question(plan, cx)?;
                 Some((night_key(plan, q), picks(&q.needs)))
             }
         }
@@ -290,21 +290,30 @@ impl BuildPage {
     }
 
     pub(super) fn question_panel(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Option<Div> {
-        self.under_given(view, self.question_card(view, false, 0, c, cx), c, cx)
+        self.under_given(
+            self.asked_ids(view, cx),
+            self.question_card(view, false, 0, c, cx),
+            c,
+            cx,
+        )
     }
 
-    // The next card, under the lines of what you just answered.
+    // What the questions of the page are held under, answered or not.
+    pub(super) fn asked_ids(&self, view: &BuildView, cx: &App) -> Vec<String> {
+        self.all_on(view, cx).iter().map(|q| q.held_as(view)).collect()
+    }
+
+    // The next card, under the lines of what you just answered. ids: of all that can be answered here.
     pub(super) fn under_given(
         &self,
-        view: &BuildView,
+        ids: Vec<String>,
         next: Option<Div>,
         c: &Colors,
         cx: &Context<Self>,
     ) -> Option<Div> {
         let store = self.store.read(cx);
         let rests = self.rest.now(cx);
-        let lines = self.all_on(view, cx).into_iter().filter_map(|q| {
-            let id = q.held_as(view);
+        let lines = ids.into_iter().filter_map(|id| {
             let own = id.clone();
             let undo = cx.listener(move |p, _, _, cx| {
                 p.store.update(cx, |s, cx| s.take_back(&own, cx));
@@ -348,8 +357,13 @@ impl BuildPage {
             answers,
             buttons,
         };
-        let failed = self.store.read(cx).not_sent(&q.held_as(view)).map(str::to_owned);
-        Some(ask_card(needs, card, c).children(failed.map(|why| kit::error_line(why, c).px_0())))
+        Some(ask_card(needs, card, c).children(self.not_sent(&q.held_as(view), c, cx)))
+    }
+
+    // Why the answer to `id` did not arrive, on its card.
+    pub(super) fn not_sent(&self, id: &str, c: &Colors, cx: &App) -> Option<Div> {
+        let why = self.store.read(cx).not_sent(id)?.to_owned();
+        Some(kit::error_line(why, c).px_0())
     }
 
     // A check of no feature has no page.
@@ -444,7 +458,7 @@ impl BuildPage {
                 own(&q.key(view)).then(|| q.answer(text.clone()))
             }
             Shown::Plan(plan) => {
-                let q = self.evening_question(plan)?;
+                let q = self.evening_question(plan, cx)?;
                 own(&night_key(plan, q)).then(|| settle(q, text.clone()))
             }
         }
@@ -476,7 +490,11 @@ impl BuildPage {
                 let line = self.line_of(&msg, said, cx);
                 self.hold(line, Go::Chat(msg), cx);
             }
-            Reach::Plan(act) => self.reply_evening(act, cx),
+            Reach::Plan(act) => {
+                if let Some(slug) = self.plan_on().map(|p| p.slug.clone()) {
+                    self.hold(answered_line([said]), Go::Plan { slug, act }, cx);
+                }
+            }
         }
     }
 
@@ -495,29 +513,45 @@ impl BuildPage {
 
     // The answer to the question on show goes out once its Undo is over.
     fn hold(&mut self, line: String, go: Go, cx: &mut Context<Self>) {
-        let Some(Shown::Build(view)) = self.shown() else {
-            return;
+        let id = match self.shown() {
+            Some(Shown::Build(view)) => self.asks_on(view, cx).first().map(|q| q.held_as(view)),
+            Some(Shown::Plan(plan)) => self.evening_question(plan, cx).map(|q| night_key(plan, q)),
+            None => None,
         };
-        let Some(id) = self.asks_on(view, cx).first().map(|q| q.held_as(view)) else {
-            return;
-        };
+        if let Some(id) = id {
+            self.hold_as(&id, line, go, cx);
+        }
+    }
+
+    // What a button of a card that asks nothing tells the build. said: its label.
+    pub(super) fn hold_card(&mut self, id: &str, said: &str, act: BuildAct, cx: &mut Context<Self>) {
+        if let Some(run) = self.run_id() {
+            self.hold_as(id, answered_line([said]), Go::Build { run, act }, cx);
+        }
+    }
+
+    fn hold_as(&mut self, id: &str, line: String, go: Go, cx: &mut Context<Self>) {
         let chat = self.key.chat.clone();
         // What comes next is under the pointer.
         self.rest.start(cx);
-        self.store.update(cx, |s, cx| s.hold(&id, chat, line, go, cx));
+        self.store.update(cx, |s, cx| s.hold(id, chat, line, go, cx));
         cx.notify();
     }
 
-    // What you wrote goes once its answer arrived, and the build is read again.
+    // What you wrote goes once its answer arrived, and the page is read again.
     pub(super) fn answers_out(&mut self, cx: &mut Context<Self>) {
         cx.notify();
-        let Some(Shown::Build(view)) = self.shown() else {
-            return;
-        };
         let store = self.store.read(cx);
-        let out = |q: &Question<'_>| store.held(&q.held_as(view)).is_some_and(|h| h.stage == Stage::Sent);
-        let all = questions(view);
-        let gone: Vec<String> = all.iter().filter(|q| out(q)).map(|q| q.key(view)).collect();
+        let out = |id: &String| store.held(id).is_some_and(|h| h.stage == Stage::Sent);
+        let gone: Vec<String> = match self.shown() {
+            Some(Shown::Build(view)) => {
+                let asked = questions(view);
+                let asked = asked.iter().filter(|q| out(&q.held_as(view))).map(|q| q.key(view));
+                asked.chain(card_ids(view).into_iter().filter(out)).collect()
+            }
+            Some(Shown::Plan(plan)) => plan.before.iter().map(|q| night_key(plan, q)).filter(out).collect(),
+            None => return,
+        };
         if gone.is_empty() {
             return;
         }
@@ -528,18 +562,6 @@ impl BuildPage {
             (state.on, state.picked) = (None, None);
         }
         self.read_again(cx);
-    }
-
-    fn reply_evening(&mut self, act: PlanAct, cx: &mut Context<Self>) {
-        let on = self.question_state.on.clone();
-        let done = move |p: &mut Self, ok: bool, _: &mut Context<Self>| {
-            let state = &mut p.question_state;
-            if ok && state.on == on {
-                // The next draw empties the field.
-                (state.on, state.picked) = (None, None);
-            }
-        };
-        self.plan_act(act, cx, done);
     }
 }
 
@@ -655,7 +677,7 @@ fn answer_row(i: usize, answer: &BuildAnswer, on: bool, c: &Colors) -> Stateful<
 mod tests {
     use super::*;
     use crate::net::Api;
-    use crate::protocol::{BuildStep, BuildTask, NotBuilt, PendingQuestion};
+    use crate::protocol::{BuildProblem, BuildStep, BuildTask, NotBuilt, PendingQuestion};
     use crate::shell::wake;
     use crate::store::Store;
     use crate::theme::Theme;
@@ -799,8 +821,7 @@ mod tests {
         assert!(q.two(&[question(1, false)]).is_none());
     }
 
-    #[gpui_kit::test]
-    fn a_second_press_does_not_answer_the_next_question(cx: &mut TestAppContext) {
+    fn page_in(cx: &mut TestAppContext) -> (Entity<Store>, Entity<BuildPage>, &mut VisualTestContext) {
         cx.executor().allow_parking();
         let store = cx.update(|cx| {
             gpui_kit::init(cx);
@@ -809,6 +830,82 @@ mod tests {
             // A port nothing listens on.
             Store::connect(Api::new("http://127.0.0.1:9"), "", cx)
         });
+        let held = store.clone();
+        // The page reads the frame before its own, so it comes in the second one.
+        let (host, cx) = cx.add_window_view(|_, _| Host(None));
+        let page = cx.update(|window, cx| cx.new(|cx| BuildPage::new(held, WeakEntity::new_invalid(), window, cx)));
+        host.update(cx, |h, cx| {
+            h.0 = Some(page.clone());
+            cx.notify();
+        });
+        (store, page, cx)
+    }
+
+    fn show(page: &Entity<BuildPage>, view: BuildView, cx: &mut VisualTestContext) {
+        page.update(cx, |p, cx| {
+            p.room = px(900.);
+            p.busy = false;
+            p.view = Some(view);
+            cx.notify();
+        });
+        cx.run_until_parked();
+    }
+
+    fn click(on: &'static str, cx: &mut VisualTestContext) {
+        let at = cx.debug_bounds(on).expect(on).center();
+        cx.simulate_click(at, Modifiers::default());
+        cx.run_until_parked();
+    }
+
+    fn rested(cx: &mut VisualTestContext) {
+        cx.executor().advance_clock(REST);
+        cx.run_until_parked();
+    }
+
+    #[gpui_kit::test]
+    fn the_cards_of_a_build_have_undo_too(cx: &mut TestAppContext) {
+        let (store, page, cx) = page_in(cx);
+        let lost = NotBuilt {
+            acts: vec!["set_aside".into(), "build_rest".into()],
+            ..Default::default()
+        };
+        let mut view = BuildView {
+            problems: vec![BuildProblem {
+                id: "p".into(),
+                ..Default::default()
+            }],
+            questions: Vec::new(),
+            ..asking()
+        };
+        for part in &mut view.parts {
+            part.not_built = Some(lost.clone());
+        }
+        let ids = card_ids(&view);
+        let held = |cx: &mut VisualTestContext| {
+            store.read_with(cx, |s, _| ids.iter().filter(|id| s.held(id).is_some()).count())
+        };
+        show(&page, view, cx);
+        rested(cx);
+        click("build-missing-out", cx);
+        click("build-missing-out", cx);
+        assert_eq!(held(cx), 1);
+        rested(cx);
+        // It takes all that was not built, so what comes next is the problem.
+        click("build-missing-again", cx);
+        assert!(cx.debug_bounds("build-missing").is_none());
+        rested(cx);
+        click("build-problem-leave", cx);
+        assert_eq!(held(cx), 3);
+        assert!(cx.debug_bounds("build-problem").is_none());
+        rested(cx);
+        click("answer-undo", cx);
+        assert_eq!(held(cx), 2);
+        assert!(cx.debug_bounds("build-problem").is_some());
+    }
+
+    #[gpui_kit::test]
+    fn a_second_press_does_not_answer_the_next_question(cx: &mut TestAppContext) {
+        let (store, page, cx) = page_in(cx);
         let permission = |id: &str| PendingRequest::Permission {
             id: id.into(),
             tool_name: "Bash".into(),
@@ -819,40 +916,20 @@ mod tests {
             confirm_first: false,
         };
         store.update(cx, |s, _| s.chats.pending = vec![permission("p1"), permission("p2")]);
-        let held = store.clone();
-        // The page reads the frame before its own, so it comes in the second one.
-        let (host, cx) = cx.add_window_view(|_, _| Host(None));
-        let page = cx.update(|window, cx| cx.new(|cx| BuildPage::new(held, WeakEntity::new_invalid(), window, cx)));
-        host.update(cx, |h, cx| {
-            h.0 = Some(page.clone());
-            cx.notify();
-        });
         let asks = |ids: &[&str]| BuildView {
             questions: ids.iter().map(|id| ask("request", Some(1), Some(id))).collect(),
             ..asking()
         };
-        let show = |ids: &[&str], cx: &mut VisualTestContext| {
-            page.update(cx, |p, cx| {
-                p.room = px(900.);
-                p.busy = false;
-                p.view = Some(asks(ids));
-                cx.notify();
-            });
-            cx.run_until_parked();
-        };
         let press = |cx: &mut VisualTestContext| {
-            let at = cx.debug_bounds("build-question-yes").expect("button").center();
-            cx.simulate_click(at, Modifiers::default());
+            click("build-question-yes", cx);
             store.read_with(cx, |s, _| ["p1", "p2"].iter().filter(|id| s.held(id).is_some()).count())
         };
-        show(&["p1", "p2"], cx);
-        cx.executor().advance_clock(REST);
-        cx.run_until_parked();
+        show(&page, asks(&["p1", "p2"]), cx);
+        rested(cx);
         assert_eq!(press(cx), 1);
-        show(&["p2"], cx);
+        show(&page, asks(&["p2"]), cx);
         assert_eq!(press(cx), 1);
-        cx.executor().advance_clock(REST);
-        cx.run_until_parked();
+        rested(cx);
         assert_eq!(press(cx), 2);
     }
 }

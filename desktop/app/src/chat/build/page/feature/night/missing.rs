@@ -11,6 +11,35 @@ use crate::theme::rest::unless;
 use crate::theme::{Colors, kit};
 use crate::time::now_ms;
 
+// What the answer to a card is held under. Build the rest answers all of them.
+fn out_id(run: &str, of: &Of) -> String {
+    format!("{run} out {of:?}")
+}
+
+fn rest_id(run: &str) -> String {
+    format!("{run} rest")
+}
+
+pub fn problem_id(run: &str, id: &str) -> String {
+    format!("{run} problem {id}")
+}
+
+impl Missing {
+    pub fn ids(&self, run: &str) -> Vec<String> {
+        let rest = self.again.map(|_| rest_id(run));
+        [out_id(run, &self.of)].into_iter().chain(rest).collect()
+    }
+}
+
+// Those of all cards the build can have.
+pub fn card_ids(view: &BuildView) -> Vec<String> {
+    let run = &view.sum.id;
+    let parts = view.parts.iter().map(|p| out_id(run, &Of::Feature(p.id.clone())));
+    let tasks = view.tasks.iter().map(|t| out_id(run, &Of::Task(t.n)));
+    let problems = view.problems.iter().map(|p| problem_id(run, &p.id));
+    parts.chain(tasks).chain(problems).chain([rest_id(run)]).collect()
+}
+
 fn leave_out(of: &Of) -> BuildAct {
     match of {
         Of::Feature(id) => BuildAct::SetAside {
@@ -43,6 +72,7 @@ impl BuildPage {
     // more: how many cards come after it. from: it names its feature, which opens.
     pub(in super::super) fn missing_panel(
         &self,
+        run: &str,
         it: &Missing,
         more: usize,
         from: bool,
@@ -62,10 +92,11 @@ impl BuildPage {
         };
         let rests = self.rest.of(&format!("missing {:?}", it.of), cx);
         let out = it.out.then(|| {
-            let act = leave_out(&it.of);
-            let button = kit::button("build-missing-out", "Leave it out", c);
+            let (id, act) = (out_id(run, &it.of), leave_out(&it.of));
+            let label = "Leave it out";
+            let button = kit::button("build-missing-out", label, c);
             unless(rests, button.debug_selector(|| "build-missing-out".into()), |b| {
-                b.on_click(cx.listener(move |p, _, _, cx| p.tell(act.clone(), cx)))
+                b.on_click(cx.listener(move |p, _, _, cx| p.hold_card(&id, label, act.clone(), cx)))
             })
         });
         let again = it.again.map(|label| {
@@ -73,7 +104,9 @@ impl BuildPage {
             let button = if self.busy || rests {
                 kit::primary_off(id, label, "", c)
             } else {
-                kit::primary(id, label, "", c).on_click(cx.listener(|p, _, _, cx| p.tell(BuildAct::BuildRest, cx)))
+                let rest = rest_id(run);
+                kit::primary(id, label, "", c)
+                    .on_click(cx.listener(move |p, _, _, cx| p.hold_card(&rest, label, BuildAct::BuildRest, cx)))
             };
             button.debug_selector(move || id.into())
         });
@@ -88,5 +121,6 @@ impl BuildPage {
             },
             c,
         )
+        .children(it.ids(run).iter().find_map(|id| self.not_sent(id, c, cx)))
     }
 }
