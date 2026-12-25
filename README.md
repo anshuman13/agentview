@@ -29,9 +29,10 @@ you can start work at your desk and answer the agent from anywhere. Mordin, the 
 
 ### Builds
 - **From request to commits.** `/build` writes a plan, waits for your yes, then gives each task an agent of its own.
+- **One feature at a time.** Each feature has a page with its tasks and questions, is reviewed once by a fresh agent, and can be paused.
 - **Design first.** A build with new screens can draw them, take your notes on them, and compare the result with what you approved.
 - **Helpers side by side.** Independent tasks run in their own worktrees, and each agent reads only its part of the spec.
-- **Made for the night.** A build retries after a lost connection, can be paused at once, and ends with a check, a review and a recap.
+- **Made for the night.** A build retries after a lost connection, asks its questions before you sleep, can look for more work until your stop time, and ends with a check, a review and a recap.
 
 ### Workspace
 - **Code.** An editor with diffs, Source Control, a terminal and GitHub pull requests with review findings.
