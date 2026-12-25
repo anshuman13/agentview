@@ -1,7 +1,7 @@
 // The build of the approved drawings (desktop-build-2, phone-build) as data: its plan, what each task said and did, and
 // how it ended. The shop and its numbers are made up.
 import type { BuildNeeds, ChatEvent } from '../../../shared/protocol';
-import type { StepOut } from '../../../server/src/session/build/engine/types';
+import type { Found, StepOut } from '../../../server/src/session/build/engine/types';
 
 export const SLUG = 'refunds';
 export const NOW_FILE = 'pictures/order-now.html';
@@ -166,24 +166,11 @@ export const PLAN = {
       proof: 'A test email arrives with the right amount.',
     },
   ],
-  choices: [
-    {
-      id: 'age',
-      question: 'How late can they ask?',
-      options: ['30 days', '14 days'],
-      pick: '30 days',
-      why: 'Your terms page says 30 days',
-      shows: ['order'],
-    },
-    {
-      id: 'who',
-      question: 'Who approves?',
-      options: ['Staff, always', 'Automatic under 500 kr'],
-      pick: 'Staff, always',
-      why: 'A wrong refund can’t be taken back',
-      shows: ['list'],
-    },
+  decisions: [
+    { id: 'age', what: 'They can ask for 30 days after they paid.', why: 'Your terms page says 30 days.' },
+    { id: 'who', what: 'Staff approve every refund.', why: 'A wrong refund can’t be taken back.' },
   ],
+
   untouched: ['Checkout', 'Login'],
   note: 'Payments code changes in one place. Tested with the payment provider’s test mode, so no real money moves.',
   check: 'bun run check',
@@ -213,7 +200,9 @@ export const DID: Record<number, { summary: string; works?: string }> = {
   },
   10: { summary: 'Staff can write a note with each answer.', works: 'Add a note for the customer.' },
   11: { summary: 'The email says the amount and when it arrives.', works: 'The text is ready.' },
+  12: { summary: 'One test email arrived with the right amount.', works: 'Get an email when the money is sent.' },
   13: { summary: 'The button says Send, and the error says that what you wrote is still here.' },
+  14: { summary: 'Each refund in the list shows its day.', works: 'See how long a refund has waited.' },
 };
 
 export const SHIPPING: BuildNeeds = {
@@ -264,6 +253,53 @@ export const RECAP: StepOut = {
   unchecked: ['A refund to a real card'],
 };
 
+// What the searches of a night found: something small that is built, and a new screen that is only planned.
+export const LOOK_FOR = 'Try the refunds as a customer and as staff, and fix what is awkward.';
+export const FOUND_SMALL: Found = {
+  name: 'Show the day in the refund list',
+  notice: 'Staff see how long a refund has waited.',
+  why: 'The list is sorted by age and only shows a time',
+  what: 'Add the day to each row of the list.',
+  files: ['src/staff/day.ts'],
+  screens: [],
+  done: 'A refund from yesterday shows its day.',
+};
+export const FOUND_PLAN = {
+  name: 'Reasons in one report',
+  notice: 'Staff see why customers return things.',
+  why: 'The reasons are saved, and no page shows them',
+  plan: 'refund-reasons',
+};
+export const REPORT_PLAN = {
+  ...PLAN,
+  slug: FOUND_PLAN.plan,
+  title: FOUND_PLAN.name,
+  goal: 'Staff see why customers return things.',
+  story: [],
+  parts: [
+    {
+      id: 'report',
+      name: FOUND_PLAN.name,
+      notice: FOUND_PLAN.notice,
+      screens: [],
+      tasks: [
+        task(
+          'count',
+          'Count the reasons',
+          ['src/staff/reasons.ts'],
+          'Count the refunds by reason.',
+          'Five test refunds give the right counts.',
+        ),
+      ],
+      proof: 'Five test refunds give the right counts.',
+    },
+  ],
+  decisions: [],
+  untouched: [],
+  note: undefined,
+  details: 'R1. The report counts every refund once.',
+};
+
 // A second build of the running chat, from a spec without a plan or a drawing.
 export const TERMS = {
   title: 'terms-page',
@@ -291,7 +327,7 @@ Final check: \`bun run check\`
 type Line = [ago: number, who: 'me' | 'agent', text: string];
 const ASKED = 'Customers should be able to ask for a refund themselves';
 const READY =
-  'The plan is ready: 4 parts, 12 tasks. Two choices are yours, and I filled in what I would pick.\n\nThe riskiest part is sending the money. That task is built first in its part and tested alone.';
+  'The plan is ready: 4 features, 12 tasks. I decided two things for you, and the plan says why.\n\nThe riskiest part is sending the money. That task is built first in its part and tested alone.';
 const PHONE: [string, string] = [
   'Is the form usable on a phone?',
   'Yes. I opened it at phone width: the item list scrolls and Send stays visible. Long item names are cut after two lines.',
@@ -300,7 +336,11 @@ const QUIET: [string, string] = [
   'Make the button less loud',
   'That is a new small task in part 1, with a grey button. Shall I add it?',
 ];
-export const TALKS: Record<'plan' | 'running' | 'question' | 'done', Line[]> = {
+export const TALKS: Record<'plan' | 'running' | 'question' | 'done' | 'night', Line[]> = {
+  night: [
+    [390, 'me', ASKED],
+    [380, 'agent', READY],
+  ],
   plan: [
     [14, 'me', ASKED],
     [6, 'agent', READY],

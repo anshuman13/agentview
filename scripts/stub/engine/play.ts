@@ -159,7 +159,7 @@ export class PlayedBuild {
   }
 
   private textOf(a: Adding) {
-    if ('text' in a) return a.text;
+    if ('text' in a) return [a.text, ...(a.under ?? [])].join('\n');
     const screen = this.b.build.screens?.find((x) => x.id === a.screen);
     if (!screen) throw new Error(`The build has no screen ${a.screen}`);
     return sentBackTask('', { ...a, slug: this.b.design ?? '', screen, version: screen.version });

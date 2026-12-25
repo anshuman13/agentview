@@ -3,7 +3,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readState, writeState } from '../../../server/src/session/build/design/designFiles';
+import { untilAt } from '../../../shared/build/build';
+import { settle } from '../../../server/src/session/build/plan/before';
 import {
+  newCheck,
   readPlan,
   revOf,
   waitsFor,
@@ -26,7 +29,7 @@ type Wire = {
   // The windows read the plan again.
   read: (chat: Chat, at: number) => void;
   say: (chat: Chat, kind: 'user' | 'assistant', text: string) => void;
-  build: (chat: Chat, title: string) => void;
+  build: (chat: Chat, title: string, night?: { until: number; more?: string }) => void;
 };
 
 export function write(cwd: string, rel: string, text: string) {
@@ -43,10 +46,13 @@ export class PlanPresses {
     const saved = readPlan(chat.cwd, slug);
     if (!saved) throw new Error('This chat has no such plan');
     if (saved.started) throw new Error('Its build has started. Tell the chat what to change');
-    if (a.op === 'approve') this.approve(chat, saved, a.rev);
+    if (a.op === 'approve') this.approve(chat, saved, a);
     else if (a.op === 'notes') this.note(chat, saved, a);
     else if (a.op === 'choose') this.choose(chat, saved, a);
-    else this.change(chat, saved, a);
+    else if (a.op === 'settle') {
+      settle(saved, newCheck(chat.cwd, saved.plan), a.question, a.answer);
+      this.save(chat, saved);
+    } else this.change(chat, saved, a);
   }
 
   private save(chat: Chat, saved: SavedPlan) {
@@ -55,12 +61,12 @@ export class PlanPresses {
     this.wire.read(chat, saved.at);
   }
 
-  private approve(chat: Chat, saved: SavedPlan, rev: string) {
+  private approve(chat: Chat, saved: SavedPlan, { rev, night }: Act<'approve'>) {
     if (rev !== revOf(saved)) throw new Error('The plan has changed. Look at it again before Build all');
     if (saved.asked) throw new Error('The change you asked for is being made. Wait for this turn to end, or stop it');
     const waits = waitsFor(chat.cwd, saved);
     if (waits) throw new Error(`${waits}. Ask the chat to write the plan again`);
-    this.wire.build(chat, saved.plan.title);
+    this.wire.build(chat, saved.plan.title, night && { until: untilAt(night.until), more: night.more });
     this.wire.read(chat, Date.now());
   }
 
