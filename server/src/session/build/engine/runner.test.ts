@@ -244,7 +244,7 @@ const label = {
   done: 'The button says Save',
 };
 
-test('until its stop time it looks for more work, builds what it finds and stops after two empty searches', async () => {
+test('until its stop time it looks for more work, builds what it finds and looks again', async () => {
   const none = (a: Agent, text: string) => a.handIn(text);
   script.push(
     (a) => a.doTask(),
@@ -252,9 +252,12 @@ test('until its stop time it looks for more work, builds what it finds and stops
     (a) => a.doTask(),
     none,
     none,
+    none,
+    () => undefined,
   );
   start(['One'], { until: Date.now() + 3_600_000, more: 'Try the buttons.' });
-  await status('done');
+  await waitFor(() => expect(prompts).toHaveLength(7), { timeout: 4000 });
+  expect(runner.state.status).toBe('running');
   expect(runner.state.tasks.map((t) => t.text)).toEqual(['One', 'Fix the label']);
   expect(prompts[1].text).toContain('Try the buttons.');
   expect(prompts[2].text).toStartWith('Task 2 of 2 of a build');
@@ -263,8 +266,10 @@ test('until its stop time it looks for more work, builds what it finds and stops
   expect(file('.mekk/specs/demo.tasks/2.md')).toContain('Change the text of the button');
 });
 
-test('a new feature it finds is written as a plan and not built', async () => {
-  const plan = smallTask();
+test('a new feature it finds is planned, joins the build and is built the same night', async () => {
+  const { parts, ...rest } = smallTask();
+  const [{ screens: _, ...part }] = parts;
+  const plan = { ...rest, parts: [{ ...part, tasks: part.tasks.map((t) => ({ ...t, screens: undefined })) }] };
   const answers: string[] = [];
   script.push(
     (a) => a.doTask(),
@@ -273,18 +278,21 @@ test('a new feature it finds is written as a plan and not built', async () => {
       answers.push(a.plan({ ...plan, add_to_build: true }));
       a.handIn(text, { planned: { slug: plan.slug, why: 'You sort them by hand' } });
     },
-    (a, text) => a.handIn(text),
-    (a, text) => a.handIn(text),
+    // The refused call ended its turn, so it is told to finish.
+    () => undefined,
+    (a) => a.doTask(),
+    () => undefined,
   );
   start(['One'], { until: Date.now() + 3_600_000, more: 'Try it.' });
-  await status('done');
+  await waitFor(() => expect(prompts.at(-1)?.text).toContain('leave these out'), { timeout: 4000 });
   expect(answers).toEqual([expect.stringContaining('Not taken'), expect.stringContaining('call look_done')]);
-  expect(runner.state.tasks).toHaveLength(1);
+  const made = plan.parts.flatMap((p) => p.tasks.map((t) => t.name));
+  expect(runner.state.tasks.slice(1).map((t) => t.step as string)).toEqual(made.map(() => 'done'));
   expect(runner.state.features.at(-1)).toMatchObject({
-    name: plan.title,
-    tasks: [],
-    found: { plan: plan.slug },
+    name: plan.parts.at(-1)?.name,
+    found: { why: 'You sort them by hand' },
   });
+  for (const name of made) expect(file(SPEC)).toContain(`- [x] ${name}`);
   expect(readPlan(root, plan.slug)).toMatchObject({ chat: 'c', found: 'b' });
   // It is not the plan the chat waits with.
   expect(plansOf(root, ['c'])).toEqual([]);

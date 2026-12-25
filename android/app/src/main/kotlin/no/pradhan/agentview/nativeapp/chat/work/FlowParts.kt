@@ -68,7 +68,7 @@ internal fun StepBar(t: FlowTask) {
     }
 }
 
-// How many helpers a task may use, 0 to 5. It hands over a step, not the new number: two quick taps can come before the
+// How many helpers a task may use. It hands over a step, not the new number: two quick taps can come before the
 // row is drawn again.
 @Composable
 internal fun HelpersRow(n: Int, meta: String?, onStep: (Int) -> Unit) = ListRow(
@@ -76,12 +76,11 @@ internal fun HelpersRow(n: Int, meta: String?, onStep: (Int) -> Unit) = ListRow(
     meta,
     trailing = {
         IconBtn("remove", "Fewer helpers", { onStep(-1) }, enabled = n > 0)
-        IconBtn("add", "More helpers", { onStep(1) }, enabled = n < MAX_SET_HELPERS)
+        IconBtn("add", "More helpers", { onStep(1) })
     }
 )
 
-// shared/build/build.ts: what a build may use without a number of yours, and the most you can set.
+// shared/build/build.ts: what a build may use without a number of yours.
 const val BUILD_HELPERS = 1
-const val MAX_SET_HELPERS = 5
 
-fun stepHelpers(n: Int, step: Int) = (n + step).coerceIn(0, MAX_SET_HELPERS)
+fun stepHelpers(n: Int, step: Int) = (n + step).coerceAtLeast(0)

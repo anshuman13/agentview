@@ -4,9 +4,13 @@ use gpui_kit::*;
 use super::Build;
 use crate::chat::message;
 
-// As BUILD_HELPERS and MAX_SET_HELPERS in shared/build/build.ts.
+// As BUILD_HELPERS in shared/build/build.ts.
 const UNSET: u32 = 1;
-pub const MOST: u32 = 5;
+
+// The last number a menu offers. Any number is allowed, so there is always one more than now.
+pub fn most(now: u32) -> u32 {
+    5.max(now + 1)
+}
 
 pub struct Ask {
     n: u32,

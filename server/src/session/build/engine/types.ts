@@ -36,7 +36,7 @@ export type EngineFeature = {
   doneAt?: number;
   // You paused it: the build stops there until you press Resume.
   paused?: true;
-  // The search found it, for this reason. plan: it is only written as a plan, with this slug, and has no tasks.
+  // The search found it, for this reason. plan: it stayed a plan, with this slug, and has no tasks.
   // out: you left that plan out, or had its work taken out again.
   found?: { why: string; plan?: string; out?: true };
 };
@@ -103,15 +103,15 @@ export type StepOut = {
   // recap: by part what you can do now and how to try it, and what is left for you.
   parts?: { id: string; now: string; try?: string }[];
   left?: { task?: number; title: string; detail: string }[];
-  // look: none when nothing was worth doing.
+  // look: none when nothing was worth doing. tried: where it looked.
   found?: Found;
+  tried?: string;
 };
 
 // The one thing a search found: a bug or small change with its task, or a new feature or layout with only its plan.
-export type Found = { name: string; notice: string; why: string } & (
-  | { plan: string }
-  | { what: string; files: string[]; screens: string[]; done: string }
-);
+type About = { name: string; notice: string; why: string };
+export type FoundPlan = About & { plan: string };
+export type Found = About & ({ plan: string } | { what: string; files: string[]; screens: string[]; done: string });
 
 // A screen of the design, from its drawing to what was built.
 export type EngineScreen = Pick<DesignScreen, 'id' | 'name' | 'app' | 'change' | 'why'> & {
@@ -142,6 +142,8 @@ export type Adding = {
 } & ( // found: by a search, and `under` is what stands under it in the spec.
   | { text: string; detail?: string; found?: true; under?: string[] }
   | { screen: string; note: string; round: number; differences: CompareDifference[] }
+  // A plan a search wrote, whose parts become features.
+  | FoundPlan
 );
 
 // check: only for the check of a feature. A task is merged and saved.
@@ -171,8 +173,6 @@ export type Build = {
   until?: number;
   // What to look for once your own features are built or wait for you, until the stop time. Without it the build stops.
   more?: string;
-  // The searches for more work in a row that found none.
-  dry?: number;
   // What happened by the clock, from when it got a stop time.
   night?: NightLine[];
   // The spec names another check command than the one you approved, and the lane waits for your answer.
@@ -207,6 +207,7 @@ export type NightLine = {
   feature?: string;
   next?: string;
 };
+// found nothing: only in a build from before a search went on until the stop time.
 export type NightEnd = 'stop time' | 'weekly limit' | 'found nothing' | 'nothing left' | 'stopped';
 
 export type NewTask = Pick<EngineTask, 'text' | 'files' | 'after' | 'screens'>;
@@ -278,7 +279,10 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   // The runner has put it at the end of the spec's list.
   | ({ kind: 'add_task' } & NewTask)
   // Their tasks are at the end of the spec's list, in this order. screens: those they change that are new to the build.
-  | { kind: 'add_features'; features: NewFeature[]; screens?: EngineScreen[] }
+  // found: a search asked for them, with its id in `adding`.
+  | { kind: 'add_features'; features: NewFeature[]; screens?: EngineScreen[]; found?: { id: number; why: string } }
+  // The plan of a search could not be added, so it stays a plan.
+  | { kind: 'not_joined'; id: number; why: string }
   // null takes the stop time or the search away.
   | { kind: 'set'; atOnce?: number; until?: number | null; more?: string | null }
   | { kind: 'answer'; task: number; text: string }

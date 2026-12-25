@@ -66,8 +66,6 @@ export type Plan = {
   details: string;
 };
 
-const MAX_PARTS = 6;
-const MAX_STEPS = 5;
 const MAX_OPTIONS = 4;
 // The name of a feature or a task fits one row on the phone.
 export const MAX_NAME = 44;
@@ -260,10 +258,7 @@ function checkWhole(plan: Plan) {
     decisionsOf(plan).map((d) => d.id),
     'decisions have the id',
   );
-  if (plan.parts.length > MAX_PARTS)
-    throw new Broken(`${plan.parts.length} parts are too many: use at most ${MAX_PARTS}`);
-  if (tasks.length > 1 && plan.story.length < 2) throw new Broken(`story needs 2 to ${MAX_STEPS} steps`);
-  if (plan.story.length > MAX_STEPS) throw new Broken(`story has more than ${MAX_STEPS} steps`);
+  if (tasks.length > 1 && plan.story.length < 2) throw new Broken('story needs at least 2 steps');
   if (tasks.length > 1 && !plan.check)
     throw new Broken('check can be "skip" only for a plan of one small task: give the command');
   for (const t of tasks) {

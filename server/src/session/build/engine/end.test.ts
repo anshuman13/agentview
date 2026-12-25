@@ -44,7 +44,10 @@ class End extends Play {
   view = () => viewOf(this.build(), [], {});
   // The runner put these in the spec.
   added(items = this.last('add')?.items ?? []) {
-    const texts = items.map((a) => ({ id: a.id, text: 'text' in a ? a.text : `Change ${a.screen}` }));
+    const texts = items.map((a) => ({
+      id: a.id,
+      text: 'text' in a ? a.text : `Change ${'screen' in a ? a.screen : ''}`,
+    }));
     const found = items.map((a, i) => ({
       text: texts[i].text,
       files: [],

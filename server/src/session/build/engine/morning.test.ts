@@ -79,17 +79,6 @@ describe('why a night ended', () => {
     expect([p.b.status, p.why()]).toEqual(['done', stopped(p, 'Everything was built.')]);
   });
 
-  it('early, after two searches that found nothing', () => {
-    const p = new Night({ more: 'Try the chats.' });
-    p.build(1);
-    p.build(2);
-    p.build(3, 4);
-    p.hand({});
-    p.hand({});
-    p.hand({});
-    expect(p.why()).toBe(stopped(p, 'It looked twice and found nothing more.'));
-  });
-
   it('at the stop time, at the weekly limit, and with nothing finished', () => {
     const p = new Night();
     p.build(1);

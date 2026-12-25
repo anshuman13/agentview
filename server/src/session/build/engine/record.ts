@@ -28,10 +28,12 @@ export async function joinSpec(b: EngineBuild, tasks: string[], design?: string)
   await writeFile(file, addTasks(design ? withDesign(spec, designDir(design)) : spec, tasks));
 }
 
+type Item = Exclude<Adding, { plan: string }>;
+
 // How much of a failed check's output its task gets.
 const SAID = 1500;
 
-function textOf(b: EngineBuild, a: Adding) {
+function textOf(b: EngineBuild, a: Item) {
   if ('text' in a) {
     const said = a.detail && `\n  The end of its output: ${oneLine(a.detail).slice(-SAID)}`;
     const under = a.under?.map((l) => `\n  ${oneLine(l)}`).join('') ?? '';
@@ -45,7 +47,7 @@ function textOf(b: EngineBuild, a: Adding) {
 
 // Puts what a check or review, or you, ask for at the end of the spec's list. It can run twice, so it looks first.
 // Returns each one's text there.
-export async function addItems(b: EngineBuild, items: Adding[]) {
+export async function addItems(b: EngineBuild, items: Item[]) {
   const file = specFile(b);
   const there = (await unknownTasks(b)).map((t) => t.text);
   const out = [];

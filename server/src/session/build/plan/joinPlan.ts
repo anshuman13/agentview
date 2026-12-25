@@ -1,4 +1,4 @@
-import { buildOrder, planScreens } from '../../../../../shared/build/plan/plan.js';
+import { buildOrder, planScreens, type Plan } from '../../../../../shared/build/plan/plan.js';
 import { joinedTasks, planSpecPath, withoutBoxes } from '../../../../../shared/build/plan/spec.js';
 import { designDir, versionFile } from '../../../../../shared/build/design.js';
 import { keepVersion, readState, readVersion, writeIn, writeState } from '../design/designFiles.js';
@@ -34,15 +34,17 @@ function copyDrawings(home: string, { plan, drawn }: SavedPlan, to: string) {
   });
 }
 
+export const sameScreen = (b: EngineBuild, plan: Plan) =>
+  planScreens(plan).find((s) =>
+    b.build.screens?.some((x) => x.id === s.id || x.name.toLowerCase() === s.name.toLowerCase()),
+  )?.name;
+
 // from: how many tasks the build has.
 export function joinPlan(b: EngineBuild, saved: SavedPlan, from: number): Joining {
   const { plan, drawn } = saved;
-  const has = b.build.screens ?? [];
-  const same = planScreens(plan).find((s) =>
-    has.some((x) => x.id === s.id || x.name.toLowerCase() === s.name.toLowerCase()),
-  );
+  const same = sameScreen(b, plan);
   if (same)
-    throw new Error(`The build already changes the screen ${same.name}. Ask the chat to give it another id and name`);
+    throw new Error(`The build already changes the screen ${same}. Ask the chat to give it another id and name`);
   const screens = designScreens(b.home, plan.slug) ?? [];
   if (screens.length && b.design && b.design !== plan.slug) copyDrawings(b.home, saved, b.design);
   const versions = Object.fromEntries(Object.entries(drawn).map(([id, d]) => [id, d.version]));

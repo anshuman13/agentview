@@ -22,8 +22,8 @@ const ALWAYS: &str = "\
 - It tries the built app, and reads what the reviews found and the open tasks on the Board.
 - It adds one thing at a time, as its own feature, and says why.
 - A bug or a small change is built and reviewed like your own features.
-- A new feature or a new layout is only written as a plan. You decide in the morning.
-- It stops when it has looked twice and found nothing.";
+- A new feature or a new layout is drawn and planned first, then built too.
+- It goes on until the stop time.";
 
 pub(super) struct State {
     // Build overnight was pressed.

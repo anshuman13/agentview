@@ -7,7 +7,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Build;
-use super::helpers::MOST;
+use super::helpers::most;
 use super::rules::{self, Act, DONE_SHOWN, Notice, Stand};
 use super::task::muted;
 use crate::protocol::{BuildFlow, FlowState, FlowTask};
@@ -176,7 +176,7 @@ impl Build {
                         let _ = me.update(cx, |b, cx| f(b, n, cx));
                     })
                 };
-                (0..=MOST).fold(m.label("Helpers"), |m, n| {
+                (0..=most(helpers)).fold(m.label("Helpers"), |m, n| {
                     let label = if n == 0 { "None".into() } else { n.to_string().into() };
                     m.item(item(label, |b, n, cx| b.pick_helpers(n, cx), n).checked(n == helpers))
                 })

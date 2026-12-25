@@ -31,8 +31,8 @@ const RESUMED: Record<ResumeWhy, string> = {
   message: 'There is a message for it',
 };
 
-// After this many searches in a row that found nothing the build looks no more.
-export const MAX_DRY = 2;
+// How long a search that failed waits before the next one.
+const SEARCH_AGAIN_MS = 15 * 60_000;
 
 const held = (b: Build) => Boolean(b.hold || b.restarting);
 
@@ -200,10 +200,17 @@ const looksForMore = (d: Draft) =>
   d.b.status === 'running' &&
   Boolean(d.b.until && d.b.more) &&
   !closing(d) &&
-  (d.b.dry ?? 0) < MAX_DRY &&
   !turnOf(d.b).at &&
   !d.b.steps?.some((t) => t.kind === 'look' && t.step !== 'done') &&
   !d.b.tasks.some((t) => t.step === 'open' && t.agent !== 'off');
+
+// When the next search may start, while the last one failed a moment ago.
+function searchesAt(d: Draft) {
+  if (!looksForMore(d)) return undefined;
+  const last = d.b.steps?.filter((t) => t.kind === 'look').at(-1);
+  const at = last?.out?.problem ? (last.tries.at(-1)?.end ?? 0) + SEARCH_AGAIN_MS : 0;
+  return at > d.at ? at : undefined;
+}
 
 // The weekly usage, when it leaves a task undone or a feature without its check or review.
 function cutAt(b: Build) {
@@ -243,14 +250,20 @@ const busy = (b: Build) =>
   everyTask(b).some((t) => underway(t) && (b.status === 'pausing' || !asking(t))) ||
   Boolean(b.steps?.some((t) => t.step === 'blocked'));
 
+// What comes when every feature is checked: another search, or the recap of a build that is over.
+function lastStep(d: Draft, why: string | null): Next | null {
+  if (looksForMore(d)) return { kind: 'look' };
+  return why ? recapStep(d.b) : null;
+}
+
 function settle(d: Draft) {
   const { b } = d;
   if (busy(b) || stopsHere(d)) return;
   const { step, why } = comesNext(d);
+  if (!step && searchesAt(d)) return;
   // Set before the recap starts, whose agent is told why too.
   b.capped = why ? cutAt(b) : undefined;
-  const last = looksForMore(d) ? { kind: 'look' as const } : why ? recapStep(b) : null;
-  const next = step ?? last;
+  const next = step ?? lastStep(d, why);
   if (why && !next) {
     b.status = 'done';
     note(d, 'Finished', b.capped ? cappedAt(b.capped) : why);
@@ -266,7 +279,8 @@ function askToWake(d: Draft) {
   const waits = everyTask(b).flatMap((t) => (t.step === 'build' && t.waitUntil ? [t.waitUntil] : []));
   // With nothing underway only the stop time is left to come.
   const stop = b.status === 'running' && b.until && !everyTask(b).some(underway) ? [b.until] : [];
-  const times = [...waits, ...(b.hold ? [b.hold] : []), ...stop].filter((x) => x > d.at);
+  const search = searchesAt(d);
+  const times = [...waits, ...(search ? [search] : []), ...(b.hold ? [b.hold] : []), ...stop].filter((x) => x > d.at);
   const until = times.length ? Math.min(...times) : undefined;
   if (until && until !== b.wake) {
     d.commands.push({ kind: 'wait', until });

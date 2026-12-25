@@ -50,6 +50,8 @@ export type SavedPlan = {
   settled?: Record<string, string>;
   // The build whose search wrote it. It shows there, and is no plan of the chat until you start or change it.
   found?: string;
+  // Its parts were added to that build.
+  joined?: true;
 };
 
 export const hashOf = (data: string | Buffer) => createHash('sha256').update(data).digest('hex').slice(0, 16);

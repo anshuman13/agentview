@@ -269,7 +269,7 @@ pub struct BuildPart {
     pub not_built: Option<NotBuilt>,
 }
 
-// plan: it is only written as a plan, with this slug, and has no tasks.
+// plan: it stayed a plan, with this slug, and has no tasks.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct FoundWork {

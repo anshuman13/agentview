@@ -18,7 +18,7 @@ import {
   titleOf,
   type Draft,
 } from './draft.js';
-import { block, endStep, fixAgain, goBack, lookAgain, pushTask, screensChanged } from './end.js';
+import { block, endStep, fixAgain, goBack, leavePlan, lookAgain, pushTask, screensChanged } from './end.js';
 import { freeId, hasStarted, isDone, LATER, turnOf } from './features.js';
 import { noteNight } from './night.js';
 import { schedule } from './schedule.js';
@@ -485,15 +485,30 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   },
 
   add_features(d, e) {
+    const { found } = e;
+    if (found) d.b.adding = d.b.adding?.filter((a) => a.id !== found.id);
     if (d.b.status === 'stopped') return;
     if (e.screens?.length) d.b.screens = [...(d.b.screens ?? []), ...e.screens];
     for (const { tasks, ...rest } of e.features) {
-      const f: EngineFeature = { ...rest, id: freeId(d.b, rest.id), tasks: [] };
+      const f: EngineFeature = {
+        ...rest,
+        id: freeId(d.b, rest.id),
+        tasks: [],
+        ...(found && { found: { why: found.why } }),
+      };
       d.b.features.push(f);
-      for (const t of tasks) Object.assign(pushTask(d, t, f), askedNow(d));
-      note(d, `Added ${f.name}`, 'It comes after the features there');
+      for (const t of tasks) Object.assign(pushTask(d, t, f), found ? {} : askedNow(d));
+      note(d, `Added ${f.name}`, found?.why ?? 'It comes after the features there');
     }
-    reopen(d);
+    if (!found) reopen(d);
+  },
+
+  not_joined(d, e) {
+    const a = d.b.adding?.find((x) => x.id === e.id);
+    d.b.adding = d.b.adding?.filter((x) => x !== a);
+    if (!a || !('plan' in a) || d.b.status === 'stopped') return;
+    leavePlan(d, a);
+    note(d, `${a.name} stays a plan`, e.why);
   },
 
   added(d, e) {
@@ -584,7 +599,6 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     if (e.more !== undefined) d.b.more = e.more ?? undefined;
     if (e.until !== undefined) d.b.until = e.until ?? undefined;
     if (e.until === undefined && e.more === undefined) return;
-    d.b.dry = undefined;
     const { until, more } = d.b;
     if (until) d.b.night ??= [];
     const then = until && more ? 'Looks for more work when all is built' : 'Stops when all is built';

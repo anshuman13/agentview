@@ -5,7 +5,17 @@ import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
 import { askedNow, closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
 import { featureOfScreen, freeId, idOf, LATER, laterOf, stepsOf, type Next } from './features.js';
-import type { Adding, Build, EngineFeature, EngineScreen, EngineTask, Needs, NewTask, StepOut } from './types.js';
+import type {
+  Adding,
+  Build,
+  EngineFeature,
+  EngineScreen,
+  EngineTask,
+  FoundPlan,
+  Needs,
+  NewTask,
+  StepOut,
+} from './types.js';
 
 // What comes after the tasks. Each feature gets a check and one review of its code and its screens by an agent that built
 // none of it, and the build ends with a recap. What a review or a check finds becomes tasks of its feature, once by itself.
@@ -31,7 +41,10 @@ export function openStep(d: Draft, { kind, ...next }: Next) {
 
 function add(
   d: Draft,
-  item: Omit<Extract<Adding, { text: string }>, 'id'> | Omit<Extract<Adding, { screen: string }>, 'id'>,
+  item:
+    | Omit<Extract<Adding, { text: string }>, 'id'>
+    | Omit<Extract<Adding, { screen: string }>, 'id'>
+    | Omit<Extract<Adding, { plan: string }>, 'id'>,
 ) {
   d.b.adding ??= [];
   d.b.adding.push({ ...item, id: ++d.b.says });
@@ -71,15 +84,19 @@ function gave({ kind, out }: EngineTask, screens: ComparedScreen[]) {
   return `${found}, ${plural(screens.flatMap((s) => s.differences).length, 'difference')} on ${plural(screens.length, 'screen')}`;
 }
 
-// One thing at a time, as a feature of its own. After the stop time its task is only left for you.
+// A plan that is not built: it was found too late, or its parts could not be added. You decide on it.
+export function leavePlan(d: Draft, { name, notice, why, plan }: FoundPlan) {
+  d.b.features.push({ id: freeId(d.b, idOf(name)), name, text: notice, tasks: [], found: { why, plan } });
+}
+
+// One thing at a time. A small one is a feature of its own, and a plan gives a feature for each of its parts. After the
+// stop time it is only left for you.
 function foundMore(d: Draft, { found }: StepOut) {
-  d.b.dry = found ? 0 : (d.b.dry ?? 0) + 1;
   if (!found) return;
+  if ('plan' in found) return closing(d) ? leavePlan(d, found) : add(d, { ...found, files: [] });
   const { name, notice, why } = found;
   const id = freeId(d.b, idOf(name));
-  const plan = 'plan' in found ? { plan: found.plan } : {};
-  d.b.features.push({ id, name, text: notice, tasks: [], found: { why, ...plan } });
-  if ('plan' in found) return;
+  d.b.features.push({ id, name, text: notice, tasks: [], found: { why } });
   const screens = found.screens.length ? [`Screens: ${found.screens.join(', ')}`] : [];
   const under = [...screens, `What: ${found.what}`, `Done when: ${found.done}`, `Why: ${why}`];
   add(d, { text: name, files: found.files, feature: id, found: true, under });

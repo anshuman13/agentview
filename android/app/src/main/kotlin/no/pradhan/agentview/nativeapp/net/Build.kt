@@ -188,7 +188,7 @@ data class NotBuilt(
     val acts: List<String> = emptyList()
 )
 
-// The build found the feature by itself, for this reason. plan: it is only written as a plan, with this slug.
+// The build found the feature by itself, for this reason. plan: it stayed a plan, with this slug.
 @Immutable
 @Serializable
 data class FoundWork(val why: String = "", val plan: String? = null)

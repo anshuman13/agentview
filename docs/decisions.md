@@ -179,3 +179,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **After its stop time a build starts only what you ask for.** A screen you send back in the morning is not a wish to have the whole night's rest built, so the stop time stays until you press Build the rest or change it (25 Dec 2026).
 
 **At night the page of a build asks nothing.** The night goes on around a question, so its card stands only on the page of its feature and task until the stop time, or until nothing else can go on (24 Dec 2026).
+
+**A build has no limit you did not set.** It takes as many features, steps, helpers and night searches as you ask for, and what it finds at night is built until your stop time. The limits before came from the code and nobody had asked for them (25 Dec 2026).

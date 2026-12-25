@@ -15,7 +15,7 @@ A Claude chat that works unattended cannot start a build.
 
 The text comes first (`ENGINE_BUILD_RULES` in `agent/tools/build.ts`): the chat's agent says what it understood, asks one question at a time and writes the spec as text in the chat. It draws only when you agree. With `/build auto` it asks nothing.
 
-Then it draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in 2 to 5 steps, 1 to 6 parts with their screens, tasks and proof, its decisions
+Then it draws the new and changed screens and calls `write_plan` (`agent/tools/plan.ts`) with the plan: the story in short steps, as many parts as the request has, with their screens, tasks and proof, its decisions
 (what and why, one sentence each), what stays as it is, the check command and the details for the agents. Each part becomes a feature of the build, and a task marked `first` is built first in its part. A later call sends only the parts and decisions that change.
 
 - `shared/build/plan/plan.ts` reads the plan. `spec.ts` makes the spec from it and reads it back with the parsers of a spec. A plan that fails either is refused with the place that is
@@ -73,8 +73,8 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - With `until` no task starts after that time, and what runs is finished. What you ask for later (Send back, a problem to fix, an answer, Start over, a new task or feature) is still built, with the tasks it comes after (`afterStop`). The rest waits for Build the rest or a new stop time. When all is built earlier the build ends, unless it was started with Find more work.
 - Find more work comes with a prompt (`more`): what to try and look for. The plan suggests one from its features and what stays as it is (`morePrompt`), and you can change it. `/build until HH:MM find more work` uses the suggested one.
 - The search starts when your own features are built or wait for you, and work you answer goes on beside it. A fresh agent tries the built app, and reads what the reviews found and the open tasks on the Board. It hands in one thing with its reason (`look_done`), which becomes a feature of its own with `found`.
-  A bug or small change is built and reviewed as your features are. A new feature or layout is only written as a plan (`plan/foundPlan.ts`): `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it. Started while the build still goes on, it waits as the next build of the chat.
-- The build looks no more after two searches in a row that found nothing (`MAX_DRY`), at the stop time or at the weekly limit. A search that runs at the stop time finishes: a plan it wrote is kept, and a small thing is left for you and not built.
+  A bug or small change is built and reviewed as your features are. A new feature or layout is drawn and planned by the search (`plan/foundPlan.ts`), and its parts then join the build and are built and reviewed the same night. One that comes in after the stop time, or that could not be added, stays a plan: `found.plan` has its slug, and the chat does not show it as its own plan until you start or change it.
+- The build looks again and again until the stop time or the weekly limit, also after a search that found nothing. The next search is told where the earlier ones looked. After a search that failed it waits 15 minutes (`SEARCH_AGAIN_MS`). A search that runs at the stop time finishes: a plan it wrote is kept, and a small thing is left for you and not built.
 - A build with a stop time keeps what happened by the clock, in `night` of the `BuildView` (`engine/night.ts`). `look` marks the lines about the search.
 - `why` in the `BuildView` says in one line why such a build ended, is paused or waits: everything was built, nothing more was found, the 5-hour or weekly limit, a restart, a failed check, nothing was finished, your pause or your answer. After the stop time it names what is still built, such as "Goes on until Mute a chat is built". Without `why` the build simply runs until its stop time.
 - Nothing about a build with a stop time rings before that time, on the phone or the Mac, also not a question, a failure or its end (`host/night/night.ts`). At the stop time each such build sends one notification with how things stand then: how it ended, or what still waits for you. Which builds have something to say is kept in `~/.mekk/held-notifications.json`, so a restart loses nothing.
@@ -198,7 +198,7 @@ A build with a stop time has the same page, with what is in `chat/buildpage/nigh
 - After that, or when nothing can go on, the cards come one at a time (`Cards.kt`): the questions, then what was not built, then what the review could not get fixed. Open it comes once the first two are gone.
 - What was not built says why, and from when it can go on. Leave it out takes the feature or the task. The other button starts everything that was not built, so it says Try again only when this is all of it, else Build the rest. At the weekly limit it is not there, and the build's page does not show the card. The row keeps Not built or Left out.
 - Found by itself lists what the build added, apart from what you asked for, and the search while it runs. A search opens a page with its prompt, where it looks and what came of it (`LookBody.kt`). It reports only at its end, so while it runs all places say Looking.
-- A feature it found says why it was added. Remove takes one that is built out again once the night is over, and its row then says Removed. One that is only a plan says what it would do and what is not decided (`FoundPlan.kt`). Go on with it hands the plan to the chat, and Not now leaves it out.
+- A feature it found says why it was added. Remove takes one that is built out again once the night is over, and its row then says Removed. One that stayed a plan says what it would do and what is not decided (`FoundPlan.kt`). Go on with it hands the plan to the chat, and Not now leaves it out.
 - The night lists what happened by the clock, newest first, and a line opens its feature or the search.
 
 ## Review and result on the phone
@@ -286,7 +286,7 @@ MCP tool `start_build` (it opens a new chat in the project, linked under the cal
 spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
 minutes of usage samples, split over the build chat and the helpers the last brief allowed), and allows 1 helper
-when `helperCount` keeps the projected pct at the reset near 90%. `helpers N` (0 to 5, also a field of `start_build`) sets your own number instead,
+when `helperCount` keeps the projected pct at the reset near 90%. `helpers N` (also a field of `start_build`) sets your own number instead,
 and `/build helpers N` alone changes it for a running build; it is used until the 5-hour window is at 90%. There are no rounds: the agent keeps
 that many helpers running, one Agent subagent per task in its own worktree, cherry-picks each one's commits when it ends and starts the next task at once.
 The brief names the tasks to start with and those that share a file or folder on their "Files:" line (`taskFiles`, `openTasks`, `startNow`), which never run
@@ -410,6 +410,6 @@ question or permission to answer; it shows above the box only while the list is 
 on ("Main agent", "Helper 2 · Editing view.rs", "Helper done, waiting to merge"), Next by lane, the tasks set aside and
 Done, folded. A task's name shows whole there and in the chat list, without the requirements after it ("(S3, V1)"). A paused, waiting, retrying or finished build says so first, with Build all, Resume, Try now or Review
 changes. A click on a task opens it in the same panel: its helper's work with Stop helper, or the commits of a finished one, each opening in Changes. The ···
-menu has the number of helpers (None to 5), sent as `/build helpers N` at once.
+menu has the number of helpers (None to 5, or one more than you set), sent as `/build helpers N` at once.
 The MCP tool `approve_build` works from the calling chat on either client: every paused build it
 started resumes, or only the one its `chat` names. Agents call it when you say a waiting build looks good.

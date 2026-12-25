@@ -170,6 +170,8 @@ export type StepReport =
         done: string;
       };
       planned?: { slug: string; why: string };
+      // Where it looked.
+      tried?: string;
     };
 
 // A session that works on one task of a build, or on a step of its end. Only its tools end it; the end of a turn does not.

@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { z } from 'zod';
-import { MAX_SET_HELPERS } from '../../../../shared/build/build.js';
 import { isSpecPath } from '../../../../shared/build/specTasks.js';
 import type { BuildAct } from '../../../../shared/protocol.js';
 import { errText } from '../../../../shared/util.js';
@@ -54,7 +53,6 @@ export const engineStartTool = defineTool({
       .number()
       .int()
       .min(1)
-      .max(MAX_SET_HELPERS)
       .optional()
       .describe('How many tasks run at once. Only when the user gave a number.'),
   },
@@ -169,7 +167,6 @@ export const buildTool = defineTool({
       .number()
       .int()
       .min(0)
-      .max(MAX_SET_HELPERS)
       .optional()
       .describe('Helper agents each task may use. Only when the user gave a number; without it a task uses at most 1.'),
   },

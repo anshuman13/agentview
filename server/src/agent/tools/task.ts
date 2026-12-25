@@ -193,7 +193,15 @@ const lookDoneTool = defineTool({
     planned: z
       .object({ slug: z.string().describe('The slug you gave write_plan.'), why })
       .optional()
-      .describe('A new feature or a new layout, after write_plan has taken its plan.'),
+      .describe(
+        'A new feature or a new layout, after write_plan has taken its plan. The build makes and reviews it now.',
+      ),
+    tried: z
+      .string()
+      .min(1)
+      .max(300)
+      .optional()
+      .describe('Where you looked and what you tried, in one sentence, so the next search looks elsewhere.'),
   },
   async handler(r, { host }) {
     return host.task ? host.task.step({ kind: 'look', ...r }) : NO_TASK;

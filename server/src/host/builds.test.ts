@@ -592,6 +592,7 @@ test('a small change the build found is removed once nothing works on the branch
     async (a, text) => {
       await until(async () => expect((await view()).parts[1].state).toBe('done'));
       refused = await act({ op: 'remove', feature: 'fix-the-label' });
+      await act({ op: 'set', more: null });
       a.handIn(text);
     },
   ];

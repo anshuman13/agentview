@@ -599,7 +599,7 @@ export type BuildFeature = {
   screens: string[];
   // What you can do now.
   works: string[];
-  // The build found it by itself, for this reason. plan: a new feature or layout, which is only written as a plan. It has
+  // The build found it by itself, for this reason. plan: a new feature or layout that stayed a plan. It has
   // no tasks, and GET /api/build/plan gives it by this slug.
   found?: { why: string; plan?: string };
   // Part of it is not built. The reason is that of its first task that failed, else of the first that is left.

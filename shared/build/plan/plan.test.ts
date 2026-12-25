@@ -49,14 +49,6 @@ describe('reading a plan', () => {
 
   const cases: [string, string, (p: Refunds) => void][] = [
     ['a missing line', 'parts[1].notice is missing', (p) => void Object.assign(p.parts[1], { notice: ' ' })],
-    [
-      'seven parts',
-      '7 parts are too many',
-      (p) => {
-        for (const n of [1, 2, 3])
-          p.parts.push({ ...p.parts[3], id: `e${n}`, tasks: [{ ...p.parts[3].tasks[0], id: `t${n}` }] });
-      },
-    ],
     ['a part without a task', 'parts[0] has no task', (p) => void Object.assign(p.parts[0], { tasks: [] })],
     [
       'a feature name over one row',
@@ -96,7 +88,7 @@ describe('reading a plan', () => {
     ['a skipped check', 'check can be "skip" only', (p) => void Object.assign(p, { check: 'skip' })],
     ['a check on two lines', 'check is not one command', (p) => void Object.assign(p, { check: 'bun test\nrm x' })],
     ['nothing on what stays', 'untouched is not a list', (p) => void Object.assign(p, { untouched: undefined })],
-    ['a story of one step', 'story needs 2 to 5 steps', (p) => void p.story.splice(1)],
+    ['a story of one step', 'story needs at least 2 steps', (p) => void p.story.splice(1)],
   ];
   for (const [name, problem, edit] of cases)
     it(`refuses ${name} and says where`, () => {

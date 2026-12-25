@@ -5,6 +5,7 @@ use gpui_kit::*;
 
 use super::rules::{self, Layout};
 use super::{BuildPage, Shown, Side, plan};
+use crate::chat::build::helpers::most;
 use crate::chat::build::plain_name;
 use crate::protocol::{BuildAct, BuildPlan, BuildState, BuildView, PlanAct};
 use crate::shell::frames;
@@ -13,8 +14,6 @@ use crate::theme::menu::{self, Entry};
 use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::now_ms;
 
-// The most tasks at once the menu offers.
-const MOST: u32 = 5;
 const HEADER: Pixels = px(52.);
 
 impl Render for BuildPage {
@@ -371,7 +370,7 @@ impl BuildPage {
         if rules::over(state) {
             return all;
         }
-        all.extend((1..=MOST.max(view.helpers)).map(|n| {
+        all.extend((1..=most(view.helpers)).map(|n| {
             let label = if n == 1 {
                 "One task at once".into()
             } else {

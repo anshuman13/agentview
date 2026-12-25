@@ -117,6 +117,7 @@ function lookBrief(b: EngineBuild) {
   const { until, more, screens = [], features } = b.build;
   const { findings } = factsOf(b);
   const found = features.filter((f) => f.found).map((f) => f.name);
+  const tried = b.build.steps?.flatMap((t) => (t.kind === 'look' && t.out?.tried) || []) ?? [];
   const list = (title: string, lines: string[]) => (lines.length ? [title, ...lines.map((l) => `- ${l}`)] : []);
   return [
     `The features the user asked for in a build are built or wait for the user${until ? `, and there is time until ${hhmm(until)}` : ''}. Find one more thing that is worth doing. The user said what to look for:`,
@@ -128,6 +129,7 @@ function lookBrief(b: EngineBuild) {
       findings.map((f) => f.text),
     ),
     ...list('Found before in this build, so leave these out:', found),
+    ...list('Earlier searches looked here, so look somewhere else:', tried),
     ...list(
       'The screens of this build:',
       screens.map((s) => s.name),
@@ -135,7 +137,7 @@ function lookBrief(b: EngineBuild) {
     '',
     'Pick only the most useful thing, and be sure it is real: see it go wrong or missing yourself.',
     '- A bug or a small change, such as a label, an icon or one more row: hand it in as small. The build makes it.',
-    `- A new feature, or a layout with parts moved, added or removed: never as small. Write its plan with write_plan, without asking anyone, and hand in its slug as planned. The user decides on it later. The project folder of the plan is ${b.home}: its drawings go in there.`,
+    `- A new feature, or a layout with parts moved, added or removed: never as small. Draw it and write its plan with write_plan, without asking anyone and with no question left open, and hand in its slug as planned. The build makes it now, and the user looks at it later. The project folder of the plan is ${b.home}: its drawings go in there.`,
     '- Nothing worthwhile: hand in neither. That is a good answer too.',
     '',
     `Then call look_done.${last('look_done')}`,

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { finalCheck } from '../../../../../shared/build/specTasks.js';
 import { errText } from '../../../../../shared/util.js';
-import { headOf, MAX_COMMITS } from '../commits.js';
+import { headOf } from '../commits.js';
 import { specFile } from './brief.js';
 import { runCheck } from './check.js';
 import { branchOf, commitOf, inTheWay, makeMerge, makeRemoval, moveTo } from './merge.js';
@@ -113,8 +113,6 @@ export class LaneWork {
     if (branch !== undefined && (await branchOf(cwd)) !== branch)
       throw new Error(`${cwd} is no longer on ${branch || 'the commit it was on'}. Switch it back first`);
     const own = build.tasks.filter((t) => tasks.includes(t.n)).map((t) => t.commits);
-    // The list of a task stops there, so the rest of its work would stay.
-    if (own.some((c) => c.length >= MAX_COMMITS)) throw new Error(`It has too many commits. ${ASK_CHAT}`);
     const { commit, files } = await makeRemoval(cwd, head, own.flat().reverse(), name);
     if (!commit) throw new Error(`Later work changed the same lines in ${files?.join(', ')}. ${ASK_CHAT}`);
     const why = commit === head ? null : await this.moveIn(commit);

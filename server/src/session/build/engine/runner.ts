@@ -1,11 +1,12 @@
 import type { Account, AgentRuntime, Effort, Provider } from '../../../../../shared/protocol.js';
+import { errText } from '../../../../../shared/util.js';
 import { log } from '../../../log.js';
 import type { TaskLink } from '../../../agent/types.js';
 import type { AgentSession } from '../../session.js';
 import { after } from '../../wakeups.js';
 import { looseIn } from '../../../workspace/worktrees.js';
 import { headOf } from '../commits.js';
-import { takeFound, writeFound } from '../plan/foundPlan.js';
+import { joinFound, takeFound, writeFound } from '../plan/foundPlan.js';
 import { tidyTasks } from '../tidy.js';
 import { resumeBrief, taskBrief } from './brief.js';
 import { everyTask } from './draft.js';
@@ -17,7 +18,7 @@ import { dropShots, screensOf, takeCompared, takeShot } from './screens.js';
 import { settledAnswer, type Settled } from './settled.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
 import { commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
-import type { Build, BuildEvent, Command, EngineScreen, NewFeature, Say } from './types.js';
+import type { Adding, Build, BuildEvent, Command, EngineScreen, NewFeature, Say } from './types.js';
 
 export type EngineBuild = {
   id: string;
@@ -120,7 +121,8 @@ export class BuildRunner {
   }
 
   // Features that are built after the ones there. make gets the number of tasks before them, and may refuse.
-  addFeatures(make: (from: number) => Joining) {
+  // found: what a search asked for, by its id in the state.
+  addFeatures(make: (from: number) => Joining, found?: { id: number; why: string }) {
     return this.atEnd(async () => {
       const { features, screens, design, settled } = make(this.state.tasks.length);
       const first = this.saved.design ? undefined : design;
@@ -131,9 +133,9 @@ export class BuildRunner {
       );
       if (first) this.save({ design: first });
       if (settled) this.save({ settled: { ...this.saved.settled, ...settled } });
-      const found = await unknownTasks(this.saved);
-      const taken = features.map((f) => ({ ...f, tasks: found.splice(0, f.tasks.length) }));
-      this.send({ kind: 'add_features', features: taken, ...(screens && { screens }) });
+      const there = await unknownTasks(this.saved);
+      const taken = features.map((f) => ({ ...f, tasks: there.splice(0, f.tasks.length) }));
+      this.send({ kind: 'add_features', features: taken, ...(screens && { screens }), ...(found && { found }) });
     });
   }
 
@@ -251,15 +253,32 @@ export class BuildRunner {
       case 'needs_you':
         return this.deps.needsYou?.(this.saved, c);
       case 'add':
-        return void this.inSpec(async () => {
-          const items = await addItems(this.saved, c.items);
-          this.send({ kind: 'added', items, found: await unknownTasks(this.saved) });
-        });
+        return this.addAll(c.items);
       case 'aside':
         return void this.inSpec(() => saveAside(this.saved, c.task, c.why));
       case 'wait':
         clearTimeout(this.timers.wake);
         this.timers.wake = after(c.until, () => this.send({ kind: 'time' }));
+    }
+  }
+
+  private addAll(all: Adding[]) {
+    const items = all.flatMap((a) => ('plan' in a ? [] : [a]));
+    if (items.length)
+      void this.inSpec(async () => {
+        const there = await addItems(this.saved, items);
+        this.send({ kind: 'added', items: there, found: await unknownTasks(this.saved) });
+      });
+    for (const a of all) if ('plan' in a) void this.addFound(a);
+  }
+
+  // The plan of a search is built without you. One that cannot be added stays a plan.
+  private async addFound({ id, why, plan }: Extract<Adding, { plan: string }>) {
+    try {
+      await this.addFeatures((from) => joinFound(this.saved, plan, from), { id, why });
+    } catch (err) {
+      log('build', `could not add the plan ${plan} to build ${this.saved.id}`, err);
+      this.send({ kind: 'not_joined', id, why: errText(err) });
     }
   }
 
