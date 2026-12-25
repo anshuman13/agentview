@@ -1,0 +1,7 @@
+[
+  { "name": "the list could not be loaded", "preview": null, "canGoBack": false, "line": "It can’t be seen right now which files change." },
+  { "name": "the server could not list the files", "preview": { "error": "no checkpoint for that prompt" }, "canGoBack": false, "line": "It can’t be seen right now which files change." },
+  { "name": "an answer without a list", "preview": { "insertions": 0, "deletions": 0 }, "canGoBack": false, "line": "It can’t be seen right now which files change." },
+  { "name": "no files changed", "preview": { "files": [], "insertions": 0, "deletions": 0 }, "canGoBack": true, "line": "No files changed." },
+  { "name": "files change", "preview": { "files": ["prices.ts"], "insertions": 2, "deletions": 1 }, "canGoBack": true, "line": null }
+]

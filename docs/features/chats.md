@@ -431,7 +431,9 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   the parent is left as it is
 - **Rewind files** puts the files back to how they were before that prompt, later turns' edits included. The confirm
   lists the files from a dry run (`/api/rewind/preview`) and offers Code only, Conversation only (a fork from the reply
-  before the prompt) or both (`shared/fixtures/rewind-restore.json`)
+  before the prompt) or both (`shared/fixtures/rewind-restore.json`). When the files can't be listed it says so, with
+  only Retry and Cancel, and the server refuses too. When no files changed it says that and can go back
+  (`shared/fixtures/go-back.json`)
 - `/subtask <task>` (Claude chats, either client) copies the chat into a new one titled from the task and sends the task
   there; you stay on the parent. The server handles it however it is sent, and records the parent in `spawned.json` with
   kind `side`, which lists of builds leave out (`sideOf` on live and saved chats)

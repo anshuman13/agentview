@@ -281,10 +281,11 @@ data class WorkPage(
     val earlier: Int = 0
 )
 
-// shared/protocol.ts RewindPreview: what a file rewind to before a prompt would change.
+// shared/protocol.ts RewindPreview: what a file rewind to before a prompt would change. No `files` means they are not
+// known, an empty list that none change.
 @Serializable
 data class RewindPreview(
-    val files: List<String> = emptyList(),
+    val files: List<String>? = null,
     val insertions: Int = 0,
     val deletions: Int = 0,
     val error: String? = null,

@@ -71,6 +71,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.AgentFacts
 import no.pradhan.agentview.nativeapp.chat.transcript.AgentNames
 import no.pradhan.agentview.nativeapp.chat.transcript.Claim
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
+import no.pradhan.agentview.nativeapp.chat.transcript.GoBack
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.Proposal
 import no.pradhan.agentview.nativeapp.chat.transcript.RestorePlan
@@ -88,6 +89,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabelOf
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreRunsOf
 import no.pradhan.agentview.nativeapp.chat.transcript.foldTurns
+import no.pradhan.agentview.nativeapp.chat.transcript.goBack
 import no.pradhan.agentview.nativeapp.chat.transcript.lookedAt
 import no.pradhan.agentview.nativeapp.chat.transcript.needsEarlier
 import no.pradhan.agentview.nativeapp.chat.transcript.newMarker
@@ -201,6 +203,7 @@ import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.Repo
+import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.Worktree
 import no.pradhan.agentview.nativeapp.net.menuModes
@@ -1158,6 +1161,14 @@ class SharedCasesTest {
                 c.getValue("expected").jsonObject.mapValues { it.value.jsonPrimitive.content },
                 rewindReplies(buildTranscript(events)).mapValues { it.value.id }
             )
+        }
+    }
+
+    @Test fun goBackCases() {
+        for (c in cases("go-back")) {
+            val preview = c.getValue("preview").takeIf { it !is JsonNull }?.decode<RewindPreview>()
+            val line = c.getValue("line").jsonPrimitive.contentOrNull
+            assertEquals(c.str("name"), GoBack(c.getValue("canGoBack").jsonPrimitive.boolean, line), goBack(preview))
         }
     }
 

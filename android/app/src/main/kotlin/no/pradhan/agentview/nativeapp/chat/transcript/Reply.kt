@@ -11,10 +11,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +28,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.forkReply
 import no.pradhan.agentview.nativeapp.app.hub.rewind
@@ -37,8 +37,10 @@ import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
+import no.pradhan.agentview.nativeapp.ui.Dialog
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
@@ -52,6 +54,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
 private const val REWIND_TITLE_CHARS = 80
+private const val GO_BACK_TITLE = "Go back to before this answer?"
 
 // A turn's final reply and what can be done with it: `answer` when it can be copied and read, the prompt a rewind goes
 // back to, and whether the chat can fork.
@@ -72,17 +75,9 @@ internal class ReplyInfo(
 @Composable
 internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @Composable () -> Unit) {
     var asking by remember { mutableStateOf<RewindAsk?>(null) }
-    val scope = rememberCoroutineScope()
     val rewind = r.rewind?.let { prompt ->
         {
-            scope.launch {
-                asking = RewindAsk(
-                    prompt,
-                    attempt { hub.rewindPreview(chat, prompt.id) }.getOrNull(),
-                    replyBefore(hub.transcript.view.value.items, prompt.id)
-                )
-            }
-            Unit
+            asking = RewindAsk(prompt, replyBefore(hub.transcript.view.value.items, prompt.id))
         }
     }
     val mainOf by hub.shell.mainOf.collectAsStateWithLifecycle()
@@ -102,7 +97,7 @@ internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @C
             if (last) ReplyButtons(r, main, more.takeIf { r.fork || rewind != null })
         }
     }
-    asking?.let { RewindDialog(hub, chat, it) { asking = null } }
+    asking?.let { GoBackDialog(hub, chat, it) { asking = null } }
 }
 
 @Composable
@@ -190,20 +185,44 @@ private fun ReplyMenuItems(hub: Hub, chat: String, fork: String?, close: () -> U
     }
 }
 
-private class RewindAsk(val prompt: Item.User, val preview: RewindPreview?, val before: String?)
+private class RewindAsk(val prompt: Item.User, val before: String?)
+
+// Loads the files that change before it asks. Without that list there is only Retry and Cancel.
+@Composable
+private fun GoBackDialog(hub: Hub, chat: String, ask: RewindAsk, onDismiss: () -> Unit) {
+    var tries by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    var preview by remember { mutableStateOf<RewindPreview?>(null) }
+    LaunchedEffect(tries) {
+        loading = true
+        preview = attempt { hub.rewindPreview(chat, ask.prompt.id) }.getOrNull()
+        loading = false
+    }
+    val known = preview?.takeIf { !loading && goBack(it).allowed }
+    if (known != null) return RewindDialog(hub, chat, ask, known, onDismiss)
+    Dialog(
+        GO_BACK_TITLE,
+        onDismiss,
+        detail = if (loading) "Looking up which files change" else goBack(preview).line,
+        actions = {
+            Button("Cancel", onDismiss)
+            Button("Retry", { tries++ }, variant = ButtonVariant.Filled, enabled = !loading)
+        }
+    )
+}
 
 @Composable
-private fun RewindDialog(hub: Hub, chat: String, ask: RewindAsk, onDismiss: () -> Unit) {
+private fun RewindDialog(hub: Hub, chat: String, ask: RewindAsk, preview: RewindPreview, onDismiss: () -> Unit) {
     val rewind = ask.prompt
-    val preview = ask.preview
     val before = ask.before
     var choice by remember { mutableStateOf("code") }
     val canFork = hub.store.state.value.session?.capabilities?.forkAt ?: true
     val plan = restorePlan(choice, canFork, before != null)
     val first = rewind.text.lineSequence().first().take(REWIND_TITLE_CHARS)
     ConfirmDialog(
-        "Rewind to this message?",
+        GO_BACK_TITLE,
         when {
+            !plan.fork && preview.files.isNullOrEmpty() -> "Your message comes back into the box."
             !plan.fork ->
                 "Puts every file the agent changed back to how it was before \"$first\" and puts that prompt back " +
                     "in the composer. Edits from later turns are undone too; the conversation stays."
@@ -214,7 +233,7 @@ private fun RewindDialog(hub: Hub, chat: String, ask: RewindAsk, onDismiss: () -
                 "Puts every file the agent changed back to how it was before \"$first\" and opens a new chat from " +
                     "before that prompt with it in the composer. This chat stays as it is."
         },
-        "Rewind",
+        "Go back",
         {
             if (plan.files) hub.rewind(rewind.id)
             val from = before
@@ -236,29 +255,34 @@ private fun RewindDialog(hub: Hub, chat: String, ask: RewindAsk, onDismiss: () -
                         )
                     }
                 }
-                if (plan.files) preview?.let { RewindFiles(it) }
+                if (plan.files) RewindFiles(preview)
             }
         },
     )
 }
 
-// The files a rewind will put back and the +/- total.
+// The files a rewind will put back and the +/- total, or that there are none.
 @Composable
 private fun RewindFiles(p: RewindPreview) {
-    if (p.error != null) return Text(p.error, style = Type.footnote, color = av.fgMuted)
+    val files = p.files.orEmpty()
     Column(Modifier.heightIn(max = Tokens.sp20 * 4.5f).verticalScroll(rememberScrollState())) {
-        p.files.forEach { Text(it, style = Mono, color = av.fg) }
-        Text(
-            buildAnnotatedString {
-                append(rewindTotal(p.files.size) + " ")
-                withStyle(SpanStyle(color = av.diffAdd)) { append("+${p.insertions}") }
-                append(" ")
-                withStyle(SpanStyle(color = av.diffDel)) { append("\u2212${p.deletions}") }
-            },
-            style = Type.footnote,
-            color = av.fgMuted,
-            modifier = Modifier.padding(top = Tokens.sp2)
-        )
+        files.forEach { Text(it, style = Mono, color = av.fg) }
+        val none = goBack(p).line
+        if (none != null) {
+            Text(none, style = Type.body, color = av.fg)
+        } else {
+            Text(
+                buildAnnotatedString {
+                    append(rewindTotal(files.size) + " ")
+                    withStyle(SpanStyle(color = av.diffAdd)) { append("+${p.insertions}") }
+                    append(" ")
+                    withStyle(SpanStyle(color = av.diffDel)) { append("\u2212${p.deletions}") }
+                },
+                style = Type.footnote,
+                color = av.fgMuted,
+                modifier = Modifier.padding(top = Tokens.sp2)
+            )
+        }
         p.note?.let {
             Text(
                 it,

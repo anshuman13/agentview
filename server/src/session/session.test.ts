@@ -1520,7 +1520,36 @@ describe('rewind files', () => {
     expect(rewindFiles).toHaveBeenLastCalledWith('hist-uuid');
     rewindFiles.mockResolvedValueOnce({ canRewind: false, error: 'no checkpoint', filesChanged: [] });
     await s.rewind('ev1');
-    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: 'Rewind failed: no checkpoint' });
+    expect(rewindFiles).toHaveBeenLastCalledWith('u1', { dryRun: true });
+  });
+
+  it('refuses to go back when the files that change cannot be listed', async () => {
+    const { s } = fakeSession();
+    const rewind = vi.spyOn(s.driver, 'rewind');
+    const refused = async (why: string) => {
+      rewind.mockClear();
+      await s.rewind('ev1');
+      expect(rewind.mock.calls).toEqual([['ev1', true]]);
+      expect(s.state.events.at(-1)).toMatchObject({
+        kind: 'system',
+        text: `Can’t go back: it can’t be seen right now which files change (${why})`,
+      });
+    };
+    rewind.mockResolvedValue({ canRewind: false, error: 'no checkpoint' });
+    await refused('no checkpoint');
+    rewind.mockResolvedValue({ canRewind: true });
+    await refused('the agent gave no list');
+    rewind.mockRejectedValue(new Error('closed'));
+    await refused('closed');
+  });
+
+  it('goes back when no files changed', async () => {
+    const { s } = fakeSession();
+    const rewind = vi.spyOn(s.driver, 'rewind').mockResolvedValue({ canRewind: true, filesChanged: [] });
+    expect(await s.rewindPreview('ev1')).toEqual({ files: [], insertions: 0, deletions: 0 });
+    await s.rewind('ev1');
+    expect(rewind).toHaveBeenLastCalledWith('ev1');
+    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: 'Went back to here · no files changed' });
   });
 });
 

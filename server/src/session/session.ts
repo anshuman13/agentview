@@ -562,20 +562,26 @@ export class AgentSession implements AgentHost {
   }
 
   async rewind(id: string) {
+    const list = await this.rewindPreview(id);
+    if ('error' in list)
+      return this.system(`Can’t go back: it can’t be seen right now which files change (${list.error})`);
     if (this.state.session.running) return this.system('Stop the agent before rewinding files');
     const r = await this.driver.rewind(id);
     if (!r.canRewind) return this.system(`Rewind failed: ${r.error ?? 'no checkpoint for that prompt'}`);
     const files = r.filesChanged ?? [];
+    if (!files.length) return this.system('Went back to here · no files changed');
     this.system(`Rewound files to here · ${files.length} ${files.length === 1 ? 'file' : 'files'}`);
     for (const f of files) this.noteFile(path.relative(this.cwd, f), 'tool');
   }
 
-  // What a rewind to before this prompt would change, for the confirm.
+  // What a rewind to before this prompt would change, for the confirm. A list the agent leaves out is an error: only an
+  // empty one means that no files changed.
   async rewindPreview(id: string): Promise<RewindPreview> {
-    const r = await this.driver.rewind(id, true);
-    if (!r.canRewind) return { error: r.error ?? 'No checkpoint for that prompt' };
+    const r = await this.driver.rewind(id, true).catch((e) => ({ canRewind: false, error: errText(e) }) as const);
+    if (!r.canRewind) return { error: r.error ?? 'no checkpoint for that prompt' };
+    if (!r.filesChanged) return { error: 'the agent gave no list' };
     return {
-      files: (r.filesChanged ?? []).map((f) => path.relative(this.cwd, f)),
+      files: r.filesChanged.map((f) => path.relative(this.cwd, f)),
       insertions: r.insertions ?? 0,
       deletions: r.deletions ?? 0,
       ...(r.note && { note: r.note }),

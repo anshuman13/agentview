@@ -9,6 +9,7 @@ import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.running.workTime
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.net.ChatEvent
+import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.dollars
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.isMarkdown
@@ -547,7 +548,16 @@ fun dayOfRows(items: List<Item>, days: Map<String, String>): Map<String, String>
 }
 
 // The count line under a rewind's file list.
-fun rewindTotal(n: Int) = if (n == 0) "No file changes" else "$n ${if (n == 1) "file" else "files"} changed"
+fun rewindTotal(n: Int) = "$n ${if (n == 1) "file" else "files"} changed"
+
+data class GoBack(val allowed: Boolean, val line: String?)
+
+// Whether you can go back with what is known of the files that change, and what is said in place of their list.
+fun goBack(p: RewindPreview?): GoBack = when {
+    p == null || p.error != null || p.files == null -> GoBack(false, "It can’t be seen right now which files change.")
+    p.files.isEmpty() -> GoBack(true, "No files changed.")
+    else -> GoBack(true, null)
+}
 
 val RESTORE_LABEL = mapOf(
     "code" to "Code only",
@@ -595,26 +605,23 @@ fun replyBefore(items: List<Item>, promptId: String): String? {
     return null
 }
 
-// The last reply of each prompt that changed files, with the prompt a rewind goes back to.
+// The last reply of each prompt, with the prompt a rewind goes back to.
 fun rewindReplies(items: List<Item>): Map<String, Item.User> {
     val out = HashMap<String, Item.User>()
     var prompt: Item.User? = null
     var reply: String? = null
-    var changed = false
     fun flush() {
         val p = prompt
         val r = reply
-        if (p != null && r != null && changed) out[r] = p
+        if (p != null && r != null) out[r] = p
     }
     for (it in items) when {
         it is Item.User -> {
             flush()
             prompt = it
             reply = null
-            changed = false
         }
         it is Item.Assistant -> reply = it.id
-        it is Item.File && it.error == null && !it.denied -> changed = true
     }
     flush()
     return out
