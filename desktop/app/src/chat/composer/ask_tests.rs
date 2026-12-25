@@ -232,6 +232,28 @@ fn one_click_denies_and_the_box_asks_why(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_request_has_the_place_of_the_box_until_you_write(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    page.show("c1", &json!([]));
+    let composer = page.chat.read_with(page.cx, |t, _| t.composer.clone());
+    let state = |page: &mut Page| {
+        page.cx.run_until_parked();
+        let state = page.cx.update(|window, cx| composer.read(cx).box_state(window, cx));
+        (state["shown"].clone(), state["focus"].clone())
+    };
+    page.cx
+        .update(|window, cx| composer.update(cx, |c, cx| c.focus(window, cx)));
+    assert_eq!(state(&mut page), (json!(true), json!("text")));
+    page.show("c1", &json!([plan("p1")]));
+    assert_eq!(state(&mut page), (json!(false), Value::Null));
+    page.cx
+        .update(|window, cx| composer.update(cx, |c, cx| c.type_in("x".into(), window, cx)));
+    assert_eq!(state(&mut page), (json!(true), json!("text")));
+    page.cx.simulate_keystrokes("backspace");
+    assert_eq!(state(&mut page), (json!(false), Value::Null));
+}
+
+#[gpui_kit::test]
 fn the_last_answer_leads_to_the_next_chat_that_waits(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     let live = |mine: usize, other: usize| {

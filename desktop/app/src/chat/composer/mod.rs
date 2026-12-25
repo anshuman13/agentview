@@ -21,8 +21,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::chat::head::{
-    Model, account_choices, can, context_percent, effort_choices, effort_label, mode_choices, mode_icon, mode_label,
-    model_choices, model_label, model_row, newest_models, next_mode,
+    Model, account_choices, can, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
+    model_label, model_row, newest_models, next_mode,
 };
 use crate::chat::transcript::timeline::icon;
 use crate::chat::voice::{self, Heard, Listening, Restarts, Words};
@@ -120,8 +120,8 @@ pub struct Composer {
     waits: usize,
     // An open question is answered in the build's list, not above the box.
     aside: bool,
-    // It stands beside the page of a build, where the usual hint is too long.
-    paged: bool,
+    // An open request stands in its place.
+    away: bool,
     // What is read whole beside it. The box says what to change there.
     reads: Option<WeakEntity<AskCard>>,
     // The text for a new chat that is on its way, and the chat it was asked from.
@@ -149,12 +149,20 @@ impl Composer {
         }
     }
 
-    pub fn beside_page(&mut self, paged: bool, reads: Option<WeakEntity<AskCard>>, cx: &mut Context<Self>) {
-        if self.paged != paged || self.reads != reads {
-            self.paged = paged;
+    pub fn read_beside(&mut self, reads: Option<WeakEntity<AskCard>>, cx: &mut Context<Self>) {
+        if self.reads != reads {
             self.reads = reads;
             cx.notify();
         }
+    }
+
+    // Hides the box, but not the line under it. True when that changed.
+    pub fn put_away(&mut self, away: bool, cx: &mut Context<Self>) -> bool {
+        let changed = std::mem::replace(&mut self.away, away) != away;
+        if changed {
+            cx.notify();
+        }
+        changed
     }
 
     pub fn scrolled(&mut self, up: bool, cx: &mut Context<Self>) {
@@ -216,7 +224,7 @@ impl Composer {
             hint: String::new(),
             waits: 0,
             aside: false,
-            paged: false,
+            away: false,
             reads: None,
             coming: None,
             up: false,
@@ -417,8 +425,18 @@ impl Composer {
 
     // It has the keys and nothing is typed or said yet.
     pub fn idle(&self, window: &Window, cx: &App) -> bool {
+        self.has_keys(window, cx) && !self.writes(cx)
+    }
+
+    // Something is typed or being said.
+    pub fn writes(&self, cx: &App) -> bool {
         let input = self.input.read(cx);
-        self.has_keys(window, cx) && input.value().is_empty() && !input.is_composing() && self.voice.is_none()
+        !input.value().is_empty() || input.is_composing() || self.voice.is_some()
+    }
+
+    // The text or one of the controls has the keys.
+    pub fn holds_keys(&self, window: &Window, cx: &App) -> bool {
+        self.has_keys(window, cx) || self.keys.iter().any(|h| h.is_focused(window))
     }
 
     pub fn has_keys(&self, window: &Window, cx: &App) -> bool {
@@ -559,6 +577,7 @@ impl Composer {
             "effort": effort,
             "action": if stops(self.running(cx), &self.text(cx)) { "stop" } else { "send" },
             "focus": focus,
+            "shown": !self.away,
             "suggestions": self.listed(window, cx).then(|| self.suggest.state()),
         })
     }
@@ -960,19 +979,13 @@ impl Render for Composer {
         } else if asks_why(self.store.read(cx).denied(), &open) {
             "Say why, or what it should do instead".to_owned()
         } else {
-            let hint = placeholder(
+            placeholder(
                 (!chats.pending.is_empty()).then_some(self.aside),
                 session.compacting == Some(true),
                 self.waits,
-                running,
-            );
-            if self.paged && hint == USUAL {
-                "Message this chat".to_owned()
-            } else {
-                hint
-            }
+                chats.fresh(),
+            )
         };
-        let context = context_percent(session).filter(|p| *p > 0);
         let attachments = can(session, "attachments");
         let stops = stops(running, &self.text(cx));
         if self.hint != hint {
@@ -1015,11 +1028,22 @@ impl Render for Composer {
             .size(px(26.))
             .ml(px(2.))
             .rounded_full()
-            .bg(c.border)
             .cursor_pointer()
-            .hover(|d| d.bg(c.border_strong))
-            .child(icon(if stops { "debug-stop" } else { "arrow-up" }, px(14.), c.fg))
-            .tip(if stops { "Stop (Escape)" } else { "Send (Enter)" })
+            .map(|d| match stops {
+                true => d
+                    .bg(c.primary)
+                    .hover(|d| d.bg(c.primary.opacity(0.85)))
+                    .child(div().size(px(10.)).rounded(px(2.)).bg(c.on_primary)),
+                false => d
+                    .bg(c.border)
+                    .hover(|d| d.bg(c.border_strong))
+                    .child(icon("arrow-up", px(14.), c.fg)),
+            })
+            .tip(match (stops, running) {
+                (true, _) => "Stop (Escape)",
+                (false, true) => "Send (Enter) · ⌘Enter stops and sends",
+                (false, false) => "Send (Enter)",
+            })
             .on_click(move |_, window, cx| {
                 this.update(cx, |c, cx| {
                     c.focus(window, cx);
@@ -1071,6 +1095,9 @@ impl Render for Composer {
                 .tip("Jump to latest (End)")
                 .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::chat::ToLatest), cx))
         });
+        // Without the box the line is there only when it says something.
+        let shown = !self.away;
+        let under = shown || note.is_some() || latest.is_some();
         div()
             // Its own keys while held: shell/repeat.rs.
             .key_context("ChatBox")
@@ -1081,8 +1108,8 @@ impl Render for Composer {
             .w_full()
             .gap(tokens::SPACE_4)
             .px(tokens::SPACE_16)
-            .pt(tokens::SPACE_8)
-            .pb(tokens::SPACE_12)
+            .pt(if shown { tokens::SPACE_8 } else { px(0.) })
+            .pb(if under { tokens::SPACE_12 } else { tokens::SPACE_4 })
             .capture_action(cx.listener(|c, _: &MoveUp, window, cx| c.up_down(true, window, cx)))
             .capture_action(cx.listener(|c, _: &MoveDown, window, cx| c.up_down(false, window, cx)))
             .capture_action(cx.listener(|c, _: &Escape, window, cx| {
@@ -1124,7 +1151,7 @@ impl Render for Composer {
                 c.cycle_mode(cx);
             }))
             .capture_action(cx.listener(|c, _: &Paste, window, cx| c.paste_image(window, cx)))
-            .child(
+            .children(shown.then(|| {
                 div()
                     .relative()
                     .flex()
@@ -1142,9 +1169,9 @@ impl Render for Composer {
                             .text_size(tokens::TEXT_BODY)
                             .line_height(px(20.)),
                     )
-                    .child(foot),
-            )
-            .child(
+                    .child(foot)
+            }))
+            .children(under.then(|| {
                 div()
                     .flex()
                     .justify_between()
@@ -1162,16 +1189,9 @@ impl Render for Composer {
                             .children(note),
                     )
                     .children(latest)
-                    .child(
-                        div()
-                            .flex()
-                            .flex_none()
-                            // As wide as the note's side, so what stands between them is in the middle.
-                            .when(self.up, |d| d.flex_1())
-                            .justify_end()
-                            .children(context.map(|p| format!("{p}% context"))),
-                    ),
-            )
+                    // As wide as the note's side, so what stands between them is in the middle.
+                    .children(self.up.then(|| div().flex_1()))
+            }))
             .text_color(c.fg)
     }
 }
@@ -1201,9 +1221,9 @@ pub fn mime_for(name: &str) -> &'static str {
     }
 }
 
-// The empty field's hint, as shared `composerPlaceholder` words it on the desktop.
-// `asked` is whether an open question is answered in the build's list, `waits` how many messages wait.
-pub fn placeholder(asked: Option<bool>, compacting: bool, waits: usize, running: bool) -> String {
+// The empty field's hint. `asked` is whether an open question is answered in the build's list, `waits` how many messages
+// wait, and `fresh` a chat without any message.
+pub fn placeholder(asked: Option<bool>, compacting: bool, waits: usize, fresh: bool) -> String {
     if let Some(aside) = asked {
         let place = if aside { "in the build list" } else { "above" };
         format!("Answer {place} · ⌘Enter stops and sends")
@@ -1213,9 +1233,9 @@ pub fn placeholder(asked: Option<bool>, compacting: bool, waits: usize, running:
         "↑ edits the waiting message · ⌘Enter sends it now".into()
     } else if waits > 1 {
         "↑ edits the last waiting message · ⌘Enter sends the first one now".into()
-    } else if running {
-        "Read at the agent's next step · ⌘Enter stops and sends".into()
-    } else {
+    } else if fresh {
         USUAL.into()
+    } else {
+        "Message this chat".into()
     }
 }

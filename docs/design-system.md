@@ -122,6 +122,7 @@ The values are in `shared/design/colours.json`, and the Colour page of the Desig
 | Selected row | `list_selected` |
 | Selected row in the focused list, and on a card, where `list_selected` hardly shows in dark | `list_focus_selected` |
 | Mordin card and its hover | `card`, `card_hover` |
+| Card a chat asks with, the command on it | `lane_card`, `field` |
 | Text | `fg`, `fg_strong` |
 | Secondary text | `fg_muted` |
 | Hairlines, card borders and outlines | `border`, `border_strong` |

@@ -1,5 +1,5 @@
 // The chat's header (back arrow, title, more button and the "Started from" line) and what the composer reads from
-// the session: the provider's name, the running turn's meter, the settings line and the context fill.
+// the session: the provider's name, the running turn's meter, and the settings line.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
@@ -10,9 +10,6 @@ use crate::protocol::SessionInfo;
 use crate::store::Store;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, tokens};
-
-// Web's COMPACT_AT: the context fill counts against 80% of the window, or this when the agent reports none.
-const COMPACT_AT: f64 = 200_000.;
 
 pub fn provider_label(provider: Option<&str>) -> &'static str {
     match provider {
@@ -29,14 +26,6 @@ pub fn turn(s: &SessionInfo) -> Option<(i64, u64)> {
         t.get("startedAt")?.as_i64()?,
         t.get("tokens").and_then(Value::as_u64).unwrap_or(0),
     ))
-}
-
-// Web's `contextPercent`.
-pub fn context_percent(s: &SessionInfo) -> Option<u32> {
-    let used = s.rest.get("context")?.as_f64()?;
-    let window = s.rest.get("contextWindow").and_then(Value::as_f64).filter(|w| *w > 0.);
-    let at = window.map_or(COMPACT_AT, |w| (w * 0.8).round());
-    Some(((used / at) * 100.).round().min(100.) as u32)
 }
 
 // The model button's "Opus 5.5" and, where the provider has efforts, "Medium".

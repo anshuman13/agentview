@@ -25,6 +25,11 @@ impl<V: Render> Fitted<V> {
         }
     }
 
+    // It changes in this very frame, before its notify arrives.
+    pub fn stale(&self) {
+        self.at.set(None);
+    }
+
     // None until it was laid out as it is now.
     pub fn height(&self) -> Option<Pixels> {
         self.at.get().map(|(_, height)| height)

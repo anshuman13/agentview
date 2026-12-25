@@ -285,12 +285,14 @@ impl Transcript {
     }
 
     // A new request takes the keys, unless you are typing somewhere. An answered one gives them back to the box.
-    fn hand_keys(&self, went: bool, choice: Option<FocusHandle>, window: &mut Window, cx: &mut Context<Self>) {
+    fn hand_keys(&self, went: bool, fresh: Option<Entity<AskCard>>, window: &mut Window, cx: &mut Context<Self>) {
         const TYPING: [&str; 3] = ["Input", "Terminal", "PopupMenu"];
         let stack = window.context_stack();
         let typing = stack.iter().any(|c| TYPING.iter().any(|t| c.contains(t)));
-        match choice {
-            Some(choice) if went || !typing || self.composer.read(cx).idle(window, cx) => choice.focus(window, cx),
+        match fresh {
+            Some(card) if went || !typing || self.composer.read(cx).idle(window, cx) => {
+                card.update(cx, |a, cx| a.take_keys(window, cx));
+            }
             _ if went => self.composer.update(cx, |b, cx| b.focus(window, cx)),
             _ => {}
         }
@@ -298,8 +300,9 @@ impl Transcript {
 
     // For a chat that was opened: an open request gets the keys, or the box.
     pub fn take_keys(&self, window: &mut Window, cx: &mut Context<Self>) {
-        match self.asks.choice(cx) {
-            Some(choice) => choice.focus(window, cx),
+        let card = self.asks.cards().next();
+        match card {
+            Some(card) => card.update(cx, |a, cx| a.take_keys(window, cx)),
             None => self.composer.update(cx, |b, cx| b.focus(window, cx)),
         }
     }
@@ -680,9 +683,9 @@ impl Render for Transcript {
         for card in self.asks.cards() {
             card.update(cx, |a, cx| a.stand_before(behind, cx));
         }
-        let choice = self.asks.first_choice(cx);
-        if went || choice.is_some() {
-            cx.defer_in(window, move |t, window, cx| t.hand_keys(went, choice, window, cx));
+        let fresh = self.asks.fresh(cx);
+        if went || fresh.is_some() {
+            cx.defer_in(window, move |t, window, cx| t.hand_keys(went, fresh, window, cx));
         }
         // What is read whole takes the page's place, with the chat at its right.
         let reads = self.asks.cards().find(|card| card.read(cx).reading());
@@ -691,8 +694,7 @@ impl Render for Transcript {
             None => paged,
         };
         let read = reads.as_ref().map(Entity::downgrade);
-        self.composer
-            .update(cx, |b, cx| b.beside_page(paged.is_some(), read, cx));
+        self.composer.update(cx, |b, cx| b.read_beside(read, cx));
         // The build's page is drawn again only when it changes itself.
         let page = |w: DefiniteLength| match &reads {
             Some(card) => div().w(w).h_full().flex_none().child(card.clone()).into_any_element(),
@@ -746,6 +748,14 @@ impl Render for Transcript {
             .filter(|card| !open && !card.read(cx).reading())
             .map(|card| div().flex_none().px(tokens::SPACE_16).pb(tokens::SPACE_8).child(card));
         let asks: Vec<Div> = asks.collect();
+        // The request has the place of the box, unless you are writing. The keys go along.
+        let away = !asks.is_empty() && !self.composer.read(cx).writes(cx);
+        if self.composer.update(cx, |b, cx| b.put_away(away, cx)) {
+            self.box_.stale();
+        }
+        if away && self.composer.read(cx).holds_keys(window, cx) {
+            cx.defer_in(window, |t, window, cx| t.take_keys(window, cx));
+        }
         let running = self.running.view.read(cx).shows();
         if !running {
             self.running.view.update(cx, |r, cx| r.put_away(window, cx));

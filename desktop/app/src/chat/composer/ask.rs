@@ -79,7 +79,7 @@ pub struct AskCard {
     step: usize,
     // For the words of each reply.
     fields: Vec<Entity<InputState>>,
-    // The keys of the card, and of each question's choices with Something else as the last one.
+    // The keys of the card, and of each question's choices. Where you pick one, Something else is the last.
     keys: FocusHandle,
     choices: Vec<Vec<FocusHandle>>,
     // What a permission asks to do: its text, or for an edit or a new file the path and the lines of each file.
@@ -87,8 +87,10 @@ pub struct AskCard {
     files: Rc<Vec<(String, Snippet)>>,
     // The keys of that.
     reader: FocusHandle,
-    // The first choice, or what it asks to do, was not offered the keys yet.
+    // It was not offered the keys yet.
     fresh: bool,
+    // What got the keys without a key press. It has no outline, which would look picked.
+    handed: Option<FocusHandle>,
     // When it came up, or was last pressed too early to answer.
     since: Instant,
     // How many requests of the chat wait behind it.
@@ -147,7 +149,13 @@ impl AskCard {
         let key = reply_key(&request);
         let half = drafts.read(cx).half(&key).cloned();
         let half = half.filter(|h| h.replies.len() == count && h.step < count);
-        let (step, replies) = half.map_or_else(|| (0, vec![Reply::default(); count]), |h| (h.step, h.replies));
+        let (step, mut replies) = half.map_or_else(|| (0, vec![Reply::default(); count]), |h| (h.step, h.replies));
+        if let PendingRequest::Question { questions, .. } = &request {
+            // Kept by an app that still had Something else there.
+            for (reply, _) in replies.iter_mut().zip(questions).filter(|(_, q)| !has_other(q)) {
+                reply.other = false;
+            }
+        }
         let fields: Vec<_> = replies
             .iter()
             .map(|r| {
@@ -181,7 +189,7 @@ impl AskCard {
             PendingRequest::Question { questions, .. } => questions
                 .iter()
                 .map(|q| {
-                    let rows = if q.options.is_empty() { 0 } else { q.options.len() + 1 };
+                    let rows = q.options.len() + usize::from(has_other(q));
                     (0..rows).map(|_| cx.focus_handle()).collect()
                 })
                 .collect(),
@@ -235,6 +243,7 @@ impl AskCard {
             choices,
             reader: cx.focus_handle().tab_index(0).tab_stop(true),
             fresh: true,
+            handed: None,
             since: Instant::now(),
             behind: 0,
             long: false,
@@ -370,9 +379,9 @@ impl AskCard {
         asked
     }
 
-    // What it asks to do has the keys.
+    // What it asks to do has the keys, or the card itself.
     pub fn reads(&self, window: &Window) -> bool {
-        self.permission_asked() && self.reader.is_focused(window)
+        self.permission_asked() && (self.reader.is_focused(window) || self.keys.is_focused(window))
     }
 
     // Page Up and Page Down scroll the text from anywhere on its card. While the text itself has the keys, so do the
@@ -427,17 +436,35 @@ impl AskCard {
         (self.scroll.bounds().size.height - KEPT).max(STEP)
     }
 
-    // What takes the keys when the card comes up: the first choice of a question, or what a permission asks to do.
-    fn first(&self) -> Option<FocusHandle> {
-        if self.permission_asked() {
-            return (!self.text.is_empty()).then(|| self.reader.clone());
-        }
-        self.choices.get(self.step)?.first().cloned()
+    // What takes the keys when the card comes up: the first choice of a question or its field, or what a permission asks
+    // to do.
+    fn first(&self, cx: &App) -> FocusHandle {
+        let found = if self.permission_asked() {
+            (!self.text.is_empty()).then(|| self.reader.clone())
+        } else {
+            let choice = self.choices.get(self.step).and_then(|all| all.first().cloned());
+            choice.or_else(|| Some(self.fields.get(self.step)?.focus_handle(cx)))
+        };
+        found.unwrap_or_else(|| self.keys.clone())
+    }
+
+    // The app gives it the keys. The Enter that sent a message may still be down, and must not click a choice.
+    pub fn take_keys(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let first = self.first(cx);
+        first.focus(window, cx);
+        self.handed = Some(first);
+        self.since = Instant::now();
+        cx.notify();
+    }
+
+    // Whether `at` is outlined while it has the keys.
+    fn outlined(&self, at: &FocusHandle) -> bool {
+        self.handed.as_ref() != Some(at)
     }
 
     // While a choice has the keys the arrows move, 1 to 9 choose, and Enter goes on once the question is answered. Else
-    // Enter clicks the choice. Escape on what a permission asks to do stops the turn, but not while it is held: the same
-    // press may have closed something before.
+    // Enter clicks the choice. Escape stops the turn, but not in a field, and not while it is held: the same press may
+    // have closed something before.
     fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         if e.keystroke.modifiers.modified() {
             return;
@@ -445,8 +472,9 @@ impl AskCard {
         if self.over.take().is_some() {
             cx.notify();
         }
-        let reads = self.reads(window);
-        if e.keystroke.key == "escape" && reads && self.store.read(cx).chat_id() == self.chat {
+        let chooses = || self.choices.iter().flatten().any(|h| h.is_focused(window));
+        let holds = self.reads(window) || chooses();
+        if e.keystroke.key == "escape" && holds && self.store.read(cx).chat_id() == self.chat {
             cx.stop_propagation();
             if !e.is_held {
                 self.store.update(cx, |s, cx| s.send(ClientMessage::Interrupt, cx));
@@ -512,10 +540,9 @@ impl AskCard {
         self.since = Instant::now();
         self.over = None;
         self.scroll.set_offset(Point::default());
-        match self.first() {
-            Some(choice) => choice.focus(window, cx),
-            None => self.fields[step].update(cx, |f, cx| f.focus(window, cx)),
-        }
+        let first = self.first(cx);
+        first.focus(window, cx);
+        self.handed = (!window.last_input_was_keyboard()).then_some(first);
         self.keep(cx);
         cx.notify();
     }
@@ -827,17 +854,18 @@ impl AskCard {
             .child(text);
         let all = (self.long && !plan).then(|| self.more(id, c, cx)).flatten();
         let below = self.long && !plan && (!self.whole || self.waits());
-        let clip = div().relative().child(clip).children(below.then(|| fade(c.surf_bg)));
+        let clip = div().relative().child(clip).children(below.then(|| fade(c.field)));
         let block = div()
             .w_full()
-            .p(tokens::SPACE_8)
-            .rounded(tokens::R_CARD)
+            .px(tokens::SPACE_12)
+            .py(tokens::SPACE_8)
+            .rounded(tokens::R_CONTROL)
             .border_1()
-            .border_color(c.border_card)
-            .bg(c.surf_bg)
+            .border_color(transparent_black())
+            .bg(c.field)
             .text_color(c.fg)
             .track_focus(&self.reader)
-            .focus(|d| d.border_color(c.focus))
+            .when(self.outlined(&self.reader), |d| d.focus(|d| d.border_color(c.focus)))
             .child(clip);
         let path = match &self.files[..] {
             [(path, _)] => Some(path_line(path, c)),
@@ -968,8 +996,8 @@ impl AskCard {
             })
     }
 
-    // One answer: a circle where you pick one, a box where you may pick several. The whole row picks it. After the last choice
-    // comes Something else.
+    // One answer: a circle where you pick one, a box where you may pick several. The whole row picks it. Where you pick
+    // one, Something else comes after the last choice.
     fn choice(
         &self,
         q: usize,
@@ -1011,7 +1039,9 @@ impl AskCard {
             .border_color(if on { c.fg_strong } else { c.border_card })
             .cursor_pointer()
             .hover(|d| d.bg(c.list_hover))
-            .focus(|d| d.border_color(c.focus))
+            .when(self.outlined(&self.choices[q][o]), |d| {
+                d.focus(|d| d.border_color(c.focus))
+            })
             .when(o < 9, |d| d.tip(format!("Press {}", o + 1)))
             .child(kit::pick_mark(on, question.multi_select, c))
             .child(text)
@@ -1055,7 +1085,7 @@ impl AskCard {
                 .rounded(tokens::R_CARD)
                 .border_1()
                 .border_color(c.border_card)
-                .bg(c.surf_bg)
+                .bg(c.field)
                 .text_color(c.fg)
                 .child(text),
         )
@@ -1110,7 +1140,7 @@ impl AskCard {
             .child(self.question(self.step, question, c, cx));
         // What is below fades out.
         let more = -self.scroll.offset().y + px(1.) < self.scroll.max_offset().y;
-        let fade = more.then(|| fade(c.surf_panel));
+        let fade = more.then(|| fade(c.lane_card));
         let list = div().relative().child(list).children(fade);
         let ready = self.ready() && !self.sent;
         let shown = self.gathers() || self.replies[self.step].other || ready;
@@ -1159,7 +1189,8 @@ impl AskCard {
             .gap(tokens::SPACE_8)
             .children(go)
             .children(back)
-            .child(self.later_button(cx))
+            // On the first question only; Back leads to it.
+            .children((self.step == 0).then(|| self.later_button(cx)))
     }
 }
 
@@ -1176,6 +1207,11 @@ fn kept_line(text: String, c: &Colors) -> Div {
         .bg(c.field)
         .child(kit::icon("error", px(16.), c.err))
         .child(div().flex_1().min_w_0().child(note(text, c.fg_muted)))
+}
+
+// Where you may pick several there is no Something else.
+fn has_other(question: &PendingQuestion) -> bool {
+    !question.options.is_empty() && !question.multi_select
 }
 
 fn has_text(preview: &Option<String>) -> bool {
@@ -1267,6 +1303,7 @@ impl Render for AskCard {
         if self.reading {
             return self.draw_page(&c, cx);
         }
+        self.handed.take_if(|h| !h.is_focused(window));
         let spot = self.spot(window, cx);
         if spot != self.spot {
             self.spot = spot;
@@ -1288,11 +1325,11 @@ impl Render for AskCard {
             .flex_col()
             .w_full()
             .gap(tokens::SPACE_8)
-            .p(tokens::SPACE_12)
-            .rounded(tokens::R_DIALOG)
-            .bg(c.surf_panel)
+            .p(tokens::SPACE_16)
+            .rounded(tokens::R_COMPOSER)
+            .bg(c.lane_card)
             .border_1()
-            .border_color(c.border_strong)
+            .border_color(c.border_card)
             .text_size(tokens::TEXT_BODY)
             .children(body)
             .children(asked.then_some(failed.clone()).flatten().map(|e| note(e, c.err)))
@@ -1395,15 +1432,13 @@ impl Asks {
         went
     }
 
-    // What takes the keys of a request that came in since the last call.
-    pub fn first_choice(&self, cx: &mut App) -> Option<FocusHandle> {
+    // The first card that came up since the last call.
+    pub fn fresh(&self, cx: &mut App) -> Option<Entity<AskCard>> {
         let mut found = None;
         for (card, _) in &self.cards {
-            card.update(cx, |a, _| {
-                if std::mem::take(&mut a.fresh) && found.is_none() {
-                    found = a.first();
-                }
-            });
+            if card.update(cx, |a, _| std::mem::take(&mut a.fresh)) && found.is_none() {
+                found = Some(card.clone());
+            }
         }
         found
     }
@@ -1411,11 +1446,6 @@ impl Asks {
     #[cfg(test)]
     pub fn away(&self) -> usize {
         self.away.len()
-    }
-
-    // The same for all that are open.
-    pub fn choice(&self, cx: &App) -> Option<FocusHandle> {
-        self.cards.iter().find_map(|(card, _)| card.read(cx).first())
     }
 
     pub fn cards(&self) -> impl Iterator<Item = Entity<AskCard>> {

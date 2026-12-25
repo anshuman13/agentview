@@ -108,7 +108,9 @@ Redacted blocks arrive empty and Codex chats send none.
   that as the reason. A change that can't be read says so with Retry and has no Allow. The phone's review of a turn has Read
   the change in the place of Keep where a card would cut the change (`composer/ask/page.rs`, phone `ReadPage.kt` and
   `ChangeAsk.kt` in `chat/composer/`, `read-page.json`)
-- A new permission takes the keys, unless you are typing: they scroll it, a typed letter goes to the box, and
+- **A request has the place of the box** on the Mac: while a card shows over it the empty box is gone, and its keys go to the
+  card. With words in it, or while you speak, the box stays (`put_away` in `composer/mod.rs`)
+- A new permission takes the keys, unless you are typing: they scroll it, a typed letter brings the box back with it, and
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that answers does
   nothing in the first 0.5 s of a card, so one that is held does not answer the next request too
 - **Deny in one click**: Deny and Keep planning end the request at once, in both apps. The box then says "Say why, or what it
@@ -123,10 +125,11 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
   outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `transcript/rows.rs`, `plan-step.json`)
 - **Question card**: several questions come one after the other, with "1 of 2" at the top. Each choice is a row to click, with a
-  circle where you pick one and a box where you may pick several, and Something else is the last row and opens the text field.
-  Next goes on, Back shows what you chose, and Send sends all answers together. A single question with one answer goes out
+  circle where you pick one and a box where you may pick several. Where you pick one, Something else is the last row and opens
+  the text field. Next goes on, Back shows what you chose, and Send sends all answers together. Later stands on the first
+  question only. A single question with one answer goes out
   with a click on a choice. A new question takes the keyboard focus on its first choice, unless you are typing. The arrows
-  move, 1 to 9 choose, Space changes a pick, and Enter goes on once the question is answered. The preview of the choice that has
+  move, 1 to 9 choose, Space changes a pick, Enter goes on once the question is answered, and Escape stops the turn. The preview of the choice that has
   the keys, or that the pointer was on last, shows under the choices, 8 lines high at most. A question that does not fit
   scrolls in the card, and the buttons stay under it. After the answer the box has the focus again
 - **Half-given answers** stay until they have arrived, in both apps: through Back, a look at another chat, turning the phone
@@ -180,7 +183,7 @@ Redacted blocks arrive empty and Codex chats send none.
   and the end button have a tooltip, for Send and Stop with the key. Tab goes from
   the text to each control and Space or Enter presses it; a new chat's box has the keys, however it was started; after a click, a pick or a closed menu the text has the keys
   again. Attach is hidden for providers that take no files. Text sent while a card waits is queued like any other.
-  The line under the box shows the context fill, once there is any
+  An empty box says "Message this chat", also while the agent works
 - **A send that fails**: the prompt goes back in the box of the chat it was sent from, in front of anything typed since
   (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the
   server's own error. The first goes away when the event stream is back, a refusal stays until the next command. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,
