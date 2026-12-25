@@ -15,9 +15,10 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - `scripts/`: start scripts, lint and git hooks.
 
 ## Checks
-- **In a build:** A task writes its code, runs `bun run verify` once, and again only after a fix, and commits. It starts no
-  app, emulator or test server and takes no pictures. The review tests a finished feature in the real apps and takes all
-  its pictures in that run. What it finds is fixed and tested again, until nothing is wrong.
+- **In a build:** Each finished piece of a task is checked with `bun run verify` and committed. In a Claude build Mekk
+  does both, else the task does. It starts no app, emulator or test server and takes no pictures. The review tests a
+  finished feature in the real apps and takes all its pictures in that run. What it finds is fixed and tested again,
+  until nothing is wrong.
 - **Outside a build:** run `bun run verify` once when the change is done. Take one picture if a screen changed.
 - **While working:** a grep or one test file (`bun test <file>`) is enough. `bun run format` fixes formatting.
 - **Before a push:** the full check, `bun run check`, with `bun run check:rust` when `desktop/` changed and

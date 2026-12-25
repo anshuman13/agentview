@@ -43,7 +43,7 @@ takes one `PlanAct`: `choose`, `change`, `notes`, `settle` or `approve` with the
 
 The engine (`server/src/session/build/engine/`, [architecture.md](../architecture.md)) runs a build beside its chat: no row of its own, and no turn of the chat's agent.
 Each task is a new agent session with that task's part of the spec. The agent works for as many turns as it needs, and only its calls end the work: `task_done` with a
-summary, or `task_blocked` with a question. A task can have subtasks: its one agent builds them in order, commits each and ticks it with `subtask_done`, and a new agent goes on after those that are ticked. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command waits for the whole feature.
+summary, or `task_blocked` with a question. After `task_done` the build runs the check command on what the task changed, with the commit it started from in `MEKK_SINCE`, and commits it with its name as the subject (`engine/lane/pieces.ts`). An error goes back to the agent. A task with subtasks has one agent, which gets them one at a time in this way, and a new agent goes on after those that are done. Files that lay changed in the build's own folder before the task are never committed. The engine then merges the commits, ticks the box, writes the notes and starts the next task. The check command runs once more on the whole feature. A task reads the spec when it starts, so an edit there changes the rules of those that have not started.
 
 | Event | What happens |
 | --- | --- |
@@ -94,7 +94,7 @@ feature run side by side. A feature that only waits for an answer lets the next 
 - `notBuilt` on a feature or a task says why it was not built and `from` when it can go on, with the acts you have (`engine/notBuilt.ts`). A task that failed has it while the build still runs, the others once it has ended. `out` marks what you left out.
   - Build the rest (`build_rest`) goes on with everything that was not built, also after the end and without a stop time that has passed. What failed is tried again. While a build still goes on after its stop time, it tries only what failed again and keeps the stop time. A question still waits for its answer, and what you left out stays out.
   - Leave it out (`set_aside`) takes a task, a feature with all of it that is not done, or a plan the build found. It works after the end and at the weekly limit too.
-  - Remove (`remove`) takes out a small change the build found and has built. One commit on the build's branch undoes its commits (`makeRemoval` in `engine/merge.ts`), and `removed` marks it. It works after the end and at the weekly limit, but is refused while an agent works, or when later work or your uncommitted changes are in the way.
+  - Remove (`remove`) takes out a small change the build found and has built. One commit on the build's branch undoes its commits (`makeRemoval` in `engine/lane/merge.ts`), and `removed` marks it. It works after the end and at the weekly limit, but is refused while an agent works, or when later work or your uncommitted changes are in the way.
   - `full` says that the weekly limit is reached and until when. Send back and Build the rest are refused then, so the page shows neither.
 - `set_aside` ends the wait for a task: the spec marks it `[~]` with the reason, what comes after it is not started, and the build ends without them. An answer, a message or Start over takes it back.
 

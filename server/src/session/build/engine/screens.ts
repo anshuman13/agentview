@@ -12,7 +12,7 @@ import { onDisk } from '../../../workspace/mekk.js';
 import { keepBuilt, readState } from '../design/designFiles.js';
 import type { EngineBuild } from './runner.js';
 import type { EngineScreen } from './types.js';
-import { folderOf, treeOf } from './trees.js';
+import { folderOf, treeOf } from './lane/trees.js';
 
 // The screens of a design, each with the version you approved and the tasks that change it.
 export function designScreens(home: string, design?: string, tasks: { n: number; screens: string[] }[] = []) {

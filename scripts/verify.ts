@@ -26,10 +26,15 @@ const names = (...cmd: string[]) =>
     .filter(Boolean);
 
 // On main itself the pushed main is the one to compare with; a branch or worktree compares with the local one.
+// A build gives the commit its task started from.
+const { MEKK_SINCE } = process.env;
 const main = git('rev-parse', '--abbrev-ref', 'HEAD') === 'main' ? 'origin/main' : 'main';
 const untracked = names('ls-files', '--others', '--exclude-standard');
 const changed = [
-  ...new Set([...names('diff', '--name-only', '--no-renames', git('merge-base', main, 'HEAD')), ...untracked]),
+  ...new Set([
+    ...names('diff', '--name-only', '--no-renames', MEKK_SINCE ?? git('merge-base', main, 'HEAD')),
+    ...untracked,
+  ]),
 ].sort();
 const files = [...names('ls-files'), ...untracked].filter((f) => existsSync(path.join(root, f)));
 const checks = plan(changed, { files, read: (f) => readFileSync(path.join(root, f), 'utf8') });

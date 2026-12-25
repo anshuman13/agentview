@@ -1,11 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { TESTING, notesPath } from '../../../../../shared/build/build.js';
-import { linkedParts, taskPart, taskTexts } from '../../../../../shared/build/taskPart.js';
+import { notesPath } from '../../../../../shared/build/build.js';
+import { linkedParts, taskPart } from '../../../../../shared/build/taskPart.js';
 import { onDisk } from '../../../workspace/mekk.js';
 import type { EngineBuild } from './runner.js';
 import { settledBrief } from './settled.js';
-import { lacksPackages, treeOf } from './trees.js';
+import { lacksPackages, treeOf } from './lane/trees.js';
 import type { ResumeWhy } from './types.js';
 
 const textOf = (file: string) => readFile(file, 'utf8').catch(() => '');
@@ -39,18 +39,21 @@ async function place(b: EngineBuild, n: number) {
   return ` You work in a git worktree of your own, ${tree.dir}, on the branch ${tree.branch}. Stay on that branch.${install} Other tasks run at the same time, and the build merges and checks your commits itself. Never write to ${b.cwd} or change its branch, and merge only a commit that the build names.`;
 }
 
-// One agent builds a task with all its subtasks. A new agent goes on after those that are done.
-async function subtasks(b: EngineBuild, n: number) {
-  if (!taskTexts(await textOf(specFile(b)))[n - 1]?.subtasks) return '';
-  const { ticked = [] } = b.build.tasks[n - 1];
-  const done = ticked.length ? ` Done already: ${ticked.join(', ')}. Their commits are on the branch.` : '';
-  return ` It has subtasks. Build them yourself, one after the other in their order, commit each on its own and then call subtask_done with its number.${done} After each one, compile what it changed and run the tests for it, so that an error shows while you still know the code. Run the checks once, after the last one.`;
-}
+// What the agent is to do now, of a task with subtasks.
+const now = (piece: string) =>
+  piece
+    ? ` The task has subtasks, and Mekk gives them to you one at a time. Build only ${piece}, now. What is before it is done and committed.`
+    : '';
 
-export async function taskBrief(b: EngineBuild, n: number) {
+// piece: the subtask it is at.
+export async function taskBrief(b: EngineBuild, n: number, piece = '') {
   const part = await writePart(b, n);
   const spec = treeOf(b, n) ? specFile(b) : b.spec;
-  return `Task ${n} of ${b.build.tasks.length} of a build. Read ${part}, which holds what this task needs from the spec and the notes. If something is missing there, search ${spec} and ${notesPath(spec)} for it by name; do not read them whole.${await place(b, n)} Do only this task, and commit without pushing.${await subtasks(b, n)} ${TESTING} Give every command that can hang (network, scripts, SDK queries) a time limit of 2 minutes or less. Do not edit the spec or its notes: the build ticks the task and writes your summary there. Take as many turns as you need. When the work is committed, call task_done. If you need a decision from the user or cannot go on, call task_blocked. Only these two calls end the task, and only you make them, never a helper.${settledBrief(b.settled?.[n])}`;
+  const { command } = b.build.check;
+  const checks = command
+    ? `runs \`${command}\` on what you changed, so do not run that yourself. It sends back an error, or `
+    : '';
+  return `Task ${n} of ${b.build.tasks.length} of a build. Read ${part}, which holds what this task needs from the spec and the notes. If something is missing there, search ${spec} and ${notesPath(spec)} for it by name; do not read them whole.${await place(b, n)} Do only this task.${now(piece)} When it is finished, call task_done. Mekk then ${checks}commits it${piece ? ' and gives you the next subtask' : ''}. Do not push. Start no app, emulator or test server and take no pictures: the finished feature is tested later. Give every command that can hang a time limit of 2 minutes or less. Do not edit the spec or its notes. If you need a decision from the user or cannot go on, call task_blocked. Only you make these two calls, never a helper.${settledBrief(b.settled?.[n])}`;
 }
 
 const CUT: Partial<Record<ResumeWhy, string>> = {
@@ -63,8 +66,9 @@ const CUT: Partial<Record<ResumeWhy, string>> = {
 };
 
 // The session still holds the brief, so this only says what happened. A message for the agent stands for itself.
-export function resumeBrief(why: ResumeWhy, message: boolean) {
+export function resumeBrief(why: ResumeWhy, message: boolean, piece = '') {
   const cut = CUT[why];
   if (!cut) return message ? '' : 'Go on with the task.';
-  return `${cut} A command that ran then may have stopped halfway: look at git status and what it left, then go on with the task where you were.`;
+  const at = piece ? ` You are at ${piece}. Call task_done when it is finished: Mekk checks and commits it.` : '';
+  return `${cut} A command that ran then may have stopped halfway: look at git status and what it left, then go on with the task where you were.${at}`;
 }

@@ -104,9 +104,16 @@ function failed(d: Draft, t: EngineTask, e: { detail: string; yours?: boolean })
     return block(d, t, { text: first });
   }
   t.fails++;
-  owe(d, t, 'engine', `${text}\nFix it, commit, and call task_done again.`);
+  owe(d, t, 'engine', `${text}\nFix it and call task_done again.`);
   if (t.fails >= MAX_FAILS) return block(d, t, { text: `${first} (${t.fails} times)` });
   note(d, `Sent task ${t.n} back to its agent`, first, t.n);
+}
+
+function tick(t: EngineTask, place: number, { summary, works }: { summary: string; works?: string }) {
+  if (t.ticked?.includes(place)) return;
+  t.ticked = [...(t.ticked ?? []), place];
+  t.said = [...(t.said ?? []), summary];
+  t.works = works ?? t.works;
 }
 
 const named = (command?: string) => (command ? `\`${command}\`` : 'no check');
@@ -115,11 +122,11 @@ const named = (command?: string) => (command ? `\`${command}\`` : 'no check');
 function changedCheck(b: Build, line?: string): Needs {
   if (!b.check.command && line)
     return {
-      text: 'May the build run this check command after each feature?',
+      text: 'May the build run this check command on finished work?',
       example: `The spec names ${named(line)}, and you have not approved it.`,
       command: line,
       answers: [
-        { text: 'Run it', result: `After each feature the build runs ${named(line)}` },
+        { text: 'Run it', result: `After each task and feature the build runs ${named(line)}` },
         { text: 'Run no check', result: 'Features are built without a check' },
       ],
     };
@@ -128,8 +135,8 @@ function changedCheck(b: Build, line?: string): Needs {
     example: `You approved ${named(b.check.command)}, and the spec now says ${named(line)}.`,
     ...(line && { command: line }),
     answers: [
-      { text: 'The new one', result: `After each feature the build runs ${named(line)}` },
-      { text: 'The approved one', result: `After each feature the build still runs ${named(b.check.command)}` },
+      { text: 'The new one', result: `After each task and feature the build runs ${named(line)}` },
+      { text: 'The approved one', result: `The build still runs ${named(b.check.command)}` },
     ],
   };
 }
@@ -264,7 +271,9 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   task_done(d, e) {
     const t = mine(d, e);
     if (!t || ['ready', 'done', 'aside'].includes(t.step)) return;
-    Object.assign(t, { step: 'ready', summary: e.summary, works: e.works, commits: e.commits });
+    if (e.place) tick(t, e.place, e);
+    const summary = [...(t.said ?? []), ...(e.place ? [] : [e.summary])].join('\n');
+    Object.assign(t, { step: 'ready', summary, works: e.works ?? t.works, commits: e.commits });
     t.resume = t.waitUntil = t.needs = undefined;
     note(d, `Task ${t.n} reported done`, plural(e.commits.length, 'commit'), t.n);
     // Its agent has not seen your last message yet.
@@ -275,7 +284,19 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
 
   subtask_done(d, e) {
     const t = mine(d, e);
-    if (t?.step === 'build' && !t.ticked?.includes(e.place)) t.ticked = [...(t.ticked ?? []), e.place];
+    if (t?.step !== 'build') return;
+    tick(t, e.place, e);
+    t.nudged = false;
+    owe(d, t, 'engine', e.next);
+    note(d, `Task ${t.n} finished subtask ${e.place}`, 'It is checked and committed', t.n);
+  },
+
+  not_proven(d, e) {
+    const t = mine(d, e);
+    if (t?.step !== 'build') return;
+    t.nudged = false;
+    owe(d, t, 'engine', `Not done yet: ${e.detail}\nFix it and call task_done again.`);
+    note(d, `Sent task ${t.n} back to its agent`, e.detail.split('\n')[0], t.n);
   },
 
   task_blocked(d, e) {
@@ -467,7 +488,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
     sendBack(d, t);
     fresh(t);
     t.owed = t.owed.filter((s) => s.from === 'you');
-    t.resume = t.waitUntil = t.needs = t.ticked = undefined;
+    t.resume = t.waitUntil = t.needs = t.ticked = t.said = undefined;
     Object.assign(t, askedNow(d));
     note(d, `Task ${t.n} starts over`, 'You asked for it', t.n);
   },

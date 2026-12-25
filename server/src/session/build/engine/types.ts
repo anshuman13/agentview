@@ -79,6 +79,8 @@ export type EngineTask = {
   needs?: Needs;
   // The places of its subtasks that are done, from 1.
   ticked?: number[];
+  // What its agent said of each of them.
+  said?: string[];
   summary?: string;
   // What the user can do now.
   works?: string;
@@ -228,9 +230,12 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   // busy: a command or helper still runs, or a message waits for the next turn.
   | ({ kind: 'turn_ended'; busy: boolean } & FromAgent)
   // commits: all commits of the task so far, those from before it was sent back included.
-  | ({ kind: 'task_done'; summary: string; works?: string; commits: string[] } & FromAgent)
-  // One of its subtasks is committed.
-  | ({ kind: 'subtask_done'; place: number } & FromAgent)
+  // place: its last subtask, which is done with it.
+  | ({ kind: 'task_done'; summary: string; works?: string; commits: string[]; place?: number } & FromAgent)
+  // A subtask is checked and committed. next: what its agent is told, as another one follows.
+  | ({ kind: 'subtask_done'; summary: string; works?: string; place: number; next: string } & FromAgent)
+  // The check of what its agent finished failed, or it could not be committed. The first line says why.
+  | ({ kind: 'not_proven'; detail: string } & FromAgent)
   | ({ kind: 'task_blocked'; needs: Needs } & FromAgent)
   // The agent of a step handed in its result. screens: what a review found on them.
   | ({ kind: 'step_done'; out: StepOut; screens?: ComparedScreen[] } & FromAgent)

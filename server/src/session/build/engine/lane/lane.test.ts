@@ -11,14 +11,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { waitFor } from '../../../../../testing.js';
-import { sh } from '../../../workspace/testRepo.js';
-import { AgentSession } from '../../session.js';
-import { newBuild } from './engine.js';
-import { addItems } from './record.js';
-import { BuildRunner, type EngineBuild, type RunnerDeps } from './runner.js';
-import { Agent, fakeDriver } from './testAgent.js';
-import type { Build } from './types.js';
+import { waitFor } from '../../../../../../testing.js';
+import { sh } from '../../../../workspace/testRepo.js';
+import { AgentSession } from '../../../session.js';
+import { newBuild } from '../engine.js';
+import { addItems } from '../record.js';
+import { BuildRunner, type EngineBuild, type RunnerDeps } from '../runner.js';
+import { Agent, fakeDriver } from '../testAgent.js';
+import type { Build } from '../types.js';
 
 setDefaultTimeout(30_000);
 
@@ -77,6 +77,9 @@ const deps: RunnerDeps = {
   },
 };
 
+// A check that does nothing on the piece of a task, only on a merged feature.
+const merged = (check: string) => `[ -n "$MEKK_SINCE" ] || { ${check}; }`;
+
 const writeSpec = (check: string, tasks: number) =>
   put(
     SPEC,
@@ -134,7 +137,7 @@ afterEach(() => {
 
 test('two tasks at once are merged in turn and checked once together, and their worktrees and branches go', async () => {
   // The check writes down which tasks it saw, and where.
-  start(`ls [0-9].txt | tr '\\n' ' ' >> ../seen && pwd >> ../seen`);
+  start(merged(`ls [0-9].txt | tr '\\n' ' ' >> ../seen && pwd >> ../seen`));
   await until(() => expect(prompts).toHaveLength(2));
   expect(new Set(prompts.map((p) => p.cwd)).size).toBe(2);
   expect(prompts.map((p) => p.cwd)).not.toContain(repo);
@@ -179,10 +182,11 @@ test('a conflict goes back to the same agent, which solves it', async () => {
 test('a failed check becomes a task that gets its output, and the check runs again after it', async () => {
   acts[1] = [(a) => a.doTask('1.txt', 'bad')];
   acts[3] = [(a) => a.doTask('1.txt', 'good')];
-  start('echo looked; ! grep bad 1.txt');
+  const check = merged('echo looked; ! grep bad 1.txt');
+  start(check);
   await status('done');
   expect(runner.state.steps?.map((s) => s.out?.result)).toEqual(['failed', 'passed']);
-  expect(file(SPEC)).toContain('- [x] Fix from the final check: `echo looked; ! grep bad 1.txt` fails\n');
+  expect(file(SPEC)).toContain(`- [x] Fix from the final check: \`${check}\` fails\n`);
   expect(file('.mekk/specs/demo.tasks/3.md')).toContain('The end of its output: looked bad');
   // The tasks themselves are over.
   expect([told(1).length, told(2).length, file('1.txt')]).toEqual([1, 1, 'good']);
@@ -193,7 +197,11 @@ test('a check that hangs is stopped with everything it started', async () => {
   acts[2] = [() => undefined];
   // One child stays in the group and ignores the signal, one leaves for a session of its own.
   const own = `perl -e 'use POSIX; setsid(); open F, ">>", "../pids"; print F "$$\\n"; close F; sleep 60'`;
-  start(`sh -c 'trap "" TERM; echo $$ >> ../pids; while :; do sleep 1; done' & ${own} & echo waiting; wait`, 1, 2);
+  start(
+    merged(`sh -c 'trap "" TERM; echo $$ >> ../pids; while :; do sleep 1; done' & ${own} & echo waiting; wait`),
+    1,
+    2,
+  );
   await until(() => expect(told(2)).toHaveLength(1));
   expect(file(SPEC)).toContain('The end of its output: waiting');
   expect(lines('pids')).toHaveLength(2);
@@ -269,7 +277,7 @@ test('nothing is merged while the folder is on another branch', async () => {
 });
 
 test('a restart during a check runs it again on the same commit, and ends the old one', async () => {
-  start('echo $$ >> ../pids; [ -f ../go ] || sleep 60', 1, 2);
+  start(merged('echo $$ >> ../pids; [ -f ../go ] || sleep 60'), 1, 2);
   await until(() => expect(lines('pids')).toHaveLength(1));
   const head = git('rev-parse', 'HEAD');
   runner.close();
@@ -283,12 +291,26 @@ test('a restart during a check runs it again on the same commit, and ends the ol
 });
 
 test('a stop ends a running check', async () => {
-  start('echo $$ >> ../pids; sleep 60', 1, 2);
+  start(merged('echo $$ >> ../pids; sleep 60'), 1, 2);
   await until(() => expect(lines('pids')).toHaveLength(1));
   runner.send({ kind: 'stop' });
   await until(() => expect(alive(Number(lines('pids')[0]))).toBe(false));
   await until(() => expect(trees()).toEqual([]));
   expect(file('1.txt')).toBe('1.txt');
+});
+
+test('a stop ends the check of a task that is finished, and nothing is committed', async () => {
+  acts[1] = [
+    (a) => {
+      a.write('1.txt');
+      return a.finish();
+    },
+  ];
+  start('echo $$ >> ../pids; sleep 60', 1, 2);
+  await until(() => expect(lines('.tries/pids')).toHaveLength(1));
+  runner.send({ kind: 'stop' });
+  await until(() => expect(alive(Number(lines('.tries/pids')[0]))).toBe(false));
+  expect(git('log', '--all', '--format=%s')).toBe('Start');
 });
 
 test('a stop keeps work that is not merged', async () => {
@@ -323,21 +345,22 @@ test('a stop after the end changes nothing, and work added later is still merged
   expect(file('2.txt')).toBe('2.txt');
 });
 
-test('task_done is refused while the worktree has uncommitted files', async () => {
-  let said = '';
+test('what a task did not commit is checked and committed by the build', async () => {
   acts[1] = [
-    async (a) => {
-      a.commit('1.txt');
-      a.write('forgotten.txt');
-      said = (await a.done()) ?? '';
-      a.commit('forgotten.txt');
+    (a) => {
+      a.write('1.txt', 'wrong');
+      return a.finish();
+    },
+    (a) => {
+      a.write('1.txt', 'right');
       return a.finish();
     },
   ];
-  start('true', 1, 2);
+  start('! grep -q wrong 1.txt', 1, 2);
   await status('done');
-  expect(said).toContain('not committed: forgotten.txt');
-  expect(file('forgotten.txt')).toBe('forgotten.txt');
+  expect(prompts[1].text).toMatch(/^Not done yet: .*failed with code 1/);
+  expect(file('1.txt')).toBe('right');
+  expect(git('log', '-1', '--format=%s', '--', '1.txt')).toBe('Part 1');
 });
 
 test('a worktree whose folder is gone comes back with its commits', async () => {

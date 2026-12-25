@@ -142,7 +142,7 @@ export const planTool = defineTool({
       .string()
       .optional()
       .describe(
-        `The one command that runs this project's full check after each feature, or "skip" for one small task. ${first}`,
+        `The one command that runs this project's check, on what each task or subtask changed and on each feature, or "skip" for one small task. ${first}`,
       ),
     details: z
       .string()

@@ -15,7 +15,7 @@ import { log } from '../log.js';
 import { specFile } from '../session/build/engine/brief.js';
 import { everyTask, nameOf } from '../session/build/engine/draft.js';
 import { newBuild } from '../session/build/engine/engine.js';
-import { branchOf } from '../session/build/engine/merge.js';
+import { branchOf } from '../session/build/engine/lane/merge.js';
 import { BuildRunner, type EngineBuild, type RunnerDeps } from '../session/build/engine/runner.js';
 import { SessionLost } from '../session/build/engine/taskAgent.js';
 import { isOver } from '../session/build/engine/view.js';

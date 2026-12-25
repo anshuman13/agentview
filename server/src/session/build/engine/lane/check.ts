@@ -1,4 +1,4 @@
-import { eachChunk, exec } from '../../../../../shared/node/exec.js';
+import { eachChunk, exec } from '../../../../../../shared/node/exec.js';
 
 const TAIL = 3000;
 const GRACE_MS = 5000;

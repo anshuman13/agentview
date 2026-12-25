@@ -21,11 +21,11 @@ type Asks = NonNullable<PlanTask['questions']>[number];
 const questionId = (t: PlanTask, q: Asks) => idOf('question', t.id, q.question, q.answers);
 
 const checkNeeds = (check: string): BuildNeeds => ({
-  text: 'May the build run this check command after each feature?',
+  text: 'May the build run this check command on finished work?',
   example: 'No build of this project has run it before.',
   command: check,
   answers: [
-    { text: RUN, result: 'It runs after each feature' },
+    { text: RUN, result: 'It runs after each task and feature' },
     { text: NO_CHECK, result: 'Features are built without a check' },
   ],
 });
