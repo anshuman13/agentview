@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.R
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 
 private const val DISABLED_ALPHA = 0.38f
 
@@ -74,7 +75,7 @@ enum class ButtonVariant { Filled, Outlined, Danger, Plain }
 enum class ButtonSize { Sm, Md, Lg }
 
 // Button: a pill, filled with ink for the one action the user most likely wants and outlined in the text colour for
-// every other. Danger is outlined with its label in red, and Plain is only its text, beside an outlined one.
+// every other. Danger is outlined with its label in red, and Plain is only its muted text, beside an outlined one.
 @Composable
 fun Button(
     text: String,
@@ -86,17 +87,13 @@ fun Button(
     enabled: Boolean = true,
     fill: Boolean = false,
 ) {
-    val c = av
-    val (bg, fg) = when (variant) {
-        ButtonVariant.Filled -> c.primary to c.onPrimary
-        ButtonVariant.Outlined, ButtonVariant.Plain -> Color.Transparent to c.fg
-        ButtonVariant.Danger -> Color.Transparent to c.err
-    }
-    val (h, pad, style) = when (size) {
+    val (bg, fg) = buttonColors(variant, av)
+    val (h, pad, sized) = when (size) {
         ButtonSize.Sm -> Triple(Tokens.controlSm, Tokens.sp8, Type.callout)
         ButtonSize.Md -> Triple(Tokens.buttonMd, Tokens.sp8, Type.body.copy(fontWeight = FontWeight.Medium))
         ButtonSize.Lg -> Triple(Tokens.buttonLg, Tokens.sp12, Type.body.copy(fontWeight = FontWeight.SemiBold))
     }
+    val style = weighed(sized, variant)
     val gap = when (size) { ButtonSize.Sm -> Tokens.sp2
         ButtonSize.Md -> Tokens.sp4
         ButtonSize.Lg -> Tokens.sp4 }
@@ -115,6 +112,17 @@ fun Button(
         Text(text, style = style, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+// The ground and the text.
+private fun buttonColors(variant: ButtonVariant, c: AvColors) = when (variant) {
+    ButtonVariant.Filled -> c.primary to c.onPrimary
+    ButtonVariant.Outlined -> Color.Transparent to c.fg
+    ButtonVariant.Plain -> Color.Transparent to c.fgMuted
+    ButtonVariant.Danger -> Color.Transparent to c.err
+}
+
+private fun weighed(style: TextStyle, variant: ButtonVariant) =
+    if (variant == ButtonVariant.Plain) style.copy(fontWeight = FontWeight.Normal) else style
 
 @Composable
 private fun outline(variant: ButtonVariant, shape: Shape): Modifier = when (variant) {

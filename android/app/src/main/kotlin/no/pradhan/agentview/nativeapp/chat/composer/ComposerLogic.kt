@@ -287,7 +287,7 @@ fun composerPlaceholder(state: String) = when (state) {
     "denied" -> "Why, or what to do instead"
     "waiting" -> "Answer above"
     "compacting" -> "Sends when compacting is done"
-    "running" -> "Read at the agent's next step"
+    "running" -> "Read at the next step"
     else -> "Ask anything"
 }
 
@@ -298,6 +298,11 @@ fun shellCommand(text: String): String? = text.trim().takeIf { it.startsWith("!"
 // A draft lives under the chat's Claude session id, which outlives the live chat id, and
 // under the live id until the chat has one.
 fun draftKey(chat: String, sessionId: String?) = sessionId?.ifEmpty { null } ?: chat
+
+// An open request over the box has its place, unless something is in it. Once you wrote, it stays while you type.
+internal fun boxAway(waiting: Boolean, empty: Boolean, typing: Boolean, wrote: Boolean) =
+    waiting && empty && !(typing && wrote)
+
 internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Boolean) = when {
     waiting -> "waiting"
     compacting -> "compacting"

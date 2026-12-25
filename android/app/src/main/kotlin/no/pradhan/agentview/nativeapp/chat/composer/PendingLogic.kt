@@ -122,6 +122,9 @@ internal fun moreAfter(more: Int) = when {
     else -> "$more more after this"
 }
 
+// Where you may pick several there is no Something else.
+internal val Ask.hasOther get() = options.isNotEmpty() && !multiSelect
+
 // What you picked and wrote on one question. Something else counts once it has words.
 @Serializable
 internal data class Reply(val picked: Set<String> = emptySet(), val other: Boolean = false, val typed: String = "") {

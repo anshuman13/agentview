@@ -188,7 +188,7 @@ private fun FullHeader(
     if (newChat) NewChatFromHeader(hub, cwd) { newChat = false }
 }
 
-// The prompt being read takes the place of the state and project.
+// The prompt being read takes the place of the state and project, unless a request waits.
 @Composable
 private fun HeaderTitle(
     hub: Hub,
@@ -208,8 +208,11 @@ private fun HeaderTitle(
             live.title.ifBlank { UNTITLED },
             style = Type.headline.copy(fontWeight = FontWeight.Medium)
         )
+        val asks by hub.store.state.select { it.pending.isNotEmpty() }
         val prompt = panels.prompt
-        if (prompt == null) {
+        if (asks) {
+            ChatSubtitle(place, live.copy(pending = live.pending.coerceAtLeast(1)), session, facts.build)
+        } else if (prompt == null) {
             ChatSubtitle(place, live, session, facts.build)
         } else {
             OneLine(
@@ -261,13 +264,15 @@ internal fun branchText(tree: ChatTree): String {
     }
 }
 
-// State and project on one line: "Working \u00b7 demo". A build has "Working \u00b7 6 of 12 \u00b7 1h 57m".
+// State and place on one line: "Working \u00b7 demo \u00b7 main". While it needs you, only the project.
+// A build has "Working \u00b7 6 of 12 \u00b7 1h 57m".
 @Composable
 private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, build: BuildHead?) {
     val run = build?.takeIf { it.view != null || it.run.state != "done" }?.run
     val status = if (run == null) statusLine(live, session) else buildStand(run, live, session)
     val time = rememberMinutes(run?.startedAt, run?.endedAt)
-    val rest = if (run == null) listOf(place) else listOfNotNull(run.progress, time.ifEmpty { null })
+    val where = if (status.tone == ChatTone.Needs) place.substringBefore(" \u00b7 ") else place
+    val rest = if (run == null) listOf(where) else listOfNotNull(run.progress, time.ifEmpty { null })
     StandLine(status, rest)
 }
 

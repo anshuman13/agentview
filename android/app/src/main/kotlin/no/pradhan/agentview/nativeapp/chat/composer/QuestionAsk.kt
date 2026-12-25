@@ -52,7 +52,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 // The answers so far, whether they are on their way, and why they did not arrive.
 private class Asked(private val q: Pending.Question, private val hub: Hub) {
-    var half by mutableStateOf(hub.keptReplies.get(q, q.questions.size))
+    var half by mutableStateOf(kept())
         private set
     var sending by mutableStateOf(false)
         private set
@@ -60,6 +60,11 @@ private class Asked(private val q: Pending.Question, private val hub: Hub) {
         private set
     private val last get() = half.step + 1 >= q.questions.size
     val label get() = if (!last) "Next" else if (failed != null) "Retry" else "Send"
+
+    // One kept by an app that still had Something else there goes on without it.
+    private fun kept() = hub.keptReplies.get(q, q.questions.size).let { h ->
+        h.copy(replies = h.replies.zip(q.questions) { r, ask -> r.copy(other = r.other && ask.hasOther) })
+    }
 
     fun reply(r: Reply) = keep(half.copy(replies = half.replies.toMutableList().also { it[half.step] = r }))
 
@@ -115,6 +120,7 @@ private fun KeptNote(text: String) = Text(
     color = av.fg
 )
 
+// Later is on the first question only; Back leads to it.
 @Composable
 private fun Foot(label: String, ready: Boolean, onNext: () -> Unit, onLater: () -> Unit, onBack: (() -> Unit)?) =
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
@@ -126,11 +132,12 @@ private fun Foot(label: String, ready: Boolean, onNext: () -> Unit, onLater: () 
             enabled = ready,
             fill = true
         )
-        if (onBack != null) Button("Back", onBack, variant = ButtonVariant.Plain, size = ButtonSize.Lg, fill = true)
-        Button("Later", onLater, variant = ButtonVariant.Plain, size = ButtonSize.Lg, fill = true)
+        val (other, act) = if (onBack != null) "Back" to onBack else "Later" to onLater
+        Button(other, act, variant = ButtonVariant.Plain, size = ButtonSize.Lg, fill = true)
     }
 
-// The answers of a question, with Something else and its field last. Without answers there is only the field.
+// The answers of a question. Where you pick one, Something else and its field are last. Without answers
+// there is only the field.
 @Composable
 private fun Choices(ask: Ask, reply: Reply, onSend: () -> Unit, onReply: (Reply) -> Unit) {
     // Only a tap on Something else brings up the keyboard.
@@ -156,7 +163,7 @@ private fun Rows(ask: Ask, reply: Reply, onReply: (Reply) -> Unit, onOther: () -
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         for (o in ask.options) PickRow(o, multi, o.label in reply.picked) { onReply(reply.pick(o.label, multi)) }
-        PickRow(AskOption("Something else"), multi, reply.other, onOther)
+        if (ask.hasOther) PickRow(AskOption("Something else"), multi, reply.other, onOther)
     }
 }
 

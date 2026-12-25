@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -241,27 +242,28 @@ class PendingScreenTest {
     // The answers go out as the picked labels in their order and the typed words, all with the last question.
     @Test fun aCircleABoxAndSomethingElseAreAnsweredTogether() {
         val eight = (1..8).map { AskOption("Choice $it", preview = if (it == 1) "an example" else null) }
-        val q = Pending.Question("q1", listOf(Ask("One?", "", false, eight), Ask("Several?", "", true, eight)))
+        val asks = listOf(Ask("Several?", "", true, eight), Ask("One?", "", false, eight))
+        val q = Pending.Question("q1", asks)
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(q), "default", fx.hub, "claude") } }
         rule.mainClock.advanceTimeBy(GUARD_MS)
         fun tap(text: String) = rule.onNodeWithText(text, substring = true).performScrollTo().performClick()
 
         rule.onNodeWithText("Next").assertIsNotEnabled()
-        tap("Choice 1")
-        tap("Choice 8")
-        tap("Next")
+        rule.onAllNodesWithText("Something else").assertCountEquals(0)
         tap("Choice 3")
         tap("Choice 2")
+        tap("Next")
+        tap("Choice 8")
         tap("Something else")
         rule.onNodeWithText("Send").assertIsNotEnabled()
         rule.onNode(hasSetTextAction()).performTextInput(" by post ")
         tap("Back")
-        rule.onNodeWithText("Choice 8").assertIsSelected()
+        rule.onNodeWithText("Choice 2").assertIsOn()
         tap("Next")
         assertTrue(fx.sent.isEmpty())
         tap("Send")
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
-        val answers = mapOf("One?" to "Choice 8", "Several?" to "Choice 2, Choice 3, by post")
+        val answers = mapOf("Several?" to "Choice 2, Choice 3", "One?" to "by post")
         assertEquals(listOf(answerCmd("q1", answers)), fx.sent.toList())
     }
 

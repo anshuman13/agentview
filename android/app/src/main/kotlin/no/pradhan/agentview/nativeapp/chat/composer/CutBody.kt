@@ -1,23 +1,33 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.ui.CodeBlock
+import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -40,11 +50,30 @@ internal fun CommandBody(p: Pending.Permission, command: String, onEnd: () -> Un
                 .cut(whole) { long = it }
                 .then(if (ends()) Modifier else Modifier.bottomFade())
         ) {
-            CodeBlock(command, "bash", runnable = false, red = p.redParts())
+            CommandText(command, p.redParts())
         }
         val more = if (long) p.moreLabel(whole) else null
         more?.let { MoreRow(it, { whole = !whole }, start = 0.dp, wide = false) }
         if (ends()) p.cantUndo?.let { Text(it.says, style = Type.subheadline, color = av.err) }
+    }
+}
+
+// Only the command. A long press selects it.
+@Composable
+private fun CommandText(command: String, red: List<IntRange>) = SelectionContainer {
+    Text(
+        AnnotatedString(command).marked(red, SpanStyle(av.err, fontWeight = FontWeight.Bold)),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken).padding(Tokens.sp6),
+        style = Mono,
+        color = av.fg
+    )
+}
+
+private fun AnnotatedString.marked(at: List<IntRange>, style: SpanStyle) = buildAnnotatedString {
+    append(this@marked)
+    for (r in at) {
+        val start = r.first.coerceIn(0, length)
+        addStyle(style, start, (r.last + 1).coerceIn(start, length))
     }
 }
 

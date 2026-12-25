@@ -19,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -64,7 +65,7 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
     Column(Modifier.padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)) {
         key(p.id) {
             Box(
-                Modifier.heightIn(max = Tokens.scrollMax).noTaps(!rememberAskReady())
+                Modifier.heightIn(max = cardMax()).noTaps(!rememberAskReady())
                     .verticalScroll(rememberScrollState())
             ) {
                 val auto = p is Pending.Permission && canSwitchToAuto(p.toolName, mode, provider)
@@ -81,6 +82,10 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
         }
     }
 }
+
+// On a tall screen a card has room for more before it scrolls.
+@Composable
+private fun cardMax() = maxOf(Tokens.scrollMax, LocalConfiguration.current.screenHeightDp.dp * CARD_SHARE)
 
 // The chat a card answers for, when it is not the one on screen (the session list's answer sheet), and how it opens.
 class CardChat(val id: String, val open: () -> Unit)
@@ -284,5 +289,6 @@ fun BlockedAsk(ev: ChatEvent, hub: Hub, modifier: Modifier = Modifier) {
     }
 }
 
+private const val CARD_SHARE = 0.65f
 private const val LONG_VALUE_CHARS = 160
 private const val LONG_VALUE_LINES = 3

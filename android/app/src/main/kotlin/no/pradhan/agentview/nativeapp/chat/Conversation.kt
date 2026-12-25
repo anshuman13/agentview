@@ -98,7 +98,9 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
     if (session?.readOnly == true) {
         EmptyState("Folder missing: this chat is read-only")
     } else {
-        Composer(hub, live.id, live.sessionId, session, talk.running, pending.isNotEmpty(), panels)
+        // In the tasks the request is answered in their list, and the box stays.
+        val over = tasks == null && pending.isNotEmpty()
+        Composer(hub, live.id, live.sessionId, session, talk.running, over, panels)
     }
 }
 

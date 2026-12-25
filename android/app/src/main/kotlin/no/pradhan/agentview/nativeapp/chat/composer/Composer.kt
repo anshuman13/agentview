@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +88,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.fileMention
 
+// waiting: an open request shows right over the box.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Composer(
@@ -139,6 +141,17 @@ internal fun Composer(
     val c = av
     val canTalk = SpeechRecognizer.isRecognitionAvailable(LocalContext.current)
     val typing = (focused && imeVisible) || listening
+    val empty = s.full.isEmpty() && uploading == 0 && !listening
+    var wrote by remember(chatId, waiting) { mutableStateOf(false) }
+    val away = boxAway(waiting, empty, typing, wrote)
+    SideEffect {
+        if (!empty) wrote = true
+        if (away) focused = false
+    }
+    if (away) {
+        Box(Modifier.padding(horizontal = Tokens.listPad)) { StaleNote(hub) }
+        return
+    }
     val open = typing || s.text.text.isNotEmpty()
     val shape = RoundedCornerShape(if (open || s.marks.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill)
     Column(
@@ -441,10 +454,12 @@ private fun ComposerActions(
     val c = av
     val typed = s.full.isNotBlank()
     val haptic = LocalHapticFeedback.current
-    onDictate?.let { IconBtn("mic", "Dictate", it) }
+    val stops = running && !typed
+    // Beside Stop it comes with a tap on the box.
+    onDictate?.takeIf { open || !stops }?.let { IconBtn("mic", "Dictate", it) }
     val canSend = typed && uploading == 0
     when {
-        running && !typed -> SendCircle("Stop", !hub.readOnly, hub::interrupt) {
+        stops -> SendCircle("Stop", !hub.readOnly, hub::interrupt) {
             Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
         }
         // Empty and in one row there is nothing to send, so the text gets the space.

@@ -108,8 +108,9 @@ Redacted blocks arrive empty and Codex chats send none.
   that as the reason. A change that can't be read says so with Retry and has no Allow. The phone's review of a turn has Read
   the change in the place of Keep where a card would cut the change (`composer/ask/page.rs`, phone `ReadPage.kt` and
   `ChangeAsk.kt` in `chat/composer/`, `read-page.json`)
-- **A request has the place of the box** on the Mac: while a card shows over it the empty box is gone, and its keys go to the
-  card. With words in it, or while you speak, the box stays (`put_away` in `composer/mod.rs`)
+- **A request has the place of the box**: on the Mac, while a card shows over it the empty box is gone, and its keys go to the
+  card. With words in it, or while you speak, the box stays (`put_away` in `composer/mod.rs`). The phone does the same, and
+  there a box you wrote in also stays until the keyboard closes (`boxAway` in `chat/composer/ComposerLogic.kt`)
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter brings the box back with it, and
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that answers does
   nothing in the first 0.5 s of a card, so one that is held does not answer the next request too
@@ -218,10 +219,10 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 ## Phone transcript
 
-- The header is one line: Back, the title over "Working · project · branch" and the menu: New chat, Find in chat, Review changes when there are some, the
+- The header is one line: Back, the title over "Working · project · branch", or "Needs you · project" while a request waits, and the menu: New chat, Find in chat, Review changes when there are some, the
   pull request when there is one, Chat settings and Archive. A ring with the context used is there only from 80%, and a tap on
   it opens Chat settings. A build has [its own line, menu entries and two views](runs.md) there. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
-- Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line, and a tap
+- Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line unless a request waits, and a tap
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
   prompt, or the title when there is none, and the Running line hides. Scrolling up or reaching the end
   brings them back
@@ -317,9 +318,10 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   question. Send on the keyboard sends it, an empty field changes nothing.
   With the keyboard open the running line and the waiting messages step aside for the card
 - **Question card on the phone** (`chat/composer/QuestionAsk.kt`): each answer is a row to tap, with a circle where you
-  pick one and a box where you may pick several, and its example under it. Something else is the last row and opens the
-  text field. Next goes to the next question, Back shows what you chose, and Send sends all answers together
-- **Permission card on the phone**: the ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
+  pick one and a box where you may pick several, and its example under it. Where you pick one, Something else is the last row and
+  opens the text field. Next goes to the next question, Back shows what you chose, and Send sends all answers together. Later
+  stands on the first question only
+- **Permission card on the phone**: a command stands alone in a grey block, and a long press selects it. The ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
   then allows the request
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
 - **Review each turn** (Claude chats; Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
