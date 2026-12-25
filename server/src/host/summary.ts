@@ -108,6 +108,16 @@ function asksField(
   return plans.ready && !session.running && !session.readOnly ? { pending: 1, ask: 'Build plan' } : { pending: 0 };
 }
 
+const linksOf = ({
+  spawnedBy,
+  sideOf,
+  archived,
+}: AgentSession): Pick<LiveChat, 'spawnedBy' | 'sideOf' | 'archived'> => ({
+  ...(spawnedBy && { spawnedBy }),
+  ...(sideOf && { sideOf }),
+  ...(archived && { archived: true as const }),
+});
+
 export function summary(chat: AgentSession, { stalled, unseen, quietTurns, run, refresh }: SummaryInputs): LiveChat {
   const s = chat.state;
   const todos = latestTodos(s.events);
@@ -120,8 +130,7 @@ export function summary(chat: AgentSession, { stalled, unseen, quietTurns, run, 
     id: chat.id,
     sessionId: s.session.sessionId,
     ...(chat.firstSession && chat.firstSession !== s.session.sessionId && { firstSession: chat.firstSession }),
-    ...(chat.spawnedBy && { spawnedBy: chat.spawnedBy }),
-    ...(chat.sideOf && { sideOf: chat.sideOf }),
+    ...linksOf(chat),
     cwd: chat.cwd,
     ...(s.session.workDir && { workDir: s.session.workDir }),
     title: chat.title || (firstPrompt ? chatTitle(firstPrompt.text) : 'New chat'),

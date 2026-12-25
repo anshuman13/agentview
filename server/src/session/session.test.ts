@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'bun:test';
 import { BLOCKED } from '../../../shared/build/build.js';
-import { READ_ONLY, type AgentSession } from './session.js';
+import { ARCHIVED, READ_ONLY, type AgentSession } from './session.js';
 import { command } from '../host/commands.js';
 import { prFrom } from './build/pr.js';
 import { busy } from '../host/restore/restore.js';
@@ -57,6 +57,21 @@ describe('a chat whose folder is gone', () => {
     s.sendPrompt('hi', 'm1');
     expect(send).not.toHaveBeenCalled();
     expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: READ_ONLY, unsent: 'm1' });
+  });
+});
+
+describe('an archived chat', () => {
+  it('is read without its agent until it is restored', () => {
+    const { s } = fakeSession();
+    const start = vi.spyOn(s.driver, 'start');
+    s.setSession({ readOnly: true, archived: {} });
+    s.start();
+    s.sendPrompt('hi', 'm1');
+    expect(start).not.toHaveBeenCalled();
+    expect(s.state.events.at(-1)).toMatchObject({ kind: 'system', text: ARCHIVED, unsent: 'm1' });
+    s.setSession({ readOnly: false, archived: null });
+    s.start();
+    expect(start).toHaveBeenCalledOnce();
   });
 });
 

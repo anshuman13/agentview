@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { SDKSessionInfo } from '@anthropic-ai/claude-agent-sdk';
-import { lastMessageTime, ownBranch, savedSession } from './sessions.js';
+import { lastMessageTime } from './lines.js';
+import { ownBranch, savedSession } from './sessions.js';
 
 const info = (firstPrompt?: string, extra: Partial<SDKSessionInfo> = {}) =>
   ({ sessionId: 's', summary: 'T', lastModified: 1, firstPrompt, ...extra }) as SDKSessionInfo;

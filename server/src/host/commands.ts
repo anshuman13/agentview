@@ -1,6 +1,6 @@
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
-import type { AgentSession } from '../session/session.js';
+import { ARCHIVED, type AgentSession } from '../session/session.js';
 import { parseBuild, parsePause } from '../../../shared/build/build.js';
 import { buildApart, subtask } from './chats.js';
 import { controlRun, onEngine, toTask, typedBuild, typedPause } from './builds.js';
@@ -40,6 +40,12 @@ function taskCommand(chat: AgentSession, msg: ClientMessage) {
     toTask(chat, msg.text, shortId(msg.id));
   else if (!IN_TASK.includes(msg.type)) throw new Error('This is a task of a build. Write to it, or pause its build');
   else return chatCommand(chat, msg);
+}
+
+// An archived chat is only read, so its agent never starts. What a client asks for by itself is left out quietly.
+function archivedCommand(chat: AgentSession, msg: ClientMessage) {
+  if (msg.type === 'prompt' || msg.type === 'queue' || msg.type === 'steer') chat.unsent(ARCHIVED, shortId(msg.id));
+  else if (!['mcp_status', 'usage', 'context_usage'].includes(msg.type)) throw new Error(ARCHIVED);
 }
 
 // What the host runs itself: /subtask, /build and a typed request to pause a build.
@@ -103,6 +109,7 @@ function setModelCommand(chat: AgentSession, msg: Msg<'set_model'>) {
 // Chat-level commands from a client. The ones whose failure the client should hear about return their promise.
 // biome-ignore lint/suspicious/noConfusingVoidType: it forwards handlers that return void or a promise, and main.ts awaits either
 export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown> | void {
+  if (chat.archived) return archivedCommand(chat, msg);
   return chat.task ? taskCommand(chat, msg) : chatCommand(chat, msg);
 }
 

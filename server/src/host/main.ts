@@ -20,6 +20,7 @@ import {
   newInFolder,
   openSaved,
   prompt,
+  restored,
   reviseRun,
 } from './chats.js';
 import { liveList, broadcastLive, runs } from './listing.js';
@@ -176,6 +177,8 @@ async function handle(req: HostRequest): Promise<unknown> {
     case 'seen':
       await sendMark(req.row);
       return broadcastLive();
+    case 'restored':
+      return restored(req.sessions);
     case 'pins':
       return sendPins();
     case 'ask':

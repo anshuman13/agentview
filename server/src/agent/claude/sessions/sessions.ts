@@ -11,6 +11,7 @@ import {
 import type { SavedSession } from '../../../../../shared/protocol.js';
 import { chatTitle } from '../../../../../shared/util.js';
 import { CLAUDE_DIR, projectDir } from './history.js';
+import { lastMessageTime } from './lines.js';
 
 const statSig = (file: string) =>
   stat(file).then(
@@ -50,20 +51,6 @@ export async function listSessions(opts: ListSessionsOptions = {}) {
   cache.set(key, { sig, list });
   list.catch(() => cache.get(key)?.list === list && cache.delete(key));
   return list;
-}
-
-export function lastMessageTime(tail: string) {
-  const lines = tail.split('\n');
-  for (let i = lines.length - 1; i >= 0; i--) {
-    if (!lines[i].includes('"timestamp"')) continue;
-    try {
-      const e = JSON.parse(lines[i]);
-      if ((e.type === 'user' || e.type === 'assistant') && e.timestamp) return Date.parse(e.timestamp) || null;
-    } catch {
-      // A torn or partial line is skipped.
-    }
-  }
-  return null;
 }
 
 const TAIL = 256 * 1024;

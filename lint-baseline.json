@@ -84,7 +84,6 @@
  "suspicious/noExplicitAny server/src/agent/codex/driver.test.ts": 9,
  "suspicious/noExplicitAny server/src/agent/codex/mcp.test.ts": 1,
  "suspicious/noExplicitAny server/src/agent/codex/stream.test.ts": 1,
- "suspicious/noImplicitAnyLet server/src/agent/claude/sessions/search.ts": 1,
  "suspicious/noImplicitAnyLet server/src/agent/claude/sessions/subChatScan.ts": 1,
  "suspicious/noImportCycles server/src/agent/allChats.ts": 2,
  "suspicious/noImportCycles server/src/agent/claude/driver.ts": 2,

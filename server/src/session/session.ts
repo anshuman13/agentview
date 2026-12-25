@@ -54,6 +54,7 @@ import { codeDirAfterEdit } from '../workspace/codeDir.js';
 import { linkedTree, treeInfo, type ChatTree } from '../workspace/chatTree.js';
 
 export const READ_ONLY = "This chat's folder no longer exists, so it is read-only.";
+export const ARCHIVED = 'This chat is archived. Restore it to write in it.';
 // The tools whose call carries a review's findings.
 const FINDINGS_TOOLS = new Set(['ReportFindings', 'mcp__agentview__report_findings']);
 
@@ -374,7 +375,12 @@ export class AgentSession implements AgentHost {
     this.driver.close();
   }
 
+  get archived() {
+    return Boolean(this.state.session.archived);
+  }
+
   start() {
+    if (this.archived) return;
     this.driver.start();
   }
 
@@ -495,6 +501,7 @@ export class AgentSession implements AgentHost {
   }
 
   sendPrompt(text: string, id: string = randomUUID(), voice = false) {
+    if (this.archived) return this.unsent(ARCHIVED, id);
     if (this.state.session.readOnly) return this.unsent(READ_ONLY, id);
     this.pushEvent({ id, kind: 'user', text, at: Date.now(), ...(voice && { voice }) });
     this.enqueue(text, id);

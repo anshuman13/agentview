@@ -279,8 +279,10 @@ export type SessionInfo = {
   contextUsage?: ContextUsage | null;
   // Folders the agent may use besides the chat folder.
   dirs?: string[];
-  // The chat's folder is gone: the transcript shows, nothing can be sent.
+  // The chat's folder is gone or the chat is archived: the transcript shows, nothing can be sent.
   readOnly?: boolean;
+  // Set while the chat is archived. until: when it is deleted for good, not there for one that stays.
+  archived?: { until?: number } | null;
 };
 
 // The context window by category: kind used is in the window, buffer the auto-compact reserve, free what is left.
@@ -994,6 +996,8 @@ export type LiveChat = {
   spawnedBy?: string;
   // The session of the chat this side chat was copied from with /subtask.
   sideOf?: string;
+  // It is archived and open to read, so the lists of chats leave it out.
+  archived?: true;
   cwd: string;
   // The worktree the agent last edited in when it is not the chat's folder; file and git routes use it.
   workDir?: string;
@@ -1145,7 +1149,16 @@ export const BIN_MS = 7 * 24 * 60 * 60 * 1000;
 // An unpinned chat idle this long moves to the bin on its own; each repo keeps its latest row.
 export const ARCHIVE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type BinnedSession = { sessionId: string; title: string; cwd: string; lastModified: number; deletedAt: number };
+// An archived chat. deletedAt: when it was archived.
+export type BinnedSession = {
+  sessionId: string;
+  title: string;
+  cwd: string;
+  lastModified: number;
+  deletedAt: number;
+  // When it is deleted for good. Not there for one that stays until you delete it.
+  until?: number;
+};
 
 export type RepoKind = 'new' | 'web' | 'service' | 'infra' | 'data' | 'app' | 'docs' | 'other';
 

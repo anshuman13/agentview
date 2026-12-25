@@ -38,7 +38,8 @@ pub struct Binned {
     pub session_id: String,
     pub title: String,
     pub cwd: String,
-    pub deleted_at: f64,
+    // When it is deleted for good.
+    pub until: Option<f64>,
 }
 
 // A list route; an error reply (such as no worktree tool) reads as an empty list.

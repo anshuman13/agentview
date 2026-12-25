@@ -605,7 +605,7 @@ impl Sidebar {
                         .relative()
                         .flex_none()
                         .child(
-                            parts::chat_time(projects::bin_left(b.deleted_at, now), c)
+                            parts::chat_time(projects::bin_left(b, now), c)
                                 .group_hover(kit::ROW_GROUP, |s| s.opacity(0.)),
                         )
                         .child(

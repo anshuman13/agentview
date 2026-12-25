@@ -152,6 +152,9 @@ pub struct LiveChat {
     pub session_id: Option<String>,
     pub first_session: Option<String>,
     pub spawned_by: Option<String>,
+    // It is archived and open to read.
+    #[serde(default)]
+    pub archived: bool,
     #[serde(default)]
     pub cwd: String,
     // The chat's own worktree; the file and git routes use it.

@@ -4,6 +4,7 @@ import { stat } from 'node:fs/promises';
 import type { Account, AgentRuntime, Provider, ServerMessage } from '../../../shared/protocol.js';
 import { savedChat } from '../agent/allChats.js';
 import { resolveRoute, provider, rememberProvider, transcriptPath } from '../agent/registry.js';
+import { archivedAs, readable, restoreSessions } from '../agent/claude/sessions/bin.js';
 import { AgentSession } from '../session/session.js';
 import { phoneAlarm } from './phoneAlarm.js';
 import { READY, firstSentence } from '../session/build/runs.js';
@@ -238,17 +239,37 @@ export async function openSaved(asked: string) {
 }
 
 async function resumeSaved(sessionId: string) {
+  const archived = await archivedAs(sessionId);
+  // A packed chat gets its messages back to be read, with those of its earlier sessions.
+  if (archived) await readable(await groupOf(sessionId));
   const info = await savedChat(sessionId);
   if (!info) throw new Error('Session not found');
   if (!info.cwd) throw new Error('This session has no folder recorded, so it cannot be resumed');
   const tree = savedTree(sessionId);
-  if (tree) await reviveTree(tree).catch((err) => log('worktree', 'could not put back a worktree', err));
+  if (tree && !archived) await reviveTree(tree).catch((err) => log('worktree', 'could not put back a worktree', err));
   // A forked transcript still names the folder it was copied from.
   const dir = path.resolve((tree?.own && tree.dir) || info.cwd);
   // A chat whose folder is gone opens read-only, so its transcript stays readable.
   if ((await isDir(dir)) && dir !== PROJECT && !allowedFolder(dir))
     throw new Error(`Not a workspace folder: ${info.cwd}`);
-  return createChat(dir, sessionId, (await rootTitle(sessionId)) ?? info.title);
+  const chat = await createChat(dir, sessionId, (await rootTitle(sessionId)) ?? info.title);
+  if (archived) chat.setSession({ readOnly: true, archived });
+  return chat;
+}
+
+// An archived chat that is open to read can be written in again.
+export async function restored(sessions: string[]) {
+  for (const { chat } of [...live.values()]) {
+    const { sessionId, archived } = chat.state.session;
+    if (!archived || !sessionId || !sessions.includes(sessionId)) continue;
+    const tree = savedTree(sessionId);
+    if (tree) await reviveTree(tree).catch((err) => log('worktree', 'could not put back a worktree', err));
+    const gone = !(await isDir(chat.cwd));
+    if (!gone) watchTree(chat);
+    chat.setSession({ readOnly: gone, archived: null });
+    if (!gone && viewers(chat)) chat.start();
+  }
+  broadcastLive();
 }
 
 async function rootTitle(sessionId: string) {
@@ -579,6 +600,7 @@ export function endRun(id: string, why: string, pr?: string) {
 export async function reviseRun(id: string, text: string) {
   const run = runs.get(id);
   if (run?.review !== 'pending') throw new Error('The run is not waiting for review');
+  await restoreSessions(await groupOf(run.sessionId));
   const chat = await openSaved(run.sessionId);
   runs.update(id, { chatId: chat.id, state: 'running', why: '', review: undefined });
   chat.prompt(text).catch((err) => runs.end(id, errText(err).split('\n')[0], true));

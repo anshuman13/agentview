@@ -17,6 +17,8 @@ import { allowedServers, configDef, connectorGroups, connectorStatus, mcpConfig,
 import { chatMemory, memoryDirs, memoryFolders } from './memory.js';
 import { firstCommit, savedEvents } from './sessions/savedChat.js';
 import { searchMessages } from './sessions/search.js';
+import { searchPacked } from './sessions/packed.js';
+import { newestHits } from '../transcriptText.js';
 import { fileTail, listSessions, renameClaude, savedSession, sessionInfo } from './sessions/sessions.js';
 import { loadOpenRouter, openRouterView, saveOpenRouter } from './openrouter.js';
 import type { RawUsage } from '../../usage/store.js';
@@ -34,7 +36,11 @@ function claudeTranscripts(): Transcripts {
     list: async () => (await listSessions({ limit: 1000 })).map((x) => savedSession(x)),
     read: (id) => savedEvents(id),
     tail: (id) => fileTail(claudeTranscript(id)),
-    search: (words, max) => searchMessages(words.join(' '), undefined, max),
+    search: async (words, max) =>
+      newestHits(
+        (await Promise.all([searchMessages(words.join(' '), undefined, max), searchPacked(words, max)])).flat(),
+        max,
+      ),
     firstCommit: (id) => firstCommit(id),
     info: (id) => sessionInfo(id),
     rename: (id, title) => renameClaude(id, title),

@@ -9,7 +9,7 @@ import { openInChrome } from '../chrome/chrome.js';
 import { isProvider, provider, providerOf, providerOptions, strategyOf } from '../agent/registry.js';
 import { cancelSignIn, sendSignInCode, signInView, startSignIn } from '../agent/signIn.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
-import { emptyBin, helperWorktrees, listBin, restoreSession } from '../agent/claude/sessions/bin.js';
+import { binnedIds, emptyBin, helperWorktrees, listBin, restoreSessions } from '../agent/claude/sessions/bin.js';
 import { mutesRoute } from '../agent/mutes.js';
 import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
@@ -136,13 +136,19 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'ANY /api/sessions/bin': entry(() => listBin()),
     'POST /api/sessions/restore': entry(async ({ url }) => {
-      for (const id of await rowOf(url.searchParams.get('id') ?? '')) await restoreSession(id);
+      const ids = await rowOf(url.searchParams.get('id') ?? '');
+      try {
+        await restoreSessions(ids);
+      } catch (err) {
+        return failed(409, errText(err));
+      }
+      d.host.notify({ op: 'restored', sessions: ids });
       return { ok: true };
     }),
     'ANY /api/sessions': entry(async () => {
-      const [list, bin, summaries, links, spawned, sides, marks] = await Promise.all([
+      const [list, binned, summaries, links, spawned, sides, marks] = await Promise.all([
         listAll(),
-        listBin(),
+        binnedIds(),
         readSummaries(),
         listLinks(),
         listSpawned(),
@@ -150,7 +156,6 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         readMarks(),
       ]);
       const listed = new Set(list.map((s) => s.sessionId));
-      const binned = new Set(bin.map((b) => b.sessionId));
       const linked = (s: SavedSession): SavedSession => {
         const l = links[s.sessionId];
         const by = spawned[s.sessionId]?.parent;
@@ -259,17 +264,16 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     // The builds a chat started, for the build card: each with its run state, ticked tasks of its spec and last round.
     'ANY /api/chat/spawned': entry(async ({ url }) => {
       const ids = await groupOf(url.searchParams.get('session') ?? '');
-      const [spawned, list, bin, saved, links] = await Promise.all([
+      const [spawned, list, binned, saved, links] = await Promise.all([
         listSpawned(),
         listAll(),
-        listBin(),
+        binnedIds(),
         savedRuns(),
         listLinks(),
       ]);
       // Clients get only the last day's ended runs; an older build still needs its own to show Done.
       const runs = [...d.runs(), ...saved.filter((r) => !d.runs().some((x) => x.id === r.id))];
       const byId = new Map(list.map((x) => [x.sessionId, x]));
-      const binned = new Set(bin.map((b) => b.sessionId));
       const children = Object.entries(spawned)
         .filter(([child, l]) => ids.includes(l.parent) && !binned.has(child))
         .sort(([, a], [, b]) => a.at - b.at)
@@ -340,13 +344,14 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'ANY /api/sessions/search': entry(async ({ url }) => {
       const words = (url.searchParams.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
       const [hits, list, bin, links] = await Promise.all([searchAll(words), listAll(), listBin(), listLinks()]);
-      const binned = new Set(bin.map((b) => b.sessionId));
+      const archived = new Map(bin.map((b) => [b.sessionId, b]));
       const byId = new Map(list.map((x) => [x.sessionId, x]));
       return hits.flatMap((h) => {
-        const chat = byId.get(h.sessionId);
-        if (!chat || binned.has(h.sessionId)) return [];
+        const old = archived.get(h.sessionId);
+        const chat = old ?? byId.get(h.sessionId);
+        if (!chat) return [];
         const parent = links[h.sessionId] && { parentId: links[h.sessionId].parent };
-        return [{ ...h, title: chat.title, cwd: chat.cwd ?? '', ...parent }];
+        return [{ ...h, title: chat.title, cwd: chat.cwd ?? '', ...parent, ...(old && { archived: true }) }];
       });
     }),
   };

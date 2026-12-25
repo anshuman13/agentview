@@ -149,7 +149,7 @@ private fun LazyListScope.binRows(rows: SessionRows, shown: List<BinnedSession>,
             b.title.ifBlank { UNTITLED },
             { if (can) bin.restoring = b },
             RowLead.Blank,
-            line = metaLine(folderName(rows.projectOf(b.cwd)), binLeft(b.deletedAt)),
+            line = metaLine(folderName(rows.projectOf(b.cwd)), b.until?.let { binLeft(b.deletedAt) }),
             menu = if (can) {
                 { close ->
                     MenuItem("Restore", "discard", {

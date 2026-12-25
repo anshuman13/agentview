@@ -1,8 +1,9 @@
 import path from 'node:path';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { configDir, loggedInAccounts } from '../accounts.js';
-import { listBin } from './bin.js';
+import { binnedIds } from './bin.js';
 import { CLAUDE_DIR } from './history.js';
+import { messageLine } from './lines.js';
 import { listSessions } from './sessions.js';
 import { readSummaries, type Summaries } from '../../summaryStore.js';
 import { homeRelative, profileOf } from '../../../settings.js';
@@ -10,39 +11,6 @@ import { newestHits, snippetAround } from '../../transcriptText.js';
 import type { MessageHit } from '../../types.js';
 
 export type { MessageHit } from '../../types.js';
-
-function messageText(o: {
-  type?: string;
-  isMeta?: boolean;
-  isCompactSummary?: boolean;
-  message?: { content?: unknown };
-}) {
-  if ((o.type !== 'user' && o.type !== 'assistant') || o.isMeta || o.isCompactSummary) return '';
-  const c = o.message?.content;
-  if (typeof c === 'string') return c;
-  if (!Array.isArray(c)) return '';
-  return c
-    .filter((b) => b?.type === 'text' && typeof b.text === 'string')
-    .map((b) => b.text)
-    .join('\n');
-}
-
-export function messageLine(line: string) {
-  let o;
-  try {
-    o = JSON.parse(line);
-  } catch {
-    return null;
-  }
-  const text = messageText(o).replace(/\s+/g, ' ').trim();
-  if (!text || text.startsWith('<') || !o.sessionId) return null;
-  return {
-    sessionId: o.sessionId as string,
-    role: o.type as 'user' | 'assistant',
-    text,
-    at: (o.timestamp ?? '') as string,
-  };
-}
 
 export function lineHit(line: string, words: string[]): MessageHit | null {
   const m = messageLine(line);
@@ -113,7 +81,7 @@ async function indexFile(file: string, mtime: number, size: number, read: typeof
 
 type ChatSearchDeps = {
   dirs: () => string[];
-  binned: () => Promise<string[]>;
+  binned: () => Promise<Iterable<string>>;
   titles: () => Promise<Map<string, string>>;
   summaries: () => Promise<Summaries>;
   read: typeof readFile;
@@ -130,7 +98,7 @@ const defaultDeps: ChatSearchDeps = {
       .map(configDir)
       .filter((d): d is string => !!d),
   ],
-  binned: async () => (await listBin()).map((b) => b.sessionId),
+  binned: () => binnedIds(),
   titles: async () => new Map((await listSessions({ limit: 1000 })).map((s) => [s.sessionId, s.summary ?? ''])),
   summaries: readSummaries,
   read: readFile,
@@ -179,7 +147,7 @@ export async function searchChats(
   if (!words.length) return 'Give at least one word to search for.';
   await refreshIndex(d.dirs(), d.read);
   const [binned, titles, summaries] = await Promise.all([
-    d.binned().catch(() => [] as string[]),
+    d.binned().catch((): Iterable<string> => []),
     d.titles().catch(() => new Map<string, string>()),
     d.summaries().catch(() => ({}) as Summaries),
   ]);

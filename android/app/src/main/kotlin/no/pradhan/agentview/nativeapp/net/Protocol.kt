@@ -175,6 +175,8 @@ data class LiveChat(
     val firstSession: String? = null,
     val spawnedBy: String? = null,
     val sideOf: String? = null,
+    // It is archived and open to read, so no list has it.
+    val archived: Boolean = false,
     val stalled: Boolean = false,
     val model: String? = null,
     val edits: Edits? = null,
@@ -401,6 +403,8 @@ data class SessionInfo(
     val contextUsage: ContextUsage? = null,
     val dirs: List<String> = emptyList(),
     val readOnly: Boolean = false,
+    // Set while the chat is archived.
+    val archived: Archived? = null,
     // The waiting messages stay until Send now, or until a usage limit resets.
     val queueHeld: QueueHeld? = null,
     val plan: SessionPlan? = null,
@@ -408,6 +412,10 @@ data class SessionInfo(
 
 @Serializable
 data class QueueHeld(val until: Long? = null)
+
+// until: when the chat is deleted for good, null for one that stays.
+@Serializable
+data class Archived(val until: Long? = null)
 
 // shared/protocol.ts ContextUsage: the context window by category; kind is used, buffer or free.
 @Serializable

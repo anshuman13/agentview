@@ -47,14 +47,15 @@ data class Repo(
 @Serializable
 data class Worktree(val id: String = "", val repo: String = "", val cwd: String, val name: String = "")
 
-// An archived chat in the bin (shared/protocol.ts BinnedSession); the server deletes it BIN_MS after deletedAt.
+// An archived chat (shared/protocol.ts BinnedSession). The server deletes it at `until`; without one it stays.
 @Serializable
 data class BinnedSession(
     val sessionId: String,
     val title: String = "",
     val cwd: String = "",
     val lastModified: Long = 0,
-    val deletedAt: Long = 0
+    val deletedAt: Long = 0,
+    val until: Long? = null
 )
 
 // What /code-review reported for a PR number or the working tree ("local") of one repo

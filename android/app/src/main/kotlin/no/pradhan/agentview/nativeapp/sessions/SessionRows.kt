@@ -166,7 +166,8 @@ internal fun rememberSessionRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -
     val open = rememberUpdatedState(onOpen)
     val shown = shownId.takeIf { beside }
     return remember(live, ws, muted, shown) {
-        SessionRows(hub, SessionChats(live, ws, muted, shown), dialogs, scope, opening) { open.value() }
+        val chats = SessionChats(live.filterNot { it.archived }, ws, muted, shown)
+        SessionRows(hub, chats, dialogs, scope, opening) { open.value() }
     }
 }
 

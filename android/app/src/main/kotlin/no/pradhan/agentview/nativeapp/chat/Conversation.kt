@@ -96,7 +96,7 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
     if (tasks == null) ChatAsks(hub, talk)
     OverBox(hub, talk, asks = pending.isNotEmpty(), withChats)
     if (session?.readOnly == true) {
-        EmptyState("Folder missing: this chat is read-only")
+        EmptyState(if (session.archived != null) "Archived" else "Folder missing: this chat is read-only")
     } else {
         // In the tasks the request is answered in their list, and the box stays.
         val over = tasks == null && pending.isNotEmpty()

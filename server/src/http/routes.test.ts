@@ -17,7 +17,7 @@ const mocks = {
   listLinks: vi.fn(async (): Promise<object> => ({})),
   listSpawned: vi.fn(async () => ({})),
   groupOf: vi.fn(async (id: string) => [id]),
-  restoreSession: vi.fn(),
+  restoreSessions: vi.fn(),
   searchMessages: vi.fn(),
   savedEvents: vi.fn(),
   firstCommit: vi.fn(async () => null),
@@ -63,8 +63,9 @@ vi.mock('../agent/claude/sessions/sessions.js', () => ({
 vi.mock('../agent/claude/sessions/pins.js', () => ({ removeChat: mocks.removeChat, pinsRoute: vi.fn() }));
 vi.mock('../agent/claude/sessions/bin.js', () => ({
   listBin: mocks.listBin,
+  binnedIds: async () => new Set<string>(),
   emptyBin: vi.fn(),
-  restoreSession: mocks.restoreSession,
+  restoreSessions: mocks.restoreSessions,
   helperWorktrees: mocks.helperWorktrees,
 }));
 const realSub = await import('../agent/subChats.js');

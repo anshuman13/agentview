@@ -61,7 +61,9 @@ describe('listBin', () => {
     fs.mkdirSync(sub, { recursive: true });
     fs.writeFileSync(path.join(sub, 'agent-1.jsonl'), '{}\n');
     expect(await bin.removeSession(EXP, false)).toEqual({ purged: false });
-    expect((await bin.listBin(Date.now() + BIN_MS + 1000)).map((b) => b.sessionId)).not.toContain(EXP);
+    const packed = (await bin.listBin(Date.now() + BIN_MS + 1000)).find((b) => b.sessionId === EXP);
+    expect(packed).toMatchObject({ title: 'first prompt' });
+    expect(packed?.until).toBeUndefined();
     const gz = path.join(archive(), `${EXP}.jsonl.gz`);
     expect(new TextDecoder().decode(Bun.gunzipSync(fs.readFileSync(gz)))).toContain('first prompt');
     expect(fs.existsSync(path.join(archive(), EXP, 'subagents', 'agent-1.jsonl'))).toBe(true);

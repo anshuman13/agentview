@@ -61,7 +61,7 @@ describe('no chat is lost', () => {
     await pins.pin(id(1, 3));
     expect(await pins.removeChat(id(1, 3), false)).toEqual({ purged: false });
     expect(await pins.listPins()).toContain(id(1, 3));
-    await bin.restoreSession(id(1, 3));
+    await bin.restoreSessions([id(1, 3)]);
     expect((await bin.listBin()).map((b) => b.sessionId)).not.toContain(id(1, 3));
     expect(await pins.listPins()).toContain(id(1, 3));
   });

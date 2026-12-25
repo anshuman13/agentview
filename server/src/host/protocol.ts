@@ -56,6 +56,8 @@ export type HostRequest =
   | { op: 'close'; id: string }
   | { op: 'rename'; sessionId: string; title: string }
   | { op: 'seen'; row: string }
+  // These chats are taken out of the archive.
+  | { op: 'restored'; sessions: string[] }
   // The pinned or the muted chats changed.
   | { op: 'pins' }
   | { op: 'ask'; cwd: string; prompt: string; from?: string; fresh?: boolean }

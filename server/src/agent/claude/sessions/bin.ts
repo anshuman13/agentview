@@ -9,6 +9,8 @@ import { projectDir } from './history.js';
 import { claudeTranscript } from './chatMentions.js';
 import { forgetThread } from '../../codex/threads.js';
 import { codexArchive, isCodexId } from '../../codex/transcripts.js';
+import { taskSessions } from '../../taskSessions.js';
+import { dropPacked, isPacked, listPacked, packedIds, unpack } from './packed.js';
 
 const store = jsonFile<BinnedSession[]>(path.join(os.homedir(), '.mekk', 'bin.json'), []);
 
@@ -31,13 +33,39 @@ export const archiveTranscript = async (id: string) => {
   return true;
 };
 
-export const listBin = (now = Date.now()) =>
+const kept = (now: number) =>
   store.update(async (list) => {
     const expired = list.filter((b) => now - b.deletedAt > BIN_MS);
     if (!expired.length) return list;
     for (const b of expired) await archiveTranscript(b.sessionId).catch(() => undefined);
     return list.filter((b) => !expired.includes(b));
   });
+
+// The chats packed before now are in it too, without the sessions of build tasks.
+export async function listBin(now = Date.now()): Promise<BinnedSession[]> {
+  const bin = await kept(now);
+  const [packed, hidden] = await Promise.all([listPacked(), taskSessions()]);
+  const has = new Set(bin.map((b) => b.sessionId));
+  return [
+    ...bin.map((b) => ({ ...b, until: b.deletedAt + BIN_MS })),
+    ...packed.filter((p) => !has.has(p.sessionId) && !hidden[p.sessionId]),
+  ];
+}
+
+// Without reading what the packed ones are.
+export const binnedIds = async () => new Set([...(await store.read()).map((b) => b.sessionId), ...packedIds()]);
+
+// The day an archived chat is deleted for good, null for a chat that is not archived.
+export async function archivedAs(id: string): Promise<{ until?: number } | null> {
+  if (isPacked(id)) return {};
+  const entry = (await store.read()).find((b) => b.sessionId === id);
+  return entry ? { until: entry.deletedAt + BIN_MS } : null;
+}
+
+// Gives the packed ones of these chats their messages back, to be read. They stay archived.
+export async function readable(ids: string[]) {
+  for (const id of ids) await unpack(id);
+}
 
 export const removeSession = async (id: string, purge: boolean) => {
   const ours = await forgetThread(id);
@@ -85,6 +113,11 @@ export const emptyBin = async () => {
   });
 };
 
-export const restoreSession = async (id: string) => {
-  await store.update((list) => list.filter((b) => b.sessionId !== id));
-};
+// Every packed one is put back before anything is taken out of the bin, so a failure leaves all of them archived.
+export async function restoreSessions(ids: string[]) {
+  await readable(ids);
+  await store.update((list) =>
+    list.some((b) => ids.includes(b.sessionId)) ? list.filter((b) => !ids.includes(b.sessionId)) : list,
+  );
+  for (const id of ids) await dropPacked(id);
+}

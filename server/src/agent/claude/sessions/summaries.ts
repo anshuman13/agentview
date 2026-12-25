@@ -3,7 +3,7 @@ import { listAll } from '../../allChats.js';
 import { strategyOf } from '../../registry.js';
 import { freshAccount, isLimited, verifyLimit } from '../accounts.js';
 import { haiku } from '../haiku.js';
-import { listBin } from './bin.js';
+import { binnedIds } from './bin.js';
 import { readSummaries, saveSummaries, type Summaries } from '../../summaryStore.js';
 
 const EVERY = 30 * 60_000;
@@ -48,8 +48,8 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, MAX_
 // An empty or failed answer is saved as an empty summary, so the chat is not retried until it changes.
 // Summaries are kept as each chat finishes, so an overage stop only leaves the rest for the next pass.
 async function summarisePass(running: Set<string>) {
-  const [list, bin, summaries] = await Promise.all([listAll(), listBin(), readSummaries()]);
-  const skip = new Set([...running, ...bin.map((b) => b.sessionId)]);
+  const [list, bin, summaries] = await Promise.all([listAll(), binnedIds(), readSummaries()]);
+  const skip = new Set([...running, ...bin]);
   for (const x of pickChats(list, summaries, skip)) {
     const account = x.cwd ? freshAccount(x.cwd) : 'main';
     if (await verifyLimit(account)) continue;

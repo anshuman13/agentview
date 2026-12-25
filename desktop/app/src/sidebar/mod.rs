@@ -350,9 +350,10 @@ fn live_of<'a>(live: &[(&str, &'a LiveChat)], session: &str) -> Option<&'a LiveC
     live.iter().find(|(row, _)| *row == session).map(|(_, l)| *l)
 }
 
-// Each live chat with the listed session it belongs to.
+// Each live chat with the listed session it belongs to. An archived one that is open to read stands in no list.
 fn live_rows<'a>(saved: &'a [SavedSession], live: &'a [LiveChat]) -> Vec<(&'a str, &'a LiveChat)> {
     live.iter()
+        .filter(|l| !l.archived)
         .filter_map(|l| {
             let listed = |id: &&str| saved.iter().any(|s| s.session_id == **id);
             let now = l.session_id.as_deref();
@@ -493,9 +494,7 @@ impl Sidebar {
                 }
                 let now = now();
                 let saved = s.saved.iter().map(|c| projects::ago(now - c.last_modified));
-                let ages = saved
-                    .chain(s.bin.iter().map(|b| projects::bin_left(b.deleted_at, now)))
-                    .collect();
+                let ages = saved.chain(s.bin.iter().map(|b| projects::bin_left(b, now))).collect();
                 if s.ages != ages {
                     s.ages = ages;
                     cx.notify();
