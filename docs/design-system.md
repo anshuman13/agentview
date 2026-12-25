@@ -447,7 +447,8 @@ never import material3.
   `Plain` is only its muted text, for the lesser of two buttons in a row. No button is coloured
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
-- `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
+- `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill. A `FieldLook` makes a field a grey box, a grey
+  pill, or outlined on the ground of a card, as in All chats
 - `RadioMark`, `TickMark`: the circle and the box in front of an answer to pick one or several of; the row takes the tap
 - `FilterSearch`: a `SearchField` with one filter icon beside it, in the text colour while a filter is on
 - `InlineField`: text edited where it stands on a page, with no box around it

@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import no.pradhan.agentview.nativeapp.app.NoTabBar
 import no.pradhan.agentview.nativeapp.app.hub.loadBin
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.hub.searchMessages
@@ -43,11 +44,11 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.CloseHeader
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FieldLook
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loading
@@ -86,6 +87,8 @@ internal fun AllChats(rows: SessionRows, onBack: () -> Unit, focus: Boolean = fa
         hub.refreshWorkspace()
         hub.loadBin()
     }
+    NoTabBar(hub)
+    val read = rememberRead(rows, filter == Filter.Archived, query.isNotBlank())
     val picking = deeds.picked != null
     BackHandler(picking) { deeds.picked = null }
     Column(Modifier.fillMaxSize()) {
@@ -97,17 +100,27 @@ internal fun AllChats(rows: SessionRows, onBack: () -> Unit, focus: Boolean = fa
                     ArchivedActions(deeds, any = !bin.isNullOrEmpty(), query)
                 }
             }
-            Row(Modifier.padding(end = Tokens.listPad), verticalAlignment = Alignment.CenterVertically) {
-                SearchField(query, { query = it }, "Search chats", Modifier.weight(1f), focus && filter == Filter.All)
-                Chip(filter.label, { choosing = true }, on = true, trailingIcon = "chevron-down")
+            if (toolsShown(every, read, query, filter)) {
+                Tools(query, { query = it }, filter, focus && filter == Filter.All) { choosing = true }
             }
         }
-        Column(Modifier.weight(1f)) { Body(rows, shown, look, query, filter) { query = "" } }
+        Column(Modifier.weight(1f)) { Body(rows, read, shown, look, query, filter) { query = "" } }
         Foot(deeds)
     }
     if (choosing) FilterSheet(filter, { filter = it }, { choosing = false })
     deeds.question?.let { DeleteSheet(it, deeds::answer) }
 }
+
+// Without a chat to search they are away, but what you typed or picked stays, so that you can change it.
+private fun toolsShown(every: List<AnyChat>, read: Read, query: String, filter: Filter) =
+    query.isNotBlank() || filter != Filter.All || read == Read.Yes && every.isNotEmpty()
+
+@Composable
+private fun Tools(query: String, onQuery: (String) -> Unit, filter: Filter, focus: Boolean, onFilter: () -> Unit) =
+    Row(Modifier.padding(end = Tokens.listPad), verticalAlignment = Alignment.CenterVertically) {
+        SearchField(query, onQuery, "Search chats", Modifier.weight(1f), focus, FieldLook.Outlined)
+        Button(filter.label, onFilter, trailingIcon = "chevron-down")
+    }
 
 // Delete all is there while there is something to delete and you look at all of it.
 @Composable
@@ -158,6 +171,7 @@ private fun rememberLook(rows: SessionRows, query: String): Look {
 @Composable
 private fun Body(
     rows: SessionRows,
+    read: Read,
     shown: List<AnyChat>,
     look: Look,
     query: String,
@@ -165,8 +179,6 @@ private fun Body(
     onClear: () -> Unit
 ) {
     val hub = rows.hub
-    val searching = query.isNotBlank()
-    val read = rememberRead(rows, filter == Filter.Archived, searching)
     when {
         read == Read.Failed -> EmptyState("The chats could not be loaded.", small = false) {
             Button("Retry", {
@@ -174,8 +186,8 @@ private fun Body(
                 hub.loadBin()
             })
         }
-        read == Read.Not -> Loading("Loading…")
-        searching -> Results(rows, shown, look, query, filter, onClear)
+        read == Read.Not -> Loading("Loading…", small = false)
+        query.isNotBlank() -> Results(rows, shown, look, query, filter, onClear)
         shown.isEmpty() -> NoChats(rows, filter)
         else -> Groups(rows, shown, filter)
     }
@@ -184,7 +196,7 @@ private fun Body(
 @Composable
 private fun NoChats(rows: SessionRows, filter: Filter) = EmptyState(filter.nothing, small = false) {
     if (filter == Filter.All && !rows.hub.readOnly) {
-        Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) }, variant = ButtonVariant.Filled)
+        Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) })
     }
 }
 
@@ -254,6 +266,7 @@ private fun ChatRow(rows: SessionRows, chat: AnyChat, filter: Filter, query: Str
         if (picked == null) chat.lead() else RowLead.Tick(chat.id in picked),
         line = line.ifEmpty { null }?.let { boldMatches(it, query) },
         time = usedAt(chat.at, System.currentTimeMillis()),
+        middle = true,
         onHold = if (canPick && picked == null) ({ deeds.pick(chat.id) }) else null
     )
 }

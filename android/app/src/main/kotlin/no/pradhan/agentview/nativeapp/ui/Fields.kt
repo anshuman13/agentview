@@ -75,7 +75,7 @@ fun TextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    pill: Boolean = false,
+    look: FieldLook = FieldLook.Box,
     style: TextStyle = Type.body,
     enabled: Boolean = true,
     label: String? = null,
@@ -87,14 +87,14 @@ fun TextField(
         FieldColumn(label, hint, error, modifier, enabled) {
             TextField(
                 value, onValueChange, Modifier, placeholder, singleLine, minLines, maxLines, keyboardOptions,
-                keyboardActions, leading, trailing, pill, style, enabled, size = size, invalid = error != null
+                keyboardActions, leading, trailing, look, style, enabled, size = size, invalid = error != null
             )
         }
         return
     }
     TextField(
         value, onValueChange, modifier, placeholder, singleLine, minLines, maxLines, keyboardOptions,
-        keyboardActions, leading, trailing, pill, style, enabled, size = size, invalid = false
+        keyboardActions, leading, trailing, look, style, enabled, size = size, invalid = false
     )
 }
 
@@ -111,7 +111,7 @@ private fun TextField(
     keyboardActions: KeyboardActions,
     leading: (@Composable () -> Unit)?,
     trailing: (@Composable () -> Unit)?,
-    pill: Boolean,
+    look: FieldLook,
     style: TextStyle,
     enabled: Boolean,
     size: FieldSize,
@@ -147,7 +147,7 @@ private fun TextField(
         interactionSource = interaction,
         decorationBox = { inner ->
             FieldFrame(
-                value.isEmpty(), focused, placeholder, singleLine, pill, style, leading, trailing, inner, size, invalid
+                value.isEmpty(), focused, placeholder, singleLine, look, style, leading, trailing, inner, size, invalid
             )
         },
     )
@@ -230,7 +230,9 @@ fun TextField(
         singleLine = singleLine, minLines = minLines,
         interactionSource = interaction,
         decorationBox = { inner ->
-            FieldFrame(value.text.isEmpty(), focused, placeholder, singleLine, false, Type.body, null, null, inner)
+            FieldFrame(
+                value.text.isEmpty(), focused, placeholder, singleLine, FieldLook.Box, Type.body, null, null, inner
+            )
         },
     )
 }
@@ -241,7 +243,7 @@ private fun FieldFrame(
     focused: Boolean,
     placeholder: String,
     singleLine: Boolean,
-    pill: Boolean,
+    look: FieldLook,
     style: TextStyle,
     leading: (@Composable () -> Unit)?,
     trailing: (@Composable () -> Unit)?,
@@ -250,11 +252,14 @@ private fun FieldFrame(
     invalid: Boolean = false,
 ) {
     val c = av
-    val shape = RoundedCornerShape(if (pill) size.height / 2 else Tokens.radius)
+    val shape = RoundedCornerShape(look.radius(size))
+    val outlined = look == FieldLook.Outlined
+    val ground = if (outlined) c.groupCard else c.sunken
+    val line = fieldBorder(focused, invalid, c, if (outlined) c.borderCard else Color.Transparent)
     Row(
         Modifier.fillMaxWidth().heightIn(
             min = size.height
-        ).clip(shape).background(c.sunken).border(Tokens.hairline, fieldBorder(focused, invalid, c), shape)
+        ).clip(shape).background(ground).border(Tokens.hairline, line, shape)
             .padding(
                 start = if (leading != null) Tokens.sp4 else Tokens.sp6,
                 end = if (trailing != null) Tokens.gapXs else Tokens.sp6
@@ -279,15 +284,16 @@ private fun FieldFrame(
     }
 }
 
-// Search field (web .jb-search): a pill with a search glyph and a clear button. With focus the cursor is in it when it
-// opens empty.
+// Search field (web .jb-search): a pill, or another look, with a search glyph and a clear button. With focus the cursor
+// is in it when it opens empty.
 @Composable
 fun SearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    focus: Boolean = false
+    focus: Boolean = false,
+    look: FieldLook = FieldLook.Pill
 ) {
     val asks = remember { FocusRequester() }
     if (focus) LaunchedEffect(Unit) { if (value.isEmpty()) asks.requestFocus() }
@@ -297,7 +303,7 @@ fun SearchField(
         modifier.focusRequester(asks).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         placeholder = placeholder,
         singleLine = true,
-        pill = true,
+        look = look,
         leading = { AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted) },
         trailing = if (value.isNotEmpty()) { { IconBtn("close", "Clear", { onValueChange("") }) } } else null,
     )
@@ -323,13 +329,22 @@ fun FieldLabel(text: String) = Text(text, style = Type.label, color = av.fgMuted
 // Field sizes (web TextField sm, md, lg): minimum heights from the control tokens; md keeps the 48dp touch row.
 enum class FieldSize(val height: Dp) { Sm(Tokens.controlSm), Md(Tokens.touch), Lg(Tokens.controlLg) }
 
+// A grey box, a grey pill, or outlined on the ground of a card.
+enum class FieldLook { Box, Pill, Outlined }
+
+private fun FieldLook.radius(size: FieldSize) = when (this) {
+    FieldLook.Box -> Tokens.radius
+    FieldLook.Pill -> size.height / 2
+    FieldLook.Outlined -> Tokens.radiusLg
+}
+
 // Choice sizes (web Checkbox, Switch, Radio sm, md): sm draws the control smaller, the row keeps its 48dp target.
 enum class ChoiceSize(val scale: Float) { Sm(CHOICE_SM_SCALE), Md(1f) }
 
-fun fieldBorder(focused: Boolean, invalid: Boolean, c: AvColors): Color = when {
+fun fieldBorder(focused: Boolean, invalid: Boolean, c: AvColors, rest: Color = Color.Transparent): Color = when {
     invalid -> c.err
     focused -> c.fg
-    else -> Color.Transparent
+    else -> rest
 }
 
 // FieldFrame (web): label above, the control, then the error in err or else one hint line, sp2 apart.

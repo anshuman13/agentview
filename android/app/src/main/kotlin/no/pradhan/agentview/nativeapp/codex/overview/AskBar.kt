@@ -50,6 +50,7 @@ import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
 import no.pradhan.agentview.nativeapp.codex.thread.waitingJob
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipTone
+import no.pradhan.agentview.nativeapp.ui.FieldLook
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -249,7 +250,7 @@ private fun AskField(
             Modifier.weight(1f),
             placeholder = if (uploading > 0) "Uploading image…" else placeholder,
             maxLines = MAX_LINES,
-            pill = true,
+            look = FieldLook.Pill,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { if (ready && onStop == null) onSend?.invoke() })
         )

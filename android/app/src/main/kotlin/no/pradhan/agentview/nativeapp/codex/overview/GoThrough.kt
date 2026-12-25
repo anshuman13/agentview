@@ -12,7 +12,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,10 +25,10 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.NoTabBar
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.chats.Answer
 import no.pradhan.agentview.nativeapp.codex.CodexState
@@ -121,14 +120,6 @@ private fun rememberSteps(needs: List<Need>, from: Int): Steps {
     return steps
 }
 
-// The tab bar is away while Go through is open.
-@Composable
-private fun FullScreen(hub: Hub) {
-    val hidden by hub.shell.navHidden.collectAsStateWithLifecycle()
-    LaunchedEffect(hidden) { if (!hidden) hub.shell.navHidden.value = true }
-    DisposableEffect(hub) { onDispose { hub.shell.navHidden.value = false } }
-}
-
 // What needs you, one at a time in the thread's order. An action slides the next one in and can be undone, which slides
 // back; a swipe goes on without deciding. With only it goes through that list instead, such as what people asked for
 // or the memories to approve. from is the page it opens on, after the ones the list before it showed.
@@ -145,7 +136,7 @@ fun GoThroughPage(
     only: List<Need>? = null,
     from: Int = 0
 ) {
-    FullScreen(hub)
+    NoTabBar(hub)
     val live by hub.store.state.select { it.live }
     val needs = remember(only, live, st.items, profile, now / MINUTE_MS) {
         only ?: homeNeeds(live, st.items, profile, now)

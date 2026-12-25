@@ -14,7 +14,7 @@ class ShellState {
     // The page shows the open chat's transcript (showsChat).
     val chatShows = MutableStateFlow(false)
 
-    // A page covers the tab bar, as Go through does.
+    // A page is open without the tab bar (NoTabBar).
     val navHidden = MutableStateFlow(false)
 
     // The transcript is scrolled down, so the bars around it make room.

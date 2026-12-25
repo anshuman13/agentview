@@ -95,7 +95,7 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
 
 - **Tabs**: Mordin, Tasks and Meetings share one pill, and Sessions has its own beside it, with a yellow dot while a chat
   needs you (`waiting` in `CountsLogic.kt`). From 600dp a rail has the same ones. A tap on the shown tab goes to its
-  top. A long press on Sessions in the bar opens Switch Mac (`MacSheet`), the list of Settings > Mac; a tap on a Mac switches to it and shows its sessions. A chat has no tab: it opens over the page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`)
+  top. A long press on Sessions in the bar opens Switch Mac (`MacSheet`), the list of Settings > Mac; a tap on a Mac switches to it and shows its sessions. A chat has no tab: it opens over the page it came from, and it and the pages over it have no tab bar (`barShown` in `BottomBarLogic.kt`). Go through and All chats have none either (`NoTabBar`)
 - **Back** (`History.kt`) goes to the screen you came from, with the button and the gesture alike, after it closed what is
   open on the page. The whole app has one history, and each screen is in it once: opening it again moves it to the end. A
   link or a notification returns to the screen it was opened over. When it started the app, a chat goes to Sessions and a
@@ -220,6 +220,8 @@ One page in both apps with every open, closed and archived chat (`desktop/app/sr
 texts in `shared/fixtures/all-chats.json`).
 
 - **Filter**: All, Needs you, Working, Failed or Archived. All leaves the archived chats out until you search
+- On the phone the search field and the filter are away while the page loads, could not load or has no chats, unless you
+  typed or picked a filter
 - **Groups**: Today, Last 7 days, this month, the earlier months of this year, then each year. Today, the last 7 days and the
   newest group are open, and the older ones are closed
 - **Search** finds chats with every word in their name, and from 3 letters also those where it was said, archived ones too

@@ -86,6 +86,7 @@ fun Button(
     icon: String? = null,
     enabled: Boolean = true,
     fill: Boolean = false,
+    trailingIcon: String? = null,
 ) {
     val (bg, fg) = buttonColors(variant, av)
     val (h, pad, sized) = when (size) {
@@ -110,6 +111,7 @@ fun Button(
     ) {
         if (icon != null) AvIcon(icon, null, Tokens.iconSm, tint = fg)
         Text(text, style = style, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (trailingIcon != null) AvIcon(trailingIcon, null, Tokens.iconSm, tint = fg)
     }
 }
 
