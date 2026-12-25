@@ -116,7 +116,16 @@ impl BuildPage {
             .items_center()
             .gap(tokens::SPACE_4)
             .text_size(tokens::TEXT_SMALL);
-        let Some((under, name)) = self.crumbs(view) else {
+        let crumbs = self.crumbs(view);
+        // Over the page of a task: its name is the way back.
+        let (large, crumbs) = match self.large_in(view) {
+            Some(screen) => {
+                let task = crumbs.map_or_else(|| view.sum.title.clone(), |(_, name)| name);
+                (self.built_menus(view, screen, c, cx), Some((task.clone(), task)))
+            }
+            None => (Vec::new(), crumbs),
+        };
+        let Some((under, name)) = crumbs else {
             return head;
         };
         let (focus, hover, strong) = (c.focus, c.card_hover, c.fg_strong);
@@ -143,7 +152,7 @@ impl BuildPage {
         let arrow = own
             .is_some()
             .then(|| kit::icon("chevron-right", px(12.), c.fg_muted).flex_none());
-        head.child(back).children(arrow).children(own)
+        head.child(back).children(arrow).children(own).children(large)
     }
 
     pub(super) fn feature_body(

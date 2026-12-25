@@ -17,6 +17,7 @@ use crate::protocol::{BuildPlan, PlanPart, PlanTask};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, keys, kit, tokens};
 pub(super) use evening::settle;
+pub(super) use figure::{DESKTOP_SHAPE, PHONE_SHAPE};
 use figure::{Drawn, Fit, drawn};
 pub(super) use rules::sentence;
 use rules::{At, Behaviour, Opened};
@@ -151,11 +152,15 @@ impl BuildPage {
 
     // One picture is on show, over the whole room of the chat.
     pub(super) fn enlarged(&self) -> bool {
-        matches!(self.shown(), Some(Shown::Plan(plan)) if matches!(self.at_in(plan), At::Picture(..)))
+        match self.shown() {
+            Some(Shown::Plan(plan)) => matches!(self.at_in(plan), At::Picture(..)),
+            Some(Shown::Build(view)) => self.large_in(view).is_some(),
+            None => false,
+        }
     }
 
-    // How wide the middle gets while a plan is on show.
-    pub(super) fn plan_column(&self) -> Pixels {
+    // How wide the middle gets.
+    pub(super) fn column(&self) -> Pixels {
         if self.enlarged() { LARGE } else { COLUMN }
     }
 
@@ -266,7 +271,7 @@ impl BuildPage {
             At::Features => self.features(plan, c, cx),
             At::Feature(part) => self.feature(plan, part, c, cx),
             At::Task(_, task) => self.plan_task(plan, task, c, cx),
-            At::Picture(part, screen) => self.plan_picture(plan, part, screen, c, cx),
+            At::Picture(_, screen) => self.plan_picture(plan, screen, c, cx),
         };
         body.into_any_element()
     }
@@ -276,7 +281,7 @@ impl BuildPage {
         let room = f32::from(self.room);
         let beside = match self.layout() {
             super::Layout::Beside(w) => w,
-            _ if self.side.is_some() => super::rules::talk_width(room).unwrap_or_default(),
+            _ if self.side.is_some() && !self.enlarged() => super::rules::talk_width(room).unwrap_or_default(),
             _ => 0.,
         };
         let page = (room - beside).min(f32::from(self.column()));

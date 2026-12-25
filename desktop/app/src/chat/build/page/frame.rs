@@ -4,7 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::rules::{self, Layout};
-use super::{BuildPage, Shown, Side, plan};
+use super::{BuildPage, Shown, Side};
 use crate::chat::build::helpers::most;
 use crate::chat::build::plain_name;
 use crate::protocol::{BuildAct, BuildPlan, BuildState, BuildView, PlanAct};
@@ -20,6 +20,7 @@ impl Render for BuildPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("build page", cx);
         self.times = self.times_now();
+        self.follow_live(window, cx);
         let c = Theme::of(cx).c;
         let covered = self.layout() == Layout::Alone;
         let wide = rules::talk_width(f32::from(self.room));
@@ -29,12 +30,15 @@ impl Render for BuildPage {
         if self.question_moved(cx) {
             cx.defer_in(window, |p, window, cx| p.follow_question(window, cx));
         }
-        let side = self.side.map(|side| self.side_panel(side, wide, &c, cx));
+        let side = self.side.filter(|_| !self.enlarged());
+        let side = side.map(|side| self.side_panel(side, wide, &c, cx));
         let middle = (side.is_none() || wide.is_some()).then(|| self.middle(covered, &c, cx));
         if self.pictures.wanted() {
             cx.defer_in(window, |p, window, cx| p.read_pictures(window, cx));
         }
-        let refused = self.refused.clone().map(|why| {
+        // A drawing shows it under itself.
+        let refused = self.refused.clone().filter(|_| !self.is_live(cx));
+        let refused = refused.map(|why| {
             let close = kit::icon_button("build-page-refused-close", "close", &c)
                 .tip("Close")
                 .on_click(cx.listener(|p, _, _, cx| {
@@ -74,21 +78,31 @@ impl BuildPage {
             None => vec![kit::loading("build-page-loading", 4).into_any_element()],
         };
         // What an agent asks shows over the box of the conversation, or here while that is covered.
-        let asks = if covered && self.side.is_none() {
+        let asks = if covered && (self.side.is_none() || self.enlarged()) {
             self.asks(cx)
         } else {
             Vec::new()
         };
         // Its title stands on the page.
         let titled = match shown {
-            Some(Shown::Plan(_)) => !self.enlarged(),
-            Some(Shown::Build(_)) => true,
+            Some(_) => !self.enlarged(),
             None => false,
         };
         let above = match shown {
             Some(Shown::Plan(plan)) => self.above_build(plan, c),
             _ => None,
         };
+        let page = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .children(above)
+            .child(self.header(shown.as_ref(), c, cx));
+        if self.is_live(cx) {
+            return page.children(self.live_body(asks, c, cx));
+        }
         let column = div()
             .flex()
             .flex_col()
@@ -104,23 +118,15 @@ impl BuildPage {
             .children(asks)
             .children(self.switch(c, cx))
             .children(body);
-        div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .children(above)
-            .child(self.header(shown.as_ref(), c, cx))
-            .child(
-                div()
-                    .id("build-page")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
-                    .child(column),
-            )
+        page.child(
+            div()
+                .id("build-page")
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .track_scroll(&self.scroll)
+                .child(column),
+        )
     }
 
     fn switch(&self, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
@@ -128,15 +134,10 @@ impl BuildPage {
         (!entries.is_empty()).then(|| self.switch_body(&entries, c, cx))
     }
 
-    // How wide the middle gets.
-    pub(super) fn column(&self) -> Pixels {
-        match self.shown() {
-            Some(Shown::Plan(_)) => self.plan_column(),
-            _ => plan::COLUMN,
-        }
-    }
-
     fn build(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Vec<AnyElement> {
+        if let Some(picture) = self.built_large(view, c, cx) {
+            return vec![picture.into_any_element()];
+        }
         if let Some(page) = self.task_on().and_then(|n| self.built_task(view, n, c, cx)) {
             return vec![page];
         }
@@ -277,6 +278,9 @@ impl BuildPage {
     // Send back on a finished task. On the page of a feature or the build Open it once that is done, and until then
     // Pause or Resume of the feature. One the build found by itself has its own.
     fn build_buttons(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Vec<Stateful<Div>> {
+        if self.enlarged() {
+            return Vec::new();
+        }
         if let Some(n) = self.task_on() {
             return self.back_button(view, n, c, cx).into_iter().collect();
         }

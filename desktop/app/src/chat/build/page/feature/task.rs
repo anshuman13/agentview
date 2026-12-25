@@ -172,12 +172,13 @@ impl BuildPage {
         let phones = all.iter().filter(|(_, p)| p.phone).count();
         let named = phones > 1 || all.len() - phones > 1;
         let figures = all.iter().map(|(s, p)| {
+            let id = s.id.clone();
             let app = if p.phone { "Phone" } else { "Mac" };
             let name = or_today(s, if named { s.name.as_str() } else { app });
             let fit = task_fit(p, self.body_width(), phones > 0);
             self.framed(&s.id, p, (name, states(s, p)), fit, c, cx)
-                .cursor_default()
                 .text_color(c.fg_muted)
+                .on_click(cx.listener(move |p, _, _, cx| p.open_large(id.clone(), cx)))
         });
         Some(div().flex().flex_wrap().gap(px(TASK_GAP)).children(figures))
     }

@@ -146,8 +146,9 @@ pub struct Shell {
     chat_shows: bool,
     // The chat's page shows, and nothing lies over it, as the design beside the chat was told.
     design_shows: (bool, bool),
-    // The same for the Board.
+    // The same for the Board, and for the page of a build.
     board_shows: bool,
+    chat_clear: bool,
     focus: FocusHandle,
     drafts: Entity<Drafts>,
     quick: QuickEntry,
@@ -669,6 +670,7 @@ impl Shell {
             chat_shows: false,
             design_shows: (false, false),
             board_shows: false,
+            chat_clear: false,
             focus: cx.focus_handle(),
             drafts,
             quick,
@@ -1879,6 +1881,12 @@ impl Render for Shell {
             self.board_shows = board_shows;
             let board = self.board.clone();
             cx.defer(move |cx| board.update(cx, |b, cx| b.set_shown(board_shows, cx)));
+        }
+        let chat_clear = shows && clear;
+        if self.chat_clear != chat_clear {
+            self.chat_clear = chat_clear;
+            let chat = self.transcript.clone();
+            cx.defer(move |cx| chat.update(cx, |t, cx| t.set_clear(chat_clear, cx)));
         }
         let chat = width.map_or(room, px);
         // Only where it shows: a view touched here redraws the window whenever it changes.

@@ -9,8 +9,8 @@ use crate::protocol::{BuildPlan, DesignVersion, PlanPart, PlanScreen};
 use crate::theme::kit::Tip;
 use crate::theme::{Colors, keys, kit, tokens};
 
-pub(super) const PHONE_SHAPE: f32 = 390. / 844.;
-pub(super) const DESKTOP_SHAPE: f32 = 1280. / 800.;
+pub(in super::super) const PHONE_SHAPE: f32 = 390. / 844.;
+pub(in super::super) const DESKTOP_SHAPE: f32 = 1280. / 800.;
 const MINI: (f32, f32) = (60., 36.);
 const DOT: Pixels = px(4.);
 

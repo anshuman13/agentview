@@ -98,7 +98,7 @@ impl Pictures {
     }
 }
 
-fn is_page(file: &str) -> bool {
+pub(super) fn is_page(file: &str) -> bool {
     file.rsplit('.').next() == Some("html")
 }
 

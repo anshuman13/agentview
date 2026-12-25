@@ -259,6 +259,11 @@ impl Transcript {
         self.page.read(cx).shows()
     }
 
+    // The chat shows, and nothing lies over it.
+    pub fn set_clear(&self, clear: bool, cx: &mut App) {
+        self.page.update(cx, |p, cx| p.set_clear(clear, cx));
+    }
+
     // What a build says in the conversation, None for any other line.
     fn said_by_build(&self, id: &str, text: &str, cx: &App) -> Option<lines::Said> {
         lines::said(id, text, &self.store.read(cx).chats.builds)
