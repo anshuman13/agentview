@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, spyOn } from 'bun:test';
 import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { Checkpoints } from './checkpoints.js';
 import { CodexDriver } from './driver.js';
+import { CodexRpc } from './rpc.js';
 import { STATE_DIR } from '../../config.js';
 import { callsSince, closeStore } from '../../usage/store.js';
 
@@ -81,6 +83,34 @@ describe('a chat that went back', () => {
     const turns = calls.filter((c) => c.method === 'turn/start').map((c) => c.params.threadId);
     expect(turns).toEqual(['t1 up to turn7', 't1 up to turn7', 'new']);
     expect(went).toBe(2);
+  });
+});
+
+describe('going back after a restart', () => {
+  it('knows the turn of each message in the thread, and its files', async () => {
+    const said = (id: string) => ({ type: 'userMessage', id, content: [{ type: 'text', text: id }] });
+    const turns = ['a', 'b', 'c'].map((t) => ({ id: `turn-${t}`, items: [said(`${t}1`), said(`${t}2`)] }));
+    const thread = { id: 'reopened', path: null, updatedAt: 1, turns };
+    const before = new Checkpoints();
+    for (const t of turns) {
+      before.begin('reopened', t.id);
+      before.keep('/', [{ path: `/no-such/${t.id}`, kind: { type: 'add' }, diff: '' }]);
+    }
+    const { d } = setup(false, () => Promise.resolve());
+    d.threadId = 'reopened';
+    const rpc = { request: async () => ({ thread }), close: () => undefined };
+    d.rpc = rpc;
+    const open = spyOn(CodexRpc, 'openQuiet').mockResolvedValue(rpc as unknown as CodexRpc);
+    await d.loadHistory();
+    open.mockRestore();
+    expect(await d.pointBefore('b1')).toEqual({ prompt: 'b1', after: 'turn-a' });
+    const files = async (id: string) => (await d.rewind(id, true)).filesChanged;
+    expect(await files('b1')).toEqual(['/no-such/turn-b', '/no-such/turn-c']);
+    // One that joined a running turn has no point of its own.
+    await expect(d.pointBefore('b2')).rejects.toThrow('not saved yet');
+    // What came after an earlier point is back already.
+    d.goTo({ prompt: 'c1', after: 'turn-b' });
+    expect(await files('b1')).toEqual(['/no-such/turn-b']);
   });
 });
 

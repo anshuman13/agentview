@@ -20,7 +20,6 @@ import { LongCommand } from './stream/longCommand.js';
 import { TranscriptWatch } from './sessions/transcriptWatch.js';
 import type { SystemMessage } from './stream/sdkTypes.js';
 import { TaskTracker } from './stream/taskTracker.js';
-import { Rewinds } from './sessions/rewinds.js';
 import { Messages } from './stream/messages.js';
 import { SystemMessages } from './stream/systemMessages.js';
 import { claudeInstructionFiles } from './memory.js';
@@ -99,7 +98,6 @@ export class ClaudeDriver implements AgentDriver {
   readonly toolHooks: ToolHooks;
   private tasks: TaskTracker;
   private longCommand: LongCommand;
-  private rewinds = new Rewinds();
   private handed = new Handed();
   private messages: Messages;
   private systemMessages: SystemMessages;
@@ -139,7 +137,7 @@ export class ClaudeDriver implements AgentDriver {
       () => this.handed.waiting,
       async (toolUseId) => this.q?.backgroundTasks(toolUseId),
     );
-    this.messages = new Messages(host, this.tasks, this.rewinds, () => this.claudeAccount);
+    this.messages = new Messages(host, this.tasks, () => this.claudeAccount);
     this.systemMessages = new SystemMessages(host, this.tasks, (msg) => this.onInit(msg));
     this.watcher = new TranscriptWatch({
       host,
@@ -454,14 +452,13 @@ export class ClaudeDriver implements AgentDriver {
   }
 
   send(text: string, id?: string, priority?: 'next') {
-    if (id) this.rewinds.track(id, text);
     // The CLI takes back and reports only messages that carry a uuid.
     const uuid = id && this.handed.track(id, priority === 'next');
     this.input.push({ ...userMessage(text), ...(uuid && { uuid }), ...(priority && { priority }) });
   }
 
   read(id: string) {
-    return this.handed.read(id) || this.rewinds.echoed(id);
+    return this.handed.read(id);
   }
 
   takeBack(id: string) {
@@ -491,11 +488,11 @@ export class ClaudeDriver implements AgentDriver {
 
   async rewind(id: string, dryRun = false) {
     const q = this.open();
-    return dryRun ? q.rewindFiles(this.rewinds.uuidOf(id), { dryRun }) : q.rewindFiles(this.rewinds.uuidOf(id));
+    return dryRun ? q.rewindFiles(this.handed.uuidOf(id), { dryRun }) : q.rewindFiles(this.handed.uuidOf(id));
   }
 
   pointBefore(id: string) {
-    return pointBefore(this.cwd, this.state.session.sessionId ?? this.resume, this.rewinds.uuidOf(id));
+    return pointBefore(this.cwd, this.state.session.sessionId ?? this.resume, this.handed.uuidOf(id));
   }
 
   // The CLI takes the point at launch, so an open one ends and the next message starts it there.
@@ -550,7 +547,6 @@ export class ClaudeDriver implements AgentDriver {
         // The CLI is gone; drop it so the next prompt resumes the session in a fresh process.
         this.detach();
         this.input.clear();
-        this.rewinds.forgetSent();
         if (!this.closed) this.live.end();
         this.host.exited();
       }

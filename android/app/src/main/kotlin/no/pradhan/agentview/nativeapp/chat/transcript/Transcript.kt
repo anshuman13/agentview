@@ -172,7 +172,10 @@ fun Transcript(
         onDispose { hub.store.atLatest = false }
     }
     var leftId by remember(chatId) { mutableStateOf<String?>(null) }
-    LaunchedEffect(atBottom) { leftId = if (atBottom) null else leftId ?: rows.firstOrNull()?.id }
+    // The newest row of an older part is not the newest of the chat, so what loads after it is not new.
+    LaunchedEffect(atBottom, view.part) {
+        leftId = if (atBottom) null else leftId ?: rows.firstOrNull()?.id?.takeIf { !view.part }
+    }
     val replies = remember(items, leftId) { leftId?.let { newReplies(items, it) } ?: 0 }
     val blank = rows.isEmpty() && earlier > 0
     val nearTop by remember {

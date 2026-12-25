@@ -1,4 +1,4 @@
-// Over the chat while it stands at a hit: the words, which hit it is, and the way to the next and the previous one. Also
+// Above the chat while it stands at a hit: the words, which hit it is, and the way to the next and the previous one. Also
 // how the chat goes to a message.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -13,6 +13,8 @@ actions!(find, [NextHit, PreviousHit, LeaveFind]);
 
 const BAR: &str = "FindBar";
 const WIDTH: Pixels = px(330.);
+// With the space above it.
+pub(in crate::chat) const BAR_H: Pixels = px(48.);
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -42,6 +44,7 @@ impl FindPage {
             .on_click(cx.listener(|f, _, window, cx| f.show(window, cx)));
         let bar = div()
             .id("find-bar")
+            .debug_selector(|| "find-bar".into())
             .track_focus(&self.keys)
             .key_context(BAR)
             .on_action(cx.listener(|f, _: &NextHit, _, cx| f.step(true, cx)))

@@ -166,6 +166,20 @@ describe('going back to before a message', () => {
     expect([texts(s), files()]).toEqual([ALL, ['forty', true]]);
   });
 
+  it('finds a message sent since the chat was opened by the uuid it was sent with', async () => {
+    const { s } = await chat();
+    const { handed } = s.driver as unknown as { handed: { track(id: string, next: boolean): string } };
+    const sent = handed.track('mine', false);
+    const asked: string[] = [];
+    const rewindFiles = async (at: string) => {
+      asked.push(at);
+      return { canRewind: true, filesChanged: [] };
+    };
+    Object.assign(s.driver, { q: { close: () => undefined, rewindFiles }, start: () => undefined });
+    await s.back.preview('mine');
+    expect(asked).toEqual([sent]);
+  });
+
   it('tells a message that changed no files', async () => {
     const { s } = await chat();
     expect(await s.back.preview(idOf(s, 'Thanks'))).toEqual({ files: [], insertions: 0, deletions: 0 });

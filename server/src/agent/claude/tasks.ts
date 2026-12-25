@@ -50,10 +50,3 @@ export const agentResultPatch = (
     ...(usage ? { usage } : { usage: a.usage }),
   });
 };
-
-export const replayText = (content: unknown) =>
-  typeof content === 'string'
-    ? content
-    : Array.isArray(content)
-      ? (content.find((b) => b?.type === 'text') as { text?: string } | undefined)?.text
-      : undefined;

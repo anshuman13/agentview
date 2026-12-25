@@ -87,6 +87,9 @@ fn a_word_of_the_first_message_opens_that_part_alone(cx: &mut TestAppContext) {
     assert_eq!(rows(&mut page).2, 150, "nothing between it and the newest is loaded");
     let top = |p: &mut Page| p.chat.read_with(p.cx, |t, cx| t.top(cx)).map(|(key, _)| key);
     until(&mut page, "at the top", |p| top(p).as_deref() == Some("m0"));
+    let bounds = |p: &mut Page, id: &'static str| p.cx.debug_bounds(id).expect(id);
+    let (bar, list) = (bounds(&mut page, "find-bar"), bounds(&mut page, "chat-list"));
+    assert!(bar.bottom() <= list.top(), "the bar {bar:?} covers the hit in {list:?}");
 
     // The next hit is in a part of its own, and after the last one comes the first.
     page.cx.simulate_keystrokes("enter");

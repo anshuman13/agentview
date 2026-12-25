@@ -5,7 +5,7 @@ mod bar;
 mod tests;
 mod view;
 
-pub(super) use bar::init;
+pub(super) use bar::{BAR_H, init};
 
 use std::time::Duration;
 

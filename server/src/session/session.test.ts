@@ -482,10 +482,10 @@ describe('AgentSession turns', () => {
   });
 
   it('Send now does not stop the turn that already read the message', async () => {
-    const { s, handle, interrupt } = fakeSession();
+    const { s, report, interrupt } = fakeSession();
     s.sendPrompt('long task');
     await s.queueNext('go now', 'q1');
-    handle({ type: 'user', uuid: 'u1', parent_tool_use_id: null, message: { role: 'user', content: 'go now' } });
+    report('q1', 'started');
     await s.sendNow('q1');
     expect(interrupt).not.toHaveBeenCalled();
     expect(s.state.session.stopping).toBe(false);
@@ -793,9 +793,9 @@ describe('waiting messages are kept', () => {
   });
 
   it('Stop leaves a message Claude already read in the chat', async () => {
-    const { s, handle, waiting } = started();
+    const { s, report, waiting } = started();
     await s.queueNext('B', 'b');
-    handle({ type: 'user', uuid: 'u1', parent_tool_use_id: null, message: { role: 'user', content: 'B' } });
+    report('b', 'started');
     await s.interrupt();
     expect(waiting()).toEqual([]);
     expect(s.state.events.some((e) => e.id === 'b')).toBe(true);

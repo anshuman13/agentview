@@ -8,12 +8,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.chat.CHAT
@@ -108,6 +111,14 @@ class FindScreenTest {
         until { shown().first() == "m0" && !page && isThere("The battery check 0") }
         assertEquals("nothing between it and the newest is loaded", 60, shown().size)
         rule.onNodeWithText("1 of 2").assertIsDisplayed()
+
+        // Reading on loads what came after, which is not new.
+        until {
+            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+            shown().last() == "m119"
+        }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Jump to latest").assertIsDisplayed()
 
         rule.onNodeWithContentDescription("Next").performClick()
         until { shown().first() == "m970" && isThere("The battery check 1000") }

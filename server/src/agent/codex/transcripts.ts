@@ -9,6 +9,7 @@ import { historyEvents, outputOf, rolloutPlan } from './events.js';
 import type { Thread, ThreadListResponse } from './protocol.js';
 import { errText } from '../../../../shared/util.js';
 import { codexBin } from './binary.js';
+import { forgetCheckpoints } from './checkpoints.js';
 import { codexAdmin } from './rpc.js';
 import { codexSessions, codexThread, codexTranscript, forgetThread } from './threads.js';
 
@@ -173,6 +174,7 @@ export async function codexRemove(
       throw new Error(`Codex: ${err}`);
     for (const f of await files()) await rm(f, { force: true });
   }
+  await forgetCheckpoints(id);
   if (await codexThread(id)) await forgetThread(id);
 }
 

@@ -18,7 +18,7 @@ import {
   type Ask,
 } from './approvals.js';
 import { NOT_SIGNED_IN } from './binary.js';
-import { Checkpoints } from './checkpoints.js';
+import { Checkpoints, copyCheckpoints } from './checkpoints.js';
 import { addedDirs, saveAddedDirs } from '../claude/addedDirs.js';
 import { codexInstructionFiles } from './instructions.js';
 import { addCodexServer, loginCodexServer, toggleCodexServer } from './mcp.js';
@@ -34,6 +34,7 @@ import type {
   PermissionProfile,
   RateLimits,
   Thread,
+  Turn,
   UserInput,
   UserInputQuestion,
 } from './protocol.js';
@@ -79,6 +80,8 @@ export const codexDriver =
   (host) =>
     new CodexDriver(host, resume, fork, unattended);
 
+const promptOf = (turn: Turn) => turn.items.find((i) => i.type === 'userMessage')?.id;
+
 // Runs a chat on `codex app-server`: one process per chat, one thread in it, resumed by thread id when the process ends.
 export class CodexDriver implements AgentDriver {
   readonly provider: Provider = 'codex';
@@ -117,7 +120,7 @@ export class CodexDriver implements AgentDriver {
   dirs: string[];
   private steered = new Set<string>();
   private checkpoints = new Checkpoints();
-  // The turn each prompt started.
+  // The turn each prompt started. One that joined a running turn has none.
   private turns = new Map<string, string>();
   // Where the next turn goes on when the chat went back.
   private point: BackPoint | null = null;
@@ -195,6 +198,7 @@ export class CodexDriver implements AgentDriver {
         if (method === 'thread/resume' && NO_THREAD.test(errText(err))) this.host.task?.lost(errText(err));
         throw err;
       });
+    if (this.fork && this.threadId) await copyCheckpoints(this.threadId, res.thread.id);
     if (this.fork) this.host.system('Forked into a new chat');
     this.fork = false;
     if (this.dirs.length && res.thread.id !== this.threadId) void saveAddedDirs(res.thread.id, this.dirs);
@@ -319,7 +323,7 @@ export class CodexDriver implements AgentDriver {
   // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC params differ per method; each handler reads its method's own fields with optional chaining
   private onNotification(method: string, params: any) {
     if (method === 'turn/started' && (!params.threadId || params.threadId === this.threadId))
-      this.turnId = params.turn.id;
+      this.turnBegan(params.turn.id);
     else if (method === 'turn/completed' && params.turn?.id === this.turnId) this.turnId = null;
     else if (method === 'item/started' && params.item?.type === 'fileChange')
       this.checkpoints.keep(this.host.tree?.folder ?? this.host.cwd, params.item.changes);
@@ -444,13 +448,9 @@ export class CodexDriver implements AgentDriver {
         return this.host.turnResult({ id: randomUUID(), ok: false, text: 'Stopped', isError: true });
       // A steer that misses because the turn ended starts a new turn with the text.
       if (steer && (await this.steer(rpc, input))) {
-        if (id) {
-          this.steered.add(id);
-          this.checkpoints.begin(id);
-        }
+        if (id) this.steered.add(id);
         return void (id && this.host.taken(id));
       }
-      if (id) this.checkpoints.begin(id);
       const cwd = await this.folder();
       const { turn } = await rpc.request<{ turn: { id: string } }>('turn/start', {
         threadId: this.threadId,
@@ -459,7 +459,7 @@ export class CodexDriver implements AgentDriver {
         ...this.turnPolicy(),
         ...this.modelParams(),
       });
-      this.turnId = turn.id;
+      this.turnBegan(turn.id);
       if (id) this.turns.set(id, turn.id);
       // Stop came while the turn was starting.
       if (stops !== this.stops)
@@ -468,6 +468,11 @@ export class CodexDriver implements AgentDriver {
     } catch (err) {
       this.host.turnResult({ id: randomUUID(), ok: false, text: errText(err), isError: true });
     }
+  }
+
+  private turnBegan(id: string) {
+    this.turnId = id;
+    if (this.threadId) this.checkpoints.begin(this.threadId, id);
   }
 
   private async steer(rpc: CodexRpc, input: UserInput[]) {
@@ -545,14 +550,18 @@ export class CodexDriver implements AgentDriver {
   }
 
   async pointBefore(id: string): Promise<BackPoint> {
+    const { turns, at } = await this.turnOf(id);
+    return { prompt: promptOf(turns[at]) ?? id, after: turns[at - 1]?.id ?? null };
+  }
+
+  private async turnOf(id: string) {
     const turn = this.turns.get(id);
     if (!this.threadId || !turn) throw new Error('That message is not saved yet');
     const params = { threadId: this.threadId, includeTurns: true };
     const { thread } = await (await this.opened()).request<{ thread: Thread }>('thread/read', params);
     const at = thread.turns.findIndex((t) => t.id === turn);
     if (at < 0) throw new Error('That message is not saved yet');
-    const prompt = thread.turns[at].items.find((i) => i.type === 'userMessage')?.id ?? id;
-    return { prompt, after: thread.turns[at - 1]?.id ?? null };
+    return { threadId: this.threadId, turns: thread.turns, at };
   }
 
   private opened() {
@@ -562,7 +571,6 @@ export class CodexDriver implements AgentDriver {
 
   goTo(point: BackPoint | null) {
     this.point = point;
-    if (!point) this.checkpoints.undo();
   }
 
   // /clear starts a new thread in the same process; the old thread becomes a sub-chat.
@@ -619,8 +627,13 @@ export class CodexDriver implements AgentDriver {
     return false;
   }
 
-  rewind(id: string, dryRun = false) {
-    return this.checkpoints.rewind(id, dryRun);
+  // When the chat went back already, the files of the turns after that point are back.
+  async rewind(id: string, dryRun = false) {
+    const { threadId, turns, at } = await this.turnOf(id);
+    const { point } = this;
+    const end = point ? turns.findIndex((t) => t.id === point.after) + 1 : turns.length;
+    const from = turns.slice(at, end).map((t) => t.id);
+    return this.checkpoints.rewind(threadId, from, dryRun);
   }
 
   // A new thread holding this one through the turn with the reply, or all of it without one; returns its id.
@@ -645,6 +658,7 @@ export class CodexDriver implements AgentDriver {
         ...(lastTurnId && { lastTurnId }),
         excludeTurns: true,
       });
+      await copyCheckpoints(threadId, res.thread.id);
       await noteThread(res.thread.id, {
         cwd: this.host.cwd,
         ...(title && { summary: title }),
@@ -745,6 +759,10 @@ export class CodexDriver implements AgentDriver {
         includeTurns: true,
       });
       const events = await threadEvents(thread, rpc);
+      for (const t of thread.turns) {
+        const prompt = promptOf(t);
+        if (prompt) this.turns.set(prompt, t.id);
+      }
       this.keepSpare(rpc);
       return { events, context: null, cache: null };
     } catch {

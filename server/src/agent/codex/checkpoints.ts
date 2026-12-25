@@ -1,54 +1,76 @@
-import { readFileSync } from 'node:fs';
-import { readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { readFileSync, rmSync } from 'node:fs';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import { fileDiff } from '../../../../shared/text/lineDiff.js';
+import { STATE_DIR } from '../../config.js';
+import { log } from '../../log.js';
 import type { FileUpdateChange } from './protocol.js';
 
 export const SHELL_NOTE = 'Edits made by shell commands are not tracked and stay as they are.';
 
-// Each prompt's files as they were before its turn first changed them; null for a file that did not exist.
-export class Checkpoints {
-  // The chat went back to before this one. Those from here on go with the next prompt, or stay with Undo.
-  private from: number | undefined;
-  private prompts: { id: string; files: Map<string, string | null> }[] = [];
+// null for a file that did not exist.
+type Files = Record<string, string | null>;
 
-  begin(id: string) {
-    if (this.from !== undefined) this.prompts.splice(this.from);
-    this.from = undefined;
-    if (!this.prompts.some((p) => p.id === id)) this.prompts.push({ id, files: new Map() });
+const dirOf = (thread: string) => path.join(STATE_DIR, 'codex-files', thread);
+const fileOf = (thread: string, turn: string) => path.join(dirOf(thread), `${turn}.json`);
+
+export const forgetCheckpoints = (thread: string) => rm(dirOf(thread), { recursive: true, force: true });
+
+// A copied thread has the same turns.
+export const copyCheckpoints = (from: string, to: string) =>
+  cp(dirOf(from), dirOf(to), { recursive: true }).catch((err: NodeJS.ErrnoException) => {
+    if (err.code !== 'ENOENT') log('codex', 'could not copy the files to go back to', err);
+  });
+
+// Each turn's files as they were before it first changed them, on disk so a restart keeps them.
+export class Checkpoints {
+  private now: { file: string; files: Files } | null = null;
+
+  begin(thread: string, turn: string) {
+    const file = fileOf(thread, turn);
+    if (this.now?.file === file) return;
+    this.now = { file, files: readJsonSync<Files>(file, {}) };
+    this.save();
   }
 
   keep(cwd: string, changes: FileUpdateChange[]) {
-    const files = this.prompts.at(-1)?.files;
-    if (!files) return;
+    if (!this.now) return;
+    const { files } = this.now;
     const paths = changes.flatMap((c) => [
       c.path,
       ...(c.kind.type === 'update' && c.kind.move_path ? [c.kind.move_path] : []),
     ]);
-    for (const p of paths.map((f) => path.resolve(cwd, f))) {
-      if (files.has(p)) continue;
-      files.set(p, read(p));
+    const fresh = paths.map((f) => path.resolve(cwd, f)).filter((p) => !(p in files));
+    if (!fresh.length) return;
+    for (const p of fresh) files[p] = read(p);
+    this.save();
+  }
+
+  // A turn that is not saved can't be gone back over, which is better than leaving out a file.
+  private save() {
+    if (!this.now) return;
+    const { file, files } = this.now;
+    try {
+      writeJsonSync(file, files);
+    } catch (err) {
+      log('codex', 'could not keep the files to go back to', err);
+      rmSync(file, { force: true });
+      this.now = null;
     }
   }
 
-  undo() {
-    this.from = undefined;
-  }
-
-  private before(id: string) {
-    const at = this.prompts.findIndex((p) => p.id === id);
-    if (at < 0) return null;
-    const out = new Map<string, string | null>();
-    for (const p of this.prompts.slice(at, this.from)) for (const [f, c] of p.files) if (!out.has(f)) out.set(f, c);
-    return { at, files: out };
-  }
-
-  async rewind(id: string, dryRun = false) {
-    const b = this.before(id);
-    if (!b) return { canRewind: false, error: 'No checkpoint for that prompt' };
+  // Puts the files back to before the first of these turns, which follow each other.
+  async rewind(thread: string, turns: string[], dryRun = false) {
+    const before = new Map<string, string | null>();
+    for (const turn of turns) {
+      const files = readJsonSync<Files | null>(fileOf(thread, turn), null);
+      if (!files) return { canRewind: false, error: 'the files from before that message were not kept' };
+      for (const [f, c] of Object.entries(files)) if (!before.has(f)) before.set(f, c);
+    }
     let insertions = 0;
     let deletions = 0;
-    for (const [f, prior] of b.files) {
+    for (const [f, prior] of before) {
       const now = await readFile(f, 'utf8').catch(() => null);
       for (const [mark] of fileDiff(prior ?? '', now ?? '')) {
         if (mark === '+') insertions++;
@@ -61,8 +83,7 @@ export class Checkpoints {
         await writeFile(f, prior);
       }
     }
-    if (!dryRun) this.from = b.at;
-    return { canRewind: true, filesChanged: [...b.files.keys()], insertions, deletions, note: SHELL_NOTE };
+    return { canRewind: true, filesChanged: [...before.keys()], insertions, deletions, note: SHELL_NOTE };
   }
 }
 

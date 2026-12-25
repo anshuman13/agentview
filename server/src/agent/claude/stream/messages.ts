@@ -4,7 +4,6 @@ import { ACCOUNT_LABEL, type Account } from '../../../../../shared/protocol.js';
 import type { AgentHost } from '../../types.js';
 import type { AssistantMessage, ToolResultBlock, UserMessage } from './sdkTypes.js';
 import { limitReset } from './limitText.js';
-import type { Rewinds } from '../sessions/rewinds.js';
 import type { TaskTracker } from './taskTracker.js';
 import { agentResult, isAgent, patchAgent } from './subagents.js';
 import {
@@ -30,7 +29,6 @@ export class Messages {
   constructor(
     private host: AgentHost,
     private tasks: TaskTracker,
-    private rewinds: Rewinds,
     // null on OpenRouter, where no Claude account is signed in.
     private account: () => Account | null,
   ) {}
@@ -86,7 +84,6 @@ export class Messages {
   user(msg: UserMessage) {
     const parent = msg.parent_tool_use_id ?? undefined;
     const content = msg.message.content;
-    if (!parent && this.rewinds.pending) this.rewinds.note(msg);
     if (typeof content === 'string' && content.startsWith('<task-notification>'))
       for (const ev of notificationResults(content, Date.now(), this.tasks.agents)) this.host.pushEvent(ev);
     if (!Array.isArray(content)) return;

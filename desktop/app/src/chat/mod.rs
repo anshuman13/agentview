@@ -1070,17 +1070,29 @@ impl Render for Transcript {
                 true => Some(self.back_to_page(&c, cx).into_any_element()),
                 false => Some(head::header(&self.store, &self.saved, &c, cx)),
             };
+            let bar = self.find_bar(cx);
             chat.children(head)
                 .child(self.line_keys(cx))
                 .child(
                     div()
                         .relative()
+                        .flex()
+                        .flex_col()
                         .flex_1()
                         .min_h_0()
-                        .on_prepaint(move |b, _, _| tall.set(b.size.height))
-                        .child(list)
-                        .child(fade)
-                        .children(self.find_bar(cx)),
+                        // The list begins under the bar, which would cover the message found at its top.
+                        .children(bar.is_some().then(|| div().flex_none().h(find::BAR_H)))
+                        .child(
+                            div()
+                                .debug_selector(|| "chat-list".into())
+                                .relative()
+                                .flex_1()
+                                .min_h_0()
+                                .on_prepaint(move |b, _, _| tall.set(b.size.height))
+                                .child(list)
+                                .child(fade),
+                        )
+                        .children(bar),
                 )
                 .child(foot)
         };

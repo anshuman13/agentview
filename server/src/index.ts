@@ -399,8 +399,17 @@ function newSession(client: Client, msg: Extract<ClientMessage, { type: 'new_ses
     .then((c) => view(client, c));
 }
 
-// What the user typed or answered: the sender keeps it until the agent host has it.
-const ANSWERED = new Set<ClientMessage['type']>(['prompt', 'queue', 'steer', 'answer', 'permission', 'later']);
+// The sender waits for the agent host: it keeps what you typed or answered until then, and going back can be refused.
+const ANSWERED = new Set<ClientMessage['type']>([
+  'prompt',
+  'queue',
+  'steer',
+  'answer',
+  'permission',
+  'later',
+  'rewind',
+  'undo_rewind',
+]);
 
 function handleCommand(client: Client, msg: ClientMessage, target?: string): Promise<unknown> | undefined {
   if (!APP_ANSWERS.has(msg.type)) {

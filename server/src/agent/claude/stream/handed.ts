@@ -41,6 +41,12 @@ export class Handed {
     return this.messages.get(id)?.state === 'read';
   }
 
+  // The uuid the CLI saved a message under: the one it was sent with, or for a message from the transcript its own id
+  // without the number of its block.
+  uuidOf(id: string) {
+    return this.messages.get(id)?.uuid ?? id.replace(/:\d+$/, '');
+  }
+
   // Whether a message sent for the next step still waits for it.
   get waiting() {
     return [...this.messages.values()].some((m) => m.next && m.state === 'queued');
