@@ -596,10 +596,22 @@ private suspend fun PointerInputScope.onLongPressOnly(onLong: () -> Unit) = awai
 @Composable
 fun RowLabel(text: String, color: Color = av.fgMuted) = Text(text, style = Type.label, color = color, maxLines = 1)
 
+// The header is above it, so what a page without rows says starts a third down the window on every page.
 @Composable
-fun Loading(text: String) {
+private fun Modifier.thirdDown(): Modifier {
+    val third = LocalConfiguration.current.screenHeightDp.dp / PAGE_THIRD - Tokens.tabbarH
+    return fillMaxSize().padding(horizontal = Tokens.listPad).padding(top = third, bottom = Tokens.sp12)
+}
+
+// small = false is for a whole page: the ring stands where the page's empty and failed states do.
+@Composable
+fun Loading(text: String, small: Boolean = true) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Tokens.sp8, vertical = Tokens.sp24),
+        if (small) {
+            Modifier.fillMaxWidth().padding(horizontal = Tokens.sp8, vertical = Tokens.sp24)
+        } else {
+            Modifier.thirdDown()
+        },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
@@ -622,9 +634,7 @@ fun EmptyState(
         if (small) {
             Modifier.fillMaxWidth().padding(horizontal = Tokens.sp8, vertical = Tokens.sp12)
         } else {
-            // The header is above it, so its line starts a third down the window on every page.
-            val third = LocalConfiguration.current.screenHeightDp.dp / PAGE_THIRD - Tokens.tabbarH
-            Modifier.fillMaxSize().padding(horizontal = Tokens.listPad).padding(top = third, bottom = Tokens.sp12)
+            Modifier.thirdDown()
         },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2),

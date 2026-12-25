@@ -114,6 +114,7 @@ class SessionRows(
             line = if (opening.value == e.chat.id) "Opening" else line,
             time = if (shows) rowAge(e.at, System.currentTimeMillis()) else null,
             selected = e.chat.id == shown,
+            middle = true,
             start = pinSwipe(e),
             end = archiveSwipe(e),
             trailing = if (pinned || muted) ({ RowMarks(pinned, muted) }) else null,

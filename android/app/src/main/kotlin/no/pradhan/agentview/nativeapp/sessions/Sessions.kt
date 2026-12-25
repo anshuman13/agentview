@@ -23,11 +23,10 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.menu.NoMac
-import no.pradhan.agentview.nativeapp.app.menu.openMenu
 import no.pradhan.agentview.nativeapp.sessions.all.AllChats
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -80,10 +79,8 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, modifier: Modifier = Modifier) 
 
 @Composable
 private fun ListHeader(rows: SessionRows, onPage: (String) -> Unit) {
-    val hub = rows.hub
-    PageHeader("Sessions", onMenu = hub::openMenu) {
+    PageHeader("Sessions") {
         IconBtn("search", "Search", { onPage(SEARCH) })
-        if (!hub.readOnly) IconBtn("mic", "Ask by voice", { hub.voiceRequest.tryEmit(Unit) })
         IconBtn("add", "New chat", { rows.dialogs.shown = SessionDialog.New(null) })
     }
 }
@@ -114,7 +111,7 @@ private fun SessionsBody(
             offline -> OfflineChats(rows)
             failed -> LoadFailed(refresh)
             read -> NoChats(rows)
-            else -> Loading("Loading…")
+            else -> Loading("Loading…", small = false)
         }
     }
 }
@@ -124,20 +121,31 @@ private fun SessionsBody(
 private fun Chats(rows: SessionRows, list: ChatList, onRetry: (() -> Unit)?, onPage: (String) -> Unit) =
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
         group("Needs you", list.needs.rows) { rows.NeedsRow(it) }
-        if (list.needs.more) item(key = "more-needs") { MoreRow("All that need you", { onPage(NEEDS) }) }
+        if (list.needs.more) item(key = "more-needs") { PageLink("All that need you") { onPage(NEEDS) } }
         group("Pinned", list.pinned) { rows.Listed(it) }
         group("Working", list.working) { rows.Listed(it) }
         group("Earlier", list.earlier) { rows.Listed(it) }
-        items(list.projects, key = { "more-$it" }) { MoreRow("All in ${folderName(it)}", { onPage(PROJECT + it) }) }
+        items(list.projects, key = { "more-$it" }) { PageLink("All in ${folderName(it)}") { onPage(PROJECT + it) } }
         if (onRetry != null) item(key = "failed") { LoadFailed(onRetry, small = true) }
-        item(key = "all") { MoreRow("All chats", { onPage(ALL) }) }
+        item(key = "all") { PageLink("All chats") { onPage(ALL) } }
     }
 
 private fun LazyListScope.group(title: String, list: List<SessionEntry>, row: @Composable (SessionEntry) -> Unit) {
     if (list.isEmpty()) return
-    item(key = "group-$title") { GroupHeading(title) }
-    items(list, key = { it.key }) { row(it) }
+    item(key = "group-$title") { GroupHeading(title, muted = true) }
+    lined(list, { it.key }, row)
 }
+
+// Each row with a thin line under it.
+private fun <T> LazyListScope.lined(list: List<T>, key: (T) -> Any, row: @Composable (T) -> Unit) =
+    items(list, key = key) {
+        row(it)
+        Divider(Modifier.padding(horizontal = Tokens.listPad))
+    }
+
+// To a page with more chats, from the edge where the headings start.
+@Composable
+private fun PageLink(text: String, onClick: () -> Unit) = MoreRow(text, onClick, start = Tokens.listPad)
 
 // One you put off can be answered from its row.
 @Composable
@@ -156,7 +164,7 @@ private fun ColumnScope.NeedsPage(rows: SessionRows, onBack: () -> Unit) {
     PageHeader("Needs you", onBack)
     if (waiting.isEmpty()) return EmptyState("Nothing needs you", small = false)
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
-        items(waiting, key = { it.key }) { rows.NeedsRow(it) }
+        lined(waiting, { it.key }) { rows.NeedsRow(it) }
     }
 }
 
@@ -175,13 +183,13 @@ private fun ColumnScope.ProjectPage(
     }
     if (chats.isEmpty()) return EmptyState("No chats yet", small = false)
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
-        items(chats, key = { it.key }) { rows.ProjectRow(it) }
+        lined(chats, { it.key }) { rows.ProjectRow(it) }
     }
 }
 
 @Composable
 private fun NoChats(rows: SessionRows) = EmptyState("No chats yet", small = false) {
-    Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) }, variant = ButtonVariant.Filled)
+    Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) })
 }
 
 @Composable
@@ -194,12 +202,12 @@ private fun OfflineChats(rows: SessionRows) {
     val saved = remember { rows.hub.savedChats() }
     if (saved.isEmpty()) return EmptyState("Waiting for the server", icon = "plug", small = false)
     LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "saved") { GroupHeading("Saved on this phone") }
-        items(saved, key = { it.first }) { (id, title) ->
+        item(key = "saved") { GroupHeading("Saved on this phone", muted = true) }
+        lined(saved, { it.first }) { (id, title) ->
             ItemRow(title.ifBlank { UNTITLED }, {
                 rows.hub.open(id)
                 rows.onOpen()
-            }, RowLead.Blank)
+            }, RowLead.Blank, middle = true)
         }
     }
 }

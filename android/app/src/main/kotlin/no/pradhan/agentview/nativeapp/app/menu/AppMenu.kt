@@ -59,7 +59,10 @@ fun AppMenu(hub: Hub, go: (String) -> Unit, content: @Composable () -> Unit) {
     // A link opens its page under the menu, so the menu goes.
     LaunchedEffect(Unit) { hub.link.filterNotNull().collect { close() } }
     SideDrawer(drawer, {
-        MenuList(hub) {
+        MenuList(hub, {
+            close()
+            hub.voiceRequest.tryEmit(Unit)
+        }) {
             close()
             go(it)
         }
@@ -75,7 +78,7 @@ fun AppMenu(hub: Hub, go: (String) -> Unit, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MenuList(hub: Hub, go: (String) -> Unit) {
+private fun MenuList(hub: Hub, onVoice: () -> Unit, go: (String) -> Unit) {
     val deploy by hub.deploy.collectAsStateWithLifecycle()
     val hidden by hub.hiddenFeatures.collectAsStateWithLifecycle()
     val amounts by hub.portfolio.shown.collectAsStateWithLifecycle()
@@ -86,6 +89,7 @@ private fun MenuList(hub: Hub, go: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
         Text("Mordin", Modifier.padding(horizontal = inset, vertical = Tokens.sp4), style = Type.title, color = av.fg)
+        if (!hub.readOnly) MenuRow("Ask by voice", "mic", null, onVoice)
         shownGroups(MENU, deploy, hidden).forEach { g ->
             g.label?.let {
                 Text(
@@ -101,17 +105,17 @@ private fun MenuList(hub: Hub, go: (String) -> Unit) {
                     SETTINGS_ROUTE -> RESTART_WAITS.takeIf { restart != null }
                     else -> null
                 }
-                MenuRow(p, line) { go(p.route) }
+                MenuRow(p.label, p.icon, line) { go(p.route) }
             }
         }
     }
 }
 
 @Composable
-private fun MenuRow(p: MenuPage, line: String?, onClick: () -> Unit) = ListRow(
-    p.label,
+private fun MenuRow(label: String, icon: String, line: String?, onClick: () -> Unit) = ListRow(
+    label,
     line,
-    leading = { AvIcon(p.icon) },
+    leading = { AvIcon(icon) },
     // The icon box is as wide as the glyph, so icons, title and group names all start 24dp in.
     leadMin = Tokens.icon,
     compact = true,

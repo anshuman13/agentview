@@ -102,9 +102,9 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   meeting to Meetings, then to Mordin. The swipe on the title and the arrows between builds or agents return to where you
   were before the first of them. A chat, meeting, Library page or routine that is gone is passed over. A half-typed
   message stays, and the way back is kept when Android stops the app
-- **Menu** (`app/menu/`): the button at the top left opens it over the whole app. It has Library, Routines, Board and Memory,
-  Finance and Travel under Personal, and Tools, Usage and Settings under Mac. Sessions, Library, Routines and Board have the
-  button too. Back closes the menu first, and Back from a page opened from it returns to the page under it. A link that opens a
+- **Menu** (`app/menu/`): the button at the top left opens it over the whole app. It has Ask by voice, Library, Routines, Board and Memory,
+  Finance and Travel under Personal, and Tools, Usage and Settings under Mac. Library, Routines and Board have the
+  button too, and Sessions does not. Back closes the menu first, and Back from a page opened from it returns to the page under it. A link that opens a
   page closes the menu. While a server restart waits, the button has a dot and Settings says "Server restart waiting"
 - **Tools**, from the menu: Files, Terminal, Source control and Pull requests under Project, Sketches, MCP servers and
   Deploy under Agents, and [Status](hub.md#mordin) under Mordin. A line under a row shows only where something is up, such
@@ -210,7 +210,7 @@ On the phone:
 - A long press opens a sheet with Rename, Pin, Mute and Archive, as on the Mac (`sessions/ChatAct.kt`, cases in `shared/fixtures/chat-menu.json`).
   Archive happens at once and a line at the bottom offers Undo; it is off for a chat that works or waits for you. A row swipes right to pin and
   left to archive. A running or waiting chat only swipes right, and nothing swipes or opens in read-only mode
-- The header has Search, Ask by voice and **+** for a [New chat](chats.md#new-chat-fork-and-rewind)
+- The header has Search and **+** for a [New chat](chats.md#new-chat-fork-and-rewind)
 - An open chat that failed ends with "<Provider> stopped: <the error's first line>" and Retry; a stalled one has Resume above
   the composer, which stops the hung turn and sends "continue" once
 

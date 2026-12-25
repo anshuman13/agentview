@@ -132,7 +132,7 @@ fun stateLine(state: String, color: Color, rest: String? = null): AnnotatedStrin
 // The row of tasks, asks, chats, routines and meetings: its lead, a title on at most two lines, one muted line and at
 // most one short time, or the lines a file gained and lost. A tap opens it, a tap on the ring runs onRing (named by
 // ringLabel), a swipe right is start and left is end, and a long press opens the menu. trailing is a chevron or one
-// text button in place of the time.
+// text button in place of the time. With middle all of it stands in the middle of the row, as in a list of chats.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ItemRow(
@@ -145,6 +145,7 @@ fun ItemRow(
     onRing: (() -> Unit)? = null,
     ringLabel: String = COMPLETE,
     selected: Boolean = false,
+    middle: Boolean = false,
     start: RowSwipe? = null,
     end: RowSwipe? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -160,9 +161,10 @@ fun ItemRow(
                     .combinedClickable(onLongClickLabel = "More", onLongClick = hold ?: onHold, onClick = onClick)
                     .semantics { customActions = actions }.padding(end = Tokens.listPad)
             ) {
-                Lead(lead, onRing, ringLabel, leadPlace(lead))
-                RowText(title, line, Modifier.weight(1f).alignByBaseline())
-                if (time != null) SideTime(time, Modifier.alignByBaseline().padding(start = Tokens.sp6))
+                val place = place(middle)
+                Lead(lead, onRing, ringLabel, place(middle || lead is RowLead.Icon || lead is RowLead.Tick), middle)
+                RowText(title, line, Modifier.weight(1f).then(place))
+                if (time != null) SideTime(time, place.padding(start = Tokens.sp6))
                 if (trailing != null) Box(Modifier.align(Alignment.CenterVertically)) { trailing() }
             }
         }
@@ -170,12 +172,8 @@ fun ItemRow(
     Box(modifier) { Swiped(start, end, body) }
 }
 
-private fun RowScope.leadPlace(lead: RowLead) =
-    if (lead is RowLead.Icon || lead is RowLead.Tick) {
-        Modifier.align(Alignment.CenterVertically)
-    } else {
-        Modifier.alignByBaseline()
-    }
+private fun RowScope.place(middle: Boolean) =
+    if (middle) Modifier.align(Alignment.CenterVertically) else Modifier.alignByBaseline()
 
 @Composable
 private fun Swiped(start: RowSwipe?, end: RowSwipe?, row: @Composable () -> Unit) {
@@ -249,7 +247,13 @@ private fun SideTime(text: CharSequence, modifier: Modifier = Modifier) = Text(
 )
 
 @Composable
-private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifier: Modifier = Modifier) {
+private fun Lead(
+    lead: RowLead,
+    onRing: (() -> Unit)?,
+    ringLabel: String,
+    modifier: Modifier = Modifier,
+    middle: Boolean = false
+) {
     when (lead) {
         RowLead.Blank -> Spacer(Modifier.width(Tokens.ringText))
         RowLead.None -> Spacer(Modifier.width(Tokens.listPad))
@@ -261,7 +265,11 @@ private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifi
         is RowLead.Icon -> Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp8)) {
             AvIcon(lead.name, null, Tokens.iconMd, tint = av.fgMuted)
         }
-        is RowLead.Sign -> SignLead(lead.sign)
+        is RowLead.Sign -> if (middle) {
+            Box(modifier.width(Tokens.ringText).padding(start = Tokens.listPad)) { SignIcon(lead.sign) }
+        } else {
+            SignLead(lead.sign)
+        }
         is RowLead.Tick -> Box(modifier.width(Tokens.ringText).padding(start = Tokens.listPad)) {
             TickMark(lead.on)
         }
@@ -337,10 +345,15 @@ fun FactRow(
     if (leads) AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
 }
 
-// The heading over a group of rows. A long press offers what hold does to the whole group.
+// The heading over a group of rows, muted in a list of chats. A long press offers what hold does to the whole group.
 @Composable
-fun GroupHeading(text: String, modifier: Modifier = Modifier, hold: List<RowSwipe> = emptyList()) {
-    if (hold.isEmpty()) return HeadingText(text, modifier)
+fun GroupHeading(
+    text: String,
+    modifier: Modifier = Modifier,
+    hold: List<RowSwipe> = emptyList(),
+    muted: Boolean = false
+) {
+    if (hold.isEmpty()) return HeadingText(text, modifier, muted = muted)
     val haptic = LocalHapticFeedback.current
     MenuBox(holdMenu(hold), modifier) { open ->
         val press = Modifier.heightIn(min = Tokens.touch).pointerInput(Unit) {
@@ -349,12 +362,17 @@ fun GroupHeading(text: String, modifier: Modifier = Modifier, hold: List<RowSwip
                 open?.invoke()
             })
         }
-        HeadingText(text, press, hold)
+        HeadingText(text, press, hold, muted)
     }
 }
 
 @Composable
-private fun HeadingText(text: String, modifier: Modifier = Modifier, hold: List<RowSwipe> = emptyList()) {
+private fun HeadingText(
+    text: String,
+    modifier: Modifier = Modifier,
+    hold: List<RowSwipe> = emptyList(),
+    muted: Boolean = false
+) {
     val spoken = hold.map { a ->
         CustomAccessibilityAction(a.label) {
             a.run()
@@ -367,8 +385,8 @@ private fun HeadingText(text: String, modifier: Modifier = Modifier, hold: List<
             heading()
             if (spoken.isNotEmpty()) customActions = spoken
         }.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp10, bottom = Tokens.sp2),
-        style = GroupTitle,
-        color = av.fg
+        style = if (muted) Type.subheadline else GroupTitle,
+        color = if (muted) av.fgMuted else av.fg
     )
 }
 

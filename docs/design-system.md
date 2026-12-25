@@ -418,7 +418,7 @@ never import material3.
 **Rows**
 - `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, sign, tick, time, icon, blank to stay in line
   with ringed rows, or none to start at the edge), a title in medium weight on at most
-  two lines, one muted line and one short time, or a chevron or text button in its place. A tap opens it, a tap on the ring completes it, the swipes
+  two lines, one muted line and one short time, or a chevron or text button in its place. In lists of chats all of it stands in the middle of the row (`middle`). A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
 - `TickRow`: a step to tick, a ring and its whole text, struck through once done
@@ -427,7 +427,7 @@ never import material3.
   `stateLine` puts the state's word in its colour on the muted line
 - `itemGroup`, `GroupHeading`, `MoreRow`: a bold heading without a count, the first three rows, then "Show N more". A
   group without rows is not shown, and with `limit = 0` a closed one is only its line of more. `start` is where the text
-  of "Show N more" begins. A long press on the heading offers what `hold` does to the whole group, also as TalkBack actions
+  of "Show N more" begins. Sessions has muted headings (`muted`). A long press on the heading offers what `hold` does to the whole group, also as TalkBack actions
 - `SignIcon`: what a chat does by its shape: a question mark needs you, an open ring works, a cross stopped, a dot has a new
   reply, a ring with a tick is ready. A quiet chat has none. The Mac draws the same shapes (`sign` in `sidebar/parts.rs`)
 - `ListRow`: title and meta that wrap, a leading icon and one trailing slot; with `toggle` the row is a switch, and with
