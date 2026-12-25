@@ -51,7 +51,7 @@ bottom, and the terminal opens over it.
 - **Status bar**: the chat's folder, its branch with what is uncommitted or not merged (both show Sessions) and the turn state
   on the left, with the turn's time while it works. The branch is named without a leading `chat/` and the number at its end
   (`short_branch` in `shell/statusbar.rs`); its tip has the full name. The state opens the chat, or Settings, Macs while
-  there is no connection. On the right the update item, how many chats need you (opens the page with all of them; ⇧⌘N opens the next one) and the Mac
+  there is no connection. The page of a new chat has the branch its project is on, and no state until it starts. On the right the update item, how many chats need you (opens the page with all of them; ⇧⌘N opens the next one) and the Mac
   icon. Its menu lists the Macs of Settings > Macs with the one in use ticked, also without a connection. A pick changes the
   window over to that Mac, which opens on its chats
 - **Command palette** (⌘K, ⇧⌘P or F1), the one search. Before you type it lists the 5 rows used last and then the pages. A

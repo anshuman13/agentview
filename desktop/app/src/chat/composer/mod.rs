@@ -1234,7 +1234,11 @@ impl Render for Composer {
                     .child(
                         Textarea::new(&self.input)
                             .appearance(false)
-                            .min_h(if page { px(76.) } else { px(50.) })
+                            // The field puts its text in the middle of a taller box.
+                            .map(|d| match page {
+                                true => d.min_h(px(76.)).items_start().pt(tokens::SPACE_4),
+                                false => d.min_h(px(50.)),
+                            })
                             .text_size(tokens::TEXT_BODY)
                             .line_height(px(20.)),
                     )

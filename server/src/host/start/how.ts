@@ -8,7 +8,7 @@ import { resolveRoute } from '../../agent/registry.js';
 import { STATE_DIR } from '../../config.js';
 import type { AgentSession } from '../../session/session.js';
 import { loadSettings } from '../../settings.js';
-import { treeRepo } from '../../workspace/chatTree.js';
+import { treeInfo, treeRepo } from '../../workspace/chatTree.js';
 import { live } from '../state.js';
 
 // How a new chat works, and what was chosen for the last one in each folder.
@@ -46,8 +46,10 @@ export async function newChatInfo(cwd: string): Promise<NewChatInfo> {
   const { model, ...how } = await lastHow(cwd);
   // One the provider no longer lists is not offered again.
   const listed = model && (!like || like.models.some((m) => m.value === model));
+  const branch = (await treeInfo(cwd, true))?.branch;
   return {
     provider,
+    ...(branch && { branch }),
     copies: Boolean(await treeRepo(cwd)),
     how: { ...how, ...(listed && { model }) },
     ...(like && { models: like.models, capabilities: like.capabilities }),

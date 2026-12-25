@@ -1297,6 +1297,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/new-chat': () => ({
     provider: 'claude',
     copies: true,
+    branch: 'main',
     how: { place: 'copy', start: 'now', mode: 'auto' },
     models: empty.session.models,
     capabilities: empty.session.capabilities,

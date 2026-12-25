@@ -129,7 +129,7 @@ describe('newInFolder', () => {
       chatOf(await newInFolder({ op: 'new', cwd: repo, from: '', text: 'Go', id: randomUUID(), how: { place } }));
     expect((await start('project')).tree).toBeNull();
     expect((await start('copy')).tree).not.toBeNull();
-    expect((await newChatInfo(repo)).copies).toBe(true);
+    expect(await newChatInfo(repo)).toMatchObject({ copies: true, branch: 'main' });
   });
 
   it('starts a build on Codex as you chose too', async () => {

@@ -227,6 +227,8 @@ impl Render for StatusBar {
         let store = self.store.read(cx);
         let session = store.box_session();
         let new = store.fresh().is_some();
+        // Nothing works on a page that has not started its chat.
+        let quiet = store.linked && store.fresh().is_some_and(|f| f.starting.is_none());
         let cwd = session.cwd.clone().unwrap_or_default();
         let project = cwd
             .trim_end_matches('/')
@@ -264,7 +266,14 @@ impl Render for StatusBar {
             .filter(|_| !stands)
             .filter(|_| store.linked && session.running == Some(true))
             .map(|(at, _)| timeline::meter(now_ms() - at, 0));
-        let state_icon = Self::icon(state_icon, if tone == Tone::Running { c.agent } else { c.fg_muted });
+        let state_icon = Self::icon(
+            state_icon,
+            match tone {
+                // Yellow as in the list of chats.
+                Tone::Running if linked => c.needs,
+                _ => c.fg_muted,
+            },
+        );
         let waiting = waiting(&store.chats.live);
         let update = self.update.read(cx).item().map(|item| {
             let entity = self.update.clone();
@@ -340,7 +349,7 @@ impl Render for StatusBar {
             .text_color(c.fg_muted)
             .children(folder)
             .children(branch)
-            .child(state)
+            .children((!quiet).then_some(state))
             .child(div().flex_1())
             .children(update)
             .children(needs)

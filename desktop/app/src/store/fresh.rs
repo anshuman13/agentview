@@ -55,6 +55,8 @@ pub struct NewChatInfo {
     pub provider: Option<String>,
     // The folder can have its own copy per chat.
     pub copies: bool,
+    // The one the folder is on.
+    pub branch: Option<String>,
     // As in the last chat there.
     pub how: How,
     pub models: Value,
@@ -103,6 +105,9 @@ impl Fresh {
         s.permission_mode = Some(how.mode.unwrap_or_else(|| "auto".into()));
         s.running = Some(self.starting.is_some());
         s.provider.clone_from(&self.info.provider);
+        if let Some(branch) = &self.info.branch {
+            s.rest.insert("tree".into(), json!({ "branch": branch }));
+        }
         s.rest.insert("models".into(), self.info.models.clone());
         s.rest.insert("capabilities".into(), self.info.capabilities.clone());
     }

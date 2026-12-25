@@ -303,6 +303,9 @@ pub fn title(store: &Store) -> String {
         .unwrap_or_else(|| "New chat".into())
 }
 
+// The height of the chat's name with the line under it, so nothing moves when a new chat opens.
+pub const HEAD_H: Pixels = px(49.);
+
 pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &App) -> AnyElement {
     let chats = &store.read(cx).chats;
     let me = chats.live.iter().find(|l| l.id == chats.session.id);
@@ -330,9 +333,11 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
         .items_center()
         .gap(tokens::SPACE_6)
         .px(tokens::SPACE_16)
-        .pt(tokens::SPACE_8)
-        .pb(tokens::SPACE_4)
-        .h(px(36.))
+        .map(|d| match from {
+            // The line under it stands close.
+            Some(_) => d.pt(tokens::SPACE_8).pb(tokens::SPACE_4).h(px(36.)),
+            None => d.h(HEAD_H - px(1.)),
+        })
         .when(store.read(cx).from_all, |d| {
             let store = store.clone();
             d.child(
@@ -382,6 +387,8 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
         .flex()
         .flex_col()
         .flex_none()
+        .border_b_1()
+        .border_color(c.border)
         .child(bar)
         .when_some(from, |d, (session, text)| {
             let line = div()

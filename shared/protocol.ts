@@ -1204,10 +1204,12 @@ export type StartHow = {
 };
 
 // GET /api/new-chat?cwd=: what the page of a new chat in that folder is filled in with. copies: the folder can have its
-// own copy per chat. models and capabilities come from a chat of that provider and are left out while none is open.
+// own copy per chat. branch: the one the folder is on, left out outside git. models and
+// capabilities come from a chat of that provider and are left out while none is open.
 export type NewChatInfo = {
   provider: Provider;
   copies: boolean;
+  branch?: string;
   how: StartHow;
   models?: SessionInfo['models'];
   capabilities?: SessionInfo['capabilities'];

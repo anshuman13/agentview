@@ -12,6 +12,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::composer::OpenMore;
+use super::head::HEAD_H;
 use super::transcript::timeline;
 use super::{Composer, Transcript};
 use crate::net::SavedSession;
@@ -303,9 +304,10 @@ impl Transcript {
                 .flex()
                 .flex_none()
                 .items_center()
-                .h(px(36.))
+                .h(HEAD_H)
                 .px(tokens::SPACE_16)
-                .pt(tokens::SPACE_4)
+                .border_b_1()
+                .border_color(c.border)
                 .text_size(tokens::TEXT_BODY)
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(c.fg_strong)
