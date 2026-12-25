@@ -1,38 +1,83 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::net::NOT_CONNECTED;
 use crate::protocol::{PendingQuestion, PendingRequest};
 
-// Options picked per question index of one pending question request.
-pub type Picks = HashMap<usize, Vec<String>>;
+// What was picked and written on one question. Something else counts once it has words. The phone has the same in
+// PendingLogic.kt (`shared/fixtures/ask-replies.json`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Reply {
+    pub picked: Vec<String>,
+    pub other: bool,
+    pub typed: String,
+}
 
-// Picks `label` for question `q`: a multi-select question toggles it, any other question takes only it.
-pub fn pick(picks: &mut Picks, questions: &[PendingQuestion], q: usize, label: &str) {
-    let multi = questions.get(q).is_some_and(|x| x.multi_select);
-    let held = picks.entry(q).or_default();
-    if !multi {
-        *held = vec![label.to_owned()];
-    } else if let Some(i) = held.iter().position(|l| l == label) {
-        held.remove(i);
-    } else {
-        held.push(label.to_owned());
+impl Reply {
+    // Where several answers are allowed a pick is taken back by another click, else it is the only one.
+    pub fn pick(&mut self, label: &str, several: bool) {
+        if !several {
+            self.picked = vec![label.to_owned()];
+            self.other = false;
+        } else if let Some(i) = self.picked.iter().position(|l| l == label) {
+            self.picked.remove(i);
+        } else {
+            self.picked.push(label.to_owned());
+        }
+    }
+
+    pub fn pick_other(&mut self, several: bool) {
+        if several {
+            self.other = !self.other;
+        } else {
+            self.picked.clear();
+            self.other = true;
+        }
+    }
+
+    // The picked labels in the order they stand in, then the words. None while the question has no answer.
+    pub fn text(&self, question: &PendingQuestion) -> Option<String> {
+        let own = self.other || question.options.is_empty();
+        let typed = self.typed.trim();
+        if own && typed.is_empty() {
+            return None;
+        }
+        let labels = question.options.iter().map(|o| o.label.as_str());
+        let picked = labels.filter(|l| self.picked.iter().any(|p| p == l));
+        let all: Vec<&str> = picked.chain(own.then_some(typed)).collect();
+        (!all.is_empty()).then(|| all.join(", "))
     }
 }
 
-// The answer message's map (question text to its answer), once every question has one: the picked labels joined by ", ",
-// or what was typed. Several picks keep what was typed beside them; it replaces a single pick.
-pub fn answers(questions: &[PendingQuestion], picks: &Picks, typed: &[String]) -> Option<BTreeMap<String, String>> {
-    questions
-        .iter()
-        .enumerate()
-        .map(|(i, q)| {
-            let text = typed.get(i).filter(|t| !t.is_empty());
-            let held = picks.get(&i).filter(|_| q.multi_select || text.is_none());
-            let all: Vec<&str> = held.into_iter().flatten().chain(text).map(String::as_str).collect();
-            (!all.is_empty()).then(|| (q.question.clone(), all.join(", ")))
-        })
-        .collect()
+// The answer message's map (question text to its answer), once every question has one.
+pub fn answers(questions: &[PendingQuestion], replies: &[Reply]) -> Option<BTreeMap<String, String>> {
+    let answer = |(i, q): (usize, &PendingQuestion)| Some((q.question.clone(), replies.get(i)?.text(q)?));
+    questions.iter().enumerate().map(answer).collect()
+}
+
+// What the replies of a request are kept under: its id and its questions.
+pub fn reply_key(request: &PendingRequest) -> String {
+    let mut key = request.id().to_owned();
+    if let PendingRequest::Question { questions, .. } = request {
+        for q in questions {
+            key.push('\n');
+            key.push_str(&q.question);
+        }
+    }
+    key
+}
+
+// Why an answer did not arrive (phone `notSent`).
+pub fn not_sent(why: &str) -> String {
+    let why = if why == NOT_CONNECTED {
+        "There is no connection"
+    } else {
+        why.trim_end_matches('.')
+    };
+    format!("Your answer is kept, but not sent. {why}.")
 }
 
 // What a permission request asks to do: the whole command or plan, else each input with its name.
@@ -132,7 +177,7 @@ pub fn more_after(more: usize) -> String {
 
 // A single question with a single answer goes out on its first click.
 pub fn sends_on_click(questions: &[PendingQuestion]) -> bool {
-    matches!(questions, [q] if !q.multi_select)
+    matches!(questions, [q] if !q.multi_select && !q.options.is_empty())
 }
 
 // The header, the line of the running turn and a little of the chat stay over a plan's card.
@@ -166,6 +211,26 @@ mod tests {
                 })
                 .collect();
             assert_eq!(Value::from(got), c["files"], "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn a_reply_is_its_picks_in_order_and_then_the_words() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/ask-replies.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in &cases {
+            let question: PendingQuestion = serde_json::from_value(c["question"].clone()).unwrap();
+            let mut reply = Reply {
+                typed: c["typed"].as_str().unwrap().into(),
+                ..Default::default()
+            };
+            for tap in c["taps"].as_array().unwrap() {
+                match tap.as_str() {
+                    Some(label) => reply.pick(label, question.multi_select),
+                    None => reply.pick_other(question.multi_select),
+                }
+            }
+            assert_eq!(serde_json::json!(reply.text(&question)), c["text"], "{}", c["name"]);
         }
     }
 

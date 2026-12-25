@@ -99,6 +99,9 @@ class ChatFixture(
         )
     }
 
+    // The app goes on without its server.
+    fun cutOff() = server.stop(0)
+
     fun close() {
         models.clear()
         server.stop(0)

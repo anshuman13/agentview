@@ -49,6 +49,7 @@ import no.pradhan.agentview.nativeapp.app.waitingSnapshot
 import no.pradhan.agentview.nativeapp.chat.ChatStore
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.RecentChats
+import no.pradhan.agentview.nativeapp.chat.composer.KeptReplies
 import no.pradhan.agentview.nativeapp.chat.composer.draftKey
 import no.pradhan.agentview.nativeapp.chat.encodeModels
 import no.pradhan.agentview.nativeapp.chat.modelGroup
@@ -131,6 +132,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     private val disk = TranscriptDisk(File(app.filesDir, "transcripts"))
 
     val drafts = Drafts(PrefsKeyValue(prefs))
+
+    internal val keptReplies = KeptReplies(PrefsKeyValue(prefs))
 
     val unsaved = Unsaved(PrefsKeyValue(prefs))
 

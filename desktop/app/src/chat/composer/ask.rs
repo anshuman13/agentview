@@ -1,4 +1,5 @@
-// A question or permission request with its answer buttons. A question also takes a typed answer. A permission takes the
+// A question or permission request with its answer buttons. Several questions come one after the other, and what was answered
+// is kept until all of it has arrived. A permission takes the
 // keys to be read; ⌘Y, ⇧⌘Y and ⌘D answer it. Deny and Keep planning answer at once, and the chat's box then asks why. The
 // open chat shows its own requests so, and the running line a child's.
 use std::cell::Cell;
@@ -8,22 +9,24 @@ use std::time::{Duration, Instant};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
-use gpui_kit::component::{ElementExt, Icon, Sizable};
+use gpui_kit::component::{Disableable, ElementExt, Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
-use super::pending::{Picks, answers, asked, changes, more_after, pick, plan_room, read_first, sends_on_click};
+use super::pending::{
+    Reply, answers, asked, changes, more_after, not_sent, plan_room, read_first, reply_key, sends_on_click,
+};
 use crate::chat::above::SHARE;
 use crate::chat::build::PANEL_W;
 use crate::chat::transcript::rows::step_label;
 use crate::chat::transcript::timeline;
 use crate::chat::{Transcript, note};
 use crate::diff::{SNIPPET_H, Snippet};
-use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
-use crate::store::{Chats, Store};
+use crate::protocol::{ClientMessage, PendingQuestion, PendingRequest};
+use crate::store::{Chats, Drafts, Half, Store};
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, Theme, icons, tokens};
+use crate::theme::{Colors, Theme, icons, kit, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 
 actions!(ask, [Allow, AlwaysAllow, Deny]);
@@ -59,14 +62,18 @@ pub fn init(cx: &mut App) {
 
 pub struct AskCard {
     store: Entity<Store>,
+    // Where the replies are kept, and under what.
+    drafts: Entity<Drafts>,
+    key: String,
     // The chat that asks.
     chat: String,
     request: PendingRequest,
-    // Options picked per question.
-    picks: Picks,
-    // One per question.
+    // One per question, and the question that shows.
+    replies: Vec<Reply>,
+    step: usize,
+    // For the words of each reply.
     fields: Vec<Entity<InputState>>,
-    // The keys of the card, and of each question's choices.
+    // The keys of the card, and of each question's choices with Something else as the last one.
     keys: FocusHandle,
     choices: Vec<Vec<FocusHandle>>,
     // What a permission asks to do: its text, or for an edit or a new file the path and the lines of each file.
@@ -100,6 +107,7 @@ pub struct AskCard {
 impl AskCard {
     fn new(
         store: Entity<Store>,
+        drafts: Entity<Drafts>,
         chat: String,
         request: PendingRequest,
         window: &mut Window,
@@ -109,15 +117,30 @@ impl AskCard {
             PendingRequest::Question { questions, .. } => questions.len(),
             PendingRequest::Permission { .. } => 0,
         };
-        let fields: Vec<_> = (0..count)
-            .map(|_| cx.new(|cx| InputState::new(window, cx).placeholder("Or type your answer")))
+        let key = reply_key(&request);
+        let half = drafts.read(cx).half(&key).cloned();
+        let half = half.filter(|h| h.replies.len() == count && h.step < count);
+        let (step, replies) = half.map_or_else(|| (0, vec![Reply::default(); count]), |h| (h.step, h.replies));
+        let fields: Vec<_> = replies
+            .iter()
+            .map(|r| {
+                let typed = r.typed.clone();
+                cx.new(|cx| {
+                    InputState::new(window, cx)
+                        .placeholder("Write your answer")
+                        .default_value(typed)
+                })
+            })
             .collect();
         let mut subs: Vec<_> = fields
             .iter()
             .map(|f| {
-                cx.subscribe(f, |a: &mut Self, _, e: &InputEvent, cx| match e {
-                    InputEvent::Change => cx.notify(),
-                    InputEvent::PressEnter { .. } => a.submit(cx),
+                cx.subscribe_in(f, window, |a: &mut Self, _, e: &InputEvent, window, cx| match e {
+                    InputEvent::Change => {
+                        a.keep(cx);
+                        cx.notify();
+                    }
+                    InputEvent::PressEnter { .. } => a.go_on(window, cx),
                     _ => {}
                 })
             })
@@ -133,7 +156,10 @@ impl AskCard {
         let choices: Vec<Vec<FocusHandle>> = match &request {
             PendingRequest::Question { questions, .. } => questions
                 .iter()
-                .map(|q| q.options.iter().map(|_| cx.focus_handle()).collect())
+                .map(|q| {
+                    let rows = if q.options.is_empty() { 0 } else { q.options.len() + 1 };
+                    (0..rows).map(|_| cx.focus_handle()).collect()
+                })
                 .collect(),
             PendingRequest::Permission { .. } => Vec::new(),
         };
@@ -162,11 +188,14 @@ impl AskCard {
         let long = files.iter().any(|(_, s)| s.long());
         Self {
             store,
+            drafts,
+            key,
             chat,
             request,
             text,
             files,
-            picks: Picks::new(),
+            replies,
+            step,
             fields,
             keys: cx.focus_handle(),
             choices,
@@ -187,36 +216,35 @@ impl AskCard {
         }
     }
 
-    fn typed(&self, cx: &App) -> Vec<String> {
-        let text = |f: &Entity<InputState>| f.read(cx).value().trim().to_owned();
-        self.fields.iter().map(text).collect()
-    }
-
-    // What to keep when the card goes. None when nothing was filled in or the answer is sent.
-    fn half(&self, cx: &App) -> Option<Half> {
+    // Until the answer has arrived, also when the app closes.
+    fn keep(&mut self, cx: &mut Context<Self>) {
+        if self.sent {
+            return;
+        }
+        for (reply, field) in self.replies.iter_mut().zip(&self.fields) {
+            reply.typed = field.read(cx).value().to_string();
+        }
         let half = Half {
-            picks: self.picks.clone(),
-            typed: self.fields.iter().map(|f| f.read(cx).value().to_string()).collect(),
+            key: self.key.clone(),
+            step: self.step,
+            replies: self.replies.clone(),
         };
-        let empty = half.typed.iter().all(String::is_empty) && half.picks.values().all(Vec::is_empty);
-        (!self.sent && !empty).then_some(half)
+        self.drafts.update(cx, |d, cx| {
+            if d.keep_half(half) {
+                d.save_soon(cx);
+            }
+        });
     }
 
     #[cfg(test)]
-    pub fn filled(&self, cx: &App) -> (Picks, Vec<String>) {
-        (self.picks.clone(), self.typed(cx))
+    pub fn filled(&self) -> (usize, Vec<Reply>) {
+        (self.step, self.replies.clone())
     }
 
     #[cfg(test)]
     pub fn write(&mut self, q: usize, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.fields[q].update(cx, |f, cx| f.set_value(text.to_owned(), window, cx));
-    }
-
-    fn fill(&mut self, half: Half, window: &mut Window, cx: &mut Context<Self>) {
-        self.picks = half.picks;
-        for (field, text) in self.fields.iter().zip(half.typed) {
-            field.update(cx, |f, cx| f.set_value(text, window, cx));
-        }
+        self.keep(cx);
     }
 
     // The keys that answer. False when this card has no such answer.
@@ -323,12 +351,12 @@ impl AskCard {
         if self.permission_asked() {
             return (!self.text.is_empty()).then(|| self.reader.clone());
         }
-        self.choices.first()?.first().cloned()
+        self.choices.get(self.step)?.first().cloned()
     }
 
-    // While a choice has the keys the arrows move, 1 to 9 choose in its question, and Enter sends picks that are
-    // complete. Else Enter clicks the choice. Escape on what a permission asks to do stops the turn, but not while it is
-    // held: the same press may have closed something before.
+    // While a choice has the keys the arrows move, 1 to 9 choose, and Enter goes on once the question is answered. Else
+    // Enter clicks the choice. Escape on what a permission asks to do stops the turn, but not while it is held: the same
+    // press may have closed something before.
     fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         if e.keystroke.modifiers.modified() {
             return;
@@ -344,26 +372,24 @@ impl AskCard {
             }
             return;
         }
-        let all: Vec<(usize, &FocusHandle)> = self
-            .choices
-            .iter()
-            .enumerate()
-            .flat_map(|(q, handles)| handles.iter().map(move |h| (q, h)))
-            .collect();
-        let Some(at) = all.iter().position(|(_, h)| h.is_focused(window)) else {
+        let Some(all) = self.choices.get(self.step) else {
             return;
         };
-        let q = all[at].0;
+        let Some(at) = all.iter().position(|h| h.is_focused(window)) else {
+            return;
+        };
         match e.keystroke.key.as_str() {
-            "left" | "up" => all[at.saturating_sub(1)].1.focus(window, cx),
-            "right" | "down" => all[(at + 1).min(all.len() - 1)].1.focus(window, cx),
-            "enter" if self.gathers() && self.ready(cx) => self.submit(cx),
+            "left" | "up" => all[at.saturating_sub(1)].focus(window, cx),
+            "right" | "down" => all[(at + 1).min(all.len() - 1)].focus(window, cx),
+            // Held since the question before: letting go must not click a choice of this one.
+            "enter" if e.is_held && self.gathers() => self.since = Instant::now(),
+            "enter" if self.gathers() && self.ready() => self.go_on(window, cx),
             key => {
                 let nth = key.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
-                let Some(o) = nth.filter(|o| *o < self.choices[q].len()) else {
+                let Some(o) = nth.filter(|o| *o < all.len()) else {
                     return;
                 };
-                self.choose(q, o, cx);
+                self.take(o, window, cx);
             }
         }
         cx.stop_propagation();
@@ -374,12 +400,43 @@ impl AskCard {
         matches!(&self.request, PendingRequest::Question { questions, .. } if !sends_on_click(questions))
     }
 
-    // Every question has an answer.
-    fn ready(&self, cx: &App) -> bool {
+    fn questions(&self) -> &[PendingQuestion] {
         match &self.request {
-            PendingRequest::Question { questions, .. } => answers(questions, &self.picks, &self.typed(cx)).is_some(),
-            PendingRequest::Permission { .. } => false,
+            PendingRequest::Question { questions, .. } => questions,
+            PendingRequest::Permission { .. } => &[],
         }
+    }
+
+    // The question that shows has an answer.
+    fn ready(&self) -> bool {
+        let question = self.questions().get(self.step);
+        question.is_some_and(|q| self.replies[self.step].text(q).is_some())
+    }
+
+    // Next, or Send on the last question.
+    fn go_on(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.sent || !self.ready() {
+            return;
+        }
+        if self.step + 1 < self.questions().len() {
+            self.turn_to(self.step + 1, window, cx);
+        } else {
+            self.submit(cx);
+        }
+    }
+
+    fn turn_to(&mut self, step: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.step = step;
+        // A second click, or letting go of Enter, must not answer the question that came.
+        self.since = Instant::now();
+        self.over = None;
+        self.scroll.set_offset(Point::default());
+        match self.first() {
+            Some(choice) => choice.focus(window, cx),
+            None => self.fields[step].update(cx, |f, cx| f.focus(window, cx)),
+        }
+        self.keep(cx);
+        cx.notify();
     }
 
     fn decide(&mut self, allow: bool, always: bool, cx: &mut Context<Self>) {
@@ -387,23 +444,37 @@ impl AskCard {
         self.send(ClientMessage::Permission { id, allow, always }, cx);
     }
 
-    pub(super) fn choose(&mut self, q: usize, option: usize, cx: &mut Context<Self>) {
-        let PendingRequest::Question { id, questions } = &self.request else {
+    // The choice at `o`, or Something else after the last one.
+    fn take(&mut self, o: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let q = self.step;
+        let question = &self.questions()[q];
+        if o < question.options.len() {
+            self.choose(q, o, cx);
             return;
-        };
+        }
+        let several = question.multi_select;
+        if self.sent {
+            return;
+        }
+        self.replies[q].pick_other(several);
+        if self.replies[q].other {
+            self.fields[q].update(cx, |f, cx| f.focus(window, cx));
+        }
+        self.keep(cx);
+        cx.notify();
+    }
+
+    pub(super) fn choose(&mut self, q: usize, option: usize, cx: &mut Context<Self>) {
         // Letting go of the Enter that sent the picks clicks the choice too.
         if self.sent {
             return;
         }
-        let label = &questions[q].options[option].label;
-        pick(&mut self.picks, questions, q, label);
-        if sends_on_click(questions) {
-            let answers = [(questions[q].question.clone(), label.clone())].into();
-            let msg = ClientMessage::Answer {
-                id: id.clone(),
-                answers,
-            };
-            self.send(msg, cx);
+        let question = &self.questions()[q];
+        let (label, several) = (question.options[option].label.clone(), question.multi_select);
+        self.replies[q].pick(&label, several);
+        self.keep(cx);
+        if !self.gathers() {
+            self.submit(cx);
         }
         cx.notify();
     }
@@ -412,7 +483,7 @@ impl AskCard {
         let PendingRequest::Question { id, questions } = &self.request else {
             return;
         };
-        if let Some(answers) = answers(questions, &self.picks, &self.typed(cx)) {
+        if let Some(answers) = answers(questions, &self.replies) {
             let id = id.clone();
             self.send(ClientMessage::Answer { id, answers }, cx);
         }
@@ -428,11 +499,22 @@ impl AskCard {
             s.ask_why(&self.chat, denies, cx);
             s.tell_chat(self.chat.clone(), msg, cx)
         });
-        cx.spawn(async move |this, cx| {
-            if let Err(e) = reply.await {
+        let (drafts, key) = (self.drafts.clone(), self.key.clone());
+        cx.spawn(async move |this, cx| match reply.await {
+            // The card may be gone by now.
+            Ok(()) => drafts.update(cx, |d, cx| {
+                if d.forget_half(&key) {
+                    d.save_soon(cx);
+                }
+            }),
+            Err(e) => {
                 let _ = this.update(cx, |a, cx| {
                     a.sent = false;
-                    a.failed = Some(format!("Not sent: {e}"));
+                    a.failed = Some(if a.permission_asked() {
+                        format!("Not sent: {e}")
+                    } else {
+                        not_sent(&e)
+                    });
                     a.store.update(cx, |s, cx| s.ask_why(&a.chat, false, cx));
                     cx.notify();
                 });
@@ -723,7 +805,8 @@ impl AskCard {
             })
     }
 
-    // One choice. With descriptions it is a row with its number, else as tall as the kit's button; long text wraps.
+    // One answer: a circle where you pick one, a box where you may pick several. The whole row picks it. After the last choice
+    // comes Something else.
     fn choice(
         &self,
         q: usize,
@@ -732,58 +815,43 @@ impl AskCard {
         c: &Colors,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
-        let PendingOption {
-            label,
-            description,
-            preview,
-        } = &question.options[o];
-        let on = self.picks.get(&q).is_some_and(|p| p.contains(label));
-        let (fill, over) = if on {
-            (c.list_selected, c.list_selected)
-        } else {
-            (c.surf_bg, c.list_hover)
-        };
-        let rows = described(question);
-        let previews = has_text(preview);
-        let check = (on && question.multi_select).then(|| {
-            let icon = timeline::icon("check", px(14.), c.accent);
-            div().flex().flex_none().items_center().h(LINE_H).child(icon)
-        });
-        let number = rows.then(|| {
-            let n = if o < 9 { (o + 1).to_string() } else { String::new() };
-            div().flex_none().w(tokens::SPACE_12).text_color(c.fg_muted).child(n)
-        });
-        let about = Some(description).filter(|d| !d.is_empty());
+        let option = question.options.get(o);
+        let reply = &self.replies[q];
+        let on = option.map_or(reply.other, |x| reply.picked.contains(&x.label));
+        let label = option.map_or("Something else", |x| x.label.as_str()).to_owned();
+        let name = option.map_or_else(|| "other".to_owned(), |x| x.label.clone());
+        let about = option.map(|x| x.description.clone()).filter(|d| !d.is_empty());
+        let previews = option.is_some_and(|x| has_text(&x.preview));
         let text = div()
+            .flex_1()
             .min_w_0()
-            .when(rows, |d| d.flex_1())
-            .child(label.clone())
-            .children(about.map(|d| div().text_color(c.fg_muted).child(d.clone())));
+            .child(
+                div()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.fg_strong)
+                    .child(label),
+            )
+            .children(about.map(|d| note(d, c.fg_muted)));
         div()
-            .id(ElementId::Name(format!("{}-{q}-{label}", self.request.id()).into()))
-            .debug_selector(|| format!("ask-{label}"))
+            .id(ElementId::Name(format!("{}-{q}-{o}", self.request.id()).into()))
+            .debug_selector(|| format!("ask-{name}"))
             .track_focus(&self.choices[q][o].clone().tab_index(0).tab_stop(true))
             .flex()
-            .gap(tokens::SPACE_8)
-            .max_w_full()
-            .when(rows, |d| d.w_full())
-            .min_h(tokens::H_CONTROL)
+            .flex_none()
+            .items_start()
+            .gap(tokens::SPACE_12)
+            .w_full()
             .px(tokens::SPACE_12)
-            .py(tokens::SPACE_4)
+            .py(tokens::SPACE_8)
             .rounded(tokens::R_CONTROL)
             .border_1()
-            .border_color(c.border_strong)
-            .bg(fill)
-            .text_size(tokens::TEXT_SMALL)
-            .line_height(LINE_H)
-            .text_color(if on { c.accent } else { c.fg_strong })
+            .border_color(if on { c.fg_strong } else { c.border_card })
             .cursor_pointer()
-            .hover(|d| d.bg(over))
+            .hover(|d| d.bg(c.list_hover))
             .focus(|d| d.border_color(c.focus))
-            .when(!rows && o < 9, |d| d.tip(format!("Press {}", o + 1)))
-            .children(number)
+            .when(o < 9, |d| d.tip(format!("Press {}", o + 1)))
+            .child(kit::pick_mark(on, question.multi_select, c))
             .child(text)
-            .children(check)
             .when(previews, |d| {
                 d.on_hover(cx.listener(move |a, on: &bool, _, cx| {
                     if *on && a.over != Some((q, o)) {
@@ -792,9 +860,9 @@ impl AskCard {
                     }
                 }))
             })
-            .on_click(cx.listener(move |a, _, _, cx| {
+            .on_click(cx.listener(move |a, _, window, cx| {
                 if !a.early() {
-                    a.choose(q, o, cx);
+                    a.take(o, window, cx);
                 }
             }))
     }
@@ -804,7 +872,12 @@ impl AskCard {
     fn preview(&self, q: usize, question: &PendingQuestion, c: &Colors) -> Option<Stateful<Div>> {
         let keys = self.spot.and_then(|(q, o)| Some((q, o?)));
         let (_, o) = self.over.filter(|s| s.0 == q).or(keys.filter(|s| s.0 == q))?;
-        let text = question.options[o].preview.as_ref().filter(|p| !p.trim().is_empty())?;
+        let text = question
+            .options
+            .get(o)?
+            .preview
+            .as_ref()
+            .filter(|p| !p.trim().is_empty())?;
         let several = question.options.iter().filter(|o| has_text(&o.preview)).count() > 1;
         let id = format!("preview-{}-{q}-{o}", self.request.id());
         let text = timeline::markdown(&format!("{id}-text"), text);
@@ -825,17 +898,20 @@ impl AskCard {
         )
     }
 
+    // The question that shows with its choices, and the field once Something else is picked. Without choices there is only the
+    // field.
     fn question(&self, q: usize, question: &PendingQuestion, c: &Colors, cx: &mut Context<Self>) -> Div {
         let top = Rc::new(Cell::new(px(0.)));
-        let choices: Vec<_> = (0..question.options.len())
+        let choices: Vec<_> = (0..self.choices[q].len())
             .map(|o| {
                 let choice = self.choice(q, o, question, c, cx);
                 self.revealed(choice, (q, Some(o)), (o == 0).then(|| top.clone()), cx)
             })
             .collect();
-        let several = question
-            .multi_select
-            .then(|| note("Choose one or more".into(), c.fg_muted));
+        let own = self.replies[q].other || question.options.is_empty();
+        let own = own.then(|| self.revealed(div().flex().child(field(&self.fields[q])), (q, None), None, cx));
+        let count = self.questions().len();
+        let place = (count > 1).then(|| note(format!("{} of {count}", q + 1), c.fg_muted));
         div()
             .flex()
             .flex_col()
@@ -846,54 +922,29 @@ impl AskCard {
                     .relative()
                     .on_prepaint(move |b, _, _| top.set(b.top()))
                     .flex()
-                    .flex_wrap()
                     .items_baseline()
-                    .gap_x(tokens::SPACE_8)
-                    .child(head(question.question.clone(), c).max_w_full())
-                    .children(several),
+                    .justify_between()
+                    .gap(tokens::SPACE_8)
+                    .child(head(question.question.clone(), c).min_w_0())
+                    .children(place.map(|p| div().flex_none().child(p))),
             )
-            .child(
-                div()
-                    .flex()
-                    .map(|d| match described(question) {
-                        true => d.flex_col().gap(tokens::SPACE_4),
-                        false => d.flex_wrap().gap(tokens::SPACE_8),
-                    })
-                    .children(choices),
-            )
+            .children(choices)
+            .children(own)
             .children(self.preview(q, question, c))
     }
 
-    // A single question goes out with a click on a choice, or has Send beside its field once something is typed. Several
-    // questions or picks have Send once all are answered. The questions scroll, Send and a single question's field stay.
-    fn questions(&self, questions: &[PendingQuestion], c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let send = self.ready(cx).then(|| {
-            Button::new(ElementId::Name(format!("submit-{}", self.request.id()).into()))
-                .label("Send")
-                .debug_selector(|| "ask-send".into())
-                .h(tokens::H_CONTROL)
-                .primary()
-                .on_click(cx.listener(|a, _, _, cx| a.submit(cx)))
-        });
-        let alone = questions.len() == 1;
-        let all: Vec<_> = questions
-            .iter()
-            .enumerate()
-            .map(|(q, question)| {
-                let typed = self.fields.get(q).filter(|_| !alone);
-                let typed = typed.map(|f| self.revealed(div().flex().child(field(f)), (q, None), None, cx));
-                self.question(q, question, c, cx).children(typed)
-            })
-            .collect();
+    // Next and Back between several questions, and Send on the last one, or Retry when it did not arrive. A single question
+    // goes out with a click on a choice. The question scrolls, the buttons stay.
+    fn asking(&self, questions: &[PendingQuestion], c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(question) = questions.get(self.step) else {
+            return Vec::new();
+        };
         let list = div()
-            .id(ElementId::Name(format!("questions-{}", self.request.id()).into()))
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_16)
+            .id(ElementId::Name(format!("questions-{}", self.key).into()))
             .max_h(self.room)
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
-            .children(all);
+            .child(self.question(self.step, question, c, cx));
         // What is below fades out.
         let more = -self.scroll.offset().y + px(1.) < self.scroll.max_offset().y;
         let fade = more.then(|| {
@@ -910,28 +961,62 @@ impl AskCard {
                 ))
         });
         let list = div().relative().child(list).children(fade);
-        let typed = self.fields.first().filter(|_| alone).map(field);
-        let foot = (alone || send.is_some()).then(|| {
-            div()
-                .flex()
-                .items_center()
-                .justify_end()
-                .gap(tokens::SPACE_8)
-                .children(typed)
-                .children(send)
-                .into_any_element()
-        });
+        let ready = self.ready() && !self.sent;
+        let shown = self.gathers() || self.replies[self.step].other || ready;
+        let foot = shown.then(|| self.foot(questions.len(), ready, cx).into_any_element());
         std::iter::once(list.into_any_element()).chain(foot).collect()
     }
+
+    fn foot(&self, count: usize, ready: bool, cx: &mut Context<Self>) -> Div {
+        let label = if self.step + 1 < count {
+            "Next"
+        } else if self.failed.is_some() {
+            "Retry"
+        } else {
+            "Send"
+        };
+        let button = |name: &str| Button::new(ElementId::Name(format!("{name}-{}", self.key).into()));
+        let go = button("go")
+            .label(label)
+            .debug_selector(|| "ask-go".into())
+            .h(tokens::H_CONTROL)
+            .primary()
+            .disabled(!ready)
+            .on_click(cx.listener(|a, _, window, cx| {
+                if !a.early() {
+                    a.go_on(window, cx);
+                }
+            }));
+        let back = (self.step > 0).then(|| {
+            button("back")
+                .label("Back")
+                .debug_selector(|| "ask-back".into())
+                .h(tokens::H_CONTROL)
+                .ghost()
+                .disabled(self.sent)
+                .on_click(cx.listener(|a, _, window, cx| a.turn_to(a.step.saturating_sub(1), window, cx)))
+        });
+        div().flex().gap(tokens::SPACE_8).child(go).children(back)
+    }
+}
+
+// The answer did not arrive, over the card that still has it.
+fn kept_line(text: String, c: &Colors) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .w_full()
+        .px(tokens::SPACE_12)
+        .py(tokens::SPACE_8)
+        .rounded(tokens::R_CARD)
+        .bg(c.field)
+        .child(kit::icon("error", px(16.), c.err))
+        .child(div().flex_1().min_w_0().child(note(text, c.fg_muted)))
 }
 
 fn has_text(preview: &Option<String>) -> bool {
     preview.as_ref().is_some_and(|p| !p.trim().is_empty())
-}
-
-// A choice of it says what it means, so the choices stand under each other.
-fn described(question: &PendingQuestion) -> bool {
-    question.options.iter().any(|o| !o.description.is_empty())
 }
 
 fn pass_unless(done: bool, cx: &mut App) {
@@ -990,9 +1075,11 @@ impl Render for AskCard {
             self.reveal = spot.is_some();
         }
         let body = match self.request.clone() {
-            PendingRequest::Question { questions, .. } => self.questions(&questions, &c, cx),
+            PendingRequest::Question { questions, .. } => self.asking(&questions, &c, cx),
             req @ PendingRequest::Permission { .. } => self.permission(&req, &c, cx),
         };
+        let asked = self.permission_asked();
+        let failed = self.failed.clone();
         let card = div()
             .track_focus(&self.keys)
             .on_key_down(cx.listener(Self::key))
@@ -1010,7 +1097,7 @@ impl Render for AskCard {
             .border_color(c.border_strong)
             .text_size(tokens::TEXT_BODY)
             .children(body)
-            .children(self.failed.clone().map(|e| note(e, c.err)))
+            .children(asked.then_some(failed.clone()).flatten().map(|e| note(e, c.err)))
             .when(self.scrolls(), |d| {
                 let this = cx.entity().downgrade();
                 d.relative().on_prepaint(move |b, window, cx| {
@@ -1025,26 +1112,30 @@ impl Render for AskCard {
             .flex_col()
             .w_full()
             .gap(tokens::SPACE_8)
+            .children(failed.filter(|_| !asked).map(|e| kept_line(e, &c)))
             .child(card)
             .children(behind.map(|line| div().px(tokens::SPACE_4).child(line)))
     }
 }
 
-// What was picked and typed on a card.
-struct Half {
-    picks: Picks,
-    typed: Vec<String>,
-}
-
-// The cards of the requests that are open. When another chat shows, a card goes and only what was filled in stays, by
-// chat and request: a hidden card would still take keys.
-#[derive(Default)]
+// The cards of the requests that are open. When another chat shows, a card goes and only what was filled in stays, in the
+// drafts: a hidden card would still take keys.
 pub struct Asks {
+    drafts: Entity<Drafts>,
     cards: Vec<(Entity<AskCard>, Subscription)>,
-    away: Vec<(String, PendingRequest, Half)>,
+    // The requests whose card went with something filled in, by chat.
+    away: Vec<(String, PendingRequest)>,
 }
 
 impl Asks {
+    pub fn new(drafts: Entity<Drafts>) -> Self {
+        Self {
+            drafts,
+            cards: Vec::new(),
+            away: Vec::new(),
+        }
+    }
+
     // Follows the requests, each with the chat that asks. A card that changes draws `cx`'s view again. True when a card
     // that had the keys went. `open` is false for a request that is known to be answered.
     pub fn keep<T: 'static>(
@@ -1063,28 +1154,32 @@ impl Asks {
         self.cards.retain(|(card, _)| {
             let card = card.read(cx);
             let stays = wanted.iter().any(|w| w.1 == card.request);
-            if !stays && let Some(half) = card.half(cx) {
-                away.push((card.chat.clone(), card.request.clone(), half));
+            if !stays && self.drafts.read(cx).half(&card.key).is_some() {
+                away.push((card.chat.clone(), card.request.clone()));
             }
             stays
         });
         let chats = &store.read(cx).chats;
-        away.retain(|(chat, request, _)| open(chats, chat, request));
+        let (away, answered): (Vec<_>, Vec<_>) = std::mem::take(away)
+            .into_iter()
+            .partition(|(chat, request)| open(chats, chat, request));
+        self.away = away;
+        for (_, request) in answered {
+            self.drafts.update(cx, |d, cx| {
+                if d.forget_half(&reply_key(&request)) {
+                    d.save_soon(cx);
+                }
+            });
+        }
         for (at, (chat, request)) in wanted.into_iter().enumerate() {
             if self.cards.get(at).is_some_and(|c| c.0.read(cx).request == request) {
                 continue;
             }
             let held = self.cards.iter().position(|c| c.0.read(cx).request == request);
             let card = held.map(|i| self.cards.remove(i)).unwrap_or_else(|| {
-                let half = self.away.iter().position(|a| a.0 == chat && a.1 == request);
-                let half = half.map(|i| self.away.remove(i).2);
-                let card = cx.new(|cx| {
-                    let mut card = AskCard::new(store.clone(), chat, request, window, cx);
-                    if let Some(half) = half {
-                        card.fill(half, window, cx);
-                    }
-                    card
-                });
+                self.away.retain(|a| a.0 != chat || a.1 != request);
+                let drafts = self.drafts.clone();
+                let card = cx.new(|cx| AskCard::new(store.clone(), drafts, chat, request, window, cx));
                 let sub = cx.observe(&card, |_, _, cx| cx.notify());
                 (card, sub)
             });

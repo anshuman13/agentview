@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,11 +20,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,11 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.answer
+import no.pradhan.agentview.nativeapp.app.hub.sendReplies
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.AskCard
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -52,41 +49,74 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
-private val repliesSaver = Saver<List<Reply>, String>(
-    { protocolJson.encodeToString(it) },
-    { protocolJson.decodeFromString<List<Reply>>(it) }
-)
+// The answers so far, whether they are on their way, and why they did not arrive.
+private class Asked(private val q: Pending.Question, private val hub: Hub) {
+    var half by mutableStateOf(hub.keptReplies.get(q))
+        private set
+    var sending by mutableStateOf(false)
+        private set
+    var failed by mutableStateOf<String?>(null)
+        private set
+    private val last get() = half.step + 1 >= q.questions.size
+    val label get() = if (!last) "Next" else if (failed != null) "Retry" else "Send"
 
-// The questions of one request, one at a time. The answers go out together with the last one.
-@Composable
-internal fun QuestionAsk(q: Pending.Question, hub: Hub) {
-    var step by rememberSaveable(q.id) { mutableIntStateOf(0) }
-    var replies by rememberSaveable(q.id, stateSaver = repliesSaver) { mutableStateOf(q.questions.map { Reply() }) }
-    val chat = LocalCardChat.current?.id
-    val ask = q.questions.getOrNull(step) ?: return
-    val total = q.questions.size
-    val last = step + 1 >= total
-    val ready = replies[step].ready(ask)
-    val next = {
-        when {
-            !ready -> Unit
-            last -> hub.answer(q.id, q.questions.zip(replies) { a, r -> a.question to r.text(a) }.toMap(), chat)
-            else -> step += 1
-        }
+    fun reply(r: Reply) = keep(half.copy(replies = half.replies.toMutableList().also { it[half.step] = r }))
+
+    fun back() = keep(half.copy(step = half.step - 1))
+
+    fun goOn(chat: String?) = if (last) send(chat) else keep(half.copy(step = half.step + 1))
+
+    private fun keep(next: Half) {
+        if (sending) return
+        half = next
+        hub.keptReplies.set(q, next)
     }
-    AskCard(ask.question, meta = if (total > 1) "${step + 1} of $total" else "") {
-        key(step) {
-            Choices(ask, replies[step], next) { r -> replies = replies.toMutableList().also { it[step] = r } }
+
+    private fun send(chat: String?) {
+        sending = true
+        failed = null
+        hub.sendReplies(q, half.replies, chat) { why ->
+            sending = why == null
+            failed = why
         }
-        Foot(last, ready, next, onBack = if (step > 0) ({ step -= 1 }) else null)
     }
 }
 
+// The questions of one request, one at a time. The answers go out together with the last one, and are kept until they
+// have arrived.
 @Composable
-private fun Foot(last: Boolean, ready: Boolean, onNext: () -> Unit, onBack: (() -> Unit)?) =
+internal fun QuestionAsk(q: Pending.Question, hub: Hub) {
+    val asked = remember(q.id) { Asked(q, hub) }
+    val chat = LocalCardChat.current?.id
+    val (step, replies) = asked.half
+    val ask = q.questions.getOrNull(step) ?: return
+    val total = q.questions.size
+    val ready = replies[step].ready(ask) && !asked.sending
+    val next = { if (ready) asked.goOn(chat) }
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        asked.failed?.let { KeptNote(notSent(it)) }
+        AskCard(ask.question, meta = if (total > 1) "${step + 1} of $total" else "") {
+            key(step) { Choices(ask, replies[step], next, asked::reply) }
+            Foot(asked.label, ready, next, onBack = if (step > 0) asked::back else null)
+        }
+    }
+}
+
+// The answer did not arrive, over the card that still has it.
+@Composable
+private fun KeptNote(text: String) = Text(
+    text,
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+        .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
+    style = Type.subheadline,
+    color = av.fg
+)
+
+@Composable
+private fun Foot(label: String, ready: Boolean, onNext: () -> Unit, onBack: (() -> Unit)?) =
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Button(
-            if (last) "Send" else "Next",
+            label,
             onNext,
             variant = ButtonVariant.Filled,
             size = ButtonSize.Lg,

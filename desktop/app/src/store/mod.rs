@@ -9,7 +9,7 @@ mod sending;
 
 pub use changed::Changed;
 pub use chats::Chats;
-pub use drafts::{ASK, Drafts, read_list, restore_unsent, write_list};
+pub use drafts::{ASK, Drafts, Half, read_list, restore_unsent, write_list};
 pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
 pub use seen::Marked;
 

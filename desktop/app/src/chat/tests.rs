@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use super::waiting::{Held, acted, folds, line, waiting};
-use super::{Kind, Picks, Row, answers, line_count, pick, plan, rows, sends_on_click, step_label};
+use super::{Kind, Reply, Row, answers, line_count, plan, rows, sends_on_click, step_label};
 use crate::protocol::{ChatEvent, PendingOption, PendingQuestion, Sending};
 use serde_json::json;
 
@@ -120,33 +120,18 @@ fn question(text: &str, multi: bool) -> PendingQuestion {
 }
 
 #[test]
-fn a_typed_answer_replaces_one_pick_and_joins_several() {
-    let qs = vec![question("One?", false), question("Two?", true)];
-    let mut picks = Picks::new();
-    pick(&mut picks, &qs, 0, "A");
-    pick(&mut picks, &qs, 1, "B");
-    let typed = ["Teal".to_owned(), "and C".to_owned()];
-    let got = answers(&qs, &picks, &typed).expect("answers");
-    assert_eq!((got["One?"].as_str(), got["Two?"].as_str()), ("Teal", "B, and C"));
-    assert_eq!(answers(&qs, &Picks::new(), &typed[..1]), None);
-}
-
-#[test]
 fn answers_wait_for_every_question() {
     let qs = vec![question("One?", false), question("Two?", true)];
-    let mut picks = Picks::new();
     assert!(!sends_on_click(&qs));
-    pick(&mut picks, &qs, 0, "A");
-    pick(&mut picks, &qs, 0, "B");
-    assert_eq!(answers(&qs, &picks, &[]), None);
-    pick(&mut picks, &qs, 1, "A");
-    pick(&mut picks, &qs, 1, "B");
-    let got = answers(&qs, &picks, &[]).expect("answers");
-    assert_eq!(got["One?"], "B");
-    assert_eq!(got["Two?"], "A, B");
-    pick(&mut picks, &qs, 1, "A");
-    pick(&mut picks, &qs, 1, "B");
-    assert_eq!(answers(&qs, &picks, &[]), None);
+    let mut replies = vec![Reply::default(); 2];
+    replies[0].pick("A", false);
+    replies[0].pick("B", false);
+    assert_eq!(answers(&qs, &replies), None);
+    replies[1].pick("A", true);
+    let got = answers(&qs, &replies).expect("answers");
+    assert_eq!((got["One?"].as_str(), got["Two?"].as_str()), ("B", "A"));
+    replies[1].pick("A", true);
+    assert_eq!(answers(&qs, &replies), None);
     assert!(sends_on_click(&qs[..1]));
 }
 

@@ -474,6 +474,25 @@ pub fn check(done: bool, c: &Colors) -> Div {
         .when(!done, |d| d.border_color(c.control).hover(|d| d.border_color(c.accent)))
 }
 
+// The circle, or with `several` the box, in front of an answer to pick.
+pub fn pick_mark(on: bool, several: bool, c: &Colors) -> Div {
+    let mark = div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(16.))
+        .mt(px(2.))
+        .border_color(if on { c.fg_strong } else { c.fg_muted });
+    if several {
+        return mark
+            .rounded(tokens::R_ROW)
+            .border(px(1.5))
+            .when(on, |d| d.bg(c.fg_strong).child(icon("check", px(12.), c.surf_bg)));
+    }
+    mark.rounded_full().border(px(if on { 5. } else { 1.5 }))
+}
+
 // A small square icon tile leading a row.
 pub fn tile(name: &str, tone: Hsla) -> Div {
     div()

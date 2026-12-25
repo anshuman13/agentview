@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.text
+import no.pradhan.agentview.nativeapp.chat.composer.Reply
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
 import no.pradhan.agentview.nativeapp.chat.lastModelKey
@@ -25,6 +26,7 @@ import no.pradhan.agentview.nativeapp.codex.search.encodeRecent
 import no.pradhan.agentview.nativeapp.codex.search.parseRecent
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.SendFailure
@@ -231,6 +233,23 @@ fun Hub.answer(
     val to = chat ?: store.wanted
     denied.update { it - to }
     post(answerCmd(id, answers), to, done = done)
+}
+
+// The answers of a question card, which says itself why they were not sent. They are kept until they have arrived.
+internal fun Hub.sendReplies(q: Pending.Question, replies: List<Reply>, chat: String?, done: (String?) -> Unit) {
+    val to = chat ?: store.wanted
+    if (readOnly) {
+        notify(READ_ONLY_SENT)
+        done(null)
+        return
+    }
+    denied.update { it - to }
+    val answers = q.questions.zip(replies) { ask, reply -> ask.question to reply.text(ask) }.toMap()
+    viewModelScope.launch {
+        val why = send(answerCmd(q.id, answers), to)
+        if (why == null) keptReplies.forget(q)
+        done(why)
+    }
 }
 
 fun Hub.permission(

@@ -19,6 +19,7 @@ import kotlin.coroutines.cancellation.CancellationException
 const val MAX_DRAFTS = 30
 const val MAX_CHAT_BYTES = 200_000
 const val MAX_OUTBOX = 50
+const val NOT_CONNECTED = "Not connected, that did not reach the server"
 
 interface KeyValue {
     fun get(key: String): String?
@@ -105,7 +106,7 @@ fun refusedStatus(code: Int) = code in FIRST_CLIENT_ERROR..LAST_CLIENT_ERROR && 
 fun sendFailure(e: Exception): SendFailure = when (e) {
     is CancellationException -> throw e
     is ApiError -> SendFailure(e.message ?: "Server said ${e.code}", refusedStatus(e.code))
-    is IOException -> SendFailure("Not connected, that did not reach the server")
+    is IOException -> SendFailure(NOT_CONNECTED)
     else -> SendFailure(e.message ?: e.javaClass.simpleName)
 }
 

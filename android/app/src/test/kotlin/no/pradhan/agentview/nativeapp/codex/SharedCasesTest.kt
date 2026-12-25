@@ -38,6 +38,7 @@ import no.pradhan.agentview.nativeapp.chat.checkedModel
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.Part
+import no.pradhan.agentview.nativeapp.chat.composer.Reply
 import no.pradhan.agentview.nativeapp.chat.composer.asksWhy
 import no.pradhan.agentview.nativeapp.chat.composer.blockedRule
 import no.pradhan.agentview.nativeapp.chat.composer.buildHistory
@@ -181,6 +182,8 @@ import no.pradhan.agentview.nativeapp.codex.wiki.similarClaim
 import no.pradhan.agentview.nativeapp.codex.wiki.staleFacts
 import no.pradhan.agentview.nativeapp.codex.wiki.wikiAskText
 import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.net.Ask
+import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.ChatEvent
@@ -339,6 +342,20 @@ class SharedCasesTest {
             fun ids(key: String) = c.nullable(key)?.jsonArray?.map { it.jsonPrimitive.content }
             val asks = asksWhy(ids("known")?.toSet(), ids("open").orEmpty())
             assertEquals(c.str("name"), c.getValue("asks").jsonPrimitive.boolean, asks)
+        }
+    }
+
+    @Test fun askReplyCases() {
+        for (c in cases("ask-replies")) {
+            val asked = c.getValue("question").jsonObject
+            val several = asked.getValue("multiSelect").jsonPrimitive.boolean
+            val options = asked.getValue("options").jsonArray.map { AskOption(it.jsonObject.str("label")) }
+            val ask = Ask(asked.str("question"), "", several, options)
+            val reply = c.getValue("taps").jsonArray.fold(Reply(typed = c.str("typed"))) { r, tap ->
+                tap.jsonPrimitive.contentOrNull?.let { r.pick(it, several) } ?: r.pickOther(several)
+            }
+            val text = if (reply.ready(ask)) reply.text(ask) else null
+            assertEquals(c.str("name"), c.nullable("text")?.jsonPrimitive?.content, text)
         }
     }
 

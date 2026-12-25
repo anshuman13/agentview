@@ -172,6 +172,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `at`, `picked` | the row a list's own cursor is on: the grey with a 2px line in `focus` at its left edge. `picked` is for a list whose open row is its cursor, and is plain `list_selected` while the keys are elsewhere |
 | `pill`, `chip` | a tinted capsule for status and counts, and a filter chip |
 | `check`, `toggle` | the round check of a task row, and the on/off switch |
+| `pick_mark` | the circle, or the box, in front of an answer to pick one or several of |
 | `tile`, `empty`, `empty_state` | a small icon tile leading a row, the one-line empty state, and that of a whole page |
 | `loading` | nothing for 300 ms, then the page's rows as muted bars |
 | `failed` | the one line for what could not be loaded, with Retry; the server's own reason after "Could not ...:" stands behind Details, and rows already shown stay below it |

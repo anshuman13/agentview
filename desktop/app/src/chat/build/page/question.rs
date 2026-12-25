@@ -19,7 +19,6 @@ use crate::protocol::{
 use crate::theme::{Colors, keys, kit, tokens};
 use crate::time::now_ms;
 
-const RADIO: Pixels = px(16.);
 const AGAIN: &str = "Run it again";
 
 // What you picked or typed. One takes the place of the other.
@@ -480,13 +479,6 @@ pub(super) fn card_title(text: impl Into<SharedString>, c: &Colors) -> Div {
 
 fn answer_row(i: usize, answer: &BuildAnswer, on: bool, c: &Colors) -> Stateful<Div> {
     let (focus, hover) = (c.focus, c.card_hover);
-    let ring = div()
-        .flex_none()
-        .size(RADIO)
-        .mt(px(2.))
-        .rounded_full()
-        .border(px(if on { 5. } else { 1.5 }))
-        .border_color(if on { c.fg_strong } else { c.fg_muted });
     let said = div()
         .flex()
         .flex_col()
@@ -515,7 +507,7 @@ fn answer_row(i: usize, answer: &BuildAnswer, on: bool, c: &Colors) -> Stateful<
         .focus_visible(move |d| d.border_color(focus))
         .cursor_pointer()
         .hover(move |d| d.bg(hover))
-        .child(ring)
+        .child(kit::pick_mark(on, false, c))
         .child(said)
 }
 

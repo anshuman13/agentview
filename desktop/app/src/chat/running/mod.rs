@@ -13,7 +13,7 @@ use rules::{Act, Item};
 use super::composer::ask::Asks;
 use crate::protocol::{ClientMessage, SpawnedBuild};
 use crate::shell::wake::{self, Ticking};
-use crate::store::{Changed, Store};
+use crate::store::{Changed, Drafts, Store};
 use crate::time::now_ms;
 
 type Key = (String, usize, Vec<Value>);
@@ -46,7 +46,7 @@ pub struct Running {
 }
 
 impl Running {
-    pub fn new(store: Entity<Store>, cx: &mut Context<Self>) -> Self {
+    pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, cx: &mut Context<Self>) -> Self {
         let sub = cx.subscribe(&store, |r: &mut Self, _, changed: &Changed, cx| {
             let asks = changed.pending;
             if changed.chat() || changed.live || asks || changed.runs || changed.link || !changed.events.is_empty() {
@@ -71,7 +71,7 @@ impl Running {
             details: HashSet::new(),
             used: HashSet::new(),
             failed: None,
-            asks: Asks::default(),
+            asks: Asks::new(drafts),
             times: Vec::new(),
             tick: None,
             _sub: sub,

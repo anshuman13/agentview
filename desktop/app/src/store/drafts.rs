@@ -1,5 +1,5 @@
 // Text typed and not sent, per chat, in a file that outlives the app; the Ask bar keeps its own under `ASK`. The last
-// prompts sent are kept beside it.
+// prompts sent are kept beside it, and so are the answers to questions until they have arrived.
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -7,8 +7,11 @@ use gpui_kit::{Context, Task};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::chat::Reply;
+
 const FILE: &str = "gpui-drafts.json";
 const PROMPTS: &str = "gpui-prompts.json";
+const ANSWERS: &str = "gpui-answers.json";
 const MAX_PROMPTS: usize = 50;
 // As `MAX_DRAFTS` on Android.
 const MAX_DRAFTS: usize = 30;
@@ -30,6 +33,14 @@ struct Draft {
     sent: Option<Sent>,
 }
 
+// What was answered of a request with questions, by `reply_key`, and the question that shows.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Half {
+    pub key: String,
+    pub step: usize,
+    pub replies: Vec<Reply>,
+}
+
 pub struct Drafts {
     path: PathBuf,
     // Oldest first.
@@ -38,6 +49,8 @@ pub struct Drafts {
     flying: Vec<(String, Sent)>,
     // Prompts sent from any chat, oldest first.
     prompts: Vec<String>,
+    // Oldest first.
+    halves: Vec<Half>,
     save: Option<Task<()>>,
 }
 
@@ -113,6 +126,7 @@ impl Drafts {
             held,
             flying: Vec::new(),
             prompts: read_list(&dir.join(PROMPTS)),
+            halves: read_list(&dir.join(ANSWERS)),
             save: None,
         }
     }
@@ -193,7 +207,34 @@ impl Drafts {
         Some((chat, text))
     }
 
+    pub fn half(&self, key: &str) -> Option<&Half> {
+        self.halves.iter().find(|h| h.key == key)
+    }
+
+    // False when it is kept so already.
+    pub fn keep_half(&mut self, half: Half) -> bool {
+        if self.half(&half.key) == Some(&half) {
+            return false;
+        }
+        let held = self.forget_half(&half.key);
+        if half.replies.iter().all(|r| *r == Reply::default()) {
+            return held;
+        }
+        self.halves.push(half);
+        let over = self.halves.len().saturating_sub(MAX_DRAFTS);
+        self.halves.drain(..over);
+        true
+    }
+
+    // False when there was none.
+    pub fn forget_half(&mut self, key: &str) -> bool {
+        let before = self.halves.len();
+        self.halves.retain(|h| h.key != key);
+        self.halves.len() < before
+    }
+
     pub fn write(&self) {
+        write_list(&self.path.with_file_name(ANSWERS), &self.halves);
         let mut held = self.held.clone();
         for (chat, sent) in self.flying.iter().rev() {
             restore(&mut held, chat, sent.clone());

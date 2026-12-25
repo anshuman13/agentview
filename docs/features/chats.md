@@ -90,15 +90,17 @@ Redacted blocks arrive empty and Codex chats send none.
 - A step you denied is muted and says "Denied"; it does not count as failed (`DENIED` in `transcript/fold.rs`)
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
   outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `transcript/rows.rs`, `plan-step.json`)
-- **Question card**: a new one takes the keyboard focus on its first choice, unless you are typing. The arrows move, 1 to 9
-  choose and Enter answers. Choices with a description stand under each other with their number and the whole
-  description; without one they stand side by side, with the number in the tooltip. The preview of the choice that has the
-  keys, or that the pointer was on last, shows under the choices, 8 lines high at most. A question that takes several says
-  "Choose one or more". Questions that do not fit scroll in the card, and Send stays under them. Each question also takes
-  a typed answer; a single one has Send at the right of its field. Several questions, or one with several picks, go out together with Send or Enter once all are
-  answered, and Space changes a pick. After the answer the box has the focus again
-- What was picked or typed on a question, permission or plan is still there after a look at another chat, until it is
-  answered or the app quits. This also holds for a child's card in the running line
+- **Question card**: several questions come one after the other, with "1 of 2" at the top. Each choice is a row to click, with a
+  circle where you pick one and a box where you may pick several, and Something else is the last row and opens the text field.
+  Next goes on, Back shows what you chose, and Send sends all answers together. A single question with one answer goes out
+  with a click on a choice. A new question takes the keyboard focus on its first choice, unless you are typing. The arrows
+  move, 1 to 9 choose, Space changes a pick, and Enter goes on once the question is answered. The preview of the choice that has
+  the keys, or that the pointer was on last, shows under the choices, 8 lines high at most. A question that does not fit
+  scrolls in the card, and the buttons stay under it. After the answer the box has the focus again
+- **Half-given answers** stay until they have arrived, in both apps: through Back, a look at another chat, turning the phone
+  and closing the app. A send that fails says why over the card, and Send becomes Retry. The newest 30 requests are kept, on
+  the Mac in `gpui-answers.json` beside the drafts (`store/drafts.rs`), on the phone in `chat/composer/KeptReplies.kt`. How
+  picks and words make one answer is in `ask-replies.json`. This also holds for a child's card in the running line
 - **Running line** (`chat/running/`): above the box, what runs in this chat: agents, builds, side chats and commands. One
   thing shows its name, latest step or output line, time and Stop. Several are counted ("2 agents, 1 command") and a click
   lists them, what needs you first. A build has Build all, Resume or Pause and Open spec, and a child's permission or

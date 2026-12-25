@@ -14,7 +14,7 @@ mod waiting;
 
 pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::ask::{Allow, AlwaysAllow, Deny};
-pub use composer::pending::{Picks, answers, asked, pick, sends_on_click};
+pub use composer::pending::{Reply, answers, asked, sends_on_click};
 pub use composer::{Composer, Picked, message, not_attached, pasted, read_picked};
 pub use transcript::paging::{PageDown, PageUp, ToLatest, init};
 pub use transcript::rows::{Kind, Row, line_count, plan, rows, step_label};
@@ -119,14 +119,14 @@ impl Transcript {
     pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let scroller = cx.new(|cx| MessageScrollerState::new(0, cx));
         let design = cx.new(|cx| DesignStep::new(store.clone(), window, cx));
-        let composer = cx.new(|cx| Composer::new(store.clone(), drafts, design.clone(), window, cx));
+        let composer = cx.new(|cx| Composer::new(store.clone(), drafts.clone(), design.clone(), window, cx));
         let host = cx.weak_entity();
         let build = cx.new(|cx| Build::new(store.clone(), host, cx));
         let host = cx.weak_entity();
         let page = cx.new(|cx| BuildPage::new(store.clone(), host, window, cx));
         let build_line = cx.new(|cx| BuildLine::new(build.clone(), design.clone(), cx));
         let setup = cx.new(|cx| Setup::new(store.read(cx).api(), window, cx));
-        let running = cx.new(|cx| Running::new(store.clone(), cx));
+        let running = cx.new(|cx| Running::new(store.clone(), drafts.clone(), cx));
         let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
         let subs = vec![
             // They come and go with the build, the work and the messages.
@@ -201,7 +201,7 @@ impl Transcript {
             seek: None,
             retry: None,
             retried: None,
-            asks: Asks::default(),
+            asks: Asks::new(drafts),
             unpaged: None,
             find: None,
             marked: Marked::new(cx),

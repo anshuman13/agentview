@@ -1,4 +1,5 @@
-// What was filled in on an open request while another chat shows.
+// What was filled in on an open request while another chat shows, or after the app was closed.
+use std::path::Path;
 use std::time::Duration;
 
 use gpui_kit::{AppContext, Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance};
@@ -15,24 +16,37 @@ use crate::theme::Theme;
 struct Page<'a> {
     chat: Entity<Transcript>,
     store: Entity<Store>,
+    drafts: Entity<Drafts>,
     cx: &'a mut VisualTestContext,
 }
 
 impl Page<'_> {
     fn new(cx: &mut TestAppContext) -> Page<'_> {
         cx.executor().allow_parking();
-        let dir = std::env::temp_dir().join(format!("agentview-ask-{}", uuid::Uuid::new_v4()));
-        let (store, drafts) = cx.update(|cx| {
+        cx.update(|cx| {
             gpui_kit::init(cx);
             Theme::follow(WindowAppearance::Dark, cx);
             wake::stand(true, true, cx);
+        });
+        let dir = std::env::temp_dir().join(format!("agentview-ask-{}", uuid::Uuid::new_v4()));
+        Page::open(&dir, cx)
+    }
+
+    // The app with its files in `dir`.
+    fn open<'a>(dir: &Path, cx: &'a mut TestAppContext) -> Page<'a> {
+        let (store, drafts) = cx.update(|cx| {
             // A port nothing listens on.
             let store = Store::connect(Api::new("http://127.0.0.1:9"), "", cx);
-            (store, cx.new(|_| Drafts::open(&dir)))
+            (store, cx.new(|_| Drafts::open(dir)))
         });
-        let held = store.clone();
-        let (chat, cx) = cx.add_window_view(|window, cx| Transcript::new(held, drafts, window, cx));
-        Page { chat, store, cx }
+        let held = (store.clone(), drafts.clone());
+        let (chat, cx) = cx.add_window_view(|window, cx| Transcript::new(held.0, held.1, window, cx));
+        Page {
+            chat,
+            store,
+            drafts,
+            cx,
+        }
     }
 
     fn say(&mut self, msg: &Value) {
@@ -64,6 +78,14 @@ impl Page<'_> {
         self.cx.run_until_parked();
     }
 
+    fn click(&mut self, button: &'static str) {
+        // A card takes no click at first.
+        std::thread::sleep(Duration::from_millis(550));
+        let at = self.cx.debug_bounds(button).expect(button).center();
+        self.cx.simulate_click(at, Modifiers::default());
+        self.cx.run_until_parked();
+    }
+
     fn sent(&mut self) -> Vec<ClientMessage> {
         self.store.read_with(self.cx, |s, _| s.sent.clone())
     }
@@ -91,19 +113,59 @@ fn a_half_answer_is_there_after_a_look_at_another_chat(cx: &mut TestAppContext) 
         c.choose(1, 0, cx);
     });
     page.write(&card, 2, "Teal");
-    page.show("c2", &json!([plan("p2")]));
     drop(card);
+    page.show("c2", &json!([plan("p2")]));
 
     page.show("c1", &json!([questions("q1")]));
-    let (picks, typed) = page.card().read_with(page.cx, |c, cx| c.filled(cx));
-    assert_eq!((&picks[&0], &picks[&1]), (&vec!["B".to_owned()], &vec!["A".to_owned()]));
-    assert_eq!(typed, ["", "", "Teal"]);
+    let (_, replies) = page.card().read_with(page.cx, |c, _| c.filled());
+    assert_eq!(
+        (&replies[0].picked[..], &replies[1].picked[..]),
+        (&["B".to_owned()][..], &["A".to_owned()][..])
+    );
+    assert_eq!(replies[2].typed, "Teal");
     page.show("c2", &json!([plan("p2")]));
 
     // Answered elsewhere in the meantime.
     assert_eq!(page.chat.read_with(page.cx, |t, _| t.asks.away()), 1);
     page.show("c1", &json!([]));
     assert_eq!(page.chat.read_with(page.cx, |t, _| t.asks.away()), 0);
+}
+
+#[gpui_kit::test]
+fn the_second_question_is_answered_after_the_app_was_closed(cx: &mut TestAppContext) {
+    let dir = std::env::temp_dir().join(format!("agentview-closed-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir(&dir).unwrap();
+    let mut two = questions("q1");
+    two["questions"].as_array_mut().unwrap().pop();
+    let asked = json!([two]);
+    // Only for the setup of the app.
+    drop(Page::new(cx));
+
+    let mut page = Page::open(&dir, cx);
+    page.show("c1", &asked);
+    page.click("ask-B");
+    page.click("ask-go");
+    assert_eq!(page.card().read_with(page.cx, |c, _| c.filled().0), 1);
+    assert_eq!(page.sent(), []);
+    // As the shell does on a quit.
+    page.drafts.update(page.cx, |d, _| d.write());
+    drop(page);
+
+    let mut page = Page::open(&dir, cx);
+    page.show("c1", &asked);
+    assert_eq!(page.card().read_with(page.cx, |c, _| c.filled().0), 1);
+    page.click("ask-back");
+    let (step, replies) = page.card().read_with(page.cx, |c, _| c.filled());
+    assert_eq!((step, &replies[0].picked[..]), (0, &["B".to_owned()][..]));
+    page.click("ask-go");
+    page.click("ask-A");
+    page.click("ask-go");
+    let sent = page.sent();
+    assert_eq!(
+        serde_json::to_value(&sent[0]).unwrap(),
+        json!({ "type": "answer", "id": "q1", "answers": { "One?": "B", "Two?": "A" } })
+    );
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[gpui_kit::test]
@@ -213,12 +275,12 @@ fn a_childs_half_answer_stays_too(cx: &mut TestAppContext) {
     page.show("c2", &json!([]));
     assert!(page.child().is_none());
     page.show("c1", &json!([]));
-    let (picks, _) = page.child().unwrap().read_with(page.cx, |c, cx| c.filled(cx));
-    assert_eq!(picks[&0], ["B"]);
+    let (_, replies) = page.child().unwrap().read_with(page.cx, |c, _| c.filled());
+    assert_eq!(replies[0].picked, ["B"]);
     page.show("c2", &json!([]));
     page.say(&live(Value::Null));
     page.show("c1", &json!([]));
     page.say(&live(questions("q1")));
-    let (picks, _) = page.child().unwrap().read_with(page.cx, |c, cx| c.filled(cx));
-    assert!(picks.is_empty());
+    let (_, replies) = page.child().unwrap().read_with(page.cx, |c, _| c.filled());
+    assert!(replies[0].picked.is_empty());
 }

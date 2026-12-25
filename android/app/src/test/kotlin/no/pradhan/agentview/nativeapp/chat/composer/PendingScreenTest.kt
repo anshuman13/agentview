@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
@@ -104,6 +106,51 @@ class PendingScreenTest {
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         val answers = mapOf("One?" to "Choice 8", "Several?" to "Choice 2, Choice 3, by post")
         assertEquals(listOf(answerCmd("q1", answers)), fx.sent.toList())
+    }
+
+    private fun two(id: String) = listOf("A", "B").map(::AskOption).let {
+        Pending.Question(id, listOf(Ask("One?", "", false, it), Ask("Two?", "", false, it)))
+    }
+
+    // Another Hub reads what the first one left on the phone, as after a restart.
+    @Test fun theSecondQuestionIsAnsweredAfterTheAppWasClosed() {
+        var hub by mutableStateOf<Hub?>(fx.hub)
+        rule.setContent {
+            AgentViewTheme("light") { hub?.let { key(it) { PendingList(listOf(two("q2")), "default", it, "claude") } } }
+        }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("B").performClick()
+        rule.onNodeWithText("Next").performClick()
+        rule.onNodeWithText("Two?").assertExists()
+        hub = null
+        rule.waitForIdle()
+        val restarted = ChatFixture(readOnly = false)
+        hub = restarted.hub
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+
+        rule.onNodeWithText("Two?").assertExists()
+        rule.onNodeWithText("Back").performClick()
+        rule.onNodeWithText("B").assertIsSelected()
+        rule.onNodeWithText("Next").performClick()
+        rule.onNodeWithText("A").performClick()
+        rule.onNodeWithText("Send").performClick()
+        rule.waitUntil(WAIT_MS) { restarted.sent.isNotEmpty() }
+        assertEquals(listOf(answerCmd("q2", mapOf("One?" to "B", "Two?" to "A"))), restarted.sent.toList())
+        restarted.close()
+    }
+
+    @Test fun anAnswerThatIsNotSentStaysWithRetry() {
+        rule.setContent { AgentViewTheme("light") { PendingList(listOf(two("q3")), "default", fx.hub, "claude") } }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("B").performClick()
+        rule.onNodeWithText("Next").performClick()
+        rule.onNodeWithText("A").performClick()
+        fx.cutOff()
+        rule.onNodeWithText("Send").performClick()
+        rule.waitUntil(WAIT_MS) { rule.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Your answer is kept, but not sent. There is no connection.").assertExists()
+        rule.onNodeWithText("A").assertIsSelected()
     }
 
     private companion object {
