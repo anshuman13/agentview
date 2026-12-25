@@ -172,7 +172,7 @@ impl Sidebar {
     }
 
     // As Enter on the row, so the chat takes the keys.
-    fn clicked(id: String, cx: &Context<Self>) -> impl Fn(&ClickEvent, &mut Window, &mut App) + use<> {
+    fn clicked(id: String, cx: &Context<Self>) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
         cx.listener(move |s, _, window, cx| {
             s.focus.focus(window, cx);
             s.cursor = Some(id.clone());

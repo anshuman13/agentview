@@ -35,7 +35,7 @@ use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Kept, Marked, Store};
 use crate::theme::icons;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, tokens};
 
 actions!(sidebar, [SelectPrev, SelectNext, OpenSelected]);
 
@@ -280,7 +280,7 @@ pub struct Sidebar {
     // An arrow key moved the cursor, so its row scrolls into view when it is drawn.
     reveal: Rc<Cell<bool>>,
     scroll: ScrollHandle,
-    _subs: [Subscription; 3],
+    _subs: [Subscription; 4],
     // Reads the saved chats and the bin, also when a live chat changes what is saved.
     poll: Entity<Every>,
     live: Vec<Saved>,

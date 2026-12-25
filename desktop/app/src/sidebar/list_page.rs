@@ -175,7 +175,7 @@ impl ListPage {
             .children(new)
     }
 
-    fn opens(id: &str, cx: &Context<Self>) -> impl Fn(&ClickEvent, &mut Window, &mut App) + use<> {
+    fn opens(id: &str, cx: &Context<Self>) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
         let id = id.to_owned();
         cx.listener(move |p, _, _, cx| p.sidebar.update(cx, |s, cx| s.open_saved(&id, cx)))
     }
