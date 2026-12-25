@@ -21,6 +21,7 @@ const mocks = {
   searchMessages: vi.fn(),
   savedEvents: vi.fn(),
   firstCommit: vi.fn(async () => null),
+  savedOutput: vi.fn(async (_id: string): Promise<string | null> => null),
 };
 
 // Bun keeps a module mock for every later test file, so the real modules go back after this one.
@@ -28,6 +29,7 @@ const realSavedChat = { ...(await import('../agent/claude/sessions/savedChat.js'
 vi.mock('../agent/claude/sessions/savedChat.js', () => ({
   savedEvents: mocks.savedEvents,
   firstCommit: mocks.firstCommit,
+  savedOutput: mocks.savedOutput,
 }));
 const realAllChats = { ...(await import('../agent/allChats.js')) };
 const real = {
@@ -131,6 +133,17 @@ beforeEach(() => {
 });
 
 describe('routes', () => {
+  it('reads the whole output of a step, also from before a /clear, and answers when it is gone', async () => {
+    mocks.groupOf.mockImplementation(async () => ['s0', 's1']);
+    mocks.savedOutput.mockImplementation(async (id: string) => (id === 's0' ? 'all of it' : null));
+    expect(await call('GET', '/api/chat/output?chat=s1&id=t1')).toMatchObject({
+      code: 200,
+      json: { text: 'all of it' },
+    });
+    mocks.savedOutput.mockImplementation(async () => null);
+    expect(await call('GET', '/api/chat/output?chat=s1&id=t1')).toMatchObject({ code: 200, json: { text: null } });
+  });
+
   it("removes the worktrees of a deleted chat's subagents at once, and stops its build", async () => {
     mocks.helperWorktrees.mockImplementation(async (id: string) =>
       id === 's' ? [{ path: '/r/.claude/worktrees/agent-a', branch: 'worktree-agent-a' }] : [],

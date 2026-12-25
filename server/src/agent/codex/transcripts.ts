@@ -5,7 +5,7 @@ import { readdir, readFile, rm } from 'node:fs/promises';
 import type { ChatEvent, SavedSession } from '../../../../shared/protocol.js';
 import { commitOf, snippetAround } from '../transcriptText.js';
 import type { MessageHit } from '../types.js';
-import { historyEvents, rolloutPlan } from './events.js';
+import { historyEvents, outputOf, rolloutPlan } from './events.js';
 import type { Thread, ThreadListResponse } from './protocol.js';
 import { errText } from '../../../../shared/util.js';
 import { codexBin } from './binary.js';
@@ -65,6 +65,14 @@ export async function readThread(rpc: Rpc, threadId: string): Promise<ChatEvent[
   return thread ? threadEvents(thread, rpc) : null;
 }
 
+// The whole output of a step of the thread or of an agent it spawned, null when it is gone.
+export async function threadOutput(rpc: Rpc, threadId: string, itemId: string): Promise<string | null> {
+  const { thread } = await rpc.request<{ thread: Thread }>('thread/read', { threadId, includeTurns: true });
+  const find = (t: Thread) => t.turns.flatMap((x) => x.items).find((i) => i.id === itemId);
+  const item = find(thread) ?? Object.values(await receiverThreads(rpc, thread)).flatMap((t) => find(t) ?? [])[0];
+  return item ? outputOf(item) : null;
+}
+
 export async function codexList(): Promise<SavedSession[]> {
   const saved = await codexSessions();
   const threads = await codexAdmin()
@@ -78,6 +86,9 @@ export const codexRead = (id: string) =>
     (rpc) => readThread(rpc, id),
     () => null,
   );
+
+export const codexOutput = async (id: string, itemId: string) =>
+  threadOutput(await codexAdmin(), id, itemId).catch(() => null);
 
 // biome-ignore lint/style/noProcessEnv: under the temp HOME in tests, which clear CODEX_HOME
 export const CODEX_SESSIONS = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions');

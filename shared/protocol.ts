@@ -118,6 +118,8 @@ export type ChatEvent =
       kind: 'tool_result';
       toolUseId: string;
       text: string;
+      // The text is only the first part of the output. GET /api/chat/output has all of it.
+      cut?: boolean;
       isError: boolean;
       at: number;
       parent?: string;
@@ -692,7 +694,8 @@ export type BuildView = BuildSummary & {
 // GET /api/build/run/history?chat=&run= answers BuildDecision[], oldest first.
 // GET /api/build/run/task?chat=&run=&task=&try=&before=&limit=: what the task's agent did, paged as /api/chat/events.
 // Without `try` the last one.
-export type BuildTranscript = { events: ChatEvent[]; earlier: number };
+// session: the one it is of, which GET /api/chat/output reads a step's whole output from.
+export type BuildTranscript = { events: ChatEvent[]; earlier: number; session?: string };
 
 // POST /api/build/run?chat=&run=, answered with { ok: true }, or 409 with the reason.
 export type BuildAct =

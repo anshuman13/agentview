@@ -12,6 +12,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +52,10 @@ import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.agents.agentSummary
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
+import no.pradhan.agentview.nativeapp.chat.work.RestOfOutput
+import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
+import no.pradhan.agentview.nativeapp.chat.work.Whole
+import no.pradhan.agentview.nativeapp.chat.work.outputParts
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
@@ -141,65 +148,23 @@ private fun stepIcon(t: Tone) = when (t) {
 }
 
 @Composable
-internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Boolean = false) {
+internal fun StepRow(
+    it: Item.Step,
+    cwd: String,
+    settled: Boolean,
+    outputs: StepOutputs,
+    startOpen: Boolean = false
+) {
     var open by rememberSaveable(it.id) { mutableStateOf(startOpen) }
     val result = it.result
     val label = stepLabel(it.use, cwd, result)
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    val state = when {
-        result == null -> if (settled) "idle" else "pending"
-        label.note != null -> "ok"
-        isDenied(result) -> "denied"
-        result.isError -> "err"
-        else -> "ok"
-    }
+    val state = stateOf(label, result, settled)
     val dur = result?.let { r -> duration(r.at - it.use.at) } ?: ""
-    val bad = state == "err" || state == "denied"
-    val tone = stepTone(it.use.name)
     Column(Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = Tokens.touch)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(Tokens.leadWidth), contentAlignment = Alignment.CenterStart) {
-                if (state == "pending") {
-                    WorkArc(color = av.fgMuted)
-                } else {
-                    AvIcon(stepIcon(tone), null, Tokens.iconSm, tint = if (bad) av.err else toneColor(tone))
-                }
-            }
-            val text = if (bad) av.err else av.fgMuted
-            Text(
-                androidx.compose.ui.text.buildAnnotatedString {
-                    if (label.verb.isNotEmpty()) withStyleColor(text) { append(label.verb + " ") }
-                    withStyleColor(if (label.url != null) av.link else text, mono = label.mono) { append(label.obj) }
-                },
-                Modifier.weight(1f).then(
-                    if (label.url != null) {
-                        Modifier.clickable {
-                            runCatching {
-                                uri.openUri(label.url)
-                            }
-                        }
-                    } else {
-                        Modifier
-                    }
-                ),
-                style = Type.subheadline,
-                color = av.fgMuted
-            )
-            if (label.note != null) {
-                Text(
-                    label.note,
-                    style = Type.subheadline,
-                    color = av.fgMuted,
-                    modifier = Modifier.padding(start = Tokens.sp4)
-                )
-            } else if (dur.isNotEmpty()) {
-                Text(
-                    dur,
-                    style = Type.footnote,
-                    color = av.fgMuted,
-                    modifier = Modifier.padding(start = Tokens.sp4)
-                )
-            }
+            StepLead(state, stepTone(it.use.name))
+            StepText(label, if (isBad(state)) av.err else av.fgMuted, Modifier.weight(1f))
+            StepEnd(label.note, dur)
             AvIcon(
                 if (open) "chevron-down" else "chevron-right",
                 null,
@@ -208,35 +173,70 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
                 tint = av.fgFaint
             )
         }
-        if (!open) {
-            label.cmd?.let {
-                Text(
-                    shellText(cmdPreviewSpans(it)),
-                    Modifier.padding(start = Tokens.leadWidth),
-                    style = Mono,
-                    color = av.fgMuted
-                )
-            }
-            if (state == "err") {
-                Text(
-                    firstLine(result!!.text).ifEmpty { "Failed" },
-                    Modifier.padding(start = Tokens.leadWidth),
-                    style = Type.footnote,
-                    color = av.err
-                )
-            }
-            if (state == "denied") {
-                Text(
-                    "Denied",
-                    Modifier.padding(start = Tokens.leadWidth),
-                    style = Type.footnote,
-                    color = av.err
-                )
-            }
+        if (open) ToolDetail(it.use, result, outputs) else ClosedStep(label, state, result)
+    }
+}
+
+private fun stateOf(label: Label, result: ChatEvent?, settled: Boolean) = when {
+    result == null -> if (settled) "idle" else "pending"
+    label.note != null -> "ok"
+    isDenied(result) -> "denied"
+    result.isError -> "err"
+    else -> "ok"
+}
+
+private fun isBad(state: String) = state == "err" || state == "denied"
+
+@Composable
+private fun StepLead(state: String, tone: Tone) {
+    Box(Modifier.width(Tokens.leadWidth), contentAlignment = Alignment.CenterStart) {
+        if (state == "pending") {
+            WorkArc(color = av.fgMuted)
         } else {
-            ToolDetail(it.use, result)
+            AvIcon(stepIcon(tone), null, Tokens.iconSm, tint = if (isBad(state)) av.err else toneColor(tone))
         }
     }
+}
+
+@Composable
+private fun StepText(label: Label, color: Color, modifier: Modifier = Modifier) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val link = label.url?.let { url -> Modifier.clickable { runCatching { uri.openUri(url) } } } ?: Modifier
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            if (label.verb.isNotEmpty()) withStyleColor(color) { append(label.verb + " ") }
+            withStyleColor(if (label.url != null) av.link else color, mono = label.mono) { append(label.obj) }
+        },
+        modifier.then(link),
+        style = Type.subheadline,
+        color = av.fgMuted
+    )
+}
+
+// Under a step that is not open: its command, and why it did not work.
+@Composable
+private fun ClosedStep(label: Label, state: String, result: ChatEvent?) {
+    val why = when (state) {
+        "err" -> firstLine(result?.text.orEmpty()).ifEmpty { "Failed" }
+        "denied" -> "Denied"
+        else -> null
+    }
+    Column(Modifier.padding(start = Tokens.leadWidth)) {
+        label.cmd?.let { Text(shellText(cmdPreviewSpans(it)), style = Mono, color = av.fgMuted) }
+        if (why != null) Text(why, style = Type.footnote, color = av.err)
+    }
+}
+
+@Composable
+private fun StepEnd(note: String?, time: String) {
+    val end = note ?: time
+    if (end.isEmpty()) return
+    Text(
+        end,
+        Modifier.padding(start = Tokens.sp4),
+        style = if (note != null) Type.subheadline else Type.footnote,
+        color = av.fgMuted
+    )
 }
 
 private fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleColor(
@@ -248,7 +248,7 @@ private fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleColor(
 }
 
 @Composable
-internal fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
+internal fun ToolDetail(use: ChatEvent, result: ChatEvent?, outputs: StepOutputs) {
     val command = use.input.s("command")
     Column(
         Modifier.fillMaxWidth().padding(start = Tokens.leadWidth, top = Tokens.gapXs, bottom = Tokens.sp4),
@@ -267,24 +267,26 @@ internal fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
                 wrap = codeWrap
             )
         }
-        if (result != null) {
-            val error = result.isError && !isDenied(result)
-            val text = result.text.ifEmpty { "(no output)" }
-            val body = if (use.name == "Read" && !result.isError) {
-                readText(
-                    text,
-                    use.input.s("file_path")
-                )
-            } else if (result.text.isEmpty() || error) {
-                androidx.compose.ui.text.AnnotatedString(
-                    text
-                )
-            } else {
-                outputColors(text)
-            }
-            Pre(body, error = error, copy = result.text.isNotEmpty())
-        }
+        if (result != null) StepOutput(use, result, outputs)
     }
+}
+
+@Composable
+private fun StepOutput(use: ChatEvent, result: ChatEvent, outputs: StepOutputs) {
+    val error = result.isError && !isDenied(result)
+    val whole = outputs.of(use.id)
+    if (whole is Whole.Here) {
+        WholePre(whole.text, error)
+        return
+    }
+    val text = result.text.ifEmpty { "(no output)" }
+    val body = when {
+        use.name == "Read" && !result.isError -> readText(text, use.input.s("file_path"))
+        result.text.isEmpty() || error -> androidx.compose.ui.text.AnnotatedString(text)
+        else -> outputColors(text)
+    }
+    Pre(body, error = error, copy = result.text.isNotEmpty())
+    RestOfOutput(result, outputs)
 }
 
 // Shell spans in the --syn-* colours of the web Bash step; paths and plain words keep the text colour.
@@ -326,6 +328,20 @@ private fun readText(text: String, path: String): androidx.compose.ui.text.Annot
                 i
             ).orEmpty()) if (s.end <= code.length) addStyle(styles.getValue(s.syn), start + s.start, start + s.end)
         }
+    }
+}
+
+@Composable
+private fun WholePre(text: String, error: Boolean) {
+    val copyText = rememberCopyText()
+    val parts = remember(text) { outputParts(text) }
+    Box(Modifier.heightIn(max = Tokens.scrollTall).well(av)) {
+        LazyColumn(Modifier.fillMaxWidth().keepScrollInside(), contentPadding = PaddingValues(Tokens.sp6)) {
+            items(parts) { Text(it, style = Mono, color = if (error) av.err else av.fg) }
+        }
+        IconBtn("copy", "Copy output", {
+            copyText(text, "Output")
+        }, Modifier.align(Alignment.TopEnd), iconSize = Tokens.iconSm, tint = av.fgMuted)
     }
 }
 

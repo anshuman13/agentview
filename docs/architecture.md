@@ -115,6 +115,8 @@ block. The client adds an append only when the offset fits the text it has; the 
 The `init` for a client opening a chat is a tail: the host `state` op takes a `limit` and `Session.view(limit)` returns the
 last `limit` events (150, `ROW_WINDOW`) plus `earlier`, the count left out. Older events come from
 `GET /api/chat/events?chat=&before=<event id>&limit=` (host op `events_before`, `Session.before`), at most 500 per page.
+A `tool_result` holds at most the first 4,000 characters of an output and says so with `cut`. `GET /api/chat/output?chat=&id=<tool use id>`
+reads all of it from the agent's own transcript (`Transcripts.output`); `text` is null when it is gone.
 `GET /api/crons` (host op `crons`, `shared/chat/crons.ts`) lists the timers and repeating checks the open chats have set, with the next run.
 `GET /api/setup` (`server/src/http/setup.ts`, rows in `shared/workspace/setup.ts`) lists what Mekk needs, each with a state
 (ok, missing, expired, failing), one sentence and, when it is not ok, one action: the Claude accounts, Codex, a project folder, Mordin, the

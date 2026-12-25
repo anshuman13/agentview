@@ -1,7 +1,7 @@
 import type { AgentEvent, ChatEvent } from '../../../../shared/protocol.js';
 import { clipResult, toolUseEvent } from '../steps.js';
 import { thinkingEvent } from '../claude/sessions/transcript.js';
-import { CodexCollab } from './collab.js';
+import { CodexCollab, collabText } from './collab.js';
 import type {
   FileUpdateChange,
   Thread,
@@ -67,7 +67,7 @@ const result = (
   id: `${toolUseId}:result`,
   kind: 'tool_result',
   toolUseId,
-  text: status === 'declined' ? DENIED : clipResult(text),
+  ...(status === 'declined' ? { text: DENIED } : clipResult(text)),
   isError: failed,
   at,
 });
@@ -101,6 +101,20 @@ export function finishedEvents(item: ThreadItem, at: number): ChatEvent[] {
       return [result(item.id, 'completed', '', at)];
     default:
       return [];
+  }
+}
+
+// The whole output of an item, null for one without any.
+export function outputOf(item: ThreadItem): string | null {
+  switch (item.type) {
+    case 'commandExecution':
+      return item.aggregatedOutput ?? '';
+    case 'mcpToolCall':
+      return mcpText(item);
+    case 'collabAgentToolCall':
+      return collabText(item);
+    default:
+      return null;
   }
 }
 

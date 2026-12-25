@@ -99,6 +99,11 @@ export const transcripts: Transcripts = {
       .map((c) => c.info)
       .sort((a, b) => b.lastModified - a.lastModified),
   read: async (id) => read(id).events,
+  output: async (id, toolUseId) => {
+    const own = transcripts.path(id) ? read(id).events : [];
+    const result = own.find((e) => e.kind === 'tool_result' && e.toolUseId === toolUseId);
+    return result?.kind === 'tool_result' ? result.text : null;
+  },
   info: async (id) => (transcripts.path(id) ? read(id).info : null),
   rename: async (id, title) => {
     if (!transcripts.path(id)) return false;

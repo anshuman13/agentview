@@ -105,12 +105,15 @@ pub fn step(
     (tool, object): (String, String),
     result: Option<&ChatEvent>,
     input: Option<String>,
+    output: Option<Div>,
     mark: Option<&FocusHandle>,
     c: &Colors,
 ) -> AnyElement {
-    let (error, detail) = match result {
-        Some(ChatEvent::ToolResult { is_error, text, .. }) => (*is_error, Some(text.as_str())),
-        _ => (false, None),
+    let (error, detail, cut) = match result {
+        Some(ChatEvent::ToolResult {
+            is_error, text, cut, ..
+        }) => (*is_error, Some(text.as_str()), *cut),
+        _ => (false, None, false),
     };
     let refused = error && detail.is_some_and(denied);
     let error = error && !refused;
@@ -142,7 +145,8 @@ pub fn step(
         div()
             .flex_none()
             .text_color(c.fg_muted)
-            .child(super::rows::line_count(detail.unwrap_or_default()))
+            // The first part's lines are not how many there are.
+            .children((!cut).then(|| super::rows::line_count(detail.unwrap_or_default())))
     };
     let (entity, key) = (this.clone(), row.key.clone());
     let line = div()
@@ -187,7 +191,7 @@ pub fn step(
         .child(line)
         .when(open, |d| {
             d.children(input.map(|i| code_block(&i, c.fg_muted, c)))
-                .children(detail.filter(|t| !t.is_empty()).map(|t| code_block(t, c.fg, c)))
+                .children(output)
                 .pb(tokens::SPACE_8)
         })
         .into_any_element()
@@ -588,6 +592,10 @@ pub fn code_block(text: &str, color: Hsla, c: &Colors) -> AnyElement {
         Some((i, _)) => format!("{}…", &text[..i]),
         None => text.to_owned(),
     };
+    code_box(color, c).child(text).into_any_element()
+}
+
+pub(super) fn code_box(color: Hsla, c: &Colors) -> Div {
     div()
         .mt(tokens::SPACE_4)
         .p(tokens::SPACE_8)
@@ -599,6 +607,4 @@ pub fn code_block(text: &str, color: Hsla, c: &Colors) -> AnyElement {
         .text_size(tokens::TEXT_SMALL)
         .line_height(px(18.))
         .text_color(color)
-        .child(text)
-        .into_any_element()
 }

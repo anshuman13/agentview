@@ -261,6 +261,8 @@ export type Transcripts = {
   path(id: string): string | null;
   list(): Promise<SavedSession[]>;
   read(id: string): Promise<ChatEvent[] | null>;
+  // The whole output of a step, null when it is gone.
+  output(id: string, toolUseId: string): Promise<string | null>;
   tail(id: string): Promise<string>;
   search(words: string[], max: number): Promise<MessageHit[]>;
   firstCommit(id: string): Promise<{ hash: string; subject: string } | null>;

@@ -5,6 +5,7 @@ pub(super) mod fold;
 pub(crate) mod found;
 pub(super) mod learned;
 pub(super) mod marked;
+mod output;
 pub(super) mod paging;
 pub(super) mod place;
 mod retry;

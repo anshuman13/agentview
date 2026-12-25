@@ -38,6 +38,8 @@ internal class TaskFeed(
         private set
     var earlier by mutableIntStateOf(0)
         private set
+    var session by mutableStateOf<String?>(null)
+        private set
     var error by mutableStateOf("")
         private set
     var loadingEarlier by mutableStateOf(false)
@@ -71,6 +73,7 @@ internal class TaskFeed(
         }
         page = next
         earlier = next.earlier
+        session = next.session
     }
 }
 

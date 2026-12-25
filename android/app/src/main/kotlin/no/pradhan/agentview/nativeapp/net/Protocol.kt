@@ -52,6 +52,8 @@ data class ChatEvent(
     val at: Long = 0,
     val input: JsonObject = JsonObject(emptyMap()),
     val toolUseId: String = "",
+    // The text is only the first part of a step's output.
+    val cut: Boolean = false,
     val parent: String? = null,
     val agent: String? = null,
     val tokens: TurnTokens? = null,
@@ -683,6 +685,10 @@ fun parseEarlier(body: String): Pair<List<ChatEvent>, Int> {
     val o = protocolJson.parseToJsonElement(body).jsonObject
     return Pair(events(o), o["earlier"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0)
 }
+
+// The session a page of a task's events is of.
+fun sessionOf(body: String): String? =
+    protocolJson.parseToJsonElement(body).jsonObject["session"]?.jsonPrimitive?.contentOrNull
 
 // The event with streamed text added, or null when the append does not fit it.
 fun appendTo(ev: ChatEvent, offset: Int, text: String): ChatEvent? {

@@ -20,6 +20,7 @@ import no.pradhan.agentview.nativeapp.net.parseEarlier
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.runCmd
+import no.pradhan.agentview.nativeapp.net.sessionOf
 import java.util.UUID
 
 // The lanes of the chat's newest build, null before it has a spec.
@@ -93,8 +94,9 @@ suspend fun Hub.taskTranscript(
     limit: Int = TASK_EVENTS
 ): BuildTranscript {
     val which = "&task=$task&limit=$limit&before=${enc(before)}" + tryN?.let { "&try=$it" }.orEmpty()
-    val (events, earlier) = parseEarlier(api.get(runRoute("/task", run) + which, chat))
-    return BuildTranscript(events, earlier)
+    val body = api.get(runRoute("/task", run) + which, chat)
+    val (events, earlier) = parseEarlier(body)
+    return BuildTranscript(events, earlier, sessionOf(body))
 }
 
 private const val TASK_EVENTS = 150

@@ -130,6 +130,16 @@ impl Api {
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 
+    // GET /api/chat/output: all that a step of the chat printed, None when it is gone.
+    pub fn output(&self, chat: &str, step: &str) -> NetResult<Option<String>> {
+        #[derive(serde::Deserialize)]
+        struct Output {
+            text: Option<String>,
+        }
+        let url = self.url("/api/chat/output", &[("chat", chat), ("id", step)]);
+        Ok(serde_json::from_str::<Output>(&self.get_text(&url)?)?.text)
+    }
+
     // GET /api/chat/build-flow: the chat's newest build as lanes, None before it has a spec.
     pub fn build_flow(&self, chat: &str) -> NetResult<Option<BuildFlow>> {
         let url = self.url("/api/chat/build-flow", &[("chat", chat)]);

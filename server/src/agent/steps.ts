@@ -7,7 +7,21 @@ export type AgentIds = Map<string, string>;
 
 const CLIP = 4096;
 
-export const clipResult = (text: string) => text.slice(0, 4000);
+const RESULT = 4000;
+
+// The first part of an output. `cut` says that there is more, which the provider's `output()` reads.
+export const clipResult = (text: string): { text: string; cut?: true } =>
+  text.length > RESULT ? { text: text.slice(0, RESULT), cut: true } : { text };
+
+// More than this is too much for an app to draw.
+const WHOLE = 1_000_000;
+
+// A whole output, without its middle when it is very long.
+export function wholeOutput(text: string, max = WHOLE) {
+  if (text.length <= max) return text;
+  const [head, tail] = [text.slice(0, max / 2), text.slice(-max / 2)];
+  return `${head}\n\n… ${text.length - max} characters left out …\n\n${tail}`;
+}
 
 // The tools that write files, and the file one writes (a notebook edit names notebook_path).
 export const EDIT_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];

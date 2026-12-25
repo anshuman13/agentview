@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { RUN_ID } from '../../transcriptText.js';
 import type { SessionMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { WorkflowRun } from './history.js';
-import { clipInput, clipResult, toolUseEvent, type AgentIds } from '../../steps.js';
+import { shownResult } from './output.js';
+import { clipInput, toolUseEvent, type AgentIds } from '../../steps.js';
 
 export type { AgentIds };
 import type { AgentEvent, AgentUsage, CacheInfo, ChatEvent } from '../../../../../shared/protocol.js';
@@ -100,7 +101,7 @@ function toolResultBlock(st: HistoryState, b: any, at: number, id: string) {
       id,
       kind: 'tool_result',
       toolUseId: b.tool_use_id,
-      text: clipResult(text),
+      ...shownResult(text),
       isError: Boolean(b.is_error),
       at,
     });
@@ -395,7 +396,7 @@ function subagentEvents(msgs: SessionMessage[], parent: string, subagents: Recor
           id: `${base}:${i}`,
           kind: 'tool_result',
           toolUseId: b.tool_use_id,
-          text: agentUses.has(b.tool_use_id) ? agentReport(text, subagents[b.tool_use_id]) : clipResult(text),
+          ...(agentUses.has(b.tool_use_id) ? { text: agentReport(text, subagents[b.tool_use_id]) } : shownResult(text)),
           isError: Boolean(b.is_error),
           at,
           parent,

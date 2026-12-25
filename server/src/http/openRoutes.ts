@@ -43,6 +43,7 @@ import { tokensByChat } from '../usage/store.js';
 import { rootOf } from '../../../shared/chat/subChats.js';
 import { groupOf, listLinks, roundOf } from '../agent/subChats.js';
 import { pageBefore } from '../session/eventLog.js';
+import { wholeOutput } from '../agent/steps.js';
 import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
@@ -408,6 +409,18 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       } catch (err) {
         return failed(404, errText(err));
       }
+    }),
+    // The whole output of a step: `chat` is an open chat or a saved one's session. text is null when it is gone.
+    'ANY /api/chat/output': entry(async ({ url }) => {
+      const chat = url.searchParams.get('chat') ?? '';
+      const step = url.searchParams.get('id') ?? '';
+      const session = d.chats().get(chat)?.sessionId ?? chat;
+      // A step from before a /clear is in the transcript of an earlier session.
+      for (const id of session && step ? new Set([session, ...(await groupOf(session))]) : []) {
+        const text = await strategyOf(id).transcripts.output(id, step);
+        if (text !== null) return { text: wholeOutput(text) };
+      }
+      return { text: null };
     }),
     'ANY /api/sessions/search': entry(async ({ url }) => {
       const words = (url.searchParams.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean);

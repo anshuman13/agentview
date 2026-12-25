@@ -58,6 +58,7 @@ import no.pradhan.agentview.nativeapp.chat.modelsKey
 import no.pradhan.agentview.nativeapp.chat.start.NewChatDraft
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlaces
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
+import no.pradhan.agentview.nativeapp.chat.work.WholeOutputs
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.ReplyDesk
 import no.pradhan.agentview.nativeapp.codex.SendWait
@@ -175,6 +176,10 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         },
         restore = { id -> disk.load(id)?.let { RecentChats.Entry(it.events, it.earlier) } },
     ).also { s -> saved.get<String>(CHAT_KEY)?.takeIf { it.isNotEmpty() }?.let { showChat(s, it) } }
+
+    val outputs = WholeOutputs(viewModelScope) { chat, step ->
+        api.output(chat ?: store.state.value.shownId, step)
+    }
 
     val notifier = Notifier(app)
 

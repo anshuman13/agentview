@@ -56,10 +56,10 @@ fun joinPages(kept: BuildTranscript?, latest: BuildTranscript): BuildTranscript?
     if (kept == null || kept.events.isEmpty() || latest.earlier == 0) return latest
     val first = latest.events.firstOrNull()?.id
     val at = kept.events.indexOfFirst { it.id == first }
-    return if (at < 0) null else BuildTranscript(kept.events.take(at) + latest.events, kept.earlier)
+    return if (at < 0) null else BuildTranscript(kept.events.take(at) + latest.events, kept.earlier, latest.session)
 }
 
 fun withEarlier(kept: BuildTranscript, older: BuildTranscript): BuildTranscript {
     val known = kept.events.mapTo(HashSet()) { it.id }
-    return BuildTranscript(older.events.filter { it.id !in known } + kept.events, older.earlier)
+    return BuildTranscript(older.events.filter { it.id !in known } + kept.events, older.earlier, kept.session)
 }

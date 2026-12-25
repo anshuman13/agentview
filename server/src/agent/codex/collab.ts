@@ -24,6 +24,12 @@ const firstLine = (text: string) =>
 
 // Codex collab tool calls (spawnAgent, wait, closeAgent, ...) as Agent steps for the Agents pane: each spawned receiver thread is one AgentEvent,
 // and the items of that thread are steps with `parent` set to its spawn.
+// What a call to other agents answers: how each one stands.
+export const collabText = (item: CollabItem) =>
+  Object.entries(item.agentsStates ?? {})
+    .map(([t, s]) => `${t}: ${s.status}${s.message ? `\n${s.message}` : ''}`)
+    .join('\n');
+
 export class CodexCollab {
   private children = new Map<string, Child>();
   // Spawns that have not named their receiver thread yet, oldest first.
@@ -180,15 +186,12 @@ export class CodexCollab {
       if (receiver && this.pending.includes(item.id)) this.bind(receiver, item.id);
       if (item.status === 'failed') this.end(item.id, 'failed', 'Codex could not start the agent', at);
     } else {
-      const text = Object.entries(item.agentsStates ?? {})
-        .map(([t, s]) => `${t}: ${s.status}${s.message ? `\n${s.message}` : ''}`)
-        .join('\n');
       const parent = this.parentOf(item.senderThreadId);
       this.host.pushEvent({
         id: `${item.id}:result`,
         kind: 'tool_result',
         toolUseId: item.id,
-        text: clipResult(text),
+        ...clipResult(collabText(item)),
         isError: item.status === 'failed',
         at,
         ...(parent && { parent }),
@@ -223,7 +226,7 @@ export class CodexCollab {
       id: `${toolUseId}:result`,
       kind: 'tool_result',
       toolUseId,
-      text: clipResult(text || `Agent ${status}`),
+      text: text || `Agent ${status}`,
       isError: status === 'failed',
       at,
       ...(parent && { parent }),

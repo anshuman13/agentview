@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { SavedSession } from '../../../../shared/protocol.js';
 import type { Thread, ThreadItem } from './protocol.js';
-import { listThreads, mergeThreads, readThread, searchRollouts } from './transcripts.js';
+import { listThreads, mergeThreads, readThread, searchRollouts, threadOutput } from './transcripts.js';
 
 const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
 const list = JSON.parse(readFileSync(fixture('thread-list.json'), 'utf8'));
@@ -27,6 +27,14 @@ const stub = (replies: Record<string, unknown>) => {
 };
 
 describe('codex transcripts', () => {
+  it('gives the whole output of a command, and null for one that is gone', async () => {
+    const aggregatedOutput = `${'x\n'.repeat(4000)}113 pass`;
+    const item = { type: 'commandExecution', id: 'c1', status: 'completed', aggregatedOutput };
+    const { rpc } = stub({ 'thread/read': { thread: { id: 't', turns: [{ items: [item] }] } } });
+    expect(await threadOutput(rpc, 't', 'c1')).toEndWith('\n113 pass');
+    expect(await threadOutput(rpc, 't', 'c2')).toBeNull();
+  });
+
   it('lists threads from thread/list and keeps Mekk titles and unlisted chats', async () => {
     const { rpc, sent } = stub({ 'thread/list': list });
     const threads = await listThreads(rpc);

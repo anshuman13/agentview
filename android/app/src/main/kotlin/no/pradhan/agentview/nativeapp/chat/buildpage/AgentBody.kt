@@ -127,12 +127,12 @@ private fun TaskTranscript(
         if (view == null) {
             item(key = "none") { NoTranscript(feed) }
         } else {
-            transcript(page, view, live, cwd, over)
+            transcript(page, view, live, cwd, over, feed.session)
             item(key = "earlier") { Earlier(feed) }
             if (view.rows.isEmpty()) item(key = "empty") { EmptyState("Nothing yet", "The agent just started") }
         }
     }
-    if (view != null) TaskSheets(page, view, live, cwd, over)
+    if (view != null) TaskSheets(page, view, live, cwd, over, feed.session)
 }
 
 @Composable
@@ -155,13 +155,20 @@ private fun Earlier(feed: TaskFeed) {
 }
 
 @Composable
-private fun TaskSheets(page: BuildPage, view: ChatView, live: Boolean, cwd: String, over: TaskOver) {
+private fun TaskSheets(
+    page: BuildPage,
+    view: ChatView,
+    live: Boolean,
+    cwd: String,
+    over: TaskOver,
+    session: String?
+) {
     over.steps?.let { id ->
         val fold = remember(view, id) { foldOf(view.folds, id) }
         FoldSheet(page.hub, fold, live && fold?.last == true, cwd, view.agents, {
             over.steps = null
             over.agent = it
-        }) { over.steps = null }
+        }, session = session) { over.steps = null }
     }
     over.agent?.let { id -> AgentSheet(page, view, id, cwd, { over.agent = it }) { over.agent = null } }
 }
@@ -171,7 +178,8 @@ private fun LazyListScope.transcript(
     view: ChatView,
     live: Boolean,
     cwd: String,
-    over: TaskOver
+    over: TaskOver,
+    session: String?
 ) {
     val rows = view.foldRows.filter { it !is FoldRow.Fold || it.words.text.isNotEmpty() || it.thought.isNotEmpty() }
     itemsIndexed(rows, key = { _, r -> r.key }) { i, r ->
@@ -186,7 +194,8 @@ private fun LazyListScope.transcript(
                     !live,
                     { over.agent = it },
                     card = r.it.id in view.docCards,
-                    readOnly = true
+                    readOnly = true,
+                    session = session
                 )
             }
         }

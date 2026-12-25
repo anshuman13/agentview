@@ -1125,6 +1125,7 @@ describe('subagents', () => {
       (s.state.events.find((e) => e.kind === 'tool_result' && e.toolUseId === id) as { text: string }).text;
     expect(text('ag')).toBe(long);
     expect(text('b1')).toHaveLength(4000);
+    expect(s.state.events.filter((e) => e.kind === 'tool_result' && e.cut)).toHaveLength(1);
     handle({
       type: 'system',
       subtype: 'task_notification',

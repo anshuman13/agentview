@@ -14,7 +14,7 @@ import { oneLine } from '../../../shared/build/design.js';
 import { morePrompt } from '../../../shared/build/plan/plan.js';
 import { finalCheck, isSpecPath, specSlug } from '../../../shared/build/specTasks.js';
 import { taskTexts } from '../../../shared/build/taskPart.js';
-import type { BuildAct, BuildTranscript, BuildView, RunOp } from '../../../shared/protocol.js';
+import type { BuildAct, BuildTranscript, BuildView, ChatEvent, RunOp } from '../../../shared/protocol.js';
 import { errText, plural } from '../../../shared/util.js';
 import { strategyOf } from '../agent/registry.js';
 import { rootOf } from '../agent/subChats.js';
@@ -254,10 +254,14 @@ export async function transcript(
   const at = o.try === undefined ? tries?.at(-1) : tries?.find((t) => t.n === o.try);
   if (!b || !at) throw new Error('Nothing has run for this task yet');
   const open = sessionsOf(b.id).find(({ s, task }) => task === o.task && s.state.session.sessionId === at.session);
-  if (open) return pageBefore(open.s.state.events, o.before ?? '', o.limit);
+  const page = (events: ChatEvent[]) => ({
+    ...pageBefore(events, o.before ?? '', o.limit),
+    ...(at.session && { session: at.session }),
+  });
+  if (open) return page(open.s.state.events);
   const events = at.session && (await strategyOf(at.session).transcripts.read(at.session));
   if (!events) throw new Error('That session has no saved transcript');
-  return pageBefore(events, o.before ?? '', o.limit);
+  return page(events);
 }
 
 export async function act(chat: AgentSession, id: string | undefined, a: BuildAct) {

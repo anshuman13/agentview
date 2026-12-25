@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.agents.withLiveAgents
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
+import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Markdown
@@ -138,10 +139,10 @@ private fun EndText(text: String, color: Color = av.fgMuted) =
     )
 
 @Composable
-internal fun TurnStep(it: Item, live: Boolean, cwd: String, startOpen: Boolean = false) {
+internal fun TurnStep(it: Item, live: Boolean, cwd: String, outputs: StepOutputs, startOpen: Boolean = false) {
     when (it) {
         is Item.File -> FileLine(it, live, cwd, startOpen)
-        is Item.Step -> StepLine(it, live, cwd, startOpen)
+        is Item.Step -> StepLine(it, live, cwd, outputs, startOpen)
         else -> {}
     }
 }
@@ -166,7 +167,7 @@ private fun FileLine(it: Item.File, live: Boolean, cwd: String, startOpen: Boole
 }
 
 @Composable
-private fun StepLine(it: Item.Step, live: Boolean, cwd: String, startOpen: Boolean) {
+private fun StepLine(it: Item.Step, live: Boolean, cwd: String, outputs: StepOutputs, startOpen: Boolean) {
     val state = itemState(it, live)
     val r: ChatEvent? = it.result
     val label = stepLabel(it.use, cwd, r)
@@ -180,7 +181,7 @@ private fun StepLine(it: Item.Step, live: Boolean, cwd: String, startOpen: Boole
         end = { if (end.isNotEmpty()) EndText(end, if (err.isNotEmpty()) av.err else av.fgMuted) },
         textColor = if (state == StepState.Failed) av.err else av.fg,
         startOpen = startOpen,
-    ) { ToolDetail(it.use, r) }
+    ) { ToolDetail(it.use, r, outputs) }
 }
 
 // What an inline agent row counts.

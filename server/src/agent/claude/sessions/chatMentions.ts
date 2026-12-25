@@ -3,7 +3,7 @@ import path from 'node:path';
 import { loggedInAccounts, configDir } from '../accounts.js';
 import { CLAUDE_DIR } from './history.js';
 
-const roots = () =>
+export const roots = () =>
   [
     CLAUDE_DIR,
     ...loggedInAccounts()

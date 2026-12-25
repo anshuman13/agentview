@@ -15,7 +15,7 @@ import { claudeTranscript } from './sessions/chatMentions.js';
 import { claudeDriver } from './driver.js';
 import { allowedServers, configDef, connectorGroups, connectorStatus, mcpConfig, mcpProbe } from './mcp/mcp.js';
 import { chatMemory, memoryDirs, memoryFolders } from './memory.js';
-import { firstCommit, savedEvents } from './sessions/savedChat.js';
+import { firstCommit, savedEvents, savedOutput } from './sessions/savedChat.js';
 import { searchMessages } from './sessions/search.js';
 import { searchPacked } from './sessions/packed.js';
 import { newestHits } from '../transcriptText.js';
@@ -36,6 +36,7 @@ function claudeTranscripts(): Transcripts {
     path: claudeTranscript,
     list: async () => (await listSessions({ limit: 1000 })).map((x) => savedSession(x)),
     read: (id) => savedEvents(id),
+    output: (id, toolUseId) => savedOutput(id, toolUseId),
     tail: (id) => fileTail(claudeTranscript(id)),
     search: async (words, max) =>
       newestHits(

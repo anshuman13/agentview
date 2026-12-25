@@ -153,7 +153,7 @@ internal fun SubChatRows(hub: Hub, state: SubChatsState, chat: String, cwd: Stri
                 open = feed != null,
                 onToggle = { state.toggle(s.sessionId) }
             ) {
-                if (feed != null) SubFeedRows(hub, chat, feed, cwd, found) { state.earlier(s.sessionId) }
+                if (feed != null) SubFeedRows(hub, chat, s.sessionId, feed, cwd, found) { state.earlier(s.sessionId) }
             }
         }
     }
@@ -163,6 +163,7 @@ internal fun SubChatRows(hub: Hub, state: SubChatsState, chat: String, cwd: Stri
 private fun SubFeedRows(
     hub: Hub,
     chat: String,
+    session: String,
     feed: SubFeed,
     cwd: String,
     found: Found?,
@@ -181,7 +182,7 @@ private fun SubFeedRows(
         feed.error?.let { Text(it, style = Type.footnote, color = av.err) }
         items.forEach { item ->
             FoundIn(found, item.id) {
-                ItemRow(hub, item, chat, cwd, settled = true, onOpenAgent = {}, readOnly = true)
+                ItemRow(hub, item, chat, cwd, settled = true, onOpenAgent = {}, readOnly = true, session = session)
             }
         }
     }

@@ -279,6 +279,11 @@ class Api(
             call(url("/api/chat/events?chat=${enc(chat)}&before=${enc(before)}&limit=$limit")).decodeToString()
         )
 
+    // All that a step printed, null when it is gone. chat: an open chat, or the session of a saved one.
+    suspend fun output(chat: String, step: String): String? = protocolJson.parseToJsonElement(
+        call(url("/api/chat/output?chat=${enc(chat)}&id=${enc(step)}")).decodeToString()
+    ).jsonObject["text"]?.jsonPrimitive?.contentOrNull
+
     suspend fun rewindPreview(chat: String, id: String): RewindPreview =
         protocolJson.decodeFromString(
             RewindPreview.serializer(),

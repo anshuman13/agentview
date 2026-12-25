@@ -20,7 +20,8 @@ import {
   thinkingEvent,
   toolResultText,
 } from '../sessions/transcript.js';
-import { toolUseEvent, clipResult, EDIT_TOOLS, editedPath } from '../../steps.js';
+import { shownResult } from '../sessions/output.js';
+import { toolUseEvent, EDIT_TOOLS, editedPath } from '../../steps.js';
 
 // Turns the CLI's assistant and user messages into chat events.
 export class Messages {
@@ -116,12 +117,12 @@ export class Messages {
       noteLaunch(this.tasks.agents, block.tool_use_id, text);
       return;
     }
-    const report = agent ? liveReport(text, output) : clipResult(text);
+    const shown = agent ? { text: liveReport(text, output) } : shownResult(text);
     host.pushEvent({
       id: randomUUID(),
       kind: 'tool_result',
       toolUseId: block.tool_use_id,
-      text: report,
+      ...shown,
       isError: Boolean(block.is_error),
       at: Date.now(),
       ...(parent && { parent }),

@@ -5,6 +5,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::found::{Reveal, found_line};
+use super::output::Whole;
 use super::rows::{Kind, LOOK_TOOL, Row, looked_at, plan_step, said, step_label};
 use super::sketch::Sketch;
 use super::{review, timeline};
@@ -19,8 +20,10 @@ use crate::theme::{Theme, tokens};
 const UNDER: usize = 300;
 
 pub struct RowView {
-    list: WeakEntity<Transcript>,
+    pub(super) list: WeakEntity<Transcript>,
     key: String,
+    // What an open step printed, once you asked for all of it.
+    pub(super) whole: Whole,
     // A reply's or a plan's text, parsed off the foreground thread as it grows. The row draws again when that is done.
     text: Option<Entity<TextViewState>>,
     // The text is longer than the list last measured.
@@ -65,6 +68,7 @@ impl RowView {
         Self {
             list,
             key: row.key.clone(),
+            whole: Whole::default(),
             text,
             grew: false,
             lit: None,
@@ -81,6 +85,12 @@ impl RowView {
             self.grew = true;
             state.update(cx, |s, cx| s.set_text(&said(text), cx));
         }
+    }
+
+    // The row draws at another height.
+    pub(super) fn resized(&self, cx: &mut Context<Self>) {
+        cx.notify();
+        let _ = self.list.update(cx, |t, cx| t.measure(&self.key, cx));
     }
 
     // Reads the sketch and takes its picture again.
@@ -205,7 +215,11 @@ impl Render for RowView {
                 timeline::plan(&this, &row.key, &plan_step(plan, answer), text, mark, &c)
             }
             ChatEvent::ToolUse {
-                name, summary, input, ..
+                id,
+                name,
+                summary,
+                input,
+                ..
             } => {
                 let label = if name == LOOK_TOOL {
                     looked_at(result.and_then(|r| match r {
@@ -216,7 +230,11 @@ impl Render for RowView {
                     named(name, input, summary)
                 };
                 let input = (!input.is_null()).then(|| serde_json::to_string_pretty(input).unwrap_or_default());
-                timeline::step(&this, row, open, label, result, input, mark, &c)
+                let output = result.filter(|_| open).and_then(|r| match r {
+                    ChatEvent::ToolResult { text, cut, .. } => self.output(id, text, *cut, &c, cx),
+                    _ => None,
+                });
+                timeline::step(&this, row, open, label, result, input, output, mark, &c)
             }
             ChatEvent::System { id, text, at, .. } if let Some(said) = t.said_by_build(id, text, cx) => {
                 if said.is_plan() {

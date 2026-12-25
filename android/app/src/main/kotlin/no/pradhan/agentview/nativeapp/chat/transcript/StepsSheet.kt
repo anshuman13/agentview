@@ -21,6 +21,7 @@ import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
+import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -46,10 +47,10 @@ internal fun StepsSheet(
     val fold = remember(view.folds, id) { foldOf(view.folds, id) }
     val running by hub.store.state.select { it.session?.running ?: false }
     val live = running && fold?.last == true
-    FoldSheet(hub, fold, live, cwd, null, onOpenAgent, found, onDismiss)
+    FoldSheet(hub, fold, live, cwd, null, onOpenAgent, found, onDismiss = onDismiss)
 }
 
-// agents: those of a transcript that is not the chat's, such as a build task's.
+// agents and session: those of a transcript that is not the chat's, such as a build task's.
 @Composable
 internal fun FoldSheet(
     hub: Hub,
@@ -59,8 +60,10 @@ internal fun FoldSheet(
     agents: List<Agent>?,
     onOpenAgent: (String) -> Unit,
     found: Found? = null,
+    session: String? = null,
     onDismiss: () -> Unit
 ) {
+    val turn = StepsOf(live, cwd, StepOutputs(hub.outputs, session))
     val rows = remember(fold?.hidden, live) { sheetRows(fold?.hidden.orEmpty(), live) }
     val open = foldOpen(hub.chatView(), "step")
     Sheet(onDismiss, "Steps", padded = false, full = false) {
@@ -87,7 +90,7 @@ internal fun FoldSheet(
                         is SheetRow.Say -> FoundIn(found, r.key) {
                             Markdown(r.it.text, Modifier.padding(vertical = Tokens.sp4), reading = true)
                         }
-                        is SheetRow.Steps -> SheetSteps(hub, r, live, cwd, open, agents, onOpenAgent)
+                        is SheetRow.Steps -> SheetSteps(hub, r, turn, open, agents, onOpenAgent)
                     }
                 }
             }
@@ -95,12 +98,14 @@ internal fun FoldSheet(
     }
 }
 
+// What the steps of a sheet share.
+private class StepsOf(val live: Boolean, val cwd: String, val outputs: StepOutputs)
+
 @Composable
 private fun SheetSteps(
     hub: Hub,
     r: SheetRow.Steps,
-    live: Boolean,
-    cwd: String,
+    turn: StepsOf,
     open: Boolean,
     agents: List<Agent>?,
     onOpenAgent: (String) -> Unit
@@ -112,7 +117,7 @@ private fun SheetSteps(
             StepState.Done,
             AnnotatedString(r.row.label),
             startOpen = open
-        ) { Column { r.items.forEach { TurnStep(it, live, cwd) } } }
-        is TimelineRow.Step -> r.items.firstOrNull()?.let { TurnStep(it, live, cwd, open) }
+        ) { Column { r.items.forEach { TurnStep(it, turn.live, turn.cwd, turn.outputs) } } }
+        is TimelineRow.Step -> r.items.firstOrNull()?.let { TurnStep(it, turn.live, turn.cwd, turn.outputs, open) }
     }
 }

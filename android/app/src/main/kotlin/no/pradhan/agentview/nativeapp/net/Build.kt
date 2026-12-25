@@ -384,9 +384,9 @@ data class LeftOver(val title: String = "", val detail: String? = null, val task
 @Serializable
 data class BuildDecision(val at: Long = 0, val task: Int? = null, val did: String = "", val why: String = "")
 
-// What a task's agent did, newest last. earlier: how many events come before these.
+// What a task's agent did, newest last. earlier: how many events come before these. session: the agent's own.
 @Immutable
-data class BuildTranscript(val events: List<ChatEvent>, val earlier: Int)
+data class BuildTranscript(val events: List<ChatEvent>, val earlier: Int, val session: String? = null)
 
 private fun act(op: String, build: JsonObjectBuilder.() -> Unit = {}): JsonObject = buildJsonObject {
     put("op", op)

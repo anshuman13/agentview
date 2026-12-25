@@ -61,6 +61,9 @@ pub enum ChatEvent {
         tool_use_id: String,
         #[serde(default)]
         text: String,
+        // The text is only the first part of the output.
+        #[serde(default)]
+        cut: bool,
         #[serde(default)]
         is_error: bool,
         at: i64,

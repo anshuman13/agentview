@@ -71,6 +71,7 @@ import no.pradhan.agentview.nativeapp.chat.old.FoundList
 import no.pradhan.agentview.nativeapp.chat.old.OpenAtFound
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
 import no.pradhan.agentview.nativeapp.chat.running.waitedCommand
+import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.codex.memory.Learned
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
@@ -488,48 +489,62 @@ internal fun ItemRow(
     fresh: Boolean = false,
     fork: Boolean = false,
     last: Boolean = false,
-    aloud: ReadAloud? = null
+    aloud: ReadAloud? = null,
+    // The one the steps are of, when that is not the chat.
+    session: String? = null
 ) {
     when (it) {
         is Item.User -> UserRow(hub, it, chat, readOnly)
-        is Item.Assistant -> {
-            var diagram by remember { mutableStateOf<String?>(null) }
-            val text = @Composable {
-                CompositionLocalProvider(LocalDiagramCard provides { src -> DiagramCard(src) { diagram = src } }) {
-                    Markdown(it.text, Modifier.fillMaxWidth(), it.streaming, reading = true, fresh = fresh)
-                }
-            }
-            if (!it.streaming && (answer || rewind != null)) {
-                Reply(hub, chat, ReplyInfo(it, answer, rewind, fork, aloud), last, text)
-            } else {
-                text()
-            }
-            diagram?.let { src -> DiagramViewer(hub, src) { diagram = null } }
-        }
+        is Item.Assistant -> AssistantRow(
+            hub,
+            chat,
+            ReplyInfo(it, answer, rewind, fork, aloud),
+            answer || rewind != null,
+            last,
+            fresh
+        )
         is Item.System -> SystemRow(hub, it)
         is Item.Stopped -> StoppedLine()
-        is Item.Step -> when (it.use.name) {
-            ALARM_TOOL -> AlarmCard(it, !settled)
-            BUILD_TOOL -> BuildCard(hub, it)
-            OPEN_TOOL -> OpenFileCard(hub, it, cwd)
-            else -> StepRow(it, cwd, settled, foldOpen(hub.chatView(chat), "step"))
-        }
-        is Item.File -> if (it.error != null) {
-            FileCard(hub, it, cwd)
-        } else if (card && isDocFile(it.path)) {
-            DocCard(hub, it, cwd)
-        } else if (isSketchPath(it.path)) {
-            SketchCard(
-                hub,
-                it.path,
-                if (it.uses.first().name == "Write") "Sketch written" else "Sketch edited \u00B7 +${it.add} -${it.del}"
-            )
-        } else {
-            FileCard(hub, it, cwd)
-        }
+        is Item.Step -> StepItem(hub, it, cwd, settled, session ?: chat, foldOpen(hub.chatView(chat), "step"))
+        is Item.File -> FileItem(hub, it, cwd, card)
         is Item.Agent -> AgentRow(hub, it, chat, cwd, onOpenAgent)
         is Item.Blocked -> BlockedAsk(it.ev, hub)
         is Item.Review -> ChangeReview(it.ev, hub)
+    }
+}
+
+@Composable
+private fun AssistantRow(hub: Hub, chat: String, reply: ReplyInfo, ended: Boolean, last: Boolean, fresh: Boolean) {
+    val it = reply.item
+    var diagram by remember { mutableStateOf<String?>(null) }
+    val text = @Composable {
+        CompositionLocalProvider(LocalDiagramCard provides { src -> DiagramCard(src) { diagram = src } }) {
+            Markdown(it.text, Modifier.fillMaxWidth(), it.streaming, reading = true, fresh = fresh)
+        }
+    }
+    if (!it.streaming && ended) Reply(hub, chat, reply, last, text) else text()
+    diagram?.let { src -> DiagramViewer(hub, src) { diagram = null } }
+}
+
+@Composable
+private fun StepItem(hub: Hub, it: Item.Step, cwd: String, settled: Boolean, session: String, startOpen: Boolean) {
+    when (it.use.name) {
+        ALARM_TOOL -> AlarmCard(it, !settled)
+        BUILD_TOOL -> BuildCard(hub, it)
+        OPEN_TOOL -> OpenFileCard(hub, it, cwd)
+        else -> StepRow(it, cwd, settled, StepOutputs(hub.outputs, session), startOpen)
+    }
+}
+
+@Composable
+private fun FileItem(hub: Hub, it: Item.File, cwd: String, card: Boolean) {
+    if (it.error == null && card && isDocFile(it.path)) {
+        DocCard(hub, it, cwd)
+    } else if (it.error == null && isSketchPath(it.path)) {
+        val written = it.uses.first().name == "Write"
+        SketchCard(hub, it.path, if (written) "Sketch written" else "Sketch edited \u00B7 +${it.add} -${it.del}")
+    } else {
+        FileCard(hub, it, cwd)
     }
 }
 
