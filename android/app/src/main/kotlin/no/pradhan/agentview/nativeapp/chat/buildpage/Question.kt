@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage
 
 import no.pradhan.agentview.nativeapp.chat.work.plainTitle
+import no.pradhan.agentview.nativeapp.chat.composer.ownPage
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.EngineBuild
@@ -25,9 +26,9 @@ fun questions(b: EngineBuild): List<Question> = b.questions.map { q ->
     Question(q.task, title ?: "The check command", q.needs, q.line, q.kind == "step", q.request)
 }
 
-// Several questions at once, or one with several answers, need the chat's own card.
+// Several questions at once, one with several answers, and what is read before it is allowed need the chat's own card.
 fun fitsCard(p: Pending) = when (p) {
-    is Pending.Permission -> true
+    is Pending.Permission -> !p.readFirst && !ownPage(p)
     is Pending.Question -> p.questions.size == 1 && !p.questions[0].multiSelect
 }
 

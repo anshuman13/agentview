@@ -36,6 +36,9 @@ pub enum ClientMessage {
         allow: bool,
         #[serde(skip_serializing_if = "std::ops::Not::not")]
         always: bool,
+        // Why not, for the agent.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        note: Option<String>,
     },
     // Puts a request off until then.
     Later {

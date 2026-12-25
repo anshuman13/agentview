@@ -293,13 +293,19 @@ pub fn branch_text(s: &SessionInfo) -> Option<String> {
     branch(s).map(|(name, after)| format!("{name}{after}"))
 }
 
+// The open chat's name.
+pub fn title(store: &Store) -> String {
+    let chats = &store.chats;
+    let me = chats.live.iter().find(|l| l.id == chats.session.id);
+    me.map(|l| l.title.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| "New chat".into())
+}
+
 pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &App) -> AnyElement {
     let chats = &store.read(cx).chats;
     let me = chats.live.iter().find(|l| l.id == chats.session.id);
-    let title = me
-        .map(|l| l.title.split_whitespace().collect::<Vec<_>>().join(" "))
-        .filter(|t| !t.is_empty())
-        .unwrap_or_else(|| "New chat".into());
+    let title = title(store.read(cx));
     let from = started_from(
         saved,
         chats.session.session_id.as_deref(),

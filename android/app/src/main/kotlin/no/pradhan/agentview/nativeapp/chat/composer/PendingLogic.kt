@@ -7,7 +7,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.Ask
+import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.providerModes
+import no.pradhan.agentview.nativeapp.ui.lineDiff
 
 private const val QUOTE_MAX = 80
 
@@ -40,6 +42,29 @@ fun editFiles(tool: String, input: JsonObject): List<FileEdit> {
         val all = (it["replace_all"] as? JsonPrimitive)?.booleanOrNull == true
         FileEdit(path, mark, to, it.s("old_string"), it.s(if (tool == "Write") "content" else "new_string"), all)
     }
+}
+
+// The most of a change that stands whole on its card.
+private const val CARD_ROWS = 8
+private const val CARD_CHARS = 1200
+private val EDITS = setOf("Edit", "Write", "MultiEdit")
+
+// Every edit names its file and has its text.
+fun changeReads(tool: String, input: JsonObject): Boolean {
+    val edits = if (tool == "MultiEdit") (input["edits"] as? JsonArray).orEmpty() else listOf(input)
+    val texts = if (tool == "Write") listOf("content") else listOf("old_string", "new_string")
+    val whole = edits.all { e -> e is JsonObject && texts.all { (e[it] as? JsonPrimitive)?.isString == true } }
+    return edits.isNotEmpty() && whole && editFiles(tool, input).all { it.path.isNotEmpty() }
+}
+
+// It is read whole on its own page before Allow: a long change, one that is read first anyway, and one that can't be
+// read at all (shared/fixtures/read-page.json, desktop pending.rs paged).
+fun ownPage(p: Pending.Permission): Boolean {
+    if (p.toolName !in EDITS) return false
+    if (p.readFirst || !changeReads(p.toolName, p.input)) return true
+    val files = editFiles(p.toolName, p.input)
+    return files.sumOf { it.old.length + it.new.length } > CARD_CHARS ||
+        files.sumOf { lineDiff(it.old, it.new).size } > CARD_ROWS
 }
 
 // The plan's blocks split at blank lines, leaving fenced code whole.

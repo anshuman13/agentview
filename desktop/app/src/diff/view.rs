@@ -356,11 +356,7 @@ impl DiffPane {
     }
 }
 
-// How many lines a `Snippet` shows before the whole of it is asked for, and how high they are.
-pub const SNIPPET: usize = 8;
-pub const SNIPPET_H: Pixels = px(160.);
-
-// A part of a file, or a new one, in a card: its lines wrapped and without numbers, since where they stand is not known.
+// A part of a file, or a new one, for a request: its lines wrapped and without numbers, since where they stand is not known.
 pub struct Snippet {
     rows: Vec<InlineRow>,
     old: Rc<Code>,
@@ -377,40 +373,23 @@ impl Snippet {
         }
     }
 
-    // More than its first lines hold.
-    pub fn long(&self) -> bool {
-        let lines = folded(&self.rows, inline_changed, |_| false);
-        lines.len() > SNIPPET || lines.iter().any(|l| matches!(l, Line::Fold(_)))
+    pub fn rows(&self) -> usize {
+        self.rows.len()
     }
 
-    // How many lines come after the first ones.
-    pub fn past(&self) -> usize {
-        let lines = folded(&self.rows, inline_changed, |_| false);
-        let after = lines.iter().skip(SNIPPET).map(|l| match l {
-            Line::Row(_) => 1,
-            Line::Fold(hidden) => hidden.len(),
-        });
-        after.sum()
-    }
-
-    // Unless `whole`, the first lines with the unchanged ones away from a change folded.
-    pub fn draw(&self, whole: bool, cx: &App) -> Div {
-        let c = Theme::of(cx).c;
+    pub fn row(&self, ix: usize, cx: &App) -> Div {
         let ink = Ink {
-            c,
+            c: Theme::of(cx).c,
             theme: gpui_kit::component::Theme::global(cx).highlight_theme.clone(),
             old: self.old.clone(),
             new: self.new.clone(),
             wrap: true,
         };
-        let mut lines = folded(&self.rows, inline_changed, |_| whole);
-        if !whole {
-            lines.truncate(SNIPPET);
-        }
-        div().w_full().children(lines.iter().map(|l| match l {
-            Line::Row(i) => inline_row(&self.rows[*i], false, &ink),
-            Line::Fold(hidden) => row(&c).pl(px(16.)).text_color(c.fg_muted).child(unchanged(hidden)),
-        }))
+        inline_row(&self.rows[ix], false, &ink)
+    }
+
+    pub fn draw(&self, cx: &App) -> Div {
+        div().w_full().children((0..self.rows()).map(|ix| self.row(ix, cx)))
     }
 }
 

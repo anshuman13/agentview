@@ -1,5 +1,11 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import java.io.File
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -49,6 +55,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
 import no.pradhan.agentview.nativeapp.chat.composer.markLabel
 import no.pradhan.agentview.nativeapp.chat.composer.modelRow
+import no.pradhan.agentview.nativeapp.chat.composer.ownPage
 import no.pradhan.agentview.nativeapp.chat.composer.planApproveModes
 import no.pradhan.agentview.nativeapp.chat.composer.planFeedback
 import no.pradhan.agentview.nativeapp.chat.composer.planParagraphs
@@ -195,6 +202,7 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
+import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
@@ -202,6 +210,7 @@ import no.pradhan.agentview.nativeapp.net.Worktree
 import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.net.modeSteps
 import no.pradhan.agentview.nativeapp.net.newestModels
+import no.pradhan.agentview.nativeapp.net.parsePending
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ops.McpCounts
 import no.pradhan.agentview.nativeapp.ops.McpFilter
@@ -255,12 +264,6 @@ import no.pradhan.agentview.nativeapp.workspace.withoutOpenTasks
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.io.IOException
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 // The cases in shared/fixtures also run in the desktop app's or shared/'s suites, so a case added there is
 // checked against each implementation.
@@ -366,6 +369,13 @@ class SharedCasesTest {
                 FileEdit(it.str("path"), it.str("mark"), it.str("to"), it.str("old"), it.str("new"), all)
             }
             assertEquals(c.str("name"), expected, editFiles(c.str("tool"), c.getValue("input").jsonObject))
+        }
+    }
+
+    @Test fun aLongChangeIsReadOnItsOwnPage() {
+        for (c in cases("read-page")) {
+            val p = parsePending(c.getValue("request")) as Pending.Permission
+            assertEquals(c.str("name"), c.getValue("page").jsonPrimitive.boolean, ownPage(p))
         }
     }
 

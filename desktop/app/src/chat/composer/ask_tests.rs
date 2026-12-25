@@ -390,3 +390,39 @@ fn one_click_allows_a_folded_command_that_can_be_undone(cx: &mut TestAppContext)
     page.click("ask-Allow");
     assert_eq!(page.sent().len(), 1);
 }
+
+#[gpui_kit::test]
+fn a_long_change_is_read_to_its_end_on_its_page(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let text: Vec<String> = (1..=1000).map(|n| format!("line {n}")).collect();
+    let request = json!({ "kind": "permission", "id": "p1", "toolName": "Write", "title": "Can it change this file?",
+        "input": { "file_path": "/w/list.txt", "content": text.join("\n") } });
+    page.show("c1", &json!([request]));
+    assert!(page.cx.debug_bounds("ask-Allow").is_none());
+    page.click("ask-Read");
+    assert!(page.cx.debug_bounds("read-allow").is_none());
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    page.click("read-back");
+    assert!(page.cx.debug_bounds("ask-Read").is_some());
+    assert_eq!(page.sent(), []);
+
+    page.click("ask-Read");
+    page.click("read-end");
+    page.click("read-allow");
+    let sent = serde_json::to_value(&page.sent()[0]).unwrap();
+    assert_eq!(sent, json!({ "type": "permission", "id": "p1", "allow": true }));
+}
+
+#[gpui_kit::test]
+fn a_change_that_cant_be_read_has_no_allow(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let request = json!({ "kind": "permission", "id": "p1", "toolName": "Edit", "title": "Can it change this file?",
+        "input": { "file_path": "/w/list.txt" } });
+    page.show("c1", &json!([request]));
+    page.click("ask-Read");
+    assert!(page.cx.debug_bounds("read-retry").is_some());
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    assert_eq!(page.sent(), []);
+    page.click("read-deny");
+    assert_eq!(page.sent().len(), 1);
+}

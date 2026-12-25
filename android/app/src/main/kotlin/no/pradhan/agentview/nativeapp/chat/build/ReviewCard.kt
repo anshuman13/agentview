@@ -4,11 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.review
+import no.pradhan.agentview.nativeapp.chat.composer.ChangePage
 import no.pradhan.agentview.nativeapp.chat.composer.Desc
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.composer.Primary
+import no.pradhan.agentview.nativeapp.chat.composer.ReadPart
+import no.pradhan.agentview.nativeapp.chat.composer.chatName
+import no.pradhan.agentview.nativeapp.chat.composer.pageName
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ReviewFile
 import no.pradhan.agentview.nativeapp.net.ReviewHunk
@@ -17,6 +25,7 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DiffLine
+import no.pradhan.agentview.nativeapp.ui.MAX_DIFF_LINES
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -25,6 +34,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
+private const val READ = "Read the change"
 private val REVIEW_STATE = mapOf("kept" to "Kept", "undone" to "Undone")
 
 @Composable
@@ -39,17 +49,31 @@ private fun ReviewActions(keep: String, undo: String?, state: String?, onKeep: (
     }
 }
 
+private val ReviewHunk.lines get() = del.map { DiffLine('-', it) } + add.map { DiffLine('+', it) }
+
+// The card stops before its end, so it is kept from its page.
+private val ReviewHunk.cut get() = state == null && del.size + add.size > MAX_DIFF_LINES
+
+// What the page shows, and what Keep and Undo at its end do.
+private class Reading(val name: String, val parts: List<ReadPart>, val keep: String, val act: (String) -> Unit)
+
+private fun parts(f: ReviewFile, hunks: List<ReviewHunk> = f.hunks.filter { it.state == null }) =
+    hunks.map { ReadPart("${f.path} · line ${it.line}", f.path, it.lines) }
+
 @Composable
-private fun ReviewHunkRow(h: ReviewHunk, id: String, file: String, k: Int, hub: Hub) {
+private fun ReviewHunkRow(h: ReviewHunk, f: ReviewFile, k: Int, act: (String) -> Unit, onRead: (Reading) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Text("Line ${h.line}", style = Type.footnote, color = av.fgMuted)
-        DiffView(h.del.map { DiffLine('-', it) } + h.add.map { DiffLine('+', it) }, langOf(file))
-        ReviewActions("Keep", "Undo", h.state, { hub.review(id, "keep", file, k) }, { hub.review(id, "undo", file, k) })
+        DiffView(h.lines, langOf(f.path))
+        val read = { onRead(Reading(pageName(listOf(f.path)), parts(f, listOf(h)), "Keep", act)) }
+        ReviewActions(if (h.cut) READ else "Keep", "Undo", h.state, if (h.cut) read else ({ act("keep") }), {
+            act("undo")
+        })
     }
 }
 
 @Composable
-private fun ReviewFileRow(f: ReviewFile, id: String, hub: Hub) {
+private fun ReviewFileRow(f: ReviewFile, id: String, hub: Hub, onRead: (Reading) -> Unit) {
     val undecided = if (f.hunks.isEmpty()) f.state == null else f.hunks.any { it.state == null }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Text(f.path, style = Mono, color = av.fg)
@@ -61,17 +85,19 @@ private fun ReviewFileRow(f: ReviewFile, id: String, hub: Hub) {
             )
         }
         if (undecided) {
+            val act = { what: String -> hub.review(id, what, f.path) }
+            val cut = f.hunks.any { it.cut }
             ReviewActions(
-                "Keep file",
+                if (cut) READ else "Keep file",
                 if (f.binary) null else "Undo file",
                 null,
-                { hub.review(id, "keep", f.path) },
-                { hub.review(id, "undo", f.path) }
+                { if (cut) onRead(Reading(pageName(listOf(f.path)), parts(f), "Keep file", act)) else act("keep") },
+                { act("undo") }
             )
         } else {
             f.state?.let { Text(REVIEW_STATE[it] ?: it, style = Type.footnote, color = av.fgMuted) }
         }
-        f.hunks.forEachIndexed { k, h -> ReviewHunkRow(h, id, f.path, k, hub) }
+        f.hunks.forEachIndexed { k, h -> ReviewHunkRow(h, f, k, { hub.review(id, it, f.path, k) }, onRead) }
     }
 }
 
@@ -81,9 +107,38 @@ fun ChangeReview(ev: ChatEvent, hub: Hub) {
     if (ev.result.isNotEmpty()) {
         AskCard("Reviewed ${plural(count, "change")}") { Desc(ev.result) }
     } else {
+        var reading by remember(ev.id) { mutableStateOf<Reading?>(null) }
         AskCard("Review ${plural(count, "change")}") {
-            ev.files.forEach { ReviewFileRow(it, ev.id, hub) }
-            Primary("Keep all") { hub.review(ev.id, "keep") }
+            ev.files.forEach { f -> ReviewFileRow(f, ev.id, hub) { reading = it } }
+            val act = { what: String -> hub.review(ev.id, what) }
+            if (ev.files.any { f -> f.hunks.any { it.cut } }) {
+                Primary(READ) {
+                    reading = Reading(pageName(ev.files.map { it.path }), ev.files.flatMap { parts(it) }, "Keep all", act)
+                }
+            } else {
+                Primary("Keep all") { act("keep") }
+            }
         }
+        reading?.let { ReviewPage(it, hub) { reading = null } }
     }
+}
+
+@Composable
+private fun ReviewPage(r: Reading, hub: Hub, onClose: () -> Unit) {
+    val choose = { what: String ->
+        onClose()
+        r.act(what)
+    }
+    ChangePage(
+        name = r.name,
+        chat = chatName(hub),
+        of = r,
+        read = { r.parts },
+        onBack = onClose,
+        onRetry = {},
+        yes = r.keep,
+        onYes = { choose("keep") },
+        no = "Undo",
+        onNo = { choose("undo") }
+    )
 }

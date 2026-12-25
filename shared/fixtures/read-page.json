@@ -1,0 +1,37 @@
+[
+  {
+    "name": "a small edit stands on the card",
+    "request": { "id": "p1", "kind": "permission", "toolName": "Edit", "title": "Can it change this file?", "input": { "file_path": "/shop/prices.ts", "old_string": "a", "new_string": "b" } },
+    "page": false
+  },
+  {
+    "name": "a new file of eight lines",
+    "request": { "id": "p2", "kind": "permission", "toolName": "Write", "title": "Can it change this file?", "input": { "file_path": "/shop/list.txt", "content": "1\n2\n3\n4\n5\n6\n7\n8" } },
+    "page": false
+  },
+  {
+    "name": "a new file of nine lines",
+    "request": { "id": "p3", "kind": "permission", "toolName": "Write", "title": "Can it change this file?", "input": { "file_path": "/shop/list.txt", "content": "1\n2\n3\n4\n5\n6\n7\n8\n9" } },
+    "page": true
+  },
+  {
+    "name": "small edits of two files that are long together",
+    "request": { "id": "p4", "kind": "permission", "toolName": "MultiEdit", "title": "Can it change these files?", "input": { "edits": [{ "file_path": "/shop/a.txt", "old_string": "1\n2\n3", "new_string": "4\n5\n6" }, { "file_path": "/shop/b.txt", "old_string": "1\n2\n3", "new_string": "4\n5\n6" }] } },
+    "page": true
+  },
+  {
+    "name": "a change that needs a second look",
+    "request": { "id": "p5", "kind": "permission", "toolName": "Edit", "title": "Can it change this file?", "input": { "file_path": "/shop/prices.ts", "old_string": "a", "new_string": "b" }, "confirmFirst": true },
+    "page": true
+  },
+  {
+    "name": "a change that can't be read",
+    "request": { "id": "p6", "kind": "permission", "toolName": "Edit", "title": "Can it change this file?", "input": { "file_path": "/shop/prices.ts" } },
+    "page": true
+  },
+  {
+    "name": "a command",
+    "request": { "id": "p7", "kind": "permission", "toolName": "Bash", "title": "Can it run this command?", "input": { "command": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10" } },
+    "page": false
+  }
+]

@@ -61,8 +61,8 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Header**: the title on one line, in full in its tooltip, the [branch](#a-worktree-per-chat) at its right, and for a chat started from another one a back arrow with
   "Started from <title>"
 - **Permission card** (`composer/ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
-  (`changes` in `composer/pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all, which Show less folds again. Allow works at once. A
-  request for several files, as Codex makes, shows each under its own path in one text that scrolls. A path says "New",
+  (`changes` in `composer/pending.rs`, `Snippet` in `diff/`) while that is 8 lines or less, or each input of any other tool, up to 8 lines and then Show all, which Show less folds again. Allow works at once. A
+  request for several files, as Codex makes, shows each under its own path. A path says "New",
   "Deleted", "Moved to ..." or "every match" (the text is replaced everywhere in the file) where that holds, on the
   phone too (`edit-files.json`). A plan,
   or a text that shows in full, takes the height the window has left and scrolls; the buttons and the box stay in view
@@ -80,7 +80,7 @@ Redacted blocks arrive empty and Codex chats send none.
   counts it. Then it asks again in its old place and notifies once. An answer anywhere ends it everywhere. Answer now shows
   the card only in the app where you chose it, until you look at another chat (`session/later.ts`,
   `chat/later.rs`, phone `chat/later/`, `later.json` in the fixtures)
-- **One question everywhere**: a permission asks "Can it run this command?", or "Can it do this?" for any other tool, with
+- **One question everywhere**: a permission asks "Can it run this command?", "Can it change this file?" (or "these files"), or "Can it do this?" for any other tool, with
   Allow and Deny. The server sends the question as the request's title (`shared/chat/ask.ts`) and what it is for as its
   detail, so the chat, a build, Needs you, the notifications and Mordin say the same (`ask-words.json`)
 - **What can't be undone**: the server reads the command of each permission, for every provider, and marks one that deletes
@@ -91,6 +91,13 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Read to the end**: a request that can't be undone shows its dangerous part in red and says what it does under the
   command. Deny is the main button, and Allow is grey until the end of the command was on screen. A long one has Read to
   the end in the place of Show all. ⌘Y does nothing on it (`waits` in `composer/ask.rs`, phone `chat/composer/CutBody.kt`)
+- **Read the change**: a change of more than 8 lines, or one that needs a second look, shows its files and Read the change
+  in the place of Allow, in both apps. The whole change opens as a page, on the Mac at the left of the chat and on the
+  phone over the whole screen. Go to the end jumps there, and Allow comes once the last line was on screen; Deny is always
+  there. Back, or Escape, leaves the request open. What you write in the chat's box beside the page denies the change with
+  that as the reason. A change that can't be read says so with Retry and has no Allow. The phone's review of a turn has Read
+  the change in the place of Keep where a card would cut the change (`composer/ask/page.rs`, phone `ReadPage.kt` and
+  `ChangeAsk.kt` in `chat/composer/`, `read-page.json`)
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter goes to the box, and
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that answers does
   nothing in the first 0.5 s of a card, so one that is held does not answer the next request too

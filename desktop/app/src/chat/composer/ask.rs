@@ -1,8 +1,9 @@
 // A question or permission request with its answer buttons. Several questions come one after the other, and what was answered
-// is kept until all of it has arrived. A permission takes the
-// keys to be read; ⌘Y, ⇧⌘Y and ⌘D answer it. One that can't be undone has no key that allows it, and its Allow waits until
-// the end of it was on screen. Deny and Keep planning answer at once, and the chat's box then asks why. The
-// open chat shows its own requests so, and the running line a child's.
+// is kept until all of it has arrived. A permission takes the keys to be read; ⌘Y, ⇧⌘Y and ⌘D answer it. One that can't be
+// undone has no key that allows it, and its Allow waits until the end of it was on screen. A long change is read on a page of
+// its own. Deny and Keep planning answer at once, and the chat's box then asks why. The open chat shows its own requests so,
+// and the running line a child's.
+mod page;
 mod put_off;
 
 use std::cell::Cell;
@@ -18,14 +19,15 @@ use gpui_kit::*;
 use serde_json::json;
 
 use super::pending::{
-    Reply, answers, asked, changes, danger, more_after, not_sent, plan_room, read_first, reply_key, sends_on_click,
+    Reply, answers, asked, changes, danger, more_after, not_sent, paged, plan_room, read_first, reply_key,
+    sends_on_click,
 };
 use crate::chat::above::SHARE;
 use crate::chat::build::PANEL_W;
 use crate::chat::transcript::rows::step_label;
 use crate::chat::transcript::timeline;
 use crate::chat::{Transcript, note};
-use crate::diff::{SNIPPET_H, Snippet};
+use crate::diff::Snippet;
 use crate::protocol::{ClientMessage, PendingQuestion, PendingRequest};
 use crate::store::{Chats, Drafts, Half, Store};
 use crate::theme::kit::Tip as _;
@@ -81,7 +83,7 @@ pub struct AskCard {
     choices: Vec<Vec<FocusHandle>>,
     // What a permission asks to do: its text, or for an edit or a new file the path and the lines of each file.
     text: String,
-    files: Vec<(String, Snippet)>,
+    files: Rc<Vec<(String, Snippet)>>,
     // The keys of that.
     reader: FocusHandle,
     // The first choice, or what it asks to do, was not offered the keys yet.
@@ -95,6 +97,10 @@ pub struct AskCard {
     whole: bool,
     // The end of one that is read first was on screen.
     seen: bool,
+    // It has a page of its own, whether that is open, and its rows.
+    page: bool,
+    reading: bool,
+    list: ListState,
     // What had the keys in the last frame, and whether it still has to scroll into view.
     spot: Option<Spot>,
     reveal: bool,
@@ -189,12 +195,15 @@ impl AskCard {
                     (path, Snippet::new(w.old.unwrap_or(w.new), w.new, lang))
                 });
                 let files: Vec<_> = files.collect();
-                (asked(tool_name, input), files)
+                (asked(tool_name, input), Rc::new(files))
             }
             PendingRequest::Question { .. } => Default::default(),
         };
-        let long = files.iter().any(|(_, s)| s.long());
+        let list = page::list_of(&files, why_of(&request).is_some());
         Self {
+            page: paged(&request),
+            reading: false,
+            list,
             store,
             drafts,
             key,
@@ -211,7 +220,7 @@ impl AskCard {
             fresh: true,
             since: Instant::now(),
             behind: 0,
-            long,
+            long: false,
             whole: false,
             seen: false,
             spot: None,
@@ -282,21 +291,27 @@ impl AskCard {
 
     // Allow is grey until the end was on screen.
     fn waits(&self) -> bool {
-        read_first(&self.request) && !self.seen
+        (self.page || read_first(&self.request)) && !self.seen
     }
 
     // Once it is laid out: whether its end is on screen.
     fn look(&mut self, cx: &mut Context<Self>) {
         let left = self.scroll.max_offset().y + self.scroll.offset().y;
-        if self.waits() && (!self.long || (self.whole && left <= px(1.))) {
+        let ended = match self.page {
+            true => self.reading && !self.broken() && self.at_end(),
+            false => !self.long || (self.whole && left <= px(1.)),
+        };
+        if self.waits() && ended {
             self.seen = true;
+            // Allow comes up where the button to the end was.
+            self.since = Instant::now();
             cx.notify();
         }
     }
 
-    // It stands in another chat and can't be undone, so it has Open instead of Allow.
+    // It stands in another chat and is read before it is allowed, so it has Open instead of Allow.
     fn opens(&self, cx: &App) -> bool {
-        read_first(&self.request) && self.store.read(cx).chat_id() != self.chat
+        (self.page || read_first(&self.request)) && self.store.read(cx).chat_id() != self.chat
     }
 
     fn open_chat(&mut self, cx: &mut Context<Self>) {
@@ -346,7 +361,10 @@ impl AskCard {
         if m.platform || m.control || !self.keys.contains_focused(window, cx) {
             return false;
         }
-        let page = self.page();
+        if self.reading {
+            return self.page_key(stroke, window, cx);
+        }
+        let page = self.turn();
         let end = self.scroll.max_offset().y;
         let reads = self.reader.is_focused(window);
         let key = stroke.key.as_str();
@@ -382,8 +400,8 @@ impl AskCard {
         cx.notify();
     }
 
-    // How far a page goes.
-    fn page(&self) -> Pixels {
+    // How far a page of the text goes.
+    fn turn(&self) -> Pixels {
         (self.scroll.bounds().size.height - KEPT).max(STEP)
     }
 
@@ -482,7 +500,17 @@ impl AskCard {
 
     fn decide(&mut self, allow: bool, always: bool, cx: &mut Context<Self>) {
         let id = self.request.id().to_owned();
-        self.send(ClientMessage::Permission { id, allow, always }, cx);
+        let note = None;
+        self.send(
+            ClientMessage::Permission {
+                id,
+                allow,
+                always,
+                note,
+            },
+            cx,
+        )
+        .detach();
     }
 
     // The choice at `o`, or Something else after the last one.
@@ -526,43 +554,52 @@ impl AskCard {
         };
         if let Some(answers) = answers(questions, &self.replies) {
             let id = id.clone();
-            self.send(ClientMessage::Answer { id, answers }, cx);
+            self.send(ClientMessage::Answer { id, answers }, cx).detach();
         }
     }
 
-    fn send(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
+    // True once the server has it.
+    fn send(&mut self, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
         if std::mem::replace(&mut self.sent, true) {
-            return;
+            return Task::ready(false);
         }
         self.failed = None;
-        let denies = matches!(msg, ClientMessage::Permission { allow: false, .. });
+        cx.notify();
+        let denies = matches!(
+            msg,
+            ClientMessage::Permission {
+                allow: false,
+                note: None,
+                ..
+            }
+        );
         let reply = self.store.update(cx, |s, cx| {
             s.ask_why(&self.chat, denies, cx);
             s.tell_chat(self.chat.clone(), msg, cx)
         });
         let (drafts, key) = (self.drafts.clone(), self.key.clone());
-        cx.spawn(async move |this, cx| match reply.await {
-            // The card may be gone by now.
-            Ok(()) => drafts.update(cx, |d, cx| {
-                if d.forget_half(&key) {
-                    d.save_soon(cx);
-                }
-            }),
-            Err(e) => {
-                let _ = this.update(cx, |a, cx| {
-                    a.sent = false;
-                    a.failed = Some(if a.permission_asked() {
-                        format!("Not sent: {e}")
-                    } else {
-                        not_sent(&e)
-                    });
-                    a.store.update(cx, |s, cx| s.ask_why(&a.chat, false, cx));
-                    cx.notify();
+        cx.spawn(async move |this, cx| {
+            let Err(e) = reply.await else {
+                // The card may be gone by now.
+                drafts.update(cx, |d, cx| {
+                    if d.forget_half(&key) {
+                        d.save_soon(cx);
+                    }
                 });
-            }
+                return true;
+            };
+            let _ = this.update(cx, |a, cx| {
+                a.sent = false;
+                a.failed = Some(if a.permission_asked() {
+                    format!("Not sent: {e}")
+                } else {
+                    not_sent(&e)
+                });
+                a.store.update(cx, |s, cx| s.ask_why(&a.chat, false, cx));
+                cx.notify();
+            });
+            false
         })
-        .detach();
-        cx.notify();
     }
 
     // The text takes the height the window has left, which is known once the card has its place over the box. True when it
@@ -654,12 +691,17 @@ impl AskCard {
         matches!(&self.request, PendingRequest::Permission { tool_name, .. } if tool_name == "ExitPlanMode")
     }
 
-    // Questions, a plan, several files and a text that shows in full take the height that is left and scroll.
+    // Questions, a plan and a text that shows in full take the height that is left and scroll.
     fn scrolls(&self) -> bool {
-        !self.permission_asked() || self.is_plan() || self.files.len() > 1 || self.whole
+        !self.permission_asked() || self.is_plan() || self.whole
     }
 
-    // Each file under its path. The first 8 lines of each until Show all, and how many more there are.
+    // What an edit is for.
+    fn why(&self) -> Option<String> {
+        why_of(&self.request)
+    }
+
+    // Each file under its path. Edits of one file stand under it together.
     fn files(&self, c: &Colors, cx: &App) -> Div {
         let mut above = "";
         div()
@@ -667,23 +709,13 @@ impl AskCard {
             .flex_col()
             .gap(tokens::SPACE_12)
             .children(self.files.iter().map(|(path, lines)| {
-                // Edits of one file stand under its path together.
                 let head = (path != std::mem::replace(&mut above, path)).then(|| path_line(path, c));
-                let past = Some(lines.past()).filter(|n| *n > 0 && !self.whole);
                 div()
                     .flex()
                     .flex_col()
                     .gap(tokens::SPACE_4)
                     .children(head)
-                    .child(lines.draw(self.whole, cx))
-                    .children(past.map(|n| {
-                        let more = if n == 1 {
-                            "1 more line".into()
-                        } else {
-                            format!("{n} more lines")
-                        };
-                        note(more, c.fg_muted)
-                    }))
+                    .child(lines.draw(cx))
             }))
     }
 
@@ -726,7 +758,7 @@ impl AskCard {
             .child(label)
             .on_click(cx.listener(|a, _, _, cx| {
                 if a.whole && a.waits() {
-                    a.scroll_by(a.page(), cx);
+                    a.scroll_by(a.turn(), cx);
                     return;
                 }
                 a.whole = !a.whole;
@@ -736,43 +768,40 @@ impl AskCard {
         Some(link)
     }
 
-    // What it asks to do: a plan and several files scroll, anything else shows 8 lines until Show all.
+    // What it asks to do: a plan scrolls, a short change stands there whole, and anything else shows 8 lines until Show all.
     fn asked(&self, id: &str, plan: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let several = self.files.len() > 1;
-        let short = if self.files.is_empty() { SHORT } else { SNIPPET_H };
         let scrolls = self.scrolls();
-        let most = if scrolls { self.room } else { short };
+        let most = if scrolls { self.room } else { SHORT };
         let text = if plan {
             timeline::markdown(&format!("plan-{id}"), &self.text).into_any_element()
+        } else if let [(_, lines)] = &self.files[..] {
+            lines.draw(cx).into_any_element()
+        } else if !self.files.is_empty() {
+            self.files(c, cx).into_any_element()
         } else {
             let this = cx.entity().downgrade();
-            let cut = self.files.iter().any(|(_, s)| s.long());
-            let text = match &self.files[..] {
-                [(_, lines)] => lines.draw(self.whole, cx),
-                [_, ..] => self.files(c, cx),
-                [] => div()
-                    .font_family(tokens::FONT_CODE)
-                    .text_size(tokens::TEXT_SMALL)
-                    .line_height(LINE_H)
-                    .child(self.command(c)),
-            };
-            text.on_prepaint(move |b, window, cx| {
-                let long = cut || (!several && b.size.height > short + px(1.));
-                let Some(card) = this.upgrade() else { return };
-                if card.read(cx).long != long {
-                    window.defer(cx, move |_, cx| {
-                        card.update(cx, |a, cx| {
-                            a.long = long;
-                            cx.notify();
+            div()
+                .font_family(tokens::FONT_CODE)
+                .text_size(tokens::TEXT_SMALL)
+                .line_height(LINE_H)
+                .child(self.command(c))
+                .on_prepaint(move |b, window, cx| {
+                    let long = b.size.height > SHORT + px(1.);
+                    let Some(card) = this.upgrade() else { return };
+                    if card.read(cx).long != long {
+                        window.defer(cx, move |_, cx| {
+                            card.update(cx, |a, cx| {
+                                a.long = long;
+                                cx.notify();
+                            });
                         });
-                    });
-                }
-            })
-            .into_any_element()
+                    }
+                })
+                .into_any_element()
         };
         let clip = div()
             .id(ElementId::Name(format!("asked-{id}").into()))
-            .max_h(most)
+            .when(self.files.is_empty(), |d| d.max_h(most))
             .map(|d| match scrolls {
                 true => d.overflow_y_scroll().track_scroll(&self.scroll),
                 false => d.overflow_hidden(),
@@ -820,7 +849,11 @@ impl AskCard {
         };
         let plan = self.is_plan();
         let opens = self.opens(cx);
-        let body = (!self.text.is_empty()).then(|| self.asked(id, plan, c, cx));
+        let body = if self.page {
+            Some(self.file_rows(id, c, cx).into_any_element())
+        } else {
+            (!self.text.is_empty()).then(|| self.asked(id, plan, c, cx).into_any_element())
+        };
         let button = |label: &'static str, keys: &str| {
             Button::new(ElementId::Name(format!("{label}-{id}").into()))
                 .label(label)
@@ -828,10 +861,10 @@ impl AskCard {
                 .debug_selector(|| format!("ask-{label}"))
                 .h(tokens::H_CONTROL)
         };
-        let first = read_first(req);
+        let first = read_first(req) && !self.page && !opens;
         let waits = self.waits();
         let refuse = button(if plan { "Keep planning" } else { "Deny" }, "⌘D")
-            .when(first && !opens, Button::primary)
+            .when(first, Button::primary)
             .on_click(cx.listener(|a, _, _, cx| {
                 a.refuse(cx);
             }));
@@ -845,6 +878,13 @@ impl AskCard {
                 .h(tokens::H_CONTROL)
                 .primary()
                 .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)))
+        } else if self.page {
+            Button::new(ElementId::Name(format!("read-{id}").into()))
+                .label("Read the change")
+                .debug_selector(|| "ask-Read".into())
+                .h(tokens::H_CONTROL)
+                .primary()
+                .on_click(cx.listener(|a, _, window, cx| a.open_page(window, cx)))
         } else if first {
             Button::new(ElementId::Name(format!("Allow-{id}").into()))
                 .label("Allow")
@@ -860,11 +900,7 @@ impl AskCard {
                 .on_click(press)
         };
         // Deny is the main button of one that can't be undone.
-        let both = if first && !opens {
-            [refuse, allow]
-        } else {
-            [allow, refuse]
-        };
+        let both = if first { [refuse, allow] } else { [allow, refuse] };
         let buttons = div().flex().flex_wrap().gap(tokens::SPACE_8).children(both);
         let title = div()
             .flex()
@@ -874,8 +910,8 @@ impl AskCard {
             .child(head(title.clone(), c).min_w_0())
             .child(self.menu(id, *can_always_allow && !plan && !opens && !waits, cx));
         let mut out = vec![title.into_any_element()];
-        out.extend(detail.clone().map(|d| note(d, c.fg_muted)));
-        out.extend(body.map(IntoElement::into_any_element));
+        out.extend(detail.clone().filter(|_| !self.page).map(|d| note(d, c.fg_muted)));
+        out.extend(body);
         out.extend(says);
         out.push(buttons.into_any_element());
         out.extend(self.later_foot(c, cx));
@@ -1160,6 +1196,15 @@ fn path_line(path: &str, c: &Colors) -> Div {
         .child(path.to_owned())
 }
 
+// What an edit is for: its detail without the first line, which names the file.
+fn why_of(request: &PendingRequest) -> Option<String> {
+    let PendingRequest::Permission { detail: Some(d), .. } = request else {
+        return None;
+    };
+    let (_, why) = d.split_once('\n')?;
+    (!why.trim().is_empty()).then(|| why.trim().to_owned())
+}
+
 // What is below fades out into `bg`.
 fn fade(bg: Hsla) -> Div {
     div()
@@ -1184,6 +1229,9 @@ fn field(input: &Entity<InputState>) -> Div {
 impl Render for AskCard {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
+        if self.reading {
+            return self.draw_page(&c, cx);
+        }
         let spot = self.spot(window, cx);
         if spot != self.spot {
             self.spot = spot;
@@ -1269,6 +1317,9 @@ impl Asks {
             let card = card.read(cx);
             wanted.iter().all(|w| w.1 != card.request) && card.keys.contains_focused(window, cx)
         });
+        // The same request came again, as after Retry: its page stays open.
+        let reads = self.cards.iter().find(|(card, _)| card.read(cx).reading);
+        let reads = reads.map(|(card, _)| card.read(cx).request.id().to_owned());
         let away = &mut self.away;
         self.cards.retain(|(card, _)| {
             let card = card.read(cx);
@@ -1298,7 +1349,9 @@ impl Asks {
             let card = held.map(|i| self.cards.remove(i)).unwrap_or_else(|| {
                 self.away.retain(|a| a.0 != chat || a.1 != request);
                 let drafts = self.drafts.clone();
+                let reads = reads.as_deref() == Some(request.id());
                 let card = cx.new(|cx| AskCard::new(store.clone(), drafts, chat, request, window, cx));
+                card.update(cx, |a, _| a.reading = reads && a.page);
                 let sub = cx.observe(&card, |_, _, cx| cx.notify());
                 (card, sub)
             });

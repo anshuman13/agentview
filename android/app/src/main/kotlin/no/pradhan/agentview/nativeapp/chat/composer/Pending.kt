@@ -111,7 +111,7 @@ internal fun Primary(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(text, onClick, size = ButtonSize.Lg, enabled = enabled, fill = true)
 }
 
@@ -149,6 +149,10 @@ private fun AllowWays(p: Pending.Permission, hub: Hub, auto: Boolean, close: () 
 
 @Composable
 fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
+    if (remember(p) { ownPage(p) }) {
+        AskCard(p.title, trailing = { MoreWays(p, hub) {} }) { ChangeAsk(p, hub) }
+        return
+    }
     val open = LocalCardChat.current?.open?.takeIf { p.readFirst }
     var seen by remember(p.id) { mutableStateOf(!p.readFirst) }
     val more = @Composable { MoreWays(p, hub) { close -> if (open == null && seen) AllowWays(p, hub, auto, close) } }

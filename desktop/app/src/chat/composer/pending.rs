@@ -4,6 +4,7 @@ use std::ops::Range;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::diff::inline_rows;
 use crate::net::NOT_CONNECTED;
 use crate::protocol::{DangerPart, PendingQuestion, PendingRequest};
 
@@ -107,6 +108,29 @@ pub fn asked(tool: &str, input: &Value) -> String {
 // It is read in its chat first, where another place has Open instead of Allow (`shared/fixtures/ask-words.json`).
 pub fn read_first(request: &PendingRequest) -> bool {
     matches!(request, PendingRequest::Permission { confirm_first, cant_undo, .. } if *confirm_first || cant_undo.is_some())
+}
+
+// The most of a change that stands whole on its card.
+const CARD_ROWS: usize = 8;
+const CARD_CHARS: usize = 1200;
+
+// It is read whole on its own page before Allow: a long change, one that is read first anyway, and one that can't be read
+// at all (`shared/fixtures/read-page.json`, phone `ownPage`).
+pub fn paged(request: &PendingRequest) -> bool {
+    let PendingRequest::Permission { tool_name, input, .. } = request else {
+        return false;
+    };
+    if !matches!(tool_name.as_str(), "Edit" | "Write" | "MultiEdit") {
+        return false;
+    }
+    let files = changes(tool_name, input);
+    let both = files.iter().flat_map(|f| [f.old.unwrap_or_default(), f.new]);
+    let chars: usize = both.map(|text| text.chars().count()).sum();
+    let rows = || -> usize {
+        let of = |f: &Change<'_>| inline_rows(f.old.unwrap_or(f.new), f.new).len();
+        files.iter().map(of).sum()
+    };
+    files.is_empty() || read_first(request) || chars > CARD_CHARS || rows() > CARD_ROWS
 }
 
 // Where the parts that can't be undone stand in the command, in bytes and in order. The server counts UTF-16 units
@@ -237,6 +261,16 @@ mod tests {
                 })
                 .collect();
             assert_eq!(Value::from(got), c["files"], "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn a_long_change_is_read_on_its_own_page() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/read-page.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in &cases {
+            let request: PendingRequest = serde_json::from_value(c["request"].clone()).unwrap();
+            assert_eq!(paged(&request), c["page"], "{}", c["name"]);
         }
     }
 

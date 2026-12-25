@@ -5,11 +5,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -113,6 +115,50 @@ class PendingScreenTest {
         rule.onNodeWithText("Allow").performScrollTo().performClick()
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", true)), fx.sent.toList())
+    }
+
+    private fun write(text: String?) = Pending.Permission(
+        "p1",
+        "Write",
+        "Can it change this file?",
+        "",
+        JsonObject(mapOf("file_path" to JsonPrimitive("/shop/list.txt")) + (text?.let { mapOf("content" to JsonPrimitive(it)) } ?: emptyMap())),
+        canAlwaysAllow = false,
+        confirmFirst = false
+    )
+
+    private fun waitFor(text: String) =
+        rule.waitUntil(WAIT_MS) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun aChangeOfAThousandLinesIsReadToItsLastLineBeforeAllow() {
+        val p = write((1..1000).joinToString("\n") { "line $it" })
+        rule.setContent { AgentViewTheme("light") { PendingList(listOf(p), "default", fx.hub, "claude") } }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onAllNodesWithText("Allow").assertCountEquals(0)
+        rule.onNodeWithText("Read the change").performClick()
+        waitFor("line 1")
+        rule.onAllNodesWithText("Allow").assertCountEquals(0)
+        // Going back leaves it open.
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Read the change").performClick()
+        waitFor("Go to the end")
+        rule.onNodeWithText("Go to the end").performClick()
+        waitFor("Allow")
+        rule.onNodeWithText("line 1000").assertIsDisplayed()
+        assertTrue(fx.sent.isEmpty())
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("Allow").performClick()
+        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        assertEquals(listOf(permissionCmd("p1", true)), fx.sent.toList())
+    }
+
+    @Test fun aChangeThatCantBeReadHasRetryAndNoAllow() {
+        rule.setContent { AgentViewTheme("light") { PendingList(listOf(write(null)), "default", fx.hub, "claude") } }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("Read the change").performClick()
+        waitFor("Retry")
+        rule.onAllNodesWithText("Allow").assertCountEquals(0)
+        rule.onAllNodesWithText("Deny").assertCountEquals(2)
     }
 
     // The answers go out as the picked labels in their order and the typed words, all with the last question.

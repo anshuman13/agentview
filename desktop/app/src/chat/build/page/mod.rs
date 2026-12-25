@@ -33,8 +33,8 @@ use crate::sidebar::Page;
 use crate::store::{Changed, Chats, Store, merge_tail};
 use crate::time::now_ms;
 use pictures::Pictures;
-pub use rules::Layout;
 use rules::{Entry, Pick};
+pub use rules::{Layout, talk_width};
 
 // How often the open chat of an agent is read while it works, and how much of it.
 const POLL: Duration = Duration::from_secs(8);

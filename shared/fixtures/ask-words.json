@@ -15,10 +15,10 @@
   },
   {
     "name": "an edit",
-    "request": { "id": "p3", "kind": "permission", "toolName": "Edit", "title": "Can it do this?", "detail": "Edit prices.ts", "input": { "file_path": "/shop/prices.ts", "old_string": "a", "new_string": "b" }, "canAlwaysAllow": false },
+    "request": { "id": "p3", "kind": "permission", "toolName": "Edit", "title": "Can it change this file?", "detail": "Edit prices.ts", "input": { "file_path": "/shop/prices.ts", "old_string": "a", "new_string": "b" }, "canAlwaysAllow": false },
     "chat": ["Allow", "Deny"],
     "elsewhere": ["Allow", "Deny"],
-    "line": "Can it do this? Edit prices.ts"
+    "line": "Can it change this file? Edit prices.ts"
   },
   {
     "name": "a tool of a connector",

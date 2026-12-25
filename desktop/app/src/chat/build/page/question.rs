@@ -11,7 +11,7 @@ use super::plan::{settle, small};
 use super::rules::{self, Layout};
 use super::{BuildPage, Shown};
 use crate::chat::build::plain_name;
-use crate::chat::composer::pending::more_after;
+use crate::chat::composer::pending::{more_after, paged, read_first};
 use crate::protocol::{
     BuildAct, BuildAnswer, BuildAsk, BuildNeeds, BuildPart, BuildPlan, BuildView, ClientMessage, NightQuestion,
     PendingRequest, PlanAct,
@@ -122,6 +122,7 @@ impl Question<'_> {
                     id: id.clone(),
                     allow,
                     always: false,
+                    note: None,
                 })
             };
             let asked = pending.iter().any(permission);
@@ -153,10 +154,10 @@ fn questions(view: &BuildView) -> Vec<Question<'_>> {
     asks.collect()
 }
 
-// Several questions at once, or one with several answers, need the chat's own card.
+// Several questions at once, one with several answers, and what is read before it is allowed need the chat's own card.
 fn fits(p: &PendingRequest) -> bool {
     match p {
-        PendingRequest::Permission { .. } => true,
+        PendingRequest::Permission { .. } => !read_first(p) && !paged(p),
         PendingRequest::Question { questions, .. } => matches!(questions.as_slice(), [one] if !one.multi_select),
     }
 }

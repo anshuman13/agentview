@@ -245,6 +245,7 @@ impl Transcript {
             "design": self.build_line.view.read(cx).design_state(),
             "running": self.running.view.read(cx).bridge_state(),
             "waiting": self.waiting.view.read(cx).bridge_state(),
+            "reading": self.asks.cards().any(|card| card.read(cx).reading()),
             "next": next::next(self.store.read(cx)).map(next::title),
         })
     }
@@ -681,12 +682,23 @@ impl Render for Transcript {
         if went || choice.is_some() {
             cx.defer_in(window, move |t, window, cx| t.hand_keys(went, choice, window, cx));
         }
-        self.composer.update(cx, |b, cx| b.beside_page(paged.is_some(), cx));
-        // Drawn again only when it changes itself.
-        let page = |w: DefiniteLength| {
-            self.page
+        // What is read whole takes the page's place, with the chat at its right.
+        let reads = self.asks.cards().find(|card| card.read(cx).reading());
+        let paged = match &reads {
+            Some(_) => Some(build::talk_width(f32::from(room)).map_or(Layout::Alone, Layout::Beside)),
+            None => paged,
+        };
+        let read = reads.as_ref().map(Entity::downgrade);
+        self.composer
+            .update(cx, |b, cx| b.beside_page(paged.is_some(), read, cx));
+        // The build's page is drawn again only when it changes itself.
+        let page = |w: DefiniteLength| match &reads {
+            Some(card) => div().w(w).h_full().flex_none().child(card.clone()).into_any_element(),
+            None => self
+                .page
                 .clone()
                 .cached(StyleRefinement::default().w(w).h_full().flex_none())
+                .into_any_element(),
         };
         if paged == Some(Layout::Alone) {
             return div().flex().size_full().child(page(relative(1.)));
@@ -729,7 +741,7 @@ impl Render for Transcript {
             .asks
             .cards()
             // With the list open they are answered there.
-            .filter(|_| !open)
+            .filter(|card| !open && !card.read(cx).reading())
             .map(|card| div().flex_none().px(tokens::SPACE_16).pb(tokens::SPACE_8).child(card));
         let asks: Vec<Div> = asks.collect();
         let running = self.running.view.read(cx).shows();
@@ -814,7 +826,7 @@ impl Render for Transcript {
         let chat = if empty {
             chat.justify_center().child(foot)
         } else {
-            let head = match paged {
+            let head = match paged && reads.is_none() {
                 // The page's header stands beside it.
                 true if page.is_some() => None,
                 true => Some(self.back_to_page(&c, cx).into_any_element()),

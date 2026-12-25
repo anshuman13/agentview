@@ -36,6 +36,7 @@ use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
 use crate::workspace::terminal::rules::shell_command;
+use ask::AskCard;
 use history::Past;
 use pending::asks_why;
 use suggest::{Kind, Suggest};
@@ -121,6 +122,8 @@ pub struct Composer {
     aside: bool,
     // It stands beside the page of a build, where the usual hint is too long.
     paged: bool,
+    // What is read whole beside it. The box says what to change there.
+    reads: Option<WeakEntity<AskCard>>,
     // The text for a new chat that is on its way, and the chat it was asked from.
     coming: Option<(String, String)>,
     // The transcript is scrolled up, so Jump to latest shows.
@@ -146,9 +149,10 @@ impl Composer {
         }
     }
 
-    pub fn beside_page(&mut self, paged: bool, cx: &mut Context<Self>) {
-        if self.paged != paged {
+    pub fn beside_page(&mut self, paged: bool, reads: Option<WeakEntity<AskCard>>, cx: &mut Context<Self>) {
+        if self.paged != paged || self.reads != reads {
             self.paged = paged;
+            self.reads = reads;
             cx.notify();
         }
     }
@@ -213,6 +217,7 @@ impl Composer {
             waits: 0,
             aside: false,
             paged: false,
+            reads: None,
             coming: None,
             up: false,
             voice: None,
@@ -702,6 +707,9 @@ impl Composer {
         if self.design.read(cx).takes_box(cx) && asks_for_version(&text) {
             return self.ask_version(text.trim(), window, cx);
         }
+        if let Some(card) = self.reads.as_ref().and_then(WeakEntity::upgrade) {
+            return self.ask_change(&card, text.trim().to_owned(), window, cx);
+        }
         let chats = &self.store.read(cx).chats;
         let stop = stop && can(&chats.session, "steering");
         let text = text.trim();
@@ -719,6 +727,29 @@ impl Composer {
         cx.spawn_in(window, async move |this, cx| {
             let ok = sent.await;
             let _ = this.update_in(cx, |c, window, cx| c.sent(&id, ok, window, cx));
+        })
+        .detach();
+    }
+
+    // Denies what is read beside it, with the text as the reason. The text stays when it was not sent.
+    fn ask_change(&mut self, card: &Entity<AskCard>, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        if text.is_empty() {
+            return;
+        }
+        let sent = card.update(cx, |a, cx| a.say(&text, cx));
+        cx.spawn_in(window, async move |this, cx| {
+            if !sent.await {
+                return;
+            }
+            let _ = this.update_in(cx, |c, window, cx| {
+                if c.text(cx).trim() == text {
+                    c.input.update(cx, |i, cx| i.set_value("", window, cx));
+                }
+                c.drafts.update(cx, |d, cx| {
+                    d.remember(&text);
+                    d.save_soon(cx);
+                });
+            });
         })
         .detach();
     }
@@ -924,7 +955,7 @@ impl Render for Composer {
         let chats = &self.store.read(cx).chats;
         let session = &chats.session;
         let open: Vec<&str> = chats.pending.iter().map(PendingRequest::id).collect();
-        let hint = if self.design.read(cx).takes_box(cx) {
+        let hint = if self.reads.is_some() || self.design.read(cx).takes_box(cx) {
             "Say what to change".to_owned()
         } else if asks_why(self.store.read(cx).denied(), &open) {
             "Say why, or what it should do instead".to_owned()
