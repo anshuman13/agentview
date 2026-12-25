@@ -58,22 +58,28 @@ export async function awayDigest(db: Database, c: AutopilotInput, now = Date.now
     title: string | null;
     source_url: string | null;
   }[];
-  const sent = (s: string) => s === 'sent' || s === 'dry';
-  const groups: [string, string, typeof rows][] = [
-    ['Answered', 'answered', rows.filter((r) => sent(r.status) && r.tier === 'answer')],
-    ['Held with a note', 'held', rows.filter((r) => sent(r.status) && r.tier === 'hold')],
-    [
-      'Escalated to you',
-      'escalated',
-      rows.filter((r) => !sent(r.status) && (r.tier === 'escalate' || r.status === 'held')),
-    ],
-    [
-      'Skipped or failed',
-      'skipped',
-      rows.filter((r) => !sent(r.status) && r.tier !== 'escalate' && r.status !== 'held'),
-    ],
-  ];
-  const text = `Away day ${ymd(now)}${c.dry_run !== false ? ' (dry run)' : ''}`;
+  // What a try wrote is never told as sent, and what was sent is no part of a try.
+  const trying = c.dry_run !== false;
+  const sent = (s: string) => s === (trying ? 'dry' : 'sent');
+  const told = rows.filter((r) => r.status !== (trying ? 'sent' : 'dry'));
+  const answered = told.filter((r) => sent(r.status) && r.tier === 'answer');
+  const held = told.filter((r) => sent(r.status) && r.tier === 'hold');
+  const left = told.filter((r) => !sent(r.status));
+  const yours = (r: DigestRow & { tier: string | null; status: string }) =>
+    r.tier === 'escalate' || r.status === 'held';
+  const groups: [string, string, typeof rows][] = trying
+    ? [
+        ['would be answered', 'answered', answered],
+        ['would hear you are away', 'held', held],
+        ['left for you', 'escalated', left],
+      ]
+    : [
+        ['answered', 'answered', answered],
+        ['held with a note', 'held', held],
+        ['escalated to you', 'escalated', left.filter(yours)],
+        ['skipped or failed', 'skipped', left.filter((r) => !yours(r))],
+      ];
+  const text = trying ? `Nobody got a reply, ${ymd(now)}` : `Away day ${ymd(now)}`;
   applyChanges(db, [
     {
       table: 'briefs',
@@ -84,9 +90,9 @@ export async function awayDigest(db: Database, c: AutopilotInput, now = Date.now
     },
   ]);
   await push(
-    'Away digest',
+    trying ? 'Nobody got a reply' : 'Away digest',
     '',
-    groups.map(([title, , list]) => `${list.length} ${title.toLowerCase()}`).join(', '),
+    groups.map(([title, , list]) => `${list.length} ${title}`).join(', '),
     '',
     '',
     { kind: 'finished', target: view('mordin') },
@@ -102,9 +108,9 @@ export async function dayDigest(db: Database, c: AutopilotInput, now = Date.now(
   const from = d.setHours(0, 0, 0, 0);
   const rows = db
     .prepare(
-      'SELECT r.id, r.who, r.chat, r.status, r.url, r.why, COALESCE(r.edited, 0) AS edited, i.title, i.source_url, i.status AS item, i.draft, COALESCE(i.deleted, 0) AS gone FROM replies r LEFT JOIN items i ON i.profile = r.profile AND i.id = r.id WHERE r.profile = ? AND COALESCE(r.sent_at, r.at) >= ? ORDER BY COALESCE(r.sent_at, r.at)',
+      'SELECT r.id, r.who, r.chat, r.status, r.url, r.why, COALESCE(r.edited, 0) AS edited, i.title, i.source_url, i.status AS item, i.draft, COALESCE(i.deleted, 0) AS gone FROM replies r LEFT JOIN items i ON i.profile = r.profile AND i.id = r.id WHERE r.profile = ? AND r.status != ? AND COALESCE(r.sent_at, r.at) >= ? ORDER BY COALESCE(r.sent_at, r.at)',
     )
-    .all(PROFILE, from) as {
+    .all(PROFILE, 'dry', from) as {
     id: string;
     who: string | null;
     chat: string | null;
@@ -120,7 +126,7 @@ export async function dayDigest(db: Database, c: AutopilotInput, now = Date.now(
   }[];
   if (!rows.length) return null;
   const open = (r: (typeof rows)[number]) => !r.gone && (r.item === 'suggested' || r.item === 'open');
-  const sent = rows.filter((r) => r.status === 'sent' || r.status === 'dry');
+  const sent = rows.filter((r) => r.status === 'sent');
   const groups: [string, string, typeof rows][] = [
     ['Sent', 'sent', sent],
     ['Failed', 'failed', rows.filter((r) => r.status === 'error')],

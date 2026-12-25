@@ -236,7 +236,7 @@ With "Reply for me in Slack" on (under Watching on the phone's Routines page, `e
 the draft as a thread reply through the Slack connector and closes the ask (`POST /slack/reply?id=`). Inside the away
 window the scan answers itself: the draft step also sets a tier (answer, hold, escalate) and a confidence; a sure answer
 goes out with an auto-reply marker, the rest get one holding note per person per 3 days naming the backup, escalated
-people, other channels and anything over 10 an hour or 40 a day get nothing. Dry run, on by default, logs the reply on the
+people, other channels and anything over 10 an hour or 40 a day get nothing. Urgent asks get nothing either. Dry run, on by default, is a try: it logs the reply on the
 ask instead of sending. See [autopilot.md](autopilot.md).
 
 ## Pushes on the phone

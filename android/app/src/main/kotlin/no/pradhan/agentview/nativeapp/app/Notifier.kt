@@ -319,8 +319,12 @@ class Notifier(private val app: Application) {
         val n = a.notice
         if (result != ActionResult.Sent) return settle(id, n.kind.channel, n.tap(), result, n.about(), a.said)
         if (!granted() || AppState.foreground) return
-        val text = "${n.mac} is back, and the chat goes on."
-        manager.notify(id, aboutKept(a, "Your answer has arrived", text).setAutoCancel(true).build())
+        val (title, text) = if (a.op == NoticeOp.STOP_REPLIES) {
+            "Replying is stopped" to "Mordin sends no more replies in Slack."
+        } else {
+            "Your answer has arrived" to "${n.mac} is back, and the chat goes on."
+        }
+        manager.notify(id, aboutKept(a, title, text).setAutoCancel(true).build())
     }
 
     fun takenBack(a: KeptAnswer) {

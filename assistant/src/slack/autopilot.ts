@@ -19,7 +19,7 @@ import type { AutopilotAway, AutopilotConfig } from '../../../shared/hub/types.j
 
 // Kept outside the repo in ~/.mekk/assistant/autopilot.json. enabled turns the assist mode on: every ask with a draft
 // is pushed with a Send reply action. auto_send (beta, off) turns on the away window: inside it the hub answers tier A asks
-// itself and sends one holding note per person; dry_run logs what it would send instead of sending.
+// itself and sends one holding note per person; dry_run is a try: it logs what it would send instead of sending.
 export type Away = Pick<AutopilotAway, 'from' | 'to'> & Partial<AutopilotAway>;
 // A config as callers and tests pass it; autopilotConfig always returns every field.
 export type AutopilotInput = Partial<Omit<AutopilotConfig, 'away'>> & { away?: Away };
@@ -44,7 +44,7 @@ export type NewAsk = {
   from_id?: string;
   external?: boolean;
 };
-type Reply = { status: string; who: string; mode: string; tier: string | null };
+type Reply = { status: string; who: string; mode: string; tier: string | null; sent_at: number | null };
 
 const HOUR_CAP = 10;
 const DAY_CAP = 40;
@@ -96,11 +96,27 @@ function clean(c: Record<string, unknown>): AutopilotConfig {
     ...(Array.isArray(c.channels) ? { channels: c.channels.map(str).filter(Boolean) } : {}),
     min_confidence:
       typeof c.min_confidence === 'number' && c.min_confidence >= 0 && c.min_confidence <= 1 ? c.min_confidence : 0.8,
+    since: typeof c.since === 'number' ? c.since : 0,
   };
 }
 
-export function saveAutopilot(db: Database, c: Record<string, unknown>): AutopilotConfig {
-  const config = clean(c);
+const daysOf = (c: AutopilotInput) => `${c.away?.from ?? ''}..${c.away?.to ?? ''}`;
+
+// What makes one try, or one time of real replies: turning it off, the other kind or other days start a new one.
+const roundOf = (c: AutopilotInput) => [c.enabled, c.auto_send, c.dry_run, daysOf(c)].join();
+
+function savedConfig(db: Database) {
+  try {
+    return clean(JSON.parse(getMeta(db, META) ?? '{}') as Record<string, unknown>);
+  } catch {
+    return clean({});
+  }
+}
+
+export function saveAutopilot(db: Database, c: Record<string, unknown>, now = Date.now()): AutopilotConfig {
+  const before = savedConfig(db);
+  const next = clean(c);
+  const config = { ...next, since: roundOf(next) === roundOf(before) ? before.since : now };
   setMeta(db, META, JSON.stringify(config));
   return config;
 }
@@ -115,6 +131,7 @@ export type Logged = {
   text: string | null;
   url: string | null;
   at: number;
+  why: string | null;
 };
 
 export function autopilotState(db: Database, now = Date.now()) {
@@ -123,9 +140,10 @@ export function autopilotState(db: Database, now = Date.now()) {
   const watched = slack?.channels ?? [];
   const replies = db
     .prepare(
-      'SELECT id, who, chat, tier, confidence, status, text, url, COALESCE(sent_at, at) AS at FROM replies WHERE profile = ? ORDER BY COALESCE(sent_at, at) DESC LIMIT 15',
+      'SELECT id, who, chat, tier, confidence, status, text, url, why, COALESCE(sent_at, at) AS at FROM replies WHERE profile = ? ORDER BY COALESCE(sent_at, at) DESC LIMIT 15',
     )
     .all(PROFILE) as Logged[];
+  const trying = new Set(failedReplies(db, config, now).flatMap((f) => (f.tries < MAX_TRIES ? [f.id] : [])));
   const texts = config.away?.to ? { hold: holdNote(config.away), marker: marker(config.away) } : null;
   return {
     config,
@@ -137,7 +155,8 @@ export function autopilotState(db: Database, now = Date.now()) {
     scan: scanHealth(db).find((h) => h.scan === 'slack') ?? null,
     cost: scanCosts(db)[0] ?? null,
     spend: spendSummary(db, now),
-    replies,
+    // trying: it was not sent, and Mordin tries again.
+    replies: replies.map((r) => ({ ...r, trying: trying.has(r.id) })),
   };
 }
 
@@ -215,7 +234,7 @@ export function channelAllowed(c: AutopilotInput, watched: string[], chat: strin
 
 const reply = (db: Database, id: string) =>
   db
-    .prepare('SELECT status, who, mode, tier FROM replies WHERE profile = ? AND id = ?')
+    .prepare('SELECT status, who, mode, tier, sent_at FROM replies WHERE profile = ? AND id = ?')
     .get(PROFILE, id) as Reply | null;
 
 function recordAsks(db: Database, asks: NewAsk[], mode: Mode, now: number) {
@@ -239,16 +258,21 @@ function recordAsks(db: Database, asks: NewAsk[], mode: Mode, now: number) {
     );
 }
 
-const threadReplied = (db: Database, a: { id: string; url: string }) =>
-  !!db
-    .prepare("SELECT 1 FROM replies WHERE profile = ? AND id != ? AND thread = ? AND status IN ('sent', 'dry')")
-    .get(PROFILE, a.id, threadKey(a.url));
+// What counts as an earlier reply: one that was sent, and during a try also what that try wrote. Takes trySince.
+const COUNTS = "(status = 'sent' OR (status = 'dry' AND sent_at >= ?))";
+const REAL: AutopilotInput = { dry_run: false };
+const trySince = (c: AutopilotInput) => (c.dry_run === false ? Number.MAX_SAFE_INTEGER : (c.since ?? 0));
 
-const sentCount = (db: Database, since: number) =>
+const threadReplied = (db: Database, c: AutopilotInput, a: { id: string; url: string }) =>
+  !!db
+    .prepare(`SELECT 1 FROM replies WHERE profile = ? AND id != ? AND thread = ? AND ${COUNTS}`)
+    .get(PROFILE, a.id, threadKey(a.url), trySince(c));
+
+const sentCount = (db: Database, c: AutopilotInput, since: number) =>
   (
     db
-      .prepare("SELECT COUNT(*) AS n FROM replies WHERE profile = ? AND status IN ('sent', 'dry') AND sent_at > ?")
-      .get(PROFILE, since) as { n: number }
+      .prepare(`SELECT COUNT(*) AS n FROM replies WHERE profile = ? AND ${COUNTS} AND sent_at > ?`)
+      .get(PROFILE, trySince(c), since) as { n: number }
   ).n;
 
 export const replyHistory = (db: Database, who: string) => {
@@ -256,7 +280,7 @@ export const replyHistory = (db: Database, who: string) => {
   return (
     db
       .prepare(
-        "SELECT text, COALESCE(sent_at, at) AS at FROM replies WHERE profile = ? AND status IN ('sent', 'dry') AND lower(who) = lower(?) AND text IS NOT NULL ORDER BY COALESCE(sent_at, at) DESC LIMIT 3",
+        "SELECT text, COALESCE(sent_at, at) AS at FROM replies WHERE profile = ? AND status = 'sent' AND lower(who) = lower(?) AND text IS NOT NULL ORDER BY COALESCE(sent_at, at) DESC LIMIT 3",
       )
       .all(PROFILE, who) as { text: string; at: number }[]
   ).map((r) => {
@@ -265,15 +289,15 @@ export const replyHistory = (db: Database, who: string) => {
   });
 };
 
-export const underCaps = (db: Database, now: number) =>
-  sentCount(db, now - HOUR) < HOUR_CAP && sentCount(db, now - DAY) < DAY_CAP;
+export const underCaps = (db: Database, now: number, c = REAL) =>
+  sentCount(db, c, now - HOUR) < HOUR_CAP && sentCount(db, c, now - DAY) < DAY_CAP;
 
-export const holdDue = (db: Database, who: string, now: number) =>
+export const holdDue = (db: Database, who: string, now: number, c = REAL) =>
   !db
     .prepare(
-      "SELECT 1 FROM replies WHERE profile = ? AND status IN ('sent', 'dry') AND tier = 'hold' AND lower(who) = lower(?) AND sent_at > ?",
+      `SELECT 1 FROM replies WHERE profile = ? AND ${COUNTS} AND tier = 'hold' AND lower(who) = lower(?) AND sent_at > ?`,
     )
-    .get(PROFILE, who, now - HOLD_AGAIN);
+    .get(PROFILE, trySince(c), who, now - HOLD_AGAIN);
 
 type Sent = { status: 'sent' | 'dry' | 'answered' | 'changed'; url: string | null };
 
@@ -288,11 +312,13 @@ export async function sendReply(
   pressed = false,
 ): Promise<Sent> {
   const dry = c.dry_run !== false;
+  // A Send I pressed is mine, also while I am away.
+  const mode = pressed ? 'assist' : modeOf(c, now);
   let url: string | null = null;
   // The row exists before the post, so a failed post is kept for the retry and the digest.
   db.prepare(
     'INSERT OR IGNORE INTO replies (profile, id, who, chat, mode, status, at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-  ).run(PROFILE, ask.id, ask.from, ask.chat, modeOf(c, now), 'held', now);
+  ).run(PROFILE, ask.id, ask.from, ask.chat, mode, 'held', now);
   try {
     const r = dry ? null : await post(ask.url, text);
     if (r === ANSWERED) {
@@ -311,8 +337,8 @@ export async function sendReply(
     url = r ? webUrl(r) : null;
   } catch (err) {
     db.prepare(
-      "UPDATE replies SET status = 'error', mode = ?, text = ?, why = ?, tries = COALESCE(tries, 0) + 1 WHERE profile = ? AND id = ?",
-    ).run(modeOf(c, now), text, String(err), PROFILE, ask.id);
+      "UPDATE replies SET status = 'error', mode = ?, days = ?, text = ?, why = ?, tries = COALESCE(tries, 0) + 1 WHERE profile = ? AND id = ?",
+    ).run(mode, daysOf(c), text, String(err), PROFILE, ask.id);
     throw err;
   }
   const status = dry ? 'dry' : 'sent';
@@ -369,14 +395,28 @@ type Failed = {
   url: string | null;
   title: string | null;
   why: string | null;
+  mode: Mode;
 };
 
-export const failedReplies = (db: Database, mode: Mode) =>
+// Failed replies that may still go out, for asks that are open: my own Sends, and the away ones only during the same days
+// away. A try leaves those alone.
+export function failedReplies(db: Database, c: AutopilotInput, now: number) {
+  const mode = modeOf(c, now);
+  if (mode === 'off') return [];
+  return db
+    .prepare(
+      "SELECT r.id, r.who, r.chat, r.tier, r.text, r.mode, COALESCE(r.tries, 0) AS tries, r.why, i.source_url AS url, i.title FROM replies r JOIN items i ON i.profile = r.profile AND i.id = r.id AND i.deleted = 0 AND i.status IN ('suggested', 'open') WHERE r.profile = ? AND r.status = 'error' AND r.text IS NOT NULL AND COALESCE(r.tries, 0) <= ? AND (r.mode = 'assist' OR (r.mode = 'away' AND r.days = ?))",
+    )
+    .all(PROFILE, MAX_TRIES, mode === 'away' && c.dry_run === false ? daysOf(c) : null) as Failed[];
+}
+
+// Leave it out: a failed reply is not tried again, and the ask stays mine to answer.
+export const leaveOut = (db: Database, id: string) =>
   db
     .prepare(
-      "SELECT r.id, r.who, r.chat, r.tier, r.text, COALESCE(r.tries, 0) AS tries, r.why, i.source_url AS url, i.title FROM replies r LEFT JOIN items i ON i.profile = r.profile AND i.id = r.id AND i.deleted = 0 WHERE r.profile = ? AND r.mode = ? AND r.status = 'error' AND r.text IS NOT NULL AND COALESCE(r.tries, 0) <= ?",
+      "UPDATE replies SET status = 'skipped', why = 'left out' WHERE profile = ? AND id = ? AND status = 'error'",
     )
-    .all(PROFILE, mode, MAX_TRIES) as Failed[];
+    .run(PROFILE, id).changes > 0;
 
 export const replyExtra = (kind: PushExtra['kind'], id: string): PushExtra => ({
   kind,
@@ -389,33 +429,40 @@ async function giveUp(db: Database, f: Failed, title: string, push: typeof pushN
     db.prepare('UPDATE replies SET tries = ? WHERE profile = ? AND id = ?').run(MAX_TRIES + 1, PROFILE, f.id);
 }
 
-const retryPost = (db: Database, c: AutopilotInput, f: Failed & { url: string }, now: number, post: typeof postReply) =>
-  sendReply(db, c, { id: f.id, url: f.url, from: f.who, chat: f.chat }, f.tier ?? 'hold', f.text, now, post);
+// The settings as they are now: read again before every reply, so a stop holds back the next one.
+type ReadConfig = () => AutopilotInput;
 
-async function retryFailed(db: Database, c: AutopilotInput, now: number, post = postReply, push = pushNtfy) {
+async function retryOne(db: Database, c: AutopilotInput, f: Failed, now: number, post: typeof postReply) {
+  if (!f.url || !underCaps(db, now)) return false;
+  const ask = { id: f.id, url: f.url, from: f.who, chat: f.chat };
+  try {
+    const real = { ...c, dry_run: false };
+    const r = await sendReply(db, real, ask, f.tier ?? 'hold', f.text, now, post, f.mode === 'assist');
+    return r.status === 'sent';
+  } catch (err) {
+    console.error(`autopilot retry: ${f.title ?? f.id}:`, err);
+    return false;
+  }
+}
+
+async function retryFailed(db: Database, read: ReadConfig, now: number, post = postReply, push = pushNtfy) {
   const out = { answered: [] as string[], held: [] as string[] };
-  for (const f of failedReplies(db, modeOf(c, now))) {
+  for (const f of failedReplies(db, read(), now)) {
+    const c = read();
+    if (!failedReplies(db, c, now).some((x) => x.id === f.id)) continue;
     const title = f.title ?? f.id;
-    if (f.tries >= MAX_TRIES) {
-      await giveUp(db, f, title, push);
-      continue;
-    }
-    if (!f.url || !underCaps(db, now)) continue;
-    try {
-      const r = await retryPost(db, c, { ...f, url: f.url }, now, post);
-      if (r.status === 'sent' || r.status === 'dry') (f.tier === 'answer' ? out.answered : out.held).push(title);
-    } catch (err) {
-      console.error(`autopilot retry: ${title}:`, err);
-    }
+    if (f.tries >= MAX_TRIES) await giveUp(db, f, title, push);
+    else if (await retryOne(db, c, f, now, post))
+      (f.mode === 'assist' || f.tier === 'answer' ? out.answered : out.held).push(title);
   }
   return out;
 }
 
 // Away mode after a scan: answers tier A asks that have a sure draft, sends one holding note per person for the rest, and
-// never replies to an escalated person or outside the allowed channels. Returns what it did for the log.
+// never replies to an urgent ask, an escalated person or outside the allowed channels. Returns what it did for the log.
 export async function afterScan(
   db: Database,
-  c: AutopilotInput,
+  read: ReadConfig,
   watched: string[],
   asks: NewAsk[],
   now = Date.now(),
@@ -423,19 +470,15 @@ export async function afterScan(
   push = pushNtfy,
 ): Promise<Outcome> {
   const out: Outcome = { answered: [], held: [], skipped: [], followups: [] };
-  const mode = modeOf(c, now);
+  const mode = modeOf(read(), now);
   if (mode === 'off') return out;
   recordAsks(db, asks, mode, now);
-  // In assist mode the failed posts are Sends I pressed, so they retry for real even in a dry run.
-  if (mode !== 'away' || !c.away) {
-    if (mode === 'assist')
-      out.answered.push(...(await retryFailed(db, { ...c, dry_run: false }, now, post, push)).answered);
-    return out;
-  }
-  const again = await retryFailed(db, c, now, post, push);
+  const again = await retryFailed(db, read, now, post, push);
   out.answered.push(...again.answered);
   out.held.push(...again.held);
   for (const a of asks) {
+    const c = read();
+    if (modeOf(c, now) !== 'away' || !c.away) break;
     const tier = awayCandidate(db, c, watched, a, now, out);
     if (tier === null) continue;
     try {
@@ -450,13 +493,19 @@ export async function afterScan(
 
 function awayCandidate(db: Database, c: AutopilotInput, watched: string[], a: NewAsk, now: number, out: Outcome) {
   const prev = reply(db, a.id);
-  if (prev && prev.status !== 'held') return null;
-  if (threadReplied(db, a)) {
+  const pastTry = prev?.status === 'dry' && (prev.sent_at ?? 0) < trySince(c);
+  if (prev && prev.status !== 'held' && !pastTry) return null;
+  if (a.urgent) {
+    db.prepare("UPDATE replies SET status = 'held', why = 'urgent' WHERE profile = ? AND id = ?").run(PROFILE, a.id);
+    out.skipped.push(a.title);
+    return null;
+  }
+  if (threadReplied(db, c, a)) {
     skipFollowup(db, a, 'follow-up in a thread it already answered', out);
     return null;
   }
   const tier = awayTier(db, c, a);
-  if (a.answered_by_other || tier === 'escalate' || !channelAllowed(c, watched, a.chat) || !underCaps(db, now)) {
+  if (a.answered_by_other || tier === 'escalate' || !channelAllowed(c, watched, a.chat) || !underCaps(db, now, c)) {
     out.skipped.push(a.title);
     return null;
   }
@@ -492,7 +541,7 @@ async function awayReply(
   if (tier === 'answer' && a.draft && (a.confidence ?? 0) >= (c.min_confidence ?? 0.8)) {
     const r = await sendReply(db, c, a, 'answer', `${marker(away)} ${a.draft}`, now, post);
     (sent(r) ? out.answered : out.skipped).push(a.title);
-  } else if (holdDue(db, a.from, now)) {
+  } else if (holdDue(db, a.from, now, c)) {
     const r = await sendReply(db, c, a, 'hold', holdNote(away), now, post);
     (sent(r) ? out.held : out.skipped).push(a.title);
   } else skipFollowup(db, a, 'second ask within 3 days of a holding note', out);

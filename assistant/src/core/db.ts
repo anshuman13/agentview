@@ -109,6 +109,7 @@ function addRepliesColumns(db: Database) {
     'tries INTEGER',
     'draft_text TEXT',
     'skip_reason TEXT',
+    'days TEXT',
   ];
   for (const column of added) {
     if (!existing.has(column.split(' ')[0])) db.exec(`ALTER TABLE replies ADD COLUMN ${column}`);

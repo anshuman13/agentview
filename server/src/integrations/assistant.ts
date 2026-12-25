@@ -50,6 +50,7 @@ const ROUTES: Record<string, Route> = {
   'POST /sync': { timeout: 30_000, body: true },
   'POST /parse': { timeout: 30_000, body: true },
   'POST /autopilot': { timeout: 30_000, body: true },
+  'POST /autopilot/leave': { timeout: 30_000, params: [always('id')] },
   'POST /calendar/block': { timeout: 120_000, body: true },
   'POST /transcripts': { timeout: 300_000, body: true },
   'POST /slack/reply': { timeout: 120_000, body: true, params: [always('id'), flag('edited')] },

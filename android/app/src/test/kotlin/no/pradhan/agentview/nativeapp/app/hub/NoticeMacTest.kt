@@ -16,6 +16,7 @@ import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
 import no.pradhan.agentview.nativeapp.app.keptOf
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
+import no.pradhan.agentview.nativeapp.codex.jobs.KeptSlackStops
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,6 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.Collections
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -122,6 +124,29 @@ class NoticeMacTest {
             assertEquals(emptyList<String>(), asks.sent)
         } finally {
             asks.close()
+        }
+    }
+
+    @Test fun aStopOfTheSlackRepliesArrivesWhenItsMacIsBack() {
+        var away = true
+        val patches = Collections.synchronizedList(mutableListOf<String>())
+        val mac = ChatFixture(readOnly = false, files = { uri ->
+            if (away) error("away")
+            if (uri.path == "/api/assistant/autopilot") "{}".toByteArray().also { patches += uri.path } else null
+        })
+        try {
+            val stops = KeptSlackStops(app, mac.hub.prefs, mac.hub.origin.value)
+            runBlocking { stops.stop("auto_send") }
+            assertEquals(setOf("auto_send"), stops.waits())
+            assertEquals(emptyList<Notification>(), shown())
+            away = false
+            AppState.foreground = false
+            shadowOf(app.getSystemService(AlarmManager::class.java)).peekNextScheduledAlarm()!!.operation!!.send()
+            waitFor { titled("Replying is stopped") != null }
+            assertEquals(emptySet<String>(), stops.waits())
+            assertEquals(1, patches.size)
+        } finally {
+            mac.close()
         }
     }
 

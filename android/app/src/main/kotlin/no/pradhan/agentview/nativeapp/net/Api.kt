@@ -196,6 +196,9 @@ class Api(
         url("/api/assistant/autopilot").let { if (patch == null) it else it.post(patch.toRequestBody(json)) }
     ).decodeToString()
 
+    override suspend fun leaveReply(id: String): String =
+        call(url("/api/assistant/autopilot/leave?id=${enc(id)}").post("".toRequestBody())).decodeToString()
+
     override suspend fun replyHistory(
         who: String
     ): String = call(url("/api/assistant/history?who=${enc(who)}")).decodeToString()

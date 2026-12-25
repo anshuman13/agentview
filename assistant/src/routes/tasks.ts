@@ -13,6 +13,7 @@ import { acceptAsk, skipAsk } from '../slack/slackSave.js';
 import {
   autopilotConfig,
   autopilotState,
+  leaveOut,
   replyHistory,
   replyExtra,
   replyNow,
@@ -145,6 +146,12 @@ export const taskRoutes: Routes = {
     const db = c.getDb();
     saveAutopilot(db, { ...autopilotConfig(db), ...data });
     send(c.res, 200, autopilotState(db));
+  },
+
+  'POST /autopilot/leave': ({ res, url, getDb }) => {
+    const db = getDb();
+    const ok = leaveOut(db, url.searchParams.get('id') ?? '');
+    send(res, ok ? 200 : 404, ok ? autopilotState(db) : { error: 'This reply is not waiting any more' });
   },
 
   'POST /slack/accept': accept('slack', 'Slack'),

@@ -59,12 +59,15 @@ FAQ the drafts can lean on.
 
 The phone's Routines page has "Reply for me in Slack" under Watching: one line with the mode and the last
 check ("Drafts only · Checked 14:20"). A tap opens a sheet with a switch for `enabled` (also on a long press), what it covers, the last asks and, only when Auto send is
-on, a switch to turn that off. A switch saves its one key on a tap (`codex/jobs/SlackRepliesLogic.kt`); nothing else on the
-phone writes them, and no client has the other settings. They are read and changed through Mordin: `GET
+on, a switch to turn that off. A switch saves its one key on a tap (`codex/jobs/SlackRepliesLogic.kt`). While replies go out, turning
+either switch off is a stop: it has Undo, and when Mordin does not answer the phone keeps it, says "The stop waits. Replies may still go
+out until Mordin answers.", and sends it as soon as it can, also after the app is closed (`SlackStops.kt`). During a try the sheet
+lists what would have been sent, and Read what is sent shows both texts with Start for real. A reply that could not be sent says
+"Mordin tries again", with Leave it out on a long press. No client has the other settings. They are read and changed through Mordin: `GET
 /autopilot`, and `POST /autopilot` with only the keys to change, which the server passes on as `/api/assistant/autopilot`.
 `{"enabled": false}` turns replying off. The keys are `enabled`, `auto_send` (off by default), `away` (`from`, `to`,
 `backup`, `note`; sent as a whole), `escalate` and `manager` (the people it never answers), `channels` and `dms` (what it covers), `model`
-and `dry_run`. With `auto_send` off there is no away mode and Mordin only reads and drafts. `GET /autopilot` also returns
+and `dry_run`. `POST /autopilot/leave?id=` leaves a failed reply out. With `auto_send` off there is no away mode and Mordin only reads and drafts. `GET /autopilot` also returns
 the mode, the last scan, the last asks with what was done and the spend by model. The settings live in Mordin's meta table; a `autopilot.json` next
 to the database seeds them once.
 
@@ -85,8 +88,9 @@ Pushes go out in the Slack push hours (08:00 to 17:00 by default, weekdays only 
 meeting to end. In away mode the scan runs every day from 07:00 to 22:00, and it never reads back past the first away day,
 so a first away scan answers nothing older than the mode.
 
-`enabled` on outside the away dates, or with `auto_send` off, is assist mode; inside them with `auto_send` on it is away mode. Dry run, on by default, logs every reply
-Mordin would send on the ask instead of sending it. Send reply, pressed by me on the push or on the ask, posts even in a
+`enabled` on outside the away dates, or with `auto_send` off, is assist mode; inside them with `auto_send` on it is away mode. Dry run, on by default, is a try: it logs every reply
+Mordin would send on the ask instead of sending it. What a try wrote counts only during that try, so after the start everyone gets the first
+real reply, and it is never told as sent. Send reply, pressed by me on the push or on the ask, posts even in a
 dry run: the app sends the draft as it reads on the phone with the request, so an edit made a moment ago is what goes out, and
 a failed send stays on the draft card with a Retry button and the next scan posts it again (3 tries, then one push). If someone answered the thread first, nothing is posted and the ask
 closes. An ask the scan tiers hold or escalate (a decision, approval, review, something urgent) is tagged needs-you: its draft is
@@ -95,8 +99,8 @@ note. Each ask is an open task whose draft shows on the task as the approval car
 push body says "FAQ answer, 90% sure" before the claim. The morning brief lists the asks still open oldest first with who asked and the age, the ones
 from yesterday or older under their own heading. At the first scan from 17:00 on a weekday Mordin writes a day digest
 (`briefs` kind `day`, `dayDigest`): what I sent (and how many edited), what failed, what I skipped and what still waits, as JSON `rows`
-(`id, who, chat, outcome, reason, edited, url`, reason cut to 6 words), and pushes the counts. `enabled` off is the kill switch. The scan reads the settings each
-time, so no restart is needed. Sent and dry-run replies are in the Mordin-only `replies`
+(`id, who, chat, outcome, reason, edited, url`, reason cut to 6 words), and pushes the counts. `enabled` off is the kill switch. Mordin reads the settings again
+before every reply, so a stop holds back the next one of the same round. Sent and dry-run replies are in the Mordin-only `replies`
 table, one row per ask, with tier, confidence, the text and the permalink of the post.
 
 ## Tiers
@@ -107,7 +111,7 @@ The draft step gets three more outputs per ask: `tier`, `confidence` (0 to 1) an
 | --- | --- | --- | --- |
 | A, answer | A question the wiki, FAQ or the thread itself answers: access, setup, where a doc is, how a thing works, a status I have already written down | push with Send / Skip | send when confidence >= 0.8 and at least one claim id it cites (`claims`, from `ask_context`) is still a live wiki claim, else tier B |
 | B, hold | Asks for a decision, an approval, a review, an estimate, my opinion, access I grant, or a meeting | push with Send / Skip of the draft | send one holding note per person per 3 days, and push me each further ask inside those days ("I'm away until X, <backup> covers this, I'll see it when back") and add a task |
-| C, escalate | Production incident, a message from my manager (the `manager` setting) or the never-answer list (names match whole words, Slack user ids exactly), legal or HR, anything with "urgent" or "down", anything from outside the company | push now | push now, no reply |
+| C, escalate | Production incident, a message from my manager (the `manager` setting) or the never-answer list (names match whole words, Slack user ids exactly), legal or HR, anything with "urgent" or "down", anything from outside the company. An ask marked urgent gets no reply whatever its tier: Mordin checks that itself | push now | push now, no reply |
 
 Never sent, whatever the tier: credentials or tokens, anything to a Slack Connect or external channel (the scan sets
 `external` on the ask, which escalates it), a reply in a
@@ -118,8 +122,9 @@ reply to a message older than when the mode turned on, mail (Gmail keeps its own
 drafts, and a mail reply goes out only through `POST /gmail/reply` when I tap Send. On the phone every reply waits 5 seconds for Undo first, see
 [assistant.md](assistant.md#changing-a-draft-and-sending-a-mail-reply)).
 
-A post that fails is retried on the next away scans, three tries in all, then pushed to me once (`tries` on the
-replies row). Every sent reply starts with a short marker: "(auto-reply from <owner>'s assistant)" in away mode, the owner being the `owner` setting, nothing in
+A post that fails is retried on the next scans of the same days away, three tries in all, then pushed to me once (`tries` and
+`days` on the replies row). It is not tried again on other days away, during a try, or once its ask is closed or left out. A failed
+Send of mine is retried in any mode. Every sent reply starts with a short marker: "(auto-reply from <owner>'s assistant)" in away mode, the owner being the `owner` setting, nothing in
 assist mode since I pressed Send myself.
 
 ## Checks it runs for me

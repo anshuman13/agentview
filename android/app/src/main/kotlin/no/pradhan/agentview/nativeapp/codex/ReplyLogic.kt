@@ -70,6 +70,9 @@ fun sentMessage(status: String) = when (status) {
 // The hub calls Mordin needs; Api implements them and tests fake them.
 interface AssistantRemote {
     suspend fun autopilot(patch: String?): String
+
+    // Leave it out: the reply that could not be sent is not tried again.
+    suspend fun leaveReply(id: String): String
     suspend fun replyHistory(who: String): String
     suspend fun sendReply(id: String, edited: Boolean, text: String?): String
     suspend fun sendMail(profile: String, id: String, text: String): String

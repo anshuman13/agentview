@@ -90,14 +90,14 @@ describe('afterScan', () => {
     const now = at(10, 10);
     const db = withAsks([ask('u1')], now);
     posts.length = 0;
-    expect(await afterScan(db, {}, [], [ask('u1')], now, post)).toEqual({
+    expect(await afterScan(db, () => ({}), [], [ask('u1')], now, post)).toEqual({
       answered: [],
       held: [],
       skipped: [],
       followups: [],
     });
     expect(db.prepare('SELECT COUNT(*) AS n FROM replies').get()).toEqual({ n: 0 });
-    await afterScan(db, { enabled: true }, [], [ask('u1')], now, post);
+    await afterScan(db, () => ({ enabled: true }), [], [ask('u1')], now, post);
     expect(db.prepare('SELECT status, tier, mode FROM replies').get()).toEqual({
       status: 'held',
       tier: 'answer',
@@ -118,7 +118,7 @@ describe('afterScan', () => {
     ];
     const db = withAsks(asks, now);
     posts.length = 0;
-    const r = await afterScan(db, away, ['ai-help'], asks, now, post);
+    const r = await afterScan(db, () => away, ['ai-help'], asks, now, post);
     expect(r.answered).toEqual(['Answer u1']);
     expect(r.held).toEqual(['Answer u2', 'Answer u6']);
     expect(r.skipped).toEqual(['Answer u3', 'Answer u4', 'Answer u5']);
@@ -145,7 +145,14 @@ describe('afterScan', () => {
     const now = at(22, 10);
     const asks = [ask('u1', { answered_by_other: true }), ask('u2')];
     const db = withAsks(asks, now);
-    const r = await afterScan(db, away, ['ai-help'], asks, now, async () => ANSWERED);
+    const r = await afterScan(
+      db,
+      () => away,
+      ['ai-help'],
+      asks,
+      now,
+      async () => ANSWERED,
+    );
     expect(r).toEqual({ answered: [], held: [], skipped: ['Answer u1', 'Answer u2'], followups: [] });
     expect(db.prepare('SELECT status, why FROM replies WHERE id = ?').get(askId(url('u2')))).toEqual({
       status: 'skipped',
@@ -160,7 +167,7 @@ describe('afterScan', () => {
     const asks = [ask('u1', { claims: ['gone'] }), ask('u2')];
     const db = withAsks(asks, now);
     posts.length = 0;
-    const r = await afterScan(db, away, ['ai-help'], asks, now, post);
+    const r = await afterScan(db, () => away, ['ai-help'], asks, now, post);
     expect(r).toEqual({ answered: ['Answer u2'], held: ['Answer u1'], skipped: [], followups: [] });
     expect(db.prepare('SELECT tier, claims FROM replies WHERE id = ?').get(askId(url('u2')))).toEqual({
       tier: 'answer',
@@ -168,7 +175,7 @@ describe('afterScan', () => {
     });
     const follow = ask('u3', { url: `${url('u2')}?thread_ts=u2&cid=C1` });
     saveScan(db, { chats: [], asks: [follow], answered: [] }, now + HOUR);
-    const r2 = await afterScan(db, away, ['ai-help'], [follow], now + HOUR, post);
+    const r2 = await afterScan(db, () => away, ['ai-help'], [follow], now + HOUR, post);
     expect(r2.skipped).toEqual(['Answer u3']);
     expect(r2.followups).toEqual([follow.id]);
     expect(toPush('away', away, [follow], r2.followups).map((a) => a.id)).toEqual([follow.id]);
@@ -185,7 +192,7 @@ describe('afterScan', () => {
     ];
     const db = withAsks(asks, now);
     posts.length = 0;
-    const r = await afterScan(db, away, ['ai-help'], asks, now, post);
+    const r = await afterScan(db, () => away, ['ai-help'], asks, now, post);
     expect(r).toEqual({
       answered: [],
       held: ['Answer u2'],
@@ -203,13 +210,13 @@ describe('afterScan', () => {
     const now = at(22, 10);
     const db = withAsks([ask('u1')], now);
     posts.length = 0;
-    await afterScan(db, away, ['ai-help'], [ask('u1')], now, post);
-    await afterScan(db, away, ['ai-help'], [ask('u1')], now + 1, post);
+    await afterScan(db, () => away, ['ai-help'], [ask('u1')], now, post);
+    await afterScan(db, () => away, ['ai-help'], [ask('u1')], now + 1, post);
     expect(posts.length).toBe(1);
     for (let i = 0; i < 9; i++)
       await sendReply(db, away, { id: `x${i}`, url: `x${i}`, from: 'P', chat: 'DM' }, 'answer', 'hi', now + i, post);
     expect(underCaps(db, now + 20)).toBe(false);
-    const r = await afterScan(db, away, ['ai-help'], [ask('u9')], now + 20, post);
+    const r = await afterScan(db, () => away, ['ai-help'], [ask('u9')], now + 20, post);
     expect(r.skipped).toEqual(['Answer u9']);
   });
 
@@ -226,20 +233,20 @@ describe('afterScan', () => {
       expect(extra).toEqual({ kind: 'failed', target: { type: 'task', id: askId(url('u1')), profile: 'work' } });
       return true;
     };
-    await afterScan(db, away, ['ai-help'], asks, now, down, push);
-    const r2 = await afterScan(db, away, ['ai-help'], [], now + HOUR, down, push);
+    await afterScan(db, () => away, ['ai-help'], asks, now, down, push);
+    const r2 = await afterScan(db, () => away, ['ai-help'], [], now + HOUR, down, push);
     expect(r2.answered).toEqual([]);
     expect(db.prepare('SELECT tries FROM replies WHERE id = ?').get(askId(url('u1')))).toEqual({ tries: 2 });
-    await afterScan(db, away, ['ai-help'], [], now + 2 * HOUR, down, push);
+    await afterScan(db, () => away, ['ai-help'], [], now + 2 * HOUR, down, push);
     expect(pushes).toEqual([]);
-    await afterScan(db, away, ['ai-help'], [], now + 3 * HOUR, down, push);
+    await afterScan(db, () => away, ['ai-help'], [], now + 3 * HOUR, down, push);
     expect(pushes).toEqual(['Reply failed 3 times']);
-    await afterScan(db, away, ['ai-help'], [], now + 4 * HOUR, down, push);
+    await afterScan(db, () => away, ['ai-help'], [], now + 4 * HOUR, down, push);
     expect(pushes.length).toBe(1);
     posts.length = 0;
     const db2 = withAsks(asks, now);
-    await afterScan(db2, away, ['ai-help'], asks, now, down, push);
-    const r = await afterScan(db2, away, ['ai-help'], [], now + HOUR, post, push);
+    await afterScan(db2, () => away, ['ai-help'], asks, now, down, push);
+    const r = await afterScan(db2, () => away, ['ai-help'], [], now + HOUR, post, push);
     expect(r.answered).toEqual(['Answer u1']);
     expect(db2.prepare('SELECT status FROM replies WHERE id = ?').get(askId(url('u1')))).toEqual({ status: 'sent' });
   });
@@ -248,11 +255,18 @@ describe('afterScan', () => {
     const now = at(22, 10);
     const asks = [ask('u1')];
     const db = withAsks(asks, now);
-    await afterScan(db, away, ['ai-help'], asks, now, async () => {
-      throw new Error('Slack down');
-    });
+    await afterScan(
+      db,
+      () => away,
+      ['ai-help'],
+      asks,
+      now,
+      async () => {
+        throw new Error('Slack down');
+      },
+    );
     posts.length = 0;
-    const r = await afterScan(db, away, ['ai-help'], [], new Date(2027, 0, 10, 10).getTime(), post);
+    const r = await afterScan(db, () => away, ['ai-help'], [], new Date(2027, 0, 10, 10).getTime(), post);
     expect(r.answered).toEqual([]);
     expect(posts).toEqual([]);
   });
@@ -294,7 +308,7 @@ test('a Send that failed in assist mode is posted again on the next scan', async
   const asks = [ask('r1')];
   const db = withAsks(asks, now);
   const assist: AutopilotInput = { enabled: true };
-  await afterScan(db, assist, ['ai-help'], asks, now, post);
+  await afterScan(db, () => assist, ['ai-help'], asks, now, post);
   await expect(
     replyNow(db, assist, asks[0].id, now + 1, async () => {
       throw new Error('no connector');
@@ -302,7 +316,7 @@ test('a Send that failed in assist mode is posted again on the next scan', async
   ).rejects.toThrow('no connector');
   expect(db.prepare('SELECT status FROM items WHERE id = ?').get(asks[0].id)).toEqual({ status: 'open' });
   const before = posts.length;
-  const out = await afterScan(db, assist, ['ai-help'], [], now + 2, post);
+  const out = await afterScan(db, () => assist, ['ai-help'], [], now + 2, post);
   expect(out.answered).toEqual(['Answer r1']);
   expect(posts.length).toBe(before + 1);
   expect(db.prepare('SELECT status FROM replies WHERE id = ?').get(asks[0].id)).toEqual({ status: 'sent' });

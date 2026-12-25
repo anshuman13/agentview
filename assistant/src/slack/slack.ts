@@ -217,8 +217,10 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
   const { chats, added, urgent, said, messages, newAsks } = saveScan(db, saved, now);
   setMeta(db, 'slack:last', String(now));
   queueCommands(db, (saved as ScanResult).commands ?? [], now);
-  const replies = await afterScan(db, auto, c.channels, newAsks, now);
-  return { chats, messages, asks: added, said, urgent, newAsks, replies, mode: modeOf(auto, now), auto };
+  const replies = await afterScan(db, () => autopilotConfig(db), c.channels, newAsks, now);
+  // Read again: it may have been stopped while the replies went out.
+  const after = autopilotConfig(db);
+  return { chats, messages, asks: added, said, urgent, newAsks, replies, mode: modeOf(after, now), auto: after };
 }
 
 export function askPush(a: NewAsk, mode: Mode, cite = '') {

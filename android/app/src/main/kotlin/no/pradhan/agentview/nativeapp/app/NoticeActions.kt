@@ -32,6 +32,9 @@ object NoticeOp {
     const val CALL = "no.pradhan.agentview.native.CALL"
     const val BUILD = "no.pradhan.agentview.native.BUILD"
 
+    // No button of a notification: a stop of Mordin's Slack replies, kept like an answer while its Mac is away.
+    const val STOP_REPLIES = "no.pradhan.agentview.native.STOP_REPLIES"
+
     // Of an answer whose Mac is away: the next try is due, Retry, and Take it back.
     const val KEPT_DUE = "no.pradhan.agentview.native.KEPT_DUE"
     const val KEPT_RETRY = "no.pradhan.agentview.native.KEPT_RETRY"

@@ -7,12 +7,15 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import no.pradhan.agentview.nativeapp.NoticeReceiver
+import no.pradhan.agentview.nativeapp.codex.jobs.stopReplies
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.BuildApi
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
@@ -38,6 +41,7 @@ data class KeptAnswer(val key: String, val notice: Notice, val op: String, val t
         get() = when (op) {
             NoticeOp.ALLOW -> "Allow"
             NoticeOp.DENY -> "Deny"
+            NoticeOp.STOP_REPLIES -> "Stop"
             else -> text
         }
 }
@@ -57,7 +61,13 @@ class KeptAnswers(private val app: Application) {
 
     @Synchronized fun all(): List<KeptAnswer> = kv.decodeOrKeep(KEPT_KEY, list, emptyList())
 
-    @Synchronized private fun save(next: List<KeptAnswer>) = kv.put(KEPT_KEY, protocolJson.encodeToString(list, next))
+    private val waiting by lazy { MutableStateFlow(all()) }
+    val now: StateFlow<List<KeptAnswer>> get() = waiting
+
+    @Synchronized private fun save(next: List<KeptAnswer>) {
+        kv.put(KEPT_KEY, protocolJson.encodeToString(list, next))
+        waiting.value = next
+    }
 
     @Synchronized private fun add(a: KeptAnswer) = save(all() + a)
 
@@ -75,6 +85,28 @@ class KeptAnswers(private val app: Application) {
         arm()
         deliver(a, { notifier.answered(a, it) }) { notifier.kept(a) }
         arm()
+    }
+
+    // Turns `key` of the Slack replies off on the Mac at `origin`. While that Mac is away the page says that it waits.
+    suspend fun stopReplies(origin: String, key: String): ActionResult {
+        val n = Notice(NoticeKind.Failed, "", "Stop replying in Slack", "", origin = origin)
+        val a = KeptAnswer(UUID.randomUUID().toString(), n, NoticeOp.STOP_REPLIES, key, System.currentTimeMillis())
+        add(a)
+        arm()
+        var result: ActionResult = ActionResult.Failed("The stop waits", away = true)
+        deliver(a, { result = it })
+        arm()
+        return result
+    }
+
+    private fun isStop(a: KeptAnswer, origin: String, key: String) =
+        a.op == NoticeOp.STOP_REPLIES && a.notice.origin == origin && a.text == key
+
+    // False when none waited, so it may have arrived.
+    fun takeBackStop(origin: String, key: String): Boolean {
+        val gone = all().filter { isStop(it, origin, key) }.mapNotNull { drop(it.key) }
+        arm()
+        return gone.isNotEmpty()
     }
 
     // `pressed` is the one whose Retry was tapped, which says so when its Mac is still away.
@@ -116,11 +148,15 @@ class KeptAnswers(private val app: Application) {
     private suspend fun send(a: KeptAnswer): ActionResult {
         val n = a.notice
         val api = Api({ n.origin }, quickHttp)
-        if (a.op == NoticeOp.BUILD && n.build != null) {
-            return answerBuild(BuildApi(api), AppState.readOnly, n.chatId, n.build, a.text)
+        return when {
+            a.op == NoticeOp.STOP_REPLIES -> stopReplies(api, AppState.readOnly, a.text)
+            a.op == NoticeOp.BUILD && n.build != null ->
+                answerBuild(BuildApi(api), AppState.readOnly, n.chatId, n.build, a.text)
+            else -> {
+                val request = n.permissionId.ifEmpty { n.questionId }
+                runNoticeAction(api, AppState.readOnly, a.op, n.chatId, a.text, request) { a.key }
+            }
         }
-        val request = n.permissionId.ifEmpty { n.questionId }
-        return runNoticeAction(api, AppState.readOnly, a.op, n.chatId, a.text, request) { a.key }
     }
 
     // The next try, or none when nothing waits.

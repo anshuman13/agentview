@@ -94,6 +94,7 @@ internal class FakeRemote : AssistantRemote {
     var fail: String? = null
     var code = 0
     override suspend fun autopilot(patch: String?): String = "{}"
+    override suspend fun leaveReply(id: String): String = "{}"
     override suspend fun replyHistory(who: String): String {
         calls.add(
             "history:$who"

@@ -14,6 +14,8 @@ export type AutopilotConfig = {
   channels?: string[];
   min_confidence: number;
   model: 'sonnet' | 'opus';
+  // When this try, or this time of real replies, began. The hub sets it.
+  since: number;
 };
 
 export type ScanHealth = {
