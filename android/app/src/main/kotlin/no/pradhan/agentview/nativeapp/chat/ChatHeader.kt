@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -23,10 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +32,6 @@ import no.pradhan.agentview.nativeapp.app.hub.jumpTo
 import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
-import no.pradhan.agentview.nativeapp.chat.composer.contextPercent
 import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
 import no.pradhan.agentview.nativeapp.chat.old.archivedLine
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
@@ -58,7 +52,6 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.PercentRing
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
@@ -157,10 +150,6 @@ private fun FullHeader(
         val view = facts.build?.view
         if (view != null) {
             ViewSwitch(view, facts.build.onView)
-        } else {
-            contextPercent(session?.context, session?.contextWindow)?.takeIf { it >= CONTEXT_HIGH }?.let { pct ->
-                ContextRing(pct) { panels.composerSheet = Picker.Settings }
-            }
         }
         MoreButton { close ->
             facts.build?.let { BuildPageItems(hub, it.run, close) }
@@ -224,18 +213,6 @@ private fun HeaderTitle(
         }
     }
 }
-
-// How full the context is, from 80%. A tap opens Chat settings, which has it at any time.
-@Composable
-private fun ContextRing(pct: Int, onClick: () -> Unit) {
-    Box(
-        Modifier.size(Tokens.touch).clip(CircleShape).clickable(onClickLabel = "Chat settings", onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "$pct% context" },
-        contentAlignment = Alignment.Center
-    ) { PercentRing(pct, av.warn) }
-}
-
-internal const val CONTEXT_HIGH = 80
 
 // State and project on one line: "Working \u00b7 demo".
 // A build has "Working \u00b7 6 of 12 \u00b7 1h 57m".

@@ -8,6 +8,7 @@ import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.PlanUsage
 import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ops.mcpSlug
 import no.pradhan.agentview.nativeapp.ops.tokens
 
@@ -177,6 +178,14 @@ fun contextPercent(context: Long?, contextWindow: Long?): Int? = context?.let {
     )
 }
 
+internal const val CONTEXT_HIGH = 80
+
+// A chat at rest says so and offers to shorten it; the desktop's `full.rs` runs the same cases (`almost-full.json`).
+internal fun almostFull(s: SessionInfo): Boolean {
+    val rests = !s.running && !s.compacting && !s.readOnly
+    return rests && (contextPercent(s.context, s.contextWindow) ?: 0) >= CONTEXT_HIGH
+}
+
 fun shortModel(name: String): String {
     val plain = name.replace(Regex("\\s*\\(.*\\)$"), "")
     return Regex(
@@ -277,7 +286,7 @@ fun composerPlaceholder(state: String) = when (state) {
     "waiting" -> "Answer above"
     "compacting" -> "Sends when compacting is done"
     "running" -> "Read at the next step"
-    else -> "Ask anything"
+    else -> "Write a message"
 }
 
 // A prompt starting with "!" is a shell command for the chat's terminal, as on the web; null when it is a prompt or

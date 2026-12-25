@@ -343,7 +343,12 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
             )
         })
         .when_some(from.clone().filter(|_| !store.read(cx).from_all), |d, (session, _)| {
-            d.child(icon_button("chat-back", "arrow-left", c.fg, c).on_click(open(session)))
+            d.child(
+                icon_button("chat-back", "arrow-left", c.fg, c)
+                    .debug_selector(|| "chat-back".into())
+                    .tip("Back to the chat it was started from")
+                    .on_click(open(session)),
+            )
         })
         .child(
             div().id("chat-title").flex_1().min_w_0().tip(title.clone()).child(
@@ -379,24 +384,18 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
         .flex_none()
         .child(bar)
         .when_some(from, |d, (session, text)| {
-            d.child(
-                div().flex().px(tokens::SPACE_16).mb(tokens::SPACE_4).child(
-                    div()
-                        .id("chat-from")
-                        .flex()
-                        .items_center()
-                        .gap(px(2.))
-                        .h(px(18.))
-                        .rounded(tokens::R_CONTROL)
-                        .cursor_pointer()
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(c.fg_muted)
-                        .hover(|d| d.text_color(c.fg))
-                        .child(icon("arrow-left", px(14.), c.fg_muted))
-                        .child(text)
-                        .on_click(open(session)),
-                ),
-            )
+            let line = div()
+                .id("chat-from")
+                .h(px(18.))
+                .rounded(tokens::R_CONTROL)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_muted)
+                .child(text)
+                // The arrow goes there, unless it goes to All chats.
+                .when(store.read(cx).from_all, |d| {
+                    d.cursor_pointer().hover(|d| d.text_color(c.fg)).on_click(open(session))
+                });
+            d.child(div().flex().px(tokens::SPACE_16).mb(tokens::SPACE_4).child(line))
         })
         .into_any_element()
 }

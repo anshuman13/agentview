@@ -106,7 +106,7 @@ const LONG_CHAT: View = {
   page: 'chat',
   chat: 'c5',
   is: ['chat', 'c5'],
-  search: 'Ask anything · / commands · @ files · @chat: chats',
+  search: 'Write a message',
   text: 'the price ',
 };
 const TRAVEL: View = { page: 'travel', reset: ['key Escape'] };

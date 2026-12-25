@@ -20,7 +20,6 @@ import no.pradhan.agentview.nativeapp.app.hub.setDirs
 import no.pradhan.agentview.nativeapp.app.hub.setEffort
 import no.pradhan.agentview.nativeapp.app.hub.setModel
 import no.pradhan.agentview.nativeapp.app.hub.setOutputStyle
-import no.pradhan.agentview.nativeapp.chat.CONTEXT_HIGH
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.chat.effortChoices
 import no.pradhan.agentview.nativeapp.chat.router.RouterPicker

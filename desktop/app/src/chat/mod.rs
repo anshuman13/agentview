@@ -6,6 +6,7 @@ mod build;
 mod composer;
 mod find;
 mod fitted;
+mod full;
 pub(crate) mod head;
 pub mod later;
 mod next;
@@ -829,6 +830,7 @@ impl Render for Transcript {
         let waiting = waiting.then(|| self.waiting.element(self.wide));
         let next = next::line(&self.store, &c, cx);
         let later = later::line(&self.store, &self.drafts, &c, cx);
+        let full = full::line(&self.store, &c, cx).filter(|_| archived.is_none());
         // At the top of the list the page before the first held event loads.
         let store = self.store.read(cx);
         if store.chats.earlier > 0
@@ -903,6 +905,7 @@ impl Render for Transcript {
             .children(running)
             .children(waiting)
             .children(next)
+            .children(full)
             .children(archived)
             .child(self.box_.element(self.wide))
             // Shows only its More, over the window.

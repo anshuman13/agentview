@@ -1,0 +1,11 @@
+[
+  { "name": "a new chat", "session": {}, "shown": false },
+  { "name": "79 percent", "session": { "context": 126400, "contextWindow": 200000 }, "shown": false },
+  { "name": "80 percent", "session": { "context": 128000, "contextWindow": 200000 }, "shown": true },
+  { "name": "79 percent of a window the agent does not report", "session": { "context": 158000 }, "shown": false },
+  { "name": "80 percent of a window the agent does not report", "session": { "context": 160000 }, "shown": true },
+  { "name": "past the point", "session": { "context": 190000, "contextWindow": 200000 }, "shown": true },
+  { "name": "while it works", "session": { "context": 150000, "contextWindow": 200000, "running": true }, "shown": false },
+  { "name": "while it is being shortened", "session": { "context": 150000, "contextWindow": 200000, "compacting": true }, "shown": false },
+  { "name": "its folder is gone", "session": { "context": 150000, "contextWindow": 200000, "readOnly": true }, "shown": false }
+]

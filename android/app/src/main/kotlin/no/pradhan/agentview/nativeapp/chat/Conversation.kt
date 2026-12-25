@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
+import no.pradhan.agentview.nativeapp.chat.composer.FullLine
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.later.LaterLine
 import no.pradhan.agentview.nativeapp.chat.old.Found
@@ -123,6 +124,7 @@ private fun ColumnScope.OverBox(hub: Hub, talk: ChatTalk, asks: Boolean, withCha
     if (talk.build?.view != BuildView.Tasks) Running(hub, talk.work, talk.panels, withChats)
     WaitingStrip(hub, talk.live.id, talk.session)
     if (!asks) QuietLine(hub, talk.live.id)
+    if (!asks) FullLine(hub, talk.session)
 }
 
 // With no card in the chat: when it asks again, else the next chat that waits.

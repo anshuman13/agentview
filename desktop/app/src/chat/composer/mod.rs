@@ -123,8 +123,6 @@ pub struct Composer {
     key: String,
     input: Entity<TextareaState>,
     hint: String,
-    // How many messages wait for the agent.
-    waits: usize,
     // An open question is answered in the build's list, not above the box.
     aside: bool,
     // An open request stands in its place.
@@ -145,7 +143,7 @@ pub struct Composer {
     _subs: Vec<Subscription>,
 }
 
-const USUAL: &str = "Ask anything · / commands · @ files · @chat: chats";
+const USUAL: &str = "Write a message";
 
 impl EventEmitter<Ask> for Composer {}
 
@@ -210,11 +208,6 @@ impl Composer {
                         }
                         cx.notify();
                     }
-                    let waits = waiting::waiting(&c.store.read(cx).chats.events).len();
-                    if waits != c.waits {
-                        c.waits = waits;
-                        cx.notify();
-                    }
                 }),
                 cx.observe(&design, |_, _, cx| cx.notify()),
                 // The box is as high as its text.
@@ -235,7 +228,6 @@ impl Composer {
             key: String::new(),
             input,
             hint: String::new(),
-            waits: 0,
             aside: false,
             away: false,
             reads: None,
@@ -1032,18 +1024,14 @@ impl Render for Composer {
         let hint = if page.is_some() {
             "Write what you want".to_owned()
         } else if new.is_some() {
-            "Message this chat".to_owned()
+            USUAL.to_owned()
         } else if self.reads.is_some() || self.design.read(cx).takes_box(cx) {
             "Say what to change".to_owned()
         } else if asks_why(self.store.read(cx).denied(), &open) {
             "Say why, or what it should do instead".to_owned()
         } else {
-            placeholder(
-                (!chats.pending.is_empty()).then_some(self.aside),
-                session.compacting == Some(true),
-                self.waits,
-                chats.fresh(),
-            )
+            let asked = (!chats.pending.is_empty()).then_some(self.aside);
+            placeholder(asked, session.compacting == Some(true)).to_owned()
         };
         let attachments = can(session, "attachments");
         let mode = match page {
@@ -1301,21 +1289,12 @@ pub fn mime_for(name: &str) -> &'static str {
     }
 }
 
-// The empty field's hint. `asked` is whether an open question is answered in the build's list, `waits` how many messages
-// wait, and `fresh` a chat without any message.
-pub fn placeholder(asked: Option<bool>, compacting: bool, waits: usize, fresh: bool) -> String {
-    if let Some(aside) = asked {
-        let place = if aside { "in the build list" } else { "above" };
-        format!("Answer {place} · ⌘Enter stops and sends")
-    } else if compacting {
-        "Sends when compacting is done".into()
-    } else if waits == 1 {
-        "↑ edits the waiting message · ⌘Enter sends it now".into()
-    } else if waits > 1 {
-        "↑ edits the last waiting message · ⌘Enter sends the first one now".into()
-    } else if fresh {
-        USUAL.into()
-    } else {
-        "Message this chat".into()
+// The empty field's hint. `asked` is whether an open question is answered in the build's list.
+pub fn placeholder(asked: Option<bool>, compacting: bool) -> &'static str {
+    match asked {
+        Some(true) => "Answer in the build list",
+        Some(false) => "Answer above",
+        None if compacting => "Sends when compacting is done",
+        None => USUAL,
     }
 }

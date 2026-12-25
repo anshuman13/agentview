@@ -64,7 +64,7 @@ Redacted blocks arrive empty and Codex chats send none.
   with the reason and Retry; what you type while it starts goes along to the chat
 - **Empty chat**: the box in the middle of the page with the project's name over it
 - **Header**: the title on one line, in full in its tooltip, the [branch](#a-worktree-per-chat) at its right, and for a chat started from another one a back arrow with
-  "Started from <title>"
+  "Started from <title>" under it. Opened from All chats, the arrow goes back there and a click on that line opens the other chat
 - **Permission card** (`composer/ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
   (`changes` in `composer/pending.rs`, `Snippet` in `diff/`) while that is 8 lines or less, or each input of any other tool, up to 8 lines and then Show all, which Show less folds again. Allow works at once. A
   request for several files, as Codex makes, shows each under its own path. A path says "New",
@@ -182,7 +182,7 @@ Redacted blocks arrive empty and Codex chats send none.
   (`waiting/page.rs`) in the place of the conversation, which moves to the right: all of them in the order they are read.
   A click on one reads and changes it where it stands; its files stay. Remove and Remove all offer Undo for 8 seconds. One the
   agent read while you changed it says so, and your words can go as a new message. In an empty box ↑ takes the last one back
-  into it and ⌘Enter sends the first one now; the box's hint says so while one waits. One the agent had read by then
+  into it and ⌘Enter sends the first one now. One the agent had read by then
   stays in the chat and says "Already read"
 - **Review card**: Keep and Undo per hunk and file, and Keep all
 - **More**, in the permission menu of an open chat and on the page of a new one (`start/more.rs`): the permission (Ask me, Auto or
@@ -195,7 +195,7 @@ Redacted blocks arrive empty and Codex chats send none.
   and the end button have a tooltip, for Send and Stop with the key. Tab goes from
   the text to each control and Space or Enter presses it; a new chat's box has the keys, however it was started; after a click, a pick or a closed menu the text has the keys
   again. Attach is hidden for providers that take no files. Text sent while a card waits is queued like any other.
-  An empty box says "Message this chat", also while the agent works
+  An empty box says "Write a message", also while the agent works
 - **A send that fails**: the prompt goes back in the box of the chat it was sent from, in front of anything typed since
   (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the
   server's own error. The first goes away when the event stream is back, a refusal stays until the next command. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,
@@ -234,8 +234,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 ## Phone transcript
 
 - The header is one line: Back, the title over "Working · project", or "Needs you · project" while a request waits, and the menu: New chat, Find in chat, Review changes when there are some, the
-  pull request when there is one, Chat settings and Archive. A ring with the context used is there only from 80%, and a tap on
-  it opens Chat settings. A build has [its own line, menu entries and two views](runs.md) there. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
+  pull request when there is one, Chat settings and Archive. A build has [its own line, menu entries and two views](runs.md) there. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line unless a request waits, and a tap
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
   prompt, or the title when there is none, and the Running line hides. Scrolling up or reaching the end
@@ -445,7 +444,8 @@ two repos with the same PR number never open each other's chat.
 
 The meter shows the share of the context in use. Past 200k tokens, or past 80% of the model's window when the agent
 reports one, Mekk compacts the conversation when the turn ends. A failed compact is retried once the context has
-grown by another 20k tokens. On the phone the Context row in Chat settings opens a panel with the CLI's rows (messages,
+grown by another 20k tokens. Nothing in a chat says how full it is until 80% of that point. From then on, while the chat rests, a line
+above the box says it is almost full and Shorten compacts it, in both apps (`almost-full.json`). On the phone the Context row in Chat settings opens a panel with the CLI's rows (messages,
 tools, skills, memory files, free space), read through `context_usage`; Codex shows the total only.
 
 ## Sub-chats
