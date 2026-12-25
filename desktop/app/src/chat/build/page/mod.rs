@@ -33,6 +33,7 @@ use crate::protocol::{
 use crate::shell::wake::{self, Every, Scope, Ticking};
 use crate::sidebar::Page;
 use crate::store::{Changed, Chats, Store, merge_tail};
+use crate::theme::rest::Rest;
 use crate::time::now_ms;
 use pictures::Pictures;
 pub use rules::Layout;
@@ -180,6 +181,8 @@ pub struct BuildPage {
     refused: Option<String>,
     // It is being sent.
     busy: bool,
+    // The card that waits for you came up just now.
+    rest: Rest,
     // Stop was clicked and asks first.
     stops: bool,
     // A narrow window shows the conversation.
@@ -240,6 +243,7 @@ impl BuildPage {
             history: None,
             refused: None,
             busy: false,
+            rest: Rest::default(),
             stops: false,
             talk: false,
             pictures: Pictures::default(),

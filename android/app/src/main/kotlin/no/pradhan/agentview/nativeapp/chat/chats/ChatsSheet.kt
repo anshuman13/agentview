@@ -6,14 +6,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
@@ -33,13 +31,13 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalFlatGroups
 import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.noTaps
 
 // The other open chats. The first one that asks something shows its card, so answering clears the queue from the top.
 @Composable
@@ -112,20 +110,7 @@ private fun Asking(hub: Hub, r: NeedsRow, onOpen: () -> Unit) {
 @Composable
 internal fun Answer(hub: Hub, chat: String, asked: Pending) = key(asked.id) {
     val pad = Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8)
-    Box(pad.noTaps(!rememberAskReady())) {
-        CompositionLocalProvider(LocalCardChat provides chat) { PendingAsk(asked, "", hub) }
+    Box(pad) {
+        CompositionLocalProvider(LocalCardChat provides chat) { Rests(asked.id) { PendingAsk(asked, "", hub) } }
     }
 }
-
-// False at first: an ask comes up where the last answer was given, and a double tap there must not answer this one.
-@Composable
-internal fun rememberAskReady(): Boolean {
-    var ready by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(TAP_GUARD_MS)
-        ready = true
-    }
-    return ready
-}
-
-private const val TAP_GUARD_MS = 500L

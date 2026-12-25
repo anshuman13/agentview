@@ -54,6 +54,7 @@ import no.pradhan.agentview.nativeapp.ui.CloseHeader
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -155,19 +156,21 @@ fun GoThroughPage(
     val shown = steps.need(steps.at)
     Column(modifier.fillMaxSize().noTaps(steps.sliding)) {
         CloseHeader(steps.count, onClose, action = needMenu(hub, shown, ops, onOpen))
-        HorizontalPager(steps.pager, Modifier.weight(1f), key = { steps.keys.getOrElse(it) { "end" } }) { page ->
-            val n = steps.need(page)
-            when {
-                page == steps.keys.size -> TheEnd(page == 0, onClose)
-                n == null -> EmptyState("This one is done", small = false)
-                else -> NeedPage(hub, n, now, replies, steps)
+        Rests(steps.pager.settledPage) {
+            HorizontalPager(steps.pager, Modifier.weight(1f), key = { steps.keys.getOrElse(it) { "end" } }) { page ->
+                val n = steps.need(page)
+                when {
+                    page == steps.keys.size -> TheEnd(page == 0, onClose)
+                    n == null -> EmptyState("This one is done", small = false)
+                    else -> NeedPage(hub, n, now, replies, steps)
+                }
             }
-        }
-        if (shown != null) {
-            // During a swipe the buttons change to the next one's, so they wait until it has settled.
-            val bar = Modifier.aboveSnacks(hub.shell.snackFloor).noTaps(steps.pager.isScrollInProgress)
-            ButtonRow(bar.padding(vertical = Tokens.sp6)) {
-                NeedButtons(hub, shown, now, ops, steps.isOpen(shown))
+            if (shown != null) {
+                // During a swipe the buttons change to the next one's, so they wait until it has settled.
+                val bar = Modifier.aboveSnacks(hub.shell.snackFloor).noTaps(steps.pager.isScrollInProgress)
+                ButtonRow(bar.padding(vertical = Tokens.sp6)) {
+                    NeedButtons(hub, shown, now, ops, steps.isOpen(shown))
+                }
             }
         }
     }

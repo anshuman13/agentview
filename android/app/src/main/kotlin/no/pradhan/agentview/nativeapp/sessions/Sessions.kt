@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,7 +33,6 @@ import no.pradhan.agentview.nativeapp.app.hub.markRead
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.menu.NoMac
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
-import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.ops.rememberNearLimit
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
@@ -49,6 +47,7 @@ import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -59,7 +58,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.linkColor
 import no.pradhan.agentview.nativeapp.ui.linkDown
 import no.pradhan.agentview.nativeapp.ui.linkedRow
-import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
 // Sessions: the chats by project. The project that needs you is first, with the two answers of the chat that waits
@@ -262,13 +260,13 @@ private fun AskRow(
             .padding(start = Tokens.ringText, end = Tokens.listPad, bottom = Tokens.sp6)
         Text(ask.subject, text, style = Type.meta, color = av.fg)
     }
-    key(ask.id) { AskButtons(rows.hub, ask) }
+    Rests(ask.id) { AskButtons(rows.hub, ask) }
 }
 
 @Composable
 private fun AskButtons(hub: Hub, ask: RowAsk) {
     val pad = Modifier.padding(start = Tokens.ringText - Tokens.listPad, bottom = Tokens.sp6)
-    ButtonRow(pad.noTaps(!rememberAskReady())) {
+    ButtonRow(pad) {
         Button("Deny", { hub.answerAsk(ask, false) }, Modifier.weight(1f))
         Button("Allow", { hub.answerAsk(ask, true) }, Modifier.weight(1f), variant = ButtonVariant.Filled)
     }

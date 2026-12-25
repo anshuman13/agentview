@@ -7,6 +7,7 @@ use super::super::feature_of;
 use super::super::problem::{Card, card};
 use super::rules::{Missing, Of, Waiting, is_night, missing_now};
 use crate::protocol::{BuildAct, BuildView};
+use crate::theme::rest::unless;
 use crate::theme::{Colors, kit};
 use crate::time::now_ms;
 
@@ -59,15 +60,17 @@ impl BuildPage {
             }
             _ => None,
         };
+        let rests = self.rest.of(&format!("missing {:?}", it.of), cx);
         let out = it.out.then(|| {
             let act = leave_out(&it.of);
-            kit::button("build-missing-out", "Leave it out", c)
-                .debug_selector(|| "build-missing-out".into())
-                .on_click(cx.listener(move |p, _, _, cx| p.tell(act.clone(), cx)))
+            let button = kit::button("build-missing-out", "Leave it out", c);
+            unless(rests, button.debug_selector(|| "build-missing-out".into()), |b| {
+                b.on_click(cx.listener(move |p, _, _, cx| p.tell(act.clone(), cx)))
+            })
         });
         let again = it.again.map(|label| {
             let id = "build-missing-again";
-            let button = if self.busy {
+            let button = if self.busy || rests {
                 kit::primary_off(id, label, "", c)
             } else {
                 kit::primary(id, label, "", c).on_click(cx.listener(|p, _, _, cx| p.tell(BuildAct::BuildRest, cx)))

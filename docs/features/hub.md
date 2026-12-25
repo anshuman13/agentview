@@ -94,6 +94,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
   thread's order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
   app for Slack, in Gmail for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
   confirm Add and Not mine. After an action the next slides in, and Undo slides back. A swipe goes on without deciding.
+  The buttons of the one that came up rest for half a second, as in [chats](chats.md).
   Only a tap on Send posts a reply, 5 seconds later so that Undo can stop it; text typed and not sent is kept as the draft. From Tasks it goes through
   every row of From people, also one that was put off before it was confirmed. The Memory page opens it with only the
   memories that wait for approval; the thread does not count those
@@ -623,7 +624,7 @@ What every new chat is told, and the rules and memory files of each folder. The 
   and Reject, and Replace when it is like a memory you have; a memory saved from your words has Undo for 14 days, an old one
   Retire and Confirm. These, Edit, Pin and Retire show on the row under the pointer or with the keys. All have Undo. What replaces a pinned memory is pinned too
 - **By keyboard** ↑ and ↓ go through all rows, also those out of view. On a suggestion A approves and R rejects, the next
-  one follows, and ⌘Z goes back to it
+  one follows after half a second, and ⌘Z goes back to it
 - **Add memory** saves a memory at once in the profile shown, in place of one it restates
 - **A folder** opens with its rules, the global instructions and its memory files, with the marks Conflicts, In wiki
   and Stale (`memory-marks.json`). The folder's own rule file has Edit, a memory file Edit and Forget, both with Undo.

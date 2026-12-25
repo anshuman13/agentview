@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.codex.AskFirst
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
@@ -44,8 +43,10 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.LocalRests
 import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -184,6 +185,9 @@ private fun ColumnScope.CardBody(card: Card, now: Long, readOnly: Boolean, reply
     if (reply != null && (ask.drafted || reply.editing)) ReplyWords(reply, ask.row)
 }
 
+private fun canPress(p: Press, reply: ReplyEdit?) =
+    p == Press.Undo || reply == null || (!reply.busy && !(p == Press.Send && reply.blank))
+
 @Composable
 internal fun CardButtons(
     buttons: List<Press>,
@@ -193,16 +197,19 @@ internal fun CardButtons(
 ) =
     CompositionLocalProvider(LocalSheetPadded provides true) {
         // The next card comes up under the finger that pressed the last one.
-        ButtonRow(Modifier.noTaps(!rememberAskReady())) {
-            buttons.forEachIndexed { i, p ->
-                val label = first?.label.takeIf { p == Press.AskFirst } ?: p.label
-                Button(
-                    label,
-                    { onPress(p) },
-                    Modifier.weight(if (label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
-                    variant = if (p == Press.Undo) ButtonVariant.Outlined else variantOf(i, buttons.size),
-                    enabled = p == Press.Undo || reply == null || (!reply.busy && !(p == Press.Send && reply.blank))
-                )
+        Rests(Unit) {
+            // A tap that a grey button does not take must not open the card either.
+            ButtonRow(Modifier.noTaps(LocalRests.current)) {
+                buttons.forEachIndexed { i, p ->
+                    val label = first?.label.takeIf { p == Press.AskFirst } ?: p.label
+                    Button(
+                        label,
+                        { onPress(p) },
+                        Modifier.weight(if (label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
+                        variant = if (p == Press.Undo) ButtonVariant.Outlined else variantOf(i, buttons.size),
+                        enabled = canPress(p, reply)
+                    )
+                }
             }
         }
     }

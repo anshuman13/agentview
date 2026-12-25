@@ -15,6 +15,7 @@ use crate::protocol::{
     BuildAct, BuildAnswer, BuildAsk, BuildNeeds, BuildPart, BuildPlan, BuildView, ClientMessage, NightQuestion,
     PendingRequest, PlanAct,
 };
+use crate::theme::rest::unless;
 use crate::theme::{Colors, keys, kit, tokens};
 use crate::time::now_ms;
 
@@ -176,7 +177,7 @@ fn carded<'a>(view: &'a BuildView, pending: &[PendingRequest]) -> Vec<Question<'
     all
 }
 
-fn night_key(plan: &BuildPlan, q: &NightQuestion) -> String {
+pub(super) fn night_key(plan: &BuildPlan, q: &NightQuestion) -> String {
     format!("{} {}", plan.slug, q.id)
 }
 
@@ -285,6 +286,7 @@ impl BuildPage {
     ) -> Option<Div> {
         let asks = self.asks_on(view, cx);
         let q = asks.first()?;
+        self.rest.of(&q.key(view), cx);
         let needs = &q.ask.needs;
         let from = q.ask.task.filter(|_| from).map(|n| self.asked_by(view, q, n, c, cx));
         let two = q.two(&self.store.read(cx).chats.pending);
@@ -316,12 +318,14 @@ impl BuildPage {
 
     // Nothing is picked in advance. own: it takes words of your own, which the check command does not, as one of two.
     pub(super) fn answers(&self, needs: &BuildNeeds, own: bool, c: &Colors, cx: &Context<Self>) -> Div {
+        let rests = self.rest.now(cx);
         let answers = &needs.answers;
         let picked = self.question_state.picked.as_ref();
         let rows = answers.iter().enumerate().map(|(i, a)| {
             let text = a.text.clone();
-            answer_row(i, a, picked == Some(&a.text), c)
-                .on_click(cx.listener(move |p, _, window, cx| p.pick_answer(text.clone(), window, cx)))
+            unless(rests, answer_row(i, a, picked == Some(&a.text), c), |row| {
+                row.on_click(cx.listener(move |p, _, window, cx| p.pick_answer(text.clone(), window, cx)))
+            })
         });
         let rows = (!answers.is_empty()).then(|| div().flex().flex_col().mx(-tokens::SPACE_4).children(rows));
         let own = own.then(|| {
@@ -339,7 +343,7 @@ impl BuildPage {
 
     pub(super) fn answer_button(&self, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         let id = "build-question-answer";
-        let button = if self.busy || self.question_state.text(cx).is_empty() {
+        let button = if self.busy || self.rest.now(cx) || self.question_state.text(cx).is_empty() {
             kit::primary_off(id, "Answer", "", c)
         } else {
             kit::primary(id, "Answer", "", c).on_click(cx.listener(|p, _, _, cx| p.send_answer(cx)))
@@ -353,6 +357,7 @@ impl BuildPage {
         c: &Colors,
         cx: &Context<Self>,
     ) -> Vec<Stateful<Div>> {
+        let rests = self.rest.now(cx);
         let buttons = two.into_iter().enumerate().map(|(i, (label, reach))| {
             let id = if i == 0 {
                 "build-question-no"
@@ -364,9 +369,9 @@ impl BuildPage {
                 _ if self.busy => kit::primary_off(id, label, "", c),
                 _ => kit::primary(id, label, "", c),
             };
-            button
-                .debug_selector(move || id.into())
-                .on_click(cx.listener(move |p, _, _, cx| p.reply(reach.clone(), cx)))
+            unless(rests, button.debug_selector(move || id.into()), |b| {
+                b.on_click(cx.listener(move |p, _, _, cx| p.reply(reach.clone(), cx)))
+            })
         });
         buttons.collect()
     }
@@ -396,6 +401,9 @@ impl BuildPage {
     }
 
     fn send_answer(&mut self, cx: &mut Context<Self>) {
+        if self.rest.now(cx) {
+            return;
+        }
         if let Some(reach) = self.written(cx) {
             self.reply(reach, cx);
         }
@@ -530,8 +538,21 @@ fn answer_row(i: usize, answer: &BuildAnswer, on: bool, c: &Colors) -> Stateful<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::net::Api;
     use crate::protocol::{BuildStep, BuildTask, NotBuilt, PendingQuestion};
+    use crate::shell::wake;
+    use crate::store::Store;
+    use crate::theme::Theme;
+    use crate::theme::rest::REST;
     use core::prelude::v1::test;
+
+    struct Host(Option<Entity<BuildPage>>);
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().id("host").size_full().children(self.0.clone())
+        }
+    }
 
     fn ask(kind: &str, task: Option<u32>, request: Option<&str>) -> BuildAsk {
         BuildAsk {
@@ -660,5 +681,62 @@ mod tests {
             Reach::Chat(ClientMessage::Answer { id, answers })
         );
         assert!(q.two(&[question(1, false)]).is_none());
+    }
+
+    #[gpui_kit::test]
+    fn a_second_press_does_not_answer_the_next_question(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let store = cx.update(|cx| {
+            gpui_kit::init(cx);
+            Theme::follow(WindowAppearance::Dark, cx);
+            wake::stand(true, true, cx);
+            // A port nothing listens on.
+            Store::connect(Api::new("http://127.0.0.1:9"), "", cx)
+        });
+        let permission = |id: &str| PendingRequest::Permission {
+            id: id.into(),
+            tool_name: "Bash".into(),
+            title: "Run it?".into(),
+            detail: None,
+            input: serde_json::Value::Null,
+            can_always_allow: false,
+            confirm_first: false,
+        };
+        store.update(cx, |s, _| s.chats.pending = vec![permission("p1"), permission("p2")]);
+        let held = store.clone();
+        // The page reads the frame before its own, so it comes in the second one.
+        let (host, cx) = cx.add_window_view(|_, _| Host(None));
+        let page = cx.update(|window, cx| cx.new(|cx| BuildPage::new(held, WeakEntity::new_invalid(), window, cx)));
+        host.update(cx, |h, cx| {
+            h.0 = Some(page.clone());
+            cx.notify();
+        });
+        let asks = |ids: &[&str]| BuildView {
+            questions: ids.iter().map(|id| ask("request", Some(1), Some(id))).collect(),
+            ..asking()
+        };
+        let show = |ids: &[&str], cx: &mut VisualTestContext| {
+            page.update(cx, |p, cx| {
+                p.room = px(900.);
+                p.busy = false;
+                p.view = Some(asks(ids));
+                cx.notify();
+            });
+            cx.run_until_parked();
+        };
+        let press = |cx: &mut VisualTestContext| {
+            let at = cx.debug_bounds("build-question-yes").expect("button").center();
+            cx.simulate_click(at, Modifiers::default());
+            store.read_with(cx, |s, _| s.sent.len())
+        };
+        show(&["p1", "p2"], cx);
+        cx.executor().advance_clock(REST);
+        cx.run_until_parked();
+        assert_eq!(press(cx), 1);
+        show(&["p2"], cx);
+        assert_eq!(press(cx), 1);
+        cx.executor().advance_clock(REST);
+        cx.run_until_parked();
+        assert_eq!(press(cx), 2);
     }
 }

@@ -277,14 +277,14 @@ impl Memory {
             kit::button(id, label, &c).role(Role::Button).aria_label(label)
         };
         let (a, b) = (f.clone(), f.clone());
+        let rests = self.rest.now(cx);
         let old = self.desk.similar(cx).get(&k).cloned();
         let replace = old.filter(|_| group == Group::Waiting).map(|old| {
             let row = f.clone();
             btn("replace", "Replace")
                 .tip("Save it in place of the similar one")
-                .on_click(cx.listener(move |m, _, _, cx| {
-                    m.act(cx, |d, cx| d.replace(&row, &old, cx));
-                }))
+                .when(rests, |b| b.opacity(0.4))
+                .on_click(cx.listener(move |m, _, _, cx| m.replace(&row, &old, cx)))
         });
         let live = matches!(group, Group::Yours | Group::Stale);
         let resolve = contest_of(f).filter(|_| live).map(|_| {
@@ -294,14 +294,18 @@ impl Memory {
         let mut out: Vec<Stateful<Div>> = replace.into_iter().chain(resolve).collect();
         out.extend(match group {
             Group::Waiting => vec![
-                btn("reject", "Reject").on_click(cx.listener(move |m, _, _, cx| {
-                    cx.stop_propagation();
-                    m.decide(&a, false, cx);
-                })),
-                btn("approve", "Approve").on_click(cx.listener(move |m, _, _, cx| {
-                    cx.stop_propagation();
-                    m.decide(&b, true, cx);
-                })),
+                btn("reject", "Reject")
+                    .when(rests, |b| b.opacity(0.4))
+                    .on_click(cx.listener(move |m, _, _, cx| {
+                        cx.stop_propagation();
+                        m.decide(&a, false, cx);
+                    })),
+                btn("approve", "Approve")
+                    .when(rests, |b| b.opacity(0.4))
+                    .on_click(cx.listener(move |m, _, _, cx| {
+                        cx.stop_propagation();
+                        m.decide(&b, true, cx);
+                    })),
             ],
             Group::Stale => vec![
                 btn("retire", "Retire").on_click(cx.listener(move |m, _, _, cx| {

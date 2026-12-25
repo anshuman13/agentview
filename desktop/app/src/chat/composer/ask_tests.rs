@@ -1,7 +1,7 @@
 // What was filled in on an open request while another chat shows.
 use std::time::Duration;
 
-use gpui_kit::{AppContext, Entity, TestAppContext, VisualTestContext, WindowAppearance};
+use gpui_kit::{AppContext, Entity, Modifiers, Pixels, Point, TestAppContext, VisualTestContext, WindowAppearance};
 use serde_json::{Value, json};
 
 use super::ask::AskCard;
@@ -36,17 +36,32 @@ impl Page<'_> {
     }
 
     fn say(&mut self, msg: &Value) {
-        let msg = parse_message(&msg.to_string()).expect("message");
-        self.store
-            .update(self.cx, |s, cx| s.take(StreamEvent::Message(Box::new(msg)), cx));
+        self.hear(msg);
         self.cx.executor().advance_clock(Duration::from_secs(1));
         self.cx.run_until_parked();
     }
 
+    // The same without the time that passes after it.
+    fn hear(&mut self, msg: &Value) {
+        let msg = parse_message(&msg.to_string()).expect("message");
+        self.store
+            .update(self.cx, |s, cx| s.take(StreamEvent::Message(Box::new(msg)), cx));
+        self.cx.run_until_parked();
+    }
+
     fn show(&mut self, id: &str, pending: &Value) {
+        self.say(&Self::state(id, pending));
+    }
+
+    fn state(id: &str, pending: &Value) -> Value {
         let session = json!({ "id": id, "sessionId": format!("s-{id}"), "cwd": "/w" });
         let state = json!({ "session": session, "status": "", "events": [], "pending": pending });
-        self.say(&json!({ "type": "init", "state": state }));
+        json!({ "type": "init", "state": state })
+    }
+
+    fn click(&mut self, at: Point<Pixels>) {
+        self.cx.simulate_click(at, Modifiers::default());
+        self.cx.run_until_parked();
     }
 
     fn card(&mut self) -> Entity<AskCard> {
@@ -156,4 +171,32 @@ fn a_childs_half_answer_stays_too(cx: &mut TestAppContext) {
     page.say(&live(questions("q1")));
     let (picks, ..) = page.child().unwrap().read_with(page.cx, |c, cx| c.filled(cx));
     assert!(picks.is_empty());
+}
+
+#[gpui_kit::test]
+fn a_second_press_does_not_answer_the_next_request(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let both = json!([plan("p1"), plan("p2"), plan("p3")]);
+    page.show("c1", &both);
+    let allowed = |page: &mut Page| -> Vec<String> {
+        let ids = page.sent().into_iter().filter_map(|m| match m {
+            ClientMessage::Permission { id, allow: true, .. } => Some(id),
+            _ => None,
+        });
+        ids.collect()
+    };
+    // The last card stands on the box, and the one before it takes its place.
+    let at = page.cx.debug_bounds("ask-Approve").expect("button").center();
+    page.click(at);
+    assert_eq!(allowed(&mut page), ["p3"]);
+    page.hear(&Page::state("c1", &json!([plan("p1"), plan("p2")])));
+    // By a click and by the key.
+    let at = page.cx.debug_bounds("ask-Approve").expect("button").center();
+    page.click(at);
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    assert_eq!(allowed(&mut page), ["p3"]);
+    page.cx.executor().advance_clock(Duration::from_secs(1));
+    page.cx.run_until_parked();
+    page.click(at);
+    assert_eq!(allowed(&mut page), ["p3", "p2"]);
 }

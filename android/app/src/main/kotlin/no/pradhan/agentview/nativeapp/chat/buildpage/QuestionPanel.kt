@@ -47,11 +47,13 @@ import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
+import no.pradhan.agentview.nativeapp.ui.takesPress
 
 // The ring of a picked answer, which leaves a small dot free.
 private val PICKED = Tokens.radiusSm
@@ -86,7 +88,9 @@ internal fun QuestionPanel(
     // A task can ask again with other words.
     key(build.id, question.n, question.request, question.needs.text) {
         val open = question.n?.takeIf { from }?.let { n -> { page.open(Body.Task, "$n") } }
-        AskPanel(page, build, question, rememberAnswering(page, question), moreAfter(more), open, inset)
+        Rests(Unit) {
+            AskPanel(page, build, question, rememberAnswering(page, question), moreAfter(more), open, inset)
+        }
     }
 }
 
@@ -144,7 +148,7 @@ internal fun AskPanel(
     inset: Boolean = true
 ) {
     var sending by remember(read) { mutableStateOf(false) }
-    val enabled = !sending && !page.hub.readOnly
+    val enabled = takesPress(!sending && !page.hub.readOnly)
     val send = { run: (done: (Boolean) -> Unit) -> Unit ->
         sending = true
         run { taken -> if (!taken) sending = false }

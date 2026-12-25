@@ -58,8 +58,10 @@ Compose:
     # LocalFlatGroups tells a Group it sits flat on the page; LocalRowFill gives swipe rows the fill under them.
     # LocalMenuDot tells every page's menu button that something waits behind the menu.
     # LocalOpenSaid tells a line of the conversation that a build's page lies under it, which the line opens.
+    # LocalRests tells the buttons of a new card that they rest for a moment.
     allowedCompositionLocals:
-      ['LocalRowEnd', 'LocalSheetPadded', 'LocalFlatGroups', 'LocalRowFill', 'LocalMenuDot', 'LocalOpenSaid']
+      ['LocalRowEnd', 'LocalSheetPadded', 'LocalFlatGroups', 'LocalRowFill', 'LocalMenuDot', 'LocalOpenSaid',
+       'LocalRests']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:

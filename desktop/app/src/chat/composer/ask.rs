@@ -3,11 +3,10 @@
 // and ⌘D answer it. The open chat shows its own requests so, and the running line a child's.
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{ElementExt, Sizable};
+use gpui_kit::component::{Disableable, ElementExt, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
@@ -22,6 +21,7 @@ use crate::diff::{SNIPPET_H, Snippet};
 use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
 use crate::store::{Chats, Store};
 use crate::theme::kit::Tip as _;
+use crate::theme::rest::Rest;
 use crate::theme::{Colors, Theme, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 
@@ -30,9 +30,6 @@ actions!(ask, [Allow, AlwaysAllow, Deny]);
 const LINE_H: Pixels = px(18.);
 // What shows of a command before Show all: 8 lines.
 const SHORT: Pixels = px(144.);
-// A key that allows does nothing on a card this new, and each such press starts the time again: one that is held, or
-// pressed twice, would allow the next request unread.
-const UNREAD: Duration = Duration::from_millis(400);
 // The most of a plan where its card has no room of its own: in a row of the running line or in the build's list.
 const PLAN_H: Pixels = px(240.);
 // The most of a choice's preview: 8 lines and the space around them.
@@ -75,8 +72,8 @@ pub struct AskCard {
     reader: FocusHandle,
     // The first choice, or what it asks to do, was not offered the keys yet.
     fresh: bool,
-    // When it came up, or a key was pressed too early to allow.
-    since: Instant,
+    // It came up or moved just now, or a key was pressed too early: one that is held would answer the next request unread.
+    rest: Rest,
     // Deny was clicked, so the field for the reason shows.
     denying: bool,
     // It asks for more than 8 lines, and Show all was clicked.
@@ -162,6 +159,8 @@ impl AskCard {
             PendingRequest::Question { .. } => Default::default(),
         };
         let long = files.iter().any(|(_, s)| s.long());
+        let rest = Rest::default();
+        rest.start(cx);
         Self {
             store,
             chat,
@@ -174,7 +173,7 @@ impl AskCard {
             choices,
             reader: cx.focus_handle().tab_index(0).tab_stop(true),
             fresh: true,
-            since: Instant::now(),
+            rest,
             denying: false,
             long,
             whole: false,
@@ -225,6 +224,9 @@ impl AskCard {
 
     // Enter in a field sends the answer, or the denial with its reason.
     fn entered(&mut self, cx: &mut Context<Self>) {
+        if self.early(cx) {
+            return;
+        }
         match &self.request {
             PendingRequest::Question { .. } => self.submit(cx),
             PendingRequest::Permission { .. } => self.decide(false, false, cx),
@@ -243,6 +245,15 @@ impl AskCard {
         cx.notify();
     }
 
+    // Whether a press comes too soon to have been meant for this card. The time then starts again.
+    fn early(&self, cx: &Context<Self>) -> bool {
+        let early = self.rest.now(cx);
+        if early {
+            self.rest.start(cx);
+        }
+        early
+    }
+
     // The keys that answer. False when this card has no such answer.
     pub fn allow(&mut self, always: bool, cx: &mut Context<Self>) -> bool {
         let PendingRequest::Permission { can_always_allow, .. } = &self.request else {
@@ -251,9 +262,7 @@ impl AskCard {
         if always && (!can_always_allow || self.is_plan()) {
             return false;
         }
-        if self.since.elapsed() < UNREAD {
-            self.since = Instant::now();
-        } else {
+        if !self.early(cx) {
             self.decide(true, always, cx);
         }
         true
@@ -261,7 +270,7 @@ impl AskCard {
 
     pub fn refuse(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let asked = self.permission_asked();
-        if asked {
+        if asked && !self.early(cx) {
             self.deny(window, cx);
         }
         asked
@@ -364,13 +373,19 @@ impl AskCard {
         match e.keystroke.key.as_str() {
             "left" | "up" => all[at.saturating_sub(1)].1.focus(window, cx),
             "right" | "down" => all[(at + 1).min(all.len() - 1)].1.focus(window, cx),
-            "enter" if self.gathers() && self.ready(cx) => self.submit(cx),
+            "enter" if self.gathers() && self.ready(cx) => {
+                if !self.early(cx) {
+                    self.submit(cx);
+                }
+            }
             key => {
                 let nth = key.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
                 let Some(o) = nth.filter(|o| *o < self.choices[q].len()) else {
                     return;
                 };
-                self.choose(q, o, cx);
+                if !self.early(cx) {
+                    self.choose(q, o, cx);
+                }
             }
         }
         cx.stop_propagation();
@@ -672,11 +687,13 @@ impl AskCard {
         };
         let plan = self.is_plan();
         let body = (!self.text.is_empty()).then(|| self.asked(id, plan, c, cx));
+        let rests = self.rest.now(cx);
         let button = |label: &'static str, keys: &str| {
             Button::new(ElementId::Name(format!("{label}-{id}").into()))
                 .label(label)
                 .tooltip(format!("{label} ({keys})"))
                 .debug_selector(|| format!("ask-{label}"))
+                .disabled(rests)
                 .h(tokens::H_CONTROL)
         };
         let buttons = div()
@@ -773,7 +790,13 @@ impl AskCard {
                     }
                 }))
             })
-            .on_click(cx.listener(move |a, _, _, cx| a.choose(q, o, cx)))
+            .when(self.rest.now(cx), |d| d.opacity(0.4).cursor_default())
+            // Enter on it is a click too.
+            .on_click(cx.listener(move |a, _, _, cx| {
+                if !a.early(cx) {
+                    a.choose(q, o, cx);
+                }
+            }))
     }
 
     // The preview of the choice under the pointer, else of the one with the keys. Where several choices have one it keeps
@@ -848,6 +871,7 @@ impl AskCard {
             Button::new(ElementId::Name(format!("submit-{}", self.request.id()).into()))
                 .label("Send")
                 .debug_selector(|| "ask-send".into())
+                .disabled(self.rest.now(cx))
                 .h(tokens::H_CONTROL)
                 .primary()
                 .on_click(cx.listener(|a, _, _, cx| a.submit(cx)))
@@ -1029,6 +1053,7 @@ impl Asks {
             let card = card.read(cx);
             wanted.iter().all(|w| w.1 != card.request) && card.keys.contains_focused(window, cx)
         });
+        let before: Vec<EntityId> = self.cards.iter().map(|c| c.0.entity_id()).collect();
         let away = &mut self.away;
         self.cards.retain(|(card, _)| {
             let card = card.read(cx);
@@ -1059,6 +1084,12 @@ impl Asks {
                 (card, sub)
             });
             self.cards.insert(at, card);
+        }
+        // The ones that stay move, so another one can be under the pointer.
+        if before != self.cards.iter().map(|c| c.0.entity_id()).collect::<Vec<_>>() {
+            for (card, _) in &self.cards {
+                card.update(cx, |a, cx| a.rest.start(cx));
+            }
         }
         went
     }

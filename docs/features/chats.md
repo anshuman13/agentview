@@ -68,9 +68,11 @@ Redacted blocks arrive empty and Codex chats send none.
   or a text that shows in full, takes the height the window has left and scrolls; the buttons and the box stay in view
   (`plan_room` in `composer/pending.rs`). The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, and
-  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the first one from anywhere on the chat's page. A key that allows does
-  nothing in the first 0.4 s of a card, so one that is held does not allow the next request too. Deny and Keep planning
+  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the first one from anywhere on the chat's page. Deny and Keep planning
   open a field for the reason; Enter in it or a second click sends the answer, with or without one
+- **A new card rests** for half a second: its buttons are grey and take no press or key, so the second press of a double one
+  does not answer it. Cards that move up after an answer rest too. The same holds for the questions of a build and the
+  memories to approve (`theme/rest.rs`, phone `ui/Buttons.kt`)
 - A step you denied is muted and says "Denied" with your reason; it does not count as failed (`DENIED` in `transcript/fold.rs`)
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
   outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `transcript/rows.rs`, `plan-step.json`)

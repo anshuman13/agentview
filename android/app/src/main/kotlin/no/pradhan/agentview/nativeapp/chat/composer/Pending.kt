@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -64,6 +66,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.lineDiff
+import no.pradhan.agentview.nativeapp.ui.takesPress
 import no.pradhan.agentview.nativeapp.ui.well
 import no.pradhan.agentview.nativeapp.workspace.CommentSheet
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
@@ -79,13 +82,18 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
         ).verticalScroll(rememberScrollState()).padding(horizontal = Tokens.sp4, vertical = Tokens.sp2),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        for (p in pending) PendingAsk(
-            p,
-            mode,
-            hub,
-            p is Pending.Permission && canSwitchToAuto(p.toolName, mode, provider),
-            provider
-        )
+        // An answer moves the ones after it up under the finger.
+        Rests(pending.map { it.id }) {
+            for (p in pending) key(p.id) {
+                PendingAsk(
+                    p,
+                    mode,
+                    hub,
+                    p is Pending.Permission && canSwitchToAuto(p.toolName, mode, provider),
+                    provider
+                )
+            }
+        }
     }
 }
 
@@ -343,32 +351,35 @@ private fun QuestionAsk(q: Pending.Question, hub: Hub) {
         if (!multi) answer(label) else picked = if (label in picked) picked - label else picked + label
     }
     val result = (picked + typed.trim()).filter { it.isNotEmpty() }.joinToString(", ")
-    AskCard(qq.header.ifEmpty { "Question" }, muted = true, meta = if (total > 1) "${step + 1} of $total" else "") {
-        Text(qq.question, style = Type.body, color = av.fg)
-        Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-            for (o in qq.options) OptionRow(
-                multi,
-                o.label in picked || answers[qq.question] == o.label,
-                o.label,
-                o.description,
-                o.preview
-            ) {
-                pick(o.label)
-            }
-            AnswerField(typed, { typed = it }, "Or type your answer") { if (result.isNotEmpty()) answer(result) }
-        }
-        val sends = multi || typed.isNotBlank()
-        if (step > 0 || sends) {
-            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                if (sends) {
-                    Secondary(
-                        if (step + 1 < total) "Next" else "Send answer",
-                        enabled = result.isNotEmpty()
-                    ) {
-                        answer(result)
-                    }
+    // The next question comes up in the same place.
+    Rests(step) {
+        AskCard(qq.header.ifEmpty { "Question" }, muted = true, meta = if (total > 1) "${step + 1} of $total" else "") {
+            Text(qq.question, style = Type.body, color = av.fg)
+            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+                for (o in qq.options) OptionRow(
+                    multi,
+                    o.label in picked || answers[qq.question] == o.label,
+                    o.label,
+                    o.description,
+                    o.preview
+                ) {
+                    pick(o.label)
                 }
-                if (step > 0) Secondary("Back") { go(step - 1) }
+                AnswerField(typed, { typed = it }, "Or type your answer") { if (result.isNotEmpty()) answer(result) }
+            }
+            val sends = multi || typed.isNotBlank()
+            if (step > 0 || sends) {
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+                    if (sends) {
+                        Secondary(
+                            if (step + 1 < total) "Next" else "Send answer",
+                            enabled = result.isNotEmpty()
+                        ) {
+                            answer(result)
+                        }
+                    }
+                    if (step > 0) Secondary("Back") { go(step - 1) }
+                }
             }
         }
     }
@@ -386,7 +397,10 @@ private fun OptionRow(
     Row(
         Modifier.fillMaxWidth().heightIn(
             min = Tokens.touch
-        ).clickable(onClick = onPick).padding(vertical = Tokens.sp4, horizontal = Tokens.sp2),
+        ).clickable(
+            enabled = takesPress(),
+            onClick = onPick
+        ).padding(vertical = Tokens.sp4, horizontal = Tokens.sp2),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
         if (multi) {

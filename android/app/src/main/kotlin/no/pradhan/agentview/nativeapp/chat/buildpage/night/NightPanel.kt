@@ -44,6 +44,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.PillTabs
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.TabItem
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TimeDialog
@@ -68,7 +69,7 @@ private val ALWAYS = listOf(
 internal fun NightPanel(page: BuildPage, plan: BuildPlan) {
     if (!page.place.night || plan.started) return
     val question = plan.before.firstOrNull()
-    if (question == null) SetNight(page, plan) else key(question.id) { Before(page, plan, question) }
+    if (question == null) SetNight(page, plan) else key(question.id) { Rests(Unit) { Before(page, plan, question) } }
 }
 
 @Composable

@@ -25,7 +25,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -55,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.R
 
 private const val DISABLED_ALPHA = 0.38f
@@ -68,6 +75,26 @@ private const val OUTLINE_ALPHA = 0.2f
 private const val ICON_VIEW = 18f
 private const val ICON_INSET = 1f
 private const val DASH_STROKES = 3
+
+// While true the buttons are grey and take no press.
+val LocalRests = compositionLocalOf { false }
+
+internal const val REST_MS = 500L
+
+@Composable
+internal fun takesPress(enabled: Boolean = true) = enabled && !LocalRests.current
+
+// A new card comes up where the last one was answered, and the second tap of a double tap must not answer it unread. So
+// the buttons in it rest for a moment. of: what the card asks; when that changes they rest again.
+@Composable
+fun Rests(of: Any?, content: @Composable () -> Unit) {
+    var rests by remember(of) { mutableStateOf(true) }
+    LaunchedEffect(of) {
+        delay(REST_MS)
+        rests = false
+    }
+    CompositionLocalProvider(LocalRests provides (rests || LocalRests.current), content = content)
+}
 
 enum class ButtonVariant { Filled, Outlined, Danger, Plain }
 
@@ -87,6 +114,7 @@ fun Button(
     fill: Boolean = false,
 ) {
     val c = av
+    val takes = takesPress(enabled)
     val (bg, fg) = when (variant) {
         ButtonVariant.Filled -> c.primary to c.onPrimary
         ButtonVariant.Outlined, ButtonVariant.Plain -> Color.Transparent to c.fg
@@ -106,8 +134,8 @@ fun Button(
             if (fill) Modifier.fillMaxWidth() else Modifier
         ).heightIn(
             min = h
-        ).alpha(if (enabled) 1f else DISABLED_ALPHA).clip(shape).background(bg).then(outline(variant, shape))
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = pad),
+        ).alpha(if (takes) 1f else DISABLED_ALPHA).clip(shape).background(bg).then(outline(variant, shape))
+            .clickable(enabled = takes, onClick = onClick).padding(horizontal = pad),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
     ) {

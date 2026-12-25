@@ -6,7 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::super::BuildPage;
-use super::super::question::{AskCard, Reach, ask_card, card_title};
+use super::super::question::{AskCard, Reach, ask_card, card_title, night_key};
 use super::rules::{Opened, asked_by};
 use super::small;
 use crate::chat::markdown;
@@ -151,6 +151,7 @@ impl BuildPage {
     }
 
     fn evening_asks(&self, plan: &BuildPlan, q: &NightQuestion, c: &Colors, cx: &Context<Self>) -> Div {
+        self.rest.of(&night_key(plan, q), cx);
         let name = asked_by(plan, q);
         let from = (!name.is_empty()).then(|| {
             let Some(n) = q.task else {

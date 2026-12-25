@@ -25,6 +25,7 @@ import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -38,8 +39,8 @@ internal fun Cards(page: BuildPage, build: EngineBuild, all: Waiting, from: Bool
     val problem = all.problems.firstOrNull()
     when {
         all.asks.isNotEmpty() -> QuestionPanel(page, build, all.asks, more, from)
-        missing != null -> NotBuiltPanel(page, build, missing, more, from)
-        problem != null -> ProblemPanel(page, build, problem, more, from)
+        missing != null -> Rests(missing.name) { NotBuiltPanel(page, build, missing, more, from) }
+        problem != null -> Rests(problem.id) { ProblemPanel(page, build, problem, more, from) }
     }
 }
 

@@ -27,6 +27,7 @@ use super::wiki::never_store::never_store;
 use super::wiki::rules::{memory_claim, next_claim, restated_claim, step_claim};
 use crate::held::Field;
 use crate::shell::history::{Spot, Top};
+use crate::theme::rest::Rest;
 use crate::theme::{Theme, kit};
 use crate::time::now_ms;
 use folder::{Done, FolderPage};
@@ -85,6 +86,8 @@ pub struct Memory {
     cursor: Option<String>,
     // The proposal decided on last by the cursor, which Undo goes back to.
     decided: Option<String>,
+    // The one after it came up just now.
+    rest: Rest,
     // A profile shows what was retired in place of what chats are told.
     retired: bool,
     place: Place,
@@ -149,6 +152,7 @@ impl Memory {
             desk,
             cursor: None,
             decided: None,
+            rest: Rest::default(),
             retired: false,
             place: Place::Overview,
             list: LongList::default(),
@@ -306,6 +310,10 @@ impl Memory {
 
     // Approves or rejects a proposal. The cursor goes on from it to the next one left.
     fn decide(&mut self, f: &Row, approve: bool, cx: &mut Context<Self>) {
+        if self.rest.now(cx) {
+            return;
+        }
+        self.rest.start(cx);
         let k = key(f);
         let order: Vec<String> = self.shown(cx).waiting.iter().map(key).collect();
         self.act(cx, |d, cx| {
@@ -321,6 +329,15 @@ impl Memory {
             self.decided = Some(k);
             self.list.ask();
         }
+    }
+
+    // Approves a proposal in place of the memory it repeats.
+    fn replace(&mut self, f: &Row, old: &Row, cx: &mut Context<Self>) {
+        if self.rest.now(cx) {
+            return;
+        }
+        self.rest.start(cx);
+        self.act(cx, |d, cx| d.replace(f, old, cx));
     }
 
     fn decide_key(&mut self, approve: bool, cx: &mut Context<Self>) {

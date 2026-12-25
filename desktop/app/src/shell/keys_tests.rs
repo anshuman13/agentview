@@ -14,6 +14,7 @@ use crate::hub::{meetings, memory, tasks};
 use crate::protocol::ClientMessage;
 use crate::settings::prefs::Prefs;
 use crate::sidebar::Page;
+use crate::theme::rest::REST;
 
 fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     state(shell, cx)["page"].clone()
@@ -478,6 +479,9 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     }
     assert_eq!(press("up", cx), (json!("work:p29"), 30));
     assert_eq!(press("a", cx), (json!("work:p30"), 29));
+    // Meant for the one before.
+    assert_eq!(press("r", cx), (json!("work:p30"), 29));
+    cx.executor().advance_clock(REST);
     // After the last one comes the first.
     assert_eq!(press("r", cx), (json!("work:p01"), 28));
     assert_eq!(press("cmd-z", cx), (json!("work:p30"), 29));
@@ -674,6 +678,7 @@ fn a_held_key_approves_one_memory(cx: &mut TestAppContext) {
     for (key, left) in [("a", 7), ("r", 6)] {
         hold(key, cx);
         assert_eq!(waiting(cx), left, "held {key}");
+        cx.executor().advance_clock(REST);
     }
 }
 

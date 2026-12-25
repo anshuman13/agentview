@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,7 +14,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.NewSessionSheet
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -27,13 +25,13 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StateRing
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import java.io.Serializable
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
@@ -83,7 +81,7 @@ internal fun RowCardView(row: HubRow, st: CodexState, now: Long, does: RowCardDo
         CardHead(card, press)
         card.steps.forEach { Step(it) }
         // Another state has other buttons in the same place.
-        if (card.buttons.isNotEmpty()) key(row.str("state")) { CardButtons(card.buttons, press) }
+        if (card.buttons.isNotEmpty()) Rests(row.str("state")) { CardButtons(card.buttons, press) }
     }
 }
 
@@ -124,15 +122,14 @@ private fun variantIn(buttons: List<RowButton>, i: Int) =
 @Composable
 private fun CardButtons(buttons: List<RowButton>, onPress: (RowButton) -> Unit) =
     CompositionLocalProvider(LocalSheetPadded provides true) {
-        val guard = Modifier.noTaps(!rememberAskReady())
         if (ownLines(buttons)) {
-            Column(guard, verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 buttons.forEachIndexed { i, b ->
                     Button(b.label, { onPress(b) }, variant = variantOf(i, buttons.size), fill = true)
                 }
             }
         } else {
-            ButtonRow(guard) {
+            ButtonRow {
                 buttons.forEachIndexed { i, b ->
                     Button(b.label, { onPress(b) }, Modifier.weight(1f), variant = variantIn(buttons, i))
                 }

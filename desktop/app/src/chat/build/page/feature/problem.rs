@@ -10,6 +10,7 @@ use super::night::Waiting;
 use super::review_rules::{problem_title, takes_work};
 use crate::chat::build::plain_name;
 use crate::protocol::{BuildAct, BuildProblem, BuildView};
+use crate::theme::rest::unless;
 use crate::theme::{Colors, kit, tokens};
 
 // from: what it is about, which opens. more: how many cards come after it.
@@ -85,14 +86,19 @@ impl BuildPage {
         } else {
             None
         };
+        let rests = self.rest.of(&format!("problem {}", problem.id), cx);
         let button = |id: &'static str, label: &'static str, again: bool| {
             let id_of = problem.id.clone();
-            kit::button(id, label, c)
-                .debug_selector(move || id.into())
-                .on_click(cx.listener(move |p, _, _, cx| {
-                    let id = id_of.clone();
-                    p.tell(BuildAct::Problem { id, again }, cx);
-                }))
+            unless(
+                rests,
+                kit::button(id, label, c).debug_selector(move || id.into()),
+                |b| {
+                    b.on_click(cx.listener(move |p, _, _, cx| {
+                        let id = id_of.clone();
+                        p.tell(BuildAct::Problem { id, again }, cx);
+                    }))
+                },
+            )
         };
         let shown = self.shown_problem.as_ref() == Some(&problem.id);
         let id = problem.id.clone();
