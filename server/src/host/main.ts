@@ -36,6 +36,7 @@ import { lastActive } from './summary.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
 import { restoreChats } from './restore/restoreChats.js';
+import { deleteChats, deleteOld, unmergedOf } from './remove/remove.js';
 import { SOCK } from '../socket.js';
 import { pidLock } from '../../../shared/node/pidLock.js';
 import { takeOver } from './takeover.js';
@@ -179,6 +180,12 @@ async function handle(req: HostRequest): Promise<unknown> {
       return broadcastLive();
     case 'restored':
       return restored(req.sessions);
+    case 'unmerged':
+      return unmergedOf(req.sessions);
+    case 'delete':
+      return deleteChats(req.sessions, req.unmerged);
+    case 'delete_old':
+      return deleteOld();
     case 'pins':
       return sendPins();
     case 'ask':

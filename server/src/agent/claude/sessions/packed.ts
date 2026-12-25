@@ -50,11 +50,6 @@ export const packedFolders = (id: string) =>
 
 const textOf = async (p: Packed) => (await unzip(await readFile(p.file))).toString('utf8');
 
-export const packedText = async (id: string) => {
-  const p = packedFiles().find((x) => x.id === id);
-  return p ? textOf(p) : '';
-};
-
 type Line = Omit<MessageHit, 'sessionId'> & { low: string };
 type Known = { chat: BinnedSession; lines: Line[] };
 

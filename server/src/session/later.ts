@@ -43,6 +43,11 @@ export class LaterStore {
     return this.all.find((p) => p.session === session && p.asks === asks && p.until > now)?.until;
   }
 
+  forget(sessions: string[]) {
+    const rest = this.all.filter((p) => !sessions.includes(p.session));
+    if (rest.length !== this.all.length) this.save(rest);
+  }
+
   // One whose time has passed only counts while its agent still waits, which keeps the time itself.
   set(session: string, asks: string, until: number | undefined, now = Date.now()) {
     const rest = this.all.filter((p) => p.until > now && !(p.session === session && p.asks === asks));

@@ -9,7 +9,7 @@ import { codexMcpConfig, codexMcpDef, codexMcpProbe, readCodexServers } from './
 import { codexInfo, codexTranscript, renameThread } from './threads.js';
 import { codexBin, codexSignedIn, codexUsed, forgetCodexLogin, NOT_SIGNED_IN } from './binary.js';
 import { codexUsage } from './usage.js';
-import { codexFirstCommit, codexList, codexRead, searchRollouts } from './transcripts.js';
+import { codexFirstCommit, codexList, codexRead, codexRemove, searchRollouts } from './transcripts.js';
 
 export const codexStrategy: ProviderStrategy = {
   driver: (_cwd, resume, fork, unattended) => codexDriver(resume, fork, unattended),
@@ -38,6 +38,7 @@ export const codexStrategy: ProviderStrategy = {
     firstCommit: (id) => codexFirstCommit(id),
     info: (id) => codexInfo(id),
     rename: (id, title) => renameThread(id, title),
+    remove: codexRemove,
   },
   connectors: codexConnectors,
   memory: (cwd) => readMemory(codexInstructionFiles(cwd)),

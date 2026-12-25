@@ -18,7 +18,7 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **Servers bind loopback plus NetBird.** Not a wildcard, so the LAN and other interfaces cannot reach :7777, :5173 or :7790 even before the per-request peer check.
 
-**Expired transcripts are archived, not deleted.** Bin expiry and old-chat deletes gzip the Claude transcript into `~/.mekk/transcripts/`, so a chat can be read again later; only Delete for good and Empty bin remove it.
+**A chat is deleted for good a week after it was archived.** From 25 December 2026 everything Mekk keeps for it goes ([the list](features/delete.md)). Until then a chat past its week was packed into `~/.mekk/transcripts/`, and those stay until you delete them, since nobody was told they would go. The clean-up never deletes unmerged work: only you can say that may go.
 
 **Idle chats go to the bin after a week, never a whole repo.** Auto-archive ran at 2 days and was removed (6 Dec 2026) after it binned whole projects; it came back on 20 Dec 2026 at 7 days, and the latest row of each folder always stays.
 

@@ -195,6 +195,7 @@ startChatUpkeep(
   busySessions,
   () => new Set([...live.chats.values()].flatMap((c) => (c.running && c.sessionId ? [c.sessionId] : []))),
   closeSession,
+  () => host.notify({ op: 'delete_old' }),
 );
 onPrsChanged((cwd) => host.notify({ op: 'prs_changed', cwd }));
 const { dispatch } = createRoutes({
@@ -225,7 +226,7 @@ async function handle(req: Request, server: Bun.Server<SocketData>): Promise<Res
   const url = new URL(req.url);
   // Hub syncs, git pushes and worktree creation may run past the 255 s idle limit; their own timeouts end them. The event
   // stream stays open for as long as the tab does.
-  if (req.method === 'POST' || url.pathname === '/api/events') server.timeout(req, 0);
+  if (req.method === 'POST' || req.method === 'DELETE' || url.pathname === '/api/events') server.timeout(req, 0);
   if (url.pathname === '/ws') {
     const data: SocketData = { url: req.url };
     return server.upgrade(req, { data }) ? undefined : new Response('Expected a WebSocket upgrade', { status: 400 });

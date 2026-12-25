@@ -8,8 +8,8 @@ export function idList(name: string) {
   const add = async (id: string) => {
     await store.update((list) => (list.includes(id) ? list : [id, ...list]));
   };
-  const drop = async (id: string) => {
-    await store.update((list) => (list.includes(id) ? list.filter((x) => x !== id) : list));
+  const drop = async (...ids: string[]) => {
+    await store.update((list) => (list.some((x) => ids.includes(x)) ? list.filter((x) => !ids.includes(x)) : list));
   };
   const route = async (method: string, id: string | null): Promise<{ status: number; body: unknown }> => {
     if (method === 'GET') return { status: 200, body: await store.read() };

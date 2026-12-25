@@ -41,13 +41,14 @@ export class Host {
     reply: Reply = () => {
       /* the caller wants no answer */
     },
+    ms = 60_000,
   ) {
     if (!this.send) return reply('The agent host is restarting, try again in a moment');
     const n = ++this.seq;
     // A host that stops answering must not leave the request open for good.
     const timer = setTimeout(() => {
       if (this.waiting.delete(n)) reply('The agent host did not answer in time');
-    }, 60_000);
+    }, ms);
     this.waiting.set(n, (err, r) => {
       clearTimeout(timer);
       reply(err, r);
@@ -66,8 +67,8 @@ export class Host {
     });
   }
 
-  req<T = unknown>(req: HostRequest) {
-    return new Promise<T>((ok, fail) => this.call(req, (err, r) => (err ? fail(new Error(err)) : ok(r as T))));
+  req<T = unknown>(req: HostRequest, ms?: number) {
+    return new Promise<T>((ok, fail) => this.call(req, (err, r) => (err ? fail(new Error(err)) : ok(r as T)), ms));
   }
 
   notify(req: HostRequest) {

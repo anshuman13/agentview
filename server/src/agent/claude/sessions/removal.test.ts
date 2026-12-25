@@ -4,13 +4,15 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dir, '../../../../..');
 const DIRS = ['server/src', 'assistant/src', 'shared'];
-const CALL = /\b(removeSession|removeChat|deleteSession)\(/g;
+const CALL = /\b(deleteSession|removeClaude|removeChat|deleteChats|deleteOld|store\.remove)\(/g;
 
-// The user's Delete (openRoutes) and the Bin's Empty (bin.ts, through pins.ts) are the only removers.
+// Your Delete and Delete all, and the clean-up of chats archived for a week, are the only removers. All of it goes through
+// removeChat.
 const ALLOWED: Record<string, string[]> = {
-  'server/src/agent/claude/sessions/bin.ts': ['deleteSession', 'deleteSession'],
-  'server/src/agent/claude/sessions/pins.ts': ['removeSession'],
-  'server/src/http/openRoutes.ts': ['removeChat'],
+  'server/src/agent/claude/sessions/remove.ts': ['removeClaude'],
+  'server/src/agent/claude/strategy.ts': ['removeClaude'],
+  'server/src/host/main.ts': ['deleteChats', 'deleteOld'],
+  'server/src/host/remove/remove.ts': ['removeChat', 'store.remove', 'removeChat'],
 };
 
 const files = (dir: string): string[] =>
@@ -23,7 +25,7 @@ const files = (dir: string): string[] =>
 const removers = (src: string) => [...src.matchAll(CALL)].map((m) => m[1]);
 
 describe('chat removal', () => {
-  it('has no caller beyond Delete and the Bin', () => {
+  it('has no caller beyond Delete, Delete all and the clean-up', () => {
     const found = Object.fromEntries(
       DIRS.flatMap(files).flatMap((f) => {
         const calls = removers(readFileSync(path.join(ROOT, f), 'utf8'));

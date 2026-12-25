@@ -32,6 +32,12 @@ export const linkSubChats = (add: { child: string; parent: string; via: SubVia; 
 export const linkSubChat = (child: string, parent: string, via: SubVia, at = Date.now()) =>
   linkSubChats([{ child, parent, via, at }]);
 
+// The links of these chats, from them and to them.
+export const forgetLinks = (ids: string[]) =>
+  store.update((links) =>
+    Object.fromEntries(Object.entries(links).filter(([c, l]) => ![c, l.parent].some((x) => ids.includes(x)))),
+  );
+
 export const groupOf = async (id: string) => {
   const root = await rootOf(id);
   return [root, ...(await childrenOf(root))];

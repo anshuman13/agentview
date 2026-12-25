@@ -401,7 +401,7 @@ anything else.
    `provider(id).<part>` and never imports `agent/claude/`, apart from the neutral chat state allowed by the
    `noRestrictedImports` overrides in `biome.json`. Its parts: `driver` (takes `unattended` and an account), `verifyLimits`, `accounts`, `logins` (the sign-ins for `/api/setup`),
    `rememberAccount`, `memory`, `memoryDirs`, `memoryFolders`, `resume`, `modelSet`, `settings` (OpenRouter's page);
-   `transcripts` (`path`, `list`, `read`, `tail`, `search`, `firstCommit`, `info`, `rename`; cross-provider callers such
+   `transcripts` (`path`, `list`, `read`, `tail`, `search`, `firstCommit`, `info`, `rename`, `remove`; cross-provider callers such
    as Sessions, chat search and summaries merge every store through `agent/allChats.ts`); `usage` (`keys`, `sample`,
    `chatKey`, `backfill`: plan samples per key, `codex` for Codex, so helper counts and limit text follow the chat's
    provider; drivers record tokens per turn, priced only in clients through `shared/usage/prices.ts`); `connectors` (`list`,

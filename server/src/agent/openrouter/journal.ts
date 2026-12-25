@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import type { ChatEvent, SavedSession } from '../../../../shared/protocol.js';
@@ -106,6 +106,9 @@ export const transcripts: Transcripts = {
     chat.info.title = title;
     writeJsonSync(file(id), chat);
     return true;
+  },
+  remove: async (id) => {
+    if (valid(id)) rmSync(file(id), { force: true });
   },
   tail: async (id) =>
     read(id)

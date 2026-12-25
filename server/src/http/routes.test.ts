@@ -11,7 +11,6 @@ const mocks = {
   isWorkspaceRepo: vi.fn(),
   createWorktree: vi.fn(),
   listSessions: vi.fn(),
-  removeChat: vi.fn(),
   archiveChats: vi.fn(async (ids: string[]) => ids),
   listBin: vi.fn(),
   listTerminals: vi.fn(),
@@ -62,11 +61,10 @@ vi.mock('../agent/claude/sessions/sessions.js', () => ({
   fileTail: vi.fn(),
 }));
 vi.mock('../agent/archive.js', () => ({ archiveChats: mocks.archiveChats }));
-vi.mock('../agent/claude/sessions/pins.js', () => ({ removeChat: mocks.removeChat, pinsRoute: vi.fn() }));
+vi.mock('../agent/claude/sessions/pins.js', () => ({ pinsRoute: vi.fn() }));
 vi.mock('../agent/claude/sessions/bin.js', () => ({
   listBin: mocks.listBin,
   binnedIds: async () => new Set<string>(),
-  emptyBin: vi.fn(),
   restoreSessions: mocks.restoreSessions,
   helperWorktrees: mocks.helperWorktrees,
 }));
@@ -143,6 +141,27 @@ describe('routes', () => {
       path: '/r/.claude/worktrees/agent-a',
       branch: 'worktree-agent-a',
     });
+  });
+
+  it('names the chats with unmerged work instead of deleting, and says why one could not be deleted', async () => {
+    const chat = { sessionId: 's', title: 'Shop' };
+    const answers = [
+      { unmerged: [chat], failed: [] },
+      { unmerged: [], failed: [{ ...chat, why: 'codex is busy' }] },
+      { unmerged: [], failed: [] },
+    ];
+    const req = vi.fn(async () => answers.shift());
+    const deps = { host: { req, notify: () => undefined } as unknown as RouteDeps['host'] };
+    const asked = await call('DELETE', '/api/sessions/bin', undefined, deps);
+    expect(asked).toMatchObject({ code: 409, json: { unmerged: [chat] } });
+    const failing = await call('DELETE', '/api/sessions/bin?unmerged=1', undefined, deps);
+    expect(failing).toMatchObject({ code: 409, json: { error: 'Could not delete Shop: codex is busy' } });
+    expect((await call('DELETE', '/api/sessions?id=s&purge', undefined, deps)).code).toBe(200);
+    expect(req.mock.calls.map(([r]: unknown[]) => r)).toEqual([
+      { op: 'delete', unmerged: false },
+      { op: 'delete', unmerged: true },
+      { op: 'delete', sessions: ['s'], unmerged: false },
+    ]);
   });
 
   it('marks the row of a sub-chat as unread, tells the host and lists the mark on the row only', async () => {

@@ -67,12 +67,6 @@ describe('no chat is lost', () => {
     expect((await bin.listBin()).map((b) => b.sessionId)).not.toContain(id(1, 3));
     expect(await pins.listPins()).toContain(id(1, 3));
   });
-
-  it('drops the pin when a chat is deleted for good', async () => {
-    await pins.pin(id(2, 3));
-    await pins.removeChat(id(2, 3));
-    expect(await pins.listPins()).not.toContain(id(2, 3));
-  });
 });
 
 describe('a pinned chat', () => {

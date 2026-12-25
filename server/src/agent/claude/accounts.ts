@@ -58,6 +58,7 @@ export function loggedIn(a: Account) {
 export const loggedInAccounts = () => ORDER.filter(loggedIn);
 
 export const configDir = (a: Account) => DIRS[a];
+export const configDirs = () => Object.values(DIRS);
 
 const usable = (a: Account, now: number) => loggedIn(a) && limitedUntil(a) <= now;
 
@@ -247,6 +248,12 @@ export const accountUsed = (a: Account) =>
 export function rememberAccount(sessionId: string, a: Account) {
   if (chatAccounts[sessionId] === a) return;
   chatAccounts[sessionId] = a;
+  save(CHATS, chatAccounts);
+}
+
+export function forgetAccount(sessionId: string) {
+  if (!chatAccounts[sessionId]) return;
+  delete chatAccounts[sessionId];
   save(CHATS, chatAccounts);
 }
 

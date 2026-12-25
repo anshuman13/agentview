@@ -9,6 +9,7 @@ import { defaultBase, git as gitIn, mainCheckout, safeGit } from './git.js';
 import { mergedPrNumber } from '../integrations/github.js';
 import { exec as run } from '../../../shared/node/exec.js';
 import { cached } from '../cached.js';
+import { log } from '../log.js';
 
 const paseoMissing = (err: unknown) =>
   (err as { code?: string }).code === 'ENOENT' ||
@@ -286,11 +287,17 @@ export async function removeMergedTree(repo: string, dir: string) {
   return true;
 }
 
-const removeTree = async (repo: string, dir: string) => {
+export const removeTree = async (repo: string, dir: string, force = false) => {
   const id = (await paseoSpaces()).find((w) => w.cwd === dir)?.id;
   if (id) await paseo(['workspace', 'archive', id], 60_000);
-  else await safeGit(repo, ['worktree', 'remove', dir]);
+  else await safeGit(repo, ['worktree', 'remove', ...(force ? ['--force'] : []), dir]);
 };
+
+// Notes on a branch that Mekk made it, and for which worktree. git keeps the note when the branch gets another name.
+export const markMade = (repo: string, branch: string, dir: string) =>
+  safeGit(repo, ['config', `branch.${branch}.mekk`, dir]).catch((err) =>
+    log('worktree', `could not mark the branch ${branch}`, err),
+  );
 
 // Removes the worktree of a chat the user deleted. Uncommitted files are committed to its branch first, and a branch that
 // is not merged stays: its name comes back.
@@ -362,6 +369,7 @@ export async function addTaskTree(cwd: string, tree: TaskTree, base: string) {
   const old = await isCommit(cwd, `refs/heads/${tree.branch}`);
   const at = old ? [tree.dir, tree.branch] : ['--no-track', '-b', tree.branch, tree.dir, base];
   await safeGit(cwd, ['worktree', 'add', '-q', ...(old ? ['-f'] : []), ...at]);
+  await markMade(cwd, tree.branch, tree.dir);
   await mkdir(tree.cwd, { recursive: true });
 }
 

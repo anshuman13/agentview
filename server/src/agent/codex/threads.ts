@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { SavedSession } from '../../../../shared/protocol.js';
 import { jsonFile, readJsonSync } from '../../../../shared/node/json.js';
+import { withoutKeys } from '../../../../shared/util.js';
 import { STATE_DIR } from '../../config.js';
 
 // Codex keeps its threads in its own store; this is the list Mekk shows for them, with the folder each one ran in.
@@ -19,16 +20,7 @@ export const noteThread = (id: string, patch: Partial<SavedThread> & { cwd: stri
     [id]: { ...all[id], summary: all[id]?.summary ?? '', lastModified: Date.now(), ...patch },
   }));
 
-export const forgetThread = async (id: string) => {
-  let had = false;
-  await store.update((all) => {
-    had = id in all;
-    if (!had) return all;
-    const { [id]: _gone, ...rest } = all;
-    return rest;
-  });
-  return had;
-};
+export const forgetThread = (id: string) => store.update((all) => withoutKeys(all, [id]));
 
 const savedOf = (sessionId: string, t: SavedThread): SavedSession => ({
   sessionId,

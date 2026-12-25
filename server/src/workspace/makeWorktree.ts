@@ -18,13 +18,13 @@ export function branchSlug(text: string, now = new Date()) {
 // default branch, or at `from`.
 export async function makeWorktree(repo: string, branch: string, from?: string) {
   try {
-    return { dir: await createWorktree(repo, branch, from), paseo: true };
+    return { dir: await createWorktree(repo, branch, from), branch, paseo: true };
   } catch (err) {
     if (!/paseo is not (installed|running)|not a Paseo project/.test(String(err))) throw err;
     const dir = path.join(path.dirname(repo), '.tries', `${path.basename(repo)}-${branch.split('/').pop()}`);
     const base = from ?? (await newestBase(repo));
     await git(repo, ['worktree', 'add', '--no-track', '-b', branch, dir, base]);
-    return { dir, paseo: false };
+    return { dir, branch, paseo: false };
   }
 }
 

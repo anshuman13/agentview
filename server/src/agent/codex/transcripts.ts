@@ -1,13 +1,16 @@
 import os from 'node:os';
 import path from 'node:path';
-import { readdir, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import type { ChatEvent, SavedSession } from '../../../../shared/protocol.js';
 import { commitOf, snippetAround } from '../transcriptText.js';
 import type { MessageHit } from '../types.js';
 import { historyEvents, rolloutPlan } from './events.js';
 import type { Thread, ThreadListResponse } from './protocol.js';
+import { errText } from '../../../../shared/util.js';
+import { codexBin } from './binary.js';
 import { codexAdmin } from './rpc.js';
-import { codexSessions, codexTranscript } from './threads.js';
+import { codexSessions, codexThread, codexTranscript, forgetThread } from './threads.js';
 
 type Rpc = { request<T>(method: string, params: unknown): Promise<T> };
 
@@ -69,16 +72,6 @@ export async function codexList(): Promise<SavedSession[]> {
     .catch(() => null);
   return threads ? mergeThreads(threads, saved) : saved;
 }
-
-export const isCodexId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-7/.test(id);
-
-export const codexArchive = (id: string) =>
-  codexAdmin()
-    .then((rpc) => rpc.request('thread/archive', { threadId: id }))
-    .then(
-      () => true,
-      () => false,
-    );
 
 export const codexRead = (id: string) =>
   codexAdmin().then(
@@ -152,6 +145,24 @@ export function rolloutCommit(text: string) {
     if (c) return c;
   }
   return null;
+}
+
+// Codex deletes its own files of a thread. Without Codex on this Mac, or with one from before thread/delete, they are
+// deleted here.
+export async function codexRemove(
+  id: string,
+  dirs = [CODEX_SESSIONS, `${path.dirname(CODEX_SESSIONS)}/archived_sessions`],
+) {
+  const files = async () => (await Promise.all(dirs.map(rollouts))).flat().filter((f) => f.endsWith(`-${id}.jsonl`));
+  if ((await files()).length) {
+    const err = await codexAdmin()
+      .then((rpc) => rpc.request('thread/delete', { threadId: id }))
+      .then(() => null, errText);
+    if (err && existsSync(codexBin()) && !/unknown variant|method not found/i.test(err))
+      throw new Error(`Codex: ${err}`);
+    for (const f of await files()) await rm(f, { force: true });
+  }
+  if (await codexThread(id)) await forgetThread(id);
 }
 
 async function rolloutFile(id: string, dir: string) {

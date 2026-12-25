@@ -10,13 +10,11 @@ let home: string;
 let cwd: string;
 let archiveChats: typeof import('../../archive.js').archiveChats;
 let bin: typeof import('./bin.js');
-let sessions: typeof import('./sessions.js');
 const ID = '11111111-1111-4111-8111-111111111111';
 const OLD = '22222222-2222-4222-8222-222222222222';
 const EXP = '55555555-5555-4555-8555-555555555555';
 const slug = () => cwd.replace(/[^a-zA-Z0-9]/g, '-');
 const project = () => path.join(home, '.claude', 'projects', slug());
-const archive = () => path.join(home, '.mekk', 'transcripts', slug());
 
 const transcript = (id: string, daysOld = 0) => {
   const dir = project();
@@ -40,7 +38,6 @@ beforeAll(async () => {
   transcript(OLD, 8);
   ({ archiveChats } = await import('../../archive.js'));
   bin = await import('./bin.js');
-  sessions = await import('./sessions.js');
 });
 
 afterAll(() => {
@@ -57,20 +54,18 @@ describe('archiveChats', () => {
 });
 
 describe('listBin', () => {
-  it('archives an expired entry gzipped with its subagents and leaves no source', async () => {
+  it('keeps the messages of a chat past its day, for the clean-up to delete', async () => {
     transcript(EXP);
-    const sub = path.join(project(), EXP, 'subagents');
-    fs.mkdirSync(sub, { recursive: true });
-    fs.writeFileSync(path.join(sub, 'agent-1.jsonl'), '{}\n');
     await archiveChats([EXP]);
-    const packed = (await bin.listBin(Date.now() + BIN_MS + 1000)).find((b) => b.sessionId === EXP);
-    expect(packed).toMatchObject({ title: 'first prompt' });
-    expect(packed?.until).toBeUndefined();
-    const gz = path.join(archive(), `${EXP}.jsonl.gz`);
-    expect(new TextDecoder().decode(Bun.gunzipSync(fs.readFileSync(gz)))).toContain('first prompt');
-    expect(fs.existsSync(path.join(archive(), EXP, 'subagents', 'agent-1.jsonl'))).toBe(true);
-    expect(fs.existsSync(path.join(project(), `${EXP}.jsonl`))).toBe(false);
-    expect(fs.existsSync(path.join(project(), EXP))).toBe(false);
-    expect((await sessions.listSessions()).map((s) => s.sessionId)).not.toContain(EXP);
+    await bin.noteInBin([EXP], { deletedAt: Date.now() - 2 * BIN_MS });
+    const found = (await bin.listBin()).find((b) => b.sessionId === EXP);
+    expect(found?.until).toBeLessThan(Date.now());
+    expect(fs.existsSync(path.join(project(), `${EXP}.jsonl`))).toBe(true);
+  });
+
+  it('names no day for a chat with unmerged work, and does not bring back one that is half deleted', async () => {
+    await bin.noteInBin([EXP], { unmerged: true, half: true });
+    expect((await bin.listBin()).find((b) => b.sessionId === EXP)).not.toHaveProperty('until');
+    await expect(bin.restoreSessions([EXP])).rejects.toThrow('Part of this chat is deleted already');
   });
 });

@@ -1,7 +1,7 @@
 # Chats
 
 Codex threads stay in Codex's own store and OpenRouter chats in Mekk's journal ([models.md](models.md)). Claude
-chats are kept until the user deletes them: every SDK query Mekk starts passes `cleanupPeriodDays: 36500`
+chats are kept until they are [deleted](delete.md), by the user or a week after they were archived: every SDK query Mekk starts passes `cleanupPeriodDays: 36500`
 (`shared/node/transcripts.ts`) as flag settings, so Claude Code's own 30-day cleanup does not delete old, pinned or
 binned transcripts. The frozen summaries query (`server/src/agent/claude/sessions/summaries.ts`) does not pass it yet.
 
@@ -355,8 +355,9 @@ compiles Rust. Chats from before this, folders outside git and chats started in 
 - **When the work is done** the chat commits, rebases onto the default branch, runs the checks and pushes the way the project's
   rules say. A finished build is asked to do the same
 - **Removed** once its work is on the default branch or its pull request has merged, nothing is uncommitted and the chat has been quiet for 30
-  minutes. The next edit makes a new one. Deleting the chat removes it at once: uncommitted files are
-  committed to its branch first, and a branch that is not merged is kept, so a chat taken back from the Bin goes on from it
+  minutes. The next edit makes a new one. Archiving the chat removes it at once: uncommitted files are
+  committed to its branch first, and a branch that is not merged is kept, so a chat taken back from the Bin goes on from it.
+  [Deleting it for good](delete.md) removes that branch too
 - **Forks and /subtask copies** get their own, from their parent's last commit
 - **What shows**: the Mac's header has the branch with "3 uncommitted" or "2 not merged", or "main, shared folder" (`chat-tree.json`). Explorer, Source
   Control, the diff and new terminals follow the worktree; a terminal from before says which folder it is in

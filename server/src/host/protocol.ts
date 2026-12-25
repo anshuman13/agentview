@@ -58,6 +58,12 @@ export type HostRequest =
   | { op: 'seen'; row: string }
   // These chats are taken out of the archive.
   | { op: 'restored'; sessions: string[] }
+  // Which of these chats have work that is not merged; without sessions, of all archived ones.
+  | { op: 'unmerged'; sessions?: string[] }
+  // Deletes them for good. Nothing is deleted when one has unmerged work, unless `unmerged` says that may go too.
+  | { op: 'delete'; sessions?: string[]; unmerged?: boolean }
+  // Deletes the chats that were archived for a week.
+  | { op: 'delete_old' }
   // The pinned or the muted chats changed.
   | { op: 'pins' }
   | { op: 'ask'; cwd: string; prompt: string; from?: string; fresh?: boolean }
@@ -78,6 +84,9 @@ export type BuildAsk =
   | { ask: 'design' }
   | { ask: 'transcript'; task: number; try?: number; before?: string; limit?: number }
   | { ask: 'act'; act: BuildAct };
+
+export type ChatName = { sessionId: string; title: string };
+export type Deleted = { unmerged: ChatName[]; failed: (ChatName & { why: string })[] };
 
 export type Hello = {
   last: string;

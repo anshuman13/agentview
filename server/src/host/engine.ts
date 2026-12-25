@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { plural } from '../../../shared/util.js';
@@ -292,6 +292,14 @@ export function resumeEngineBuilds() {
   }
   // One that ended just before the restart has not started the next.
   for (const b of allBuilds()) if (b.build.status === 'waiting') beginNext(b.id);
+}
+
+// Its chat is deleted.
+export function forgetBuild(id: string) {
+  runners.get(id)?.close();
+  runners.delete(id);
+  rmSync(fileOf(id), { force: true });
+  builds().delete(id);
 }
 
 export function holdEngine(on: boolean) {

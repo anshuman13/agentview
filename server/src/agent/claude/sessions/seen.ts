@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { jsonFile, failed } from '../../../../../shared/node/json.js';
+import { withoutKeys } from '../../../../../shared/util.js';
 
 type TurnEnd = { at: number; failed?: true };
 // Both are keyed by the chat's row: the first session of a chat split by /clear or run by a build.
@@ -39,15 +40,9 @@ export const markTurnEnd = async (row: string, end: TurnEnd) => {
   await endStore.update((map) => ({ ...map, [row]: end }));
 };
 
-const without = <T>(map: Record<string, T>, id: string) => {
-  if (!(id in map)) return map;
-  const { [id]: _, ...rest } = map;
-  return rest;
-};
-
-export const forgetMarks = async (id: string) => {
-  await seenStore.update((map) => without(map, id));
-  await endStore.update((map) => without(map, id));
+export const forgetMarks = async (ids: string[]) => {
+  await seenStore.update((map) => withoutKeys(map, ids));
+  await endStore.update((map) => withoutKeys(map, ids));
 };
 
 export const seenRoute = async (

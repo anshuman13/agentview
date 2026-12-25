@@ -1158,6 +1158,10 @@ export type BinnedSession = {
   deletedAt: number;
   // When it is deleted for good. Not there for one that stays until you delete it.
   until?: number;
+  // It stays past its day, because its worktree has work that is not merged.
+  unmerged?: true;
+  // Why it could not be deleted. The next try goes on from there.
+  failed?: string;
 };
 
 export type RepoKind = 'new' | 'web' | 'service' | 'infra' | 'data' | 'app' | 'docs' | 'other';

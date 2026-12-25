@@ -247,6 +247,14 @@ export class Runs {
     this.onEnd(run, failed);
   }
 
+  // Its chat is deleted.
+  drop(ids: string[]) {
+    if (!this.runs.some((r) => ids.includes(r.id))) return;
+    this.runs = this.runs.filter((r) => !ids.includes(r.id));
+    this.touch();
+    this.flush();
+  }
+
   answer(chatId: string) {
     // A message in the chat answers no build on the engine: those have their own.
     const asked = this.runs.filter((r) => r.chatId === chatId && r.asked && !r.engine);

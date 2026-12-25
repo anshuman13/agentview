@@ -1,4 +1,5 @@
-import { chatTitle, errText } from '../../../shared/util.js';
+import type { Deleted } from '../host/protocol.js';
+import { chatTitle, errText, plural } from '../../../shared/util.js';
 import type { ChatCron } from '../../../shared/chat/crons.js';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
@@ -9,10 +10,10 @@ import { openInChrome } from '../chrome/chrome.js';
 import { isProvider, provider, providerOf, providerOptions, strategyOf } from '../agent/registry.js';
 import { cancelSignIn, sendSignInCode, signInView, startSignIn } from '../agent/signIn.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
-import { binnedIds, emptyBin, helperWorktrees, listBin, restoreSessions } from '../agent/claude/sessions/bin.js';
+import { binnedIds, helperWorktrees, listBin, restoreSessions } from '../agent/claude/sessions/bin.js';
 import { archiveChats } from '../agent/archive.js';
 import { mutesRoute } from '../agent/mutes.js';
-import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
+import { pinsRoute } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
 import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent/allChats.js';
 import { readMarks, rowMark, seenRoute } from '../agent/claude/sessions/seen.js';
@@ -77,8 +78,31 @@ const sketchAsk = ({ searchParams: q }: URL): SketchAsk => ({
   screen: q.get('screen') ?? '',
 });
 
-// Archives a chat with its sub-chats and builds, or deletes them for good (purge).
+const DELETE_MS = 30 * 60_000;
+
+// Nothing is deleted while a chat has unmerged work, until `unmerged` says that may go too. Without sessions, all archived.
+async function removeForGood(d: RouteDeps, sessions: string[] | undefined, q: URLSearchParams) {
+  const unmergedToo = q.get('unmerged') === '1';
+  const { unmerged, failed: left } = await d.host.req<Deleted>(
+    { op: 'delete', ...(sessions && { sessions }), unmerged: unmergedToo },
+    DELETE_MS,
+  );
+  const [first] = left;
+  if (unmerged.length) {
+    const error = `${plural(unmerged.length, 'chat')} ${unmerged.length === 1 ? 'has' : 'have'} work that is not merged`;
+    return { status: 409, body: { error, unmerged } };
+  }
+  if (!first) return { ok: true, purged: true };
+  const more = left.length > 1 ? `, and ${left.length - 1} more` : '';
+  return {
+    status: 409,
+    body: { error: `Could not delete ${first.title || 'the chat'}${more}: ${first.why}`, failed: left },
+  };
+}
+
+// Archives a chat with its sub-chats and builds, or deletes it for good (purge).
 async function removeRow(d: RouteDeps, { searchParams: q }: URL) {
+  if (q.has('purge')) return removeForGood(d, [q.get('id') ?? ''], q);
   // only: one build of a row, with its sub-chats, and not the chat that started it.
   const row = q.get('id') ?? '';
   const only = q.has('only');
@@ -90,9 +114,7 @@ async function removeRow(d: RouteDeps, { searchParams: q }: URL) {
   await stopBuilds(d, ids);
   for (const chat of chats) await d.closeByUser(chat);
   for (const id of ids) for (const w of await helperWorktrees(id)) await removeHelperWorktree(w);
-  const purge = q.has('purge');
-  if (purge) for (const id of ids) await removeChat(id);
-  const archived = purge ? [] : await archiveChats(ids);
+  const archived = await archiveChats(ids);
   void deleteTrees(ids).catch((err) => log('worktree', 'could not remove the worktree of a deleted chat', err));
   return { purged: !archived.length };
 }
@@ -130,9 +152,11 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       if (method === 'POST' && row) d.host.notify({ op: 'seen', row });
       return res;
     }),
-    'DELETE /api/sessions/bin': entry(async () => {
-      await emptyBin();
-      return { ok: true };
+    'DELETE /api/sessions/bin': entry(({ url }) => removeForGood(d, undefined, url.searchParams)),
+    // The chats a delete would ask about: this one, or all archived ones.
+    'GET /api/sessions/unmerged': entry(({ url }) => {
+      const id = url.searchParams.get('id');
+      return d.host.req({ op: 'unmerged', ...(id !== null && { sessions: [id] }) }, DELETE_MS);
     }),
     'ANY /api/sessions/bin': entry(() => listBin()),
     'POST /api/sessions/restore': entry(async ({ url }) => {

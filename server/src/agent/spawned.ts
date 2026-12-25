@@ -38,6 +38,18 @@ export const spawnedOf = async (parent: string) =>
     .sort(([, a], [, b]) => a.at - b.at)
     .map(([child]) => child);
 
+// The builds and side chats that these chats started.
+export const startedBy = async (ids: string[]) =>
+  Object.entries(await store.read())
+    .filter(([child, l]) => ids.includes(l.parent) && !ids.includes(child))
+    .map(([child]) => child);
+
+// A chat that a deleted one started stays, without the link.
+export const forgetSpawned = (ids: string[]) =>
+  store.update((links) =>
+    Object.fromEntries(Object.entries(links).filter(([c, l]) => ![c, l.parent].some((x) => ids.includes(x)))),
+  );
+
 export async function rowOf(id: string) {
   const links = await listSpawned();
   const mine = await groupOf(id);

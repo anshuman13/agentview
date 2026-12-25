@@ -263,6 +263,8 @@ export type Transcripts = {
   firstCommit(id: string): Promise<{ hash: string; subject: string } | null>;
   info(id: string): Promise<SavedSession | null>;
   rename(id: string, title: string): Promise<boolean>;
+  // Deletes everything the agent keeps for the chat, and does nothing for a chat it does not have.
+  remove(id: string): Promise<void>;
 };
 
 // The provider's connectors (claude.ai connectors, ChatGPT apps), grouped by account.

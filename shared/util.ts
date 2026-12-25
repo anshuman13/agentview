@@ -11,6 +11,13 @@ export const ymd = (t: number, sep = '-') => {
 };
 export const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+// The map without these keys, and the same one when it has none of them, so a store is not written again.
+export const withoutKeys = <T>(map: Record<string, T>, gone: Iterable<string>): Record<string, T> => {
+  const drop = new Set(gone);
+  const left = Object.entries(map).filter(([key]) => !drop.has(key));
+  return left.length === Object.keys(map).length ? map : Object.fromEntries(left);
+};
+
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

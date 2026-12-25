@@ -3,12 +3,12 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ChatTreeInfo } from '../../../shared/protocol.js';
 import { jsonFile, readJsonSync } from '../../../shared/node/json.js';
-import { errText, inside } from '../../../shared/util.js';
+import { errText, inside, withoutKeys } from '../../../shared/util.js';
 import { log } from '../log.js';
 import { defaultBase, git, mainCheckout, safeGit } from './git.js';
 import { branchSlug, makeWorktree } from './makeWorktree.js';
 import { readyTree } from './readyTree.js';
-import { onDefault, removeDeletedTree, removeMergedTree } from './worktrees.js';
+import { markMade, onDefault, removeDeletedTree, removeMergedTree } from './worktrees.js';
 
 // Every chat started in a git project works in a worktree of its own. This holds which one, by session id.
 export type SavedTree = {
@@ -17,6 +17,8 @@ export type SavedTree = {
   dir?: string;
   // The checkouts this chat must not write to besides the main one: its earlier worktrees, and its parent's for a fork.
   old?: string[];
+  // Those of them that this chat worked in itself.
+  made?: string[];
   // The branch a fork starts from.
   from?: string;
   // The chat runs in the worktree itself, as a build does.
@@ -33,6 +35,9 @@ export const saveTree = (sessionId: string, tree: SavedTree) =>
   store.update((all) =>
     JSON.stringify(all[sessionId]) === JSON.stringify(tree) ? all : { ...all, [sessionId]: tree },
   );
+
+export const savedTrees = () => store.read();
+export const forgetTrees = (ids: string[]) => store.update((all) => withoutKeys(all, ids));
 
 // Mekk's own repo is left out for now: only its main checkout may compile Rust (a card on the board has the review).
 const MEKK = path.resolve(import.meta.dir, '../../..');
@@ -147,14 +152,21 @@ export class ChatTree {
   }
 
   private async make() {
-    const { repo, from, old = [], dir: gone } = this.saved;
+    const { repo, from, old = [], dir: gone, made: had = [] } = this.saved;
     try {
       const made = await makeWorktree(repo, `chat/${branchSlug(this.hooks.title())}`, from);
       const dir = realpathSync(made.dir);
       await readyTree(repo, dir, made.paseo).catch((err) =>
         log('worktree', `could not set up ${path.basename(dir)}`, err),
       );
-      this.saved = { repo, dir, old: gone && !old.includes(gone) ? [...old, gone] : old };
+      await markMade(repo, made.branch, dir);
+      const mine = gone && !had.includes(gone) ? [...had, gone] : had;
+      this.saved = {
+        repo,
+        dir,
+        old: gone && !old.includes(gone) ? [...old, gone] : old,
+        ...(mine.length && { made: mine }),
+      };
       this.save();
       this.hooks.changed();
       return dir;
@@ -238,7 +250,12 @@ export async function deleteTrees(sessionIds: string[]) {
       Object.fromEntries(
         Object.entries(now).map(([id, t]) => {
           if (t.dir !== dir) return [id, t];
-          return [id, own ? { ...t, from } : { repo, old: [...(t.old ?? []), dir], ...(from && { from }) }];
+          return [
+            id,
+            own
+              ? { ...t, from }
+              : { repo, old: [...(t.old ?? []), dir], made: [...(t.made ?? []), dir], ...(from && { from }) },
+          ];
         }),
       ),
     );
@@ -258,6 +275,7 @@ export async function ownTree(cwd: string, title: string) {
   if (!repo) return null;
   const made = await makeWorktree(repo, `chat/${branchSlug(title)}`);
   const dir = realpathSync(made.dir);
+  await markMade(repo, made.branch, dir);
   await readyTree(repo, dir, made.paseo);
   return { cwd: path.join(dir, path.relative(repo, realpathSync(cwd))), saved: { repo, dir, own: true as const } };
 }

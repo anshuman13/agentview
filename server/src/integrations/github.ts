@@ -379,6 +379,24 @@ export async function mergedPrNumber(cwd: string, branch: string) {
   )[0]?.number;
 }
 
+// The commits at which pull requests of the branch were merged.
+export async function mergedPrTips(cwd: string, branch: string) {
+  const out = await gh(
+    cwd,
+    'pr',
+    'list',
+    '--head',
+    branch,
+    '--state',
+    'merged',
+    '--json',
+    'headRefOid',
+    '--limit',
+    '5',
+  );
+  return (JSON.parse(out) as { headRefOid: string }[]).map((p) => p.headRefOid);
+}
+
 export async function prForBranch(cwd: string, branch: string): Promise<string | undefined> {
   try {
     return JSON.parse(await gh(cwd, 'pr', 'view', branch, '--json', 'url')).url;

@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { AgentRuntime, Provider, ProviderOption } from '../../../shared/protocol.js';
 import { providerLabel } from '../../../shared/workspace/providers.js';
 import { readJsonSync, writeJsonSync } from '../../../shared/node/json.js';
+import { withoutKeys } from '../../../shared/util.js';
 import { STATE_DIR } from '../config.js';
 import { configured } from './openrouter/settings.js';
 import { nativeStrategy, unavailable } from './openrouter/strategy.js';
@@ -111,6 +112,12 @@ export function rememberProvider(id: string, p: Provider, runtime = defaults[p])
   const all = records();
   if (saved && typeof all[id] === 'object') return;
   writeJsonSync(FILE, { ...all, [id]: { provider: p, runtime } });
+}
+
+export function forgetProviders(ids: string[]) {
+  const all = records();
+  const left = withoutKeys(all, ids);
+  if (left !== all) writeJsonSync(FILE, left);
 }
 
 export function strategyOf(id: string) {

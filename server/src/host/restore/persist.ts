@@ -1,9 +1,9 @@
 import os from 'node:os';
 import path from 'node:path';
 import { unlinkSync } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import type { AgentSession } from '../../session/session.js';
-import { writeJson, writeJsonSync } from '../../../../shared/node/json.js';
+import { readJson, writeJson, writeJsonSync } from '../../../../shared/node/json.js';
 import { crashSaved, stoppedOf, type PersistedChat } from './restore.js';
 import { runs } from '../listing.js';
 import { SOCK } from '../../socket.js';
@@ -21,6 +21,17 @@ export function remember(chat: AgentSession) {
   writeFile(LAST, JSON.stringify({ sessionId, cwd: chat.cwd })).catch(() => {
     /* best effort: the last chat is only a hint for the next start */
   });
+}
+
+// These chats are deleted, so no restart opens them.
+export async function forgetSaved(ids: string[]) {
+  hub.unrestored = hub.unrestored.filter((c) => !ids.includes(c.sessionId));
+  const last = await readJson<{ sessionId?: string } | null>(LAST, null);
+  if (last?.sessionId && ids.includes(last.sessionId)) {
+    await rm(LAST, { force: true });
+    remembered = '';
+  }
+  saveSoon();
 }
 
 export function saveAndExit() {

@@ -6,8 +6,9 @@ export function startChatUpkeep(
   busy: () => Set<string>,
   running: () => Set<string>,
   close: (sessionId: string) => Promise<void>,
+  clean: () => void,
 ) {
-  startAutoArchive(busy, close);
+  startAutoArchive(busy, close, clean);
   startSubChatScan();
   startSummaries(running);
 }

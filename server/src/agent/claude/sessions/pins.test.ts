@@ -5,13 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../../../testing.js';
 
 let home: string;
-let mutes: typeof import('../../mutes.js');
 let pins: typeof import('./pins.js');
 
 beforeAll(async () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'pins-'));
   stubEnv('HOME', home);
-  mutes = await import('../../mutes.js');
   pins = await import('./pins.js');
 });
 
@@ -26,19 +24,5 @@ describe('pins', () => {
     await pins.pin('b');
     await pins.pin('a');
     expect(await pins.listPins()).toEqual(['b', 'a']);
-  });
-
-  it('removing a chat for good drops its mute too', async () => {
-    await mutes.mute('m');
-    await mutes.mute('n');
-    await pins.removeChat('m');
-    expect(await mutes.listMutes()).toEqual(['n']);
-  });
-
-  it('removing a chat drops only its pin', async () => {
-    await pins.pin('x');
-    await pins.pin('y');
-    await pins.removeChat('x');
-    expect(await pins.listPins()).toEqual(['y', 'b', 'a']);
   });
 });

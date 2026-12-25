@@ -23,6 +23,7 @@ import { fileTail, listSessions, renameClaude, savedSession, sessionInfo } from 
 import { loadOpenRouter, openRouterView, saveOpenRouter } from './openrouter.js';
 import type { RawUsage } from '../../usage/store.js';
 import { claudeLogins } from './signIn.js';
+import { removeClaude } from './sessions/remove.js';
 import { claudeRules, sandboxOf } from './unattended.js';
 import { claudeResume } from '../resume.js';
 import { accountLabels } from '../../settings.js';
@@ -44,6 +45,7 @@ function claudeTranscripts(): Transcripts {
     firstCommit: (id) => firstCommit(id),
     info: (id) => sessionInfo(id),
     rename: (id, title) => renameClaude(id, title),
+    remove: (id) => removeClaude(id),
   };
   return shared;
 }

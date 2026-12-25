@@ -64,7 +64,12 @@ export async function archivePass(busy: Set<string>, close: (sessionId: string) 
   }
 }
 
-export function startAutoArchive(busy: () => Set<string>, close: (sessionId: string) => Promise<void>) {
+// clean: deletes the chats that were archived for a week.
+export function startAutoArchive(
+  busy: () => Set<string>,
+  close: (sessionId: string) => Promise<void>,
+  clean: () => void,
+) {
   let running = false;
   const pass = () => {
     if (running) return;
@@ -73,6 +78,7 @@ export function startAutoArchive(busy: () => Set<string>, close: (sessionId: str
       .catch((e) => log('auto-archive', 'failed', e))
       .finally(() => {
         running = false;
+        clean();
       });
   };
   setTimeout(pass, 60_000).unref();

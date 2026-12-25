@@ -172,9 +172,8 @@ The rules both clients or the server apply:
   (`chatMatches` in `Folders.kt`)
 - **Order** of the open chats in the Mac's palette is taken once and kept: a chat that changes state keeps its place and a
   new one goes first once (`shared/fixtures/session-order.json`)
-- **Bin**: Archive moves a chat to the bin for 7 days. After that its transcript and subagent folder move to
-  `~/.mekk/transcripts/<cwd-slug>/<id>.jsonl.gz`; Delete for good and Empty bin delete them instead
-  (`server/src/agent/claude/sessions/bin.ts`). Hours left follow `shared/fixtures/bin-left.json`
+- **Bin**: Archive moves a chat to the bin for 7 days (`server/src/agent/claude/sessions/bin.ts`). After that it is
+  [deleted for good](delete.md), and Delete for good and Empty bin do that at once. Hours left follow `shared/fixtures/bin-left.json`
 - **Archive is the same for Claude, Codex and OpenRouter chats** (`agent/archive.ts`): it only adds an entry to `~/.mekk/bin.json`, and
   every list leaves out what is in there. Undo and Restore take the entry out. Codex's own archive is not used.
 - **An archived chat can be read.** It opens without its agent, a message to it is refused, and an open one stands in no list
@@ -184,7 +183,7 @@ The rules both clients or the server apply:
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats, Codex threads that Mekk never ran,
   open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`). A chat you restore counts its week
   from that day (`~/.mekk/restored.json`)
-- **Worktrees**: deleting a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's
+- **Worktrees**: archiving a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's
   branch goes too unless it has commits the checkout lacks
 - **Pins and mutes** are kept in `~/.mekk/pins.json` and `mutes.json`, and a change goes to every device at once (the `pins`
   message). A binned chat keeps both until it is deleted for good

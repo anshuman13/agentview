@@ -68,6 +68,10 @@ export class Night {
     return true;
   }
 
+  forget(runs: string[]) {
+    if (this.held.some((h) => runs.includes(h.run))) this.save(this.held.filter((h) => !runs.includes(h.run)));
+  }
+
   // Also after each change of a run, so a stop time you take away or move is followed at once.
   check() {
     const { tell } = this;
