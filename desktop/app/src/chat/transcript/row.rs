@@ -166,18 +166,7 @@ impl Render for RowView {
         };
         let mark = t.marked.on(&self.key, window);
         let body = match event {
-            _ if let Some(fold) = &row.fold => {
-                let doing = fold.doing.and_then(|i| match events.get(i)? {
-                    ChatEvent::ToolUse {
-                        name, summary, input, ..
-                    } => {
-                        let (tool, object) = named(name, input, summary);
-                        Some(if object.is_empty() { tool } else { object })
-                    }
-                    _ => None,
-                });
-                timeline::fold(&this, &row.key, fold, doing, mark, &c)
-            }
+            _ if let Some(fold) = &row.fold => timeline::fold(&this, &row.key, fold, mark, &c),
             ChatEvent::User {
                 text,
                 already_read,

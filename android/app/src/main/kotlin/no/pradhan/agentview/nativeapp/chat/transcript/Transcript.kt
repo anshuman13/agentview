@@ -207,7 +207,7 @@ fun Transcript(
             reverseLayout = true,
             contentPadding = PaddingValues(horizontal = side, vertical = Tokens.sp8),
         ) {
-            if (running) item(key = "working") { Working(hub) }
+            if (running) item(key = "working") { Working(hub, view, cwd) }
             if (failed != null) {
                 item(key = "failed") {
                     var retried by remember(chatId, failed) { mutableStateOf(false) }
@@ -312,7 +312,7 @@ private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<Fo
             it?.let { row -> days[row.id]?.let { DayDivider(it) } }
             if (r.key == newKey) NewLine(away)
             when {
-                r is FoldRow.Fold -> TaskLines(hub, r, cwd, running && r.last, i == 0, onOpenSteps)
+                r is FoldRow.Fold -> TaskLines(hub, r, cwd, running && r.last, onOpenSteps)
                 it == null -> {}
                 else -> {
                     val born = remember(it.id) { fresh.take(it.id) }

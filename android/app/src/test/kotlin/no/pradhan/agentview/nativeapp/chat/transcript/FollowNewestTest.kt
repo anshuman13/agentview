@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.chat.CHAT
 import no.pradhan.agentview.nativeapp.chat.CWD
@@ -54,7 +55,7 @@ class FollowNewestTest {
         rule.waitForIdle()
         running = true
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Working").assertIsDisplayed()
+        rule.onNodeWithText("Working").assertIsDisplayed()
         rule.onNodeWithContentDescription("Jump to latest", substring = true).assertDoesNotExist()
     }
 }

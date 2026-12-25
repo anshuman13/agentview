@@ -13,7 +13,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveAgent
-import no.pradhan.agentview.nativeapp.net.TurnMeter
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // The sub-agents of a chat, newest first in the list.
@@ -167,17 +166,6 @@ fun tokensText(n: Long): String = if (n < TOKENS_K) {
         n / TOKENS_K.toDouble()
     )
 }
-
-// "6s · 280 tokens" beside the working dots; the tokens are left out until the model has streamed some.
-fun turnMeter(turn: TurnMeter?, now: Long): String =
-    if (turn == null) {
-        ""
-    } else {
-        listOfNotNull(
-            elapsed(now - turn.startedAt),
-            if (turn.tokens > 0) tokensText(turn.tokens) else null
-        ).joinToString(" · ")
-    }
 
 fun agentMeta(a: Agent, now: Long): String = listOfNotNull(
     a.type,

@@ -65,6 +65,7 @@ use crate::shell::frames;
 use crate::shell::wake::{self, Ticking};
 use crate::store::{Changed, Chats, Drafts, Sought, Store};
 use crate::theme::{Colors, Theme, kit, tokens};
+use crate::time::now_ms;
 
 // Longest tool input or result text an open tool row shows.
 const DETAIL_MAX: usize = 4000;
@@ -683,23 +684,12 @@ impl Working {
 impl Render for Working {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("working", cx);
-        let session = &self.store.read(cx).chats.session;
-        let what = if session.stopping == Some(true) {
-            "Stopping"
-        } else if session.compacting == Some(true) {
-            "Compacting the conversation"
-        } else {
-            "Working"
-        };
-        let (started, out) = head::turn(session).unzip();
-        let now = jiff::Timestamp::now().as_millisecond();
-        div().px(tokens::SPACE_16).child(transcript::timeline::working(
-            what,
-            started,
-            out.unwrap_or(0),
-            now,
-            &Theme::of(cx).c,
-        ))
+        let chats = &self.store.read(cx).chats;
+        let line = running::now::now_line(&chats.session, &chats.events, now_ms());
+        let c = &Theme::of(cx).c;
+        div()
+            .px(tokens::SPACE_16)
+            .children(line.map(|l| transcript::timeline::working(l, c)))
     }
 }
 

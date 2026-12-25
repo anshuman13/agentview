@@ -22,8 +22,10 @@ also for a question about the code, and longer when the user asks for detail. Su
 drafts. It asks for concise text, lists five AI writing patterns to avoid with an example of the first three, and forbids
 invented facts. Chats, lean build tasks and Claude's subagents get it. A project's own style guide comes first.
 
-The server keeps the running turn's start and streamed output tokens in the session's `turn` field (other providers than
-Claude have the time only). Both clients show them under the transcript with the elapsed time.
+While a chat works, its last line says what it does now and for how long, in the same words in both apps: the agent's own
+status of this turn, else the step that runs, else "Working". It shows no tokens and is gone when the turn ends. The rules
+are in `desktop/app/src/chat/running/now.rs` and Android `chat/running/Now.kt`, checked by
+`shared/fixtures/now-line.json`. The session's `turn` field has the turn's start.
 
 The first line of each non-empty top-level thinking block (at most 200 characters) is sent as a `thinking` event.
 Redacted blocks arrive empty and Codex chats send none.
@@ -56,11 +58,11 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
 
 - **Transcript** (`desktop/app/src/chat/`): each turn is its prompt, its work and the reply. An older turn's work is
   one line ("Edited 7 files, ran 10 commands · 1 failed · 9m"); a click opens it in place to its finished tasks, notes and
-  steps. The newest turn keeps the agent's text and folds each run of steps the same way, naming the step that runs. A step
+  steps. The newest turn keeps the agent's text and folds each run of steps the same way. A step
   line is the tool's name, what it did and the number of output lines; a click opens its input and output. Find opens the
   line its match is in. A file Claude opened with `open_file` stays as a card in every turn; a click opens it. A sketch shows there as itself: the title of its page over a picture of it in the app's theme (`transcript/sketch.rs`), and a click opens it large. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
   The rules are in `transcript/fold.rs` and `transcript/rows.rs`
-- A running turn shows "Working" with its time and tokens ("Working · 6s · 280 tokens"), and "Stopping" from Stop until it has ended. The last reply
+- The last line of a running turn says what it does now and for how long, and "Stopping" from Stop until it has ended. The last reply
   shows Copy and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
 - A turn you stopped ends with "Stopped" in one muted line, not one that Send now or ⌘Enter ended. The server says it with

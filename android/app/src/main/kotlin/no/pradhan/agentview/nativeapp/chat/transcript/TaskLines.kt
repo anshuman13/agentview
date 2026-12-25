@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -34,7 +33,9 @@ import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
-import no.pradhan.agentview.nativeapp.chat.agents.turnMeter
+import no.pradhan.agentview.nativeapp.chat.running.Now
+import no.pradhan.agentview.nativeapp.chat.running.nowLine
+import no.pradhan.agentview.nativeapp.chat.running.workTime
 import no.pradhan.agentview.nativeapp.codex.memory.MemorySheet
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Menu
@@ -42,6 +43,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.WorkArc
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberBeat
 import no.pradhan.agentview.nativeapp.ui.rememberNow
@@ -55,7 +57,6 @@ internal fun TaskLines(
     fold: FoldRow.Fold,
     cwd: String,
     live: Boolean,
-    newest: Boolean,
     onOpenSteps: (String) -> Unit,
 ) {
     hub.transcriptView.collectAsStateWithLifecycle().value
@@ -70,8 +71,6 @@ internal fun TaskLines(
         if (fold.words.text.isNotEmpty()) {
             StepsLine(
                 fold,
-                cwd,
-                live && newest,
                 shown,
                 { pick -> shown = pick.takeIf { it != shown }.orEmpty() }
             ) { onOpenSteps(fold.id) }
@@ -91,15 +90,12 @@ private fun ThoughtLine(thinking: String) = Text(
 @Composable
 private fun StepsLine(
     fold: FoldRow.Fold,
-    cwd: String,
-    live: Boolean,
     shown: String,
     onPick: (String) -> Unit,
     onOpen: () -> Unit
 ) {
     val items = claimItems(fold)
     var menu by remember { mutableStateOf(false) }
-    val doing = if (live) runningStep(fold.hidden, cwd) else ""
     val err = av.err
     Row(
         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).combinedClickable(
@@ -110,11 +106,10 @@ private fun StepsLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
-        if (doing.isNotEmpty()) WorkDots()
         Text(
             buildAnnotatedString {
-                append(doing.ifEmpty { fold.words.text })
-                if (doing.isEmpty() && fold.words.failed > 0) {
+                append(fold.words.text)
+                if (fold.words.failed > 0) {
                     append(" \u00b7 ")
                     withStyle(SpanStyle(color = err)) { append("${fold.words.failed} failed") }
                 }
@@ -177,23 +172,20 @@ private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
     }
 }
 
-// The working dots under a running turn, with how long it has run and the output tokens streamed so far.
+// The last line of a chat that works: what it does now, and for how long.
 @Composable
-internal fun Working(hub: Hub) {
-    val turn by hub.store.state.select { it.session?.turn }
-    val compacting by hub.store.state.select { it.session?.compacting == true }
-    val now by rememberNow(turn != null)
-    val meta = turnMeter(turn, now)
+internal fun Working(hub: Hub, view: ChatView, cwd: String) {
+    val session by hub.store.state.select { it.session }
+    val line = remember(session, view.events, cwd) { nowLine(session, view.events, cwd) } ?: Now("Working", null)
+    val now by rememberNow(line.since != null)
     Row(
-        Modifier.gap(Tokens.sp12).semantics(mergeDescendants = true) {
-            contentDescription = if (compacting) "Compacting the conversation" else "Working"
-        },
+        Modifier.gap(Tokens.sp12).fillMaxWidth().semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        WorkDots()
-        if (compacting) Text("Compacting the conversation", style = Type.footnote, color = av.fg)
-        if (meta.isNotEmpty()) Text(meta, style = Type.footnote, color = av.fgMuted)
+        WorkArc()
+        Text(line.text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+        line.since?.let { Text(workTime(now - it), style = Type.footnote, color = av.fgMuted) }
     }
 }
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.chat.agents.AgentBody
+import no.pradhan.agentview.nativeapp.chat.running.doingNow
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
@@ -115,7 +116,14 @@ private fun TaskTranscript(
         reverseLayout = true,
         contentPadding = PaddingValues(horizontal = Tokens.listPad, vertical = Tokens.sp8)
     ) {
-        if (newest) item(key = "stand") { TaskStand(page, build, work) }
+        if (newest) {
+            item(key = "stand") {
+                val doing = remember(view, work, cwd) {
+                    view?.let { doingNow(it.events, work.tries.last().start, cwd)?.text }
+                }
+                TaskStand(page, build, work, doing ?: "Working")
+            }
+        }
         if (view == null) {
             item(key = "none") { NoTranscript(feed) }
         } else {
@@ -169,7 +177,7 @@ private fun LazyListScope.transcript(
     itemsIndexed(rows, key = { _, r -> r.key }) { i, r ->
         Column(Modifier.fillMaxWidth().gap(gapAbove(rows.getOrNull(i + 1), r))) {
             when (r) {
-                is FoldRow.Fold -> TaskLines(page.hub, r, cwd, live && r.last, i == 0, { over.steps = it })
+                is FoldRow.Fold -> TaskLines(page.hub, r, cwd, live && r.last, { over.steps = it })
                 is FoldRow.Row -> ItemRow(
                     page.hub,
                     r.it,
@@ -205,14 +213,14 @@ private fun AgentSheet(
 
 // What a task asks, waits for or gave, and Start over.
 @Composable
-private fun TaskStand(page: BuildPage, build: EngineBuild, work: Work) {
+private fun TaskStand(page: BuildPage, build: EngineBuild, work: Work, doing: String) {
     var sure by rememberSaveable(build.id, work.n) { mutableStateOf(false) }
     val asks = rememberAsks(page, build).filter { it.n == work.n }
     Column(
         Modifier.fillMaxWidth().padding(top = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        if (work.live && work.state == "building") Working(work.tries.last().start) else Stands(work)
+        if (work.live && work.state == "building") Working(doing, work.tries.last().start) else Stands(work)
         work.notes.forEach { Text(it, style = Type.body, color = av.fg) }
         work.works?.let { Text("Works now: $it", style = Type.meta, color = av.metaFg) }
         if (work.commits.isNotEmpty()) Text(commitLine(work.commits), style = Type.meta, color = av.metaFg)
@@ -238,12 +246,12 @@ private fun Stands(work: Work) = Text(
 )
 
 @Composable
-private fun Working(since: Long) = Row(
+private fun Working(doing: String, since: Long) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
     WorkDots()
     val time = rememberMinutes(since, null)
-    val text = if (time.isEmpty()) "Working" else "Working \u00b7 $time"
+    val text = if (time.isEmpty()) doing else "$doing \u00b7 $time"
     Text(text, style = Type.meta, color = av.metaFg)
 }

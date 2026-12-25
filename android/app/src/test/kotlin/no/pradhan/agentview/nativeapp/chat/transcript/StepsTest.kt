@@ -105,28 +105,4 @@ class StepsTest {
         }
         assertEquals(0.5 + 0.8 + 0.2, chatCost(listOf(r(0.5), r(0.8), r(0.2))), 1e-9)
     }
-
-    @Test
-    fun runningStepNamesTheStepWaitingOnAResult() {
-        val u = ChatEvent("u", "user", text = "go")
-        assertEquals(
-            "Running the tests\u2026",
-            runningStep(
-                buildTranscript(
-                    listOf(
-                        u,
-                        use("t1", "Read", obj("file_path" to "/p/a.ts")),
-                        res("r1", "t1"),
-                        use("t2", "Bash", obj("command" to "npm test"))
-                    )
-                ),
-                "/p"
-            )
-        )
-        assertEquals(
-            "Listed files",
-            runningStep(buildTranscript(listOf(u, use("t1", "Bash", obj("command" to "ls")), res("r1", "t1"))), "/p")
-        )
-        assertEquals("", runningStep(buildTranscript(listOf(u, use("s", "mcp__agentview__set_status"))), "/p"))
-    }
 }

@@ -1,5 +1,6 @@
 // The line above the box for what runs in this chat: agents, builds, side chats and commands. One thing shows as its row;
 // several are counted and open as a list, what needs you first. A child's request is answered in its row.
+pub(super) mod now;
 pub(super) mod rules;
 mod view;
 

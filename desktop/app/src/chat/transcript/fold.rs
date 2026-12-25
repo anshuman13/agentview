@@ -16,8 +16,6 @@ pub struct Fold {
     pub ms: i64,
     // The tasks the turn finished, on its last fold.
     pub done: Vec<String>,
-    // The event of the step that runs now.
-    pub doing: Option<usize>,
     pub open: bool,
     // The keys of the rows it stands for.
     pub hidden: Vec<String>,
@@ -242,7 +240,7 @@ fn fold_turn(
                 } else {
                     run.first().map(|r| r.key.clone()).unwrap_or_default()
                 };
-                match fold_of(&key, &run, events, live, open) {
+                match fold_of(&key, &run, events, open) {
                     Some(fold) => {
                         at = Some(out.len());
                         let shown = fold.fold.as_ref().is_some_and(|f| f.open);
@@ -266,17 +264,16 @@ fn fold_turn(
     for r in out.iter_mut().filter(|r| r.fold.is_some()) {
         let mut h = DefaultHasher::new();
         if let Some(f) = &r.fold {
-            let doing = f.doing.and_then(|i| events[i].id());
-            (&f.words, f.failed, f.ms, &f.done, doing, f.open).hash(&mut h);
+            (&f.words, f.failed, f.ms, &f.done, f.open).hash(&mut h);
         }
         r.ver = h.finish() >> 4;
     }
     out
 }
 
-fn fold_of(id: &str, run: &[Row], events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Option<Row> {
+fn fold_of(id: &str, run: &[Row], events: &[ChatEvent], open: &HashSet<String>) -> Option<Row> {
     let mut steps = Vec::new();
-    let (mut failed, mut doing) = (0, None);
+    let mut failed = 0;
     for r in run {
         let ChatEvent::ToolUse { id, name, input, .. } = &events[r.event] else {
             continue;
@@ -290,7 +287,6 @@ fn fold_of(id: &str, run: &[Row], events: &[ChatEvent], live: bool, open: &HashS
             Some(ChatEvent::ToolResult {
                 is_error: true, text, ..
             }) if !denied(text) => failed += 1,
-            None if live => doing = Some(r.event),
             _ => {}
         }
     }
@@ -310,7 +306,6 @@ fn fold_of(id: &str, run: &[Row], events: &[ChatEvent], live: bool, open: &HashS
             failed,
             ms: 0,
             done: Vec::new(),
-            doing,
             // The runs of the newest turn become one fold once it is older, which one opened run keeps open.
             open: open.contains(&key) || run.iter().any(|r| open.contains(&fold_key(&r.key))),
             hidden: run.iter().map(|r| r.key.clone()).collect(),
@@ -512,10 +507,7 @@ mod tests {
     }
 
     #[test]
-    fn a_running_turn_names_its_step_and_ends_without_moving_its_text() {
-        let step = json!({ "kind": "tool_use", "id": "t3", "name": "Bash", "at": 9000 });
-        let live = closed(&with(turn(), step), true);
-        assert_eq!(live.last().unwrap().fold.as_ref().unwrap().doing, Some(9));
+    fn a_turn_ends_without_moving_its_text() {
         let (live, ended) = (closed(&turn(), true), closed(&turn(), false));
         assert_eq!(keys(&live), keys(&ended));
         assert_eq!((live[5].kind, ended[5].kind), (Kind::Note, Kind::Reply));

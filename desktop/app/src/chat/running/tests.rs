@@ -2,11 +2,12 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
+use super::now::now_line;
 use super::rules::{
     Act, Kind, Shell, agent_names, build_act, build_meta, build_needs, build_round, build_status, build_tasks, counts,
     shell_detail, shell_label, time, work,
 };
-use crate::protocol::{SpawnedBuild, parse_message};
+use crate::protocol::{ChatEvent, SessionInfo, SpawnedBuild, parse_message};
 use crate::store::Chats;
 
 fn cases<T: DeserializeOwned>(name: &str) -> T {
@@ -166,4 +167,22 @@ fn what_needs_you_comes_first_and_only_this_chats_work_shows() {
     assert_eq!(counts(&got), "2 agents, 1 build, 1 side chat, 1 command");
     assert_eq!(got[0].ask.as_ref().map(|a| a.id()), Some("q1"));
     assert_eq!((&got[1].acts[..], &got[2].acts[..]), (&[Act::StopTask][..], &[][..]));
+}
+
+#[derive(Deserialize)]
+struct Lines {
+    name: String,
+    session: SessionInfo,
+    events: Vec<ChatEvent>,
+    now: i64,
+    expected: Value,
+}
+
+#[test]
+fn the_last_line_reads_as_on_the_phone() {
+    for c in cases::<Vec<Lines>>("now-line") {
+        let line = now_line(&c.session, &c.events, c.now);
+        let got = line.map_or(Value::Null, |l| json!({ "text": l.text, "time": l.time }));
+        assert_eq!(got, c.expected, "{}", c.name);
+    }
 }

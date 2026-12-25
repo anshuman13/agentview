@@ -270,7 +270,7 @@ impl Build {
         }
         let live = chats.live.iter().find(|c| c.id == chats.session.id)?;
         let now = live.rest.get("now")?;
-        let (began, _) = super::head::turn(&chats.session)?;
+        let began = super::head::turn(&chats.session)?;
         let fresh = now.get("at")?.as_i64()? >= began;
         fresh.then(|| now.get("text")?.as_str().map(str::to_owned)).flatten()
     }
@@ -279,7 +279,7 @@ impl Build {
     fn worked(&self, t: &FlowTask, cx: &App) -> String {
         let from = match &t.agent_id {
             Some(id) => self.agent(id, cx).map(|a| a.started_at),
-            None => super::head::turn(&self.store.read(cx).chats.session).map(|(at, _)| at),
+            None => super::head::turn(&self.store.read(cx).chats.session),
         };
         from.map_or_else(String::new, |at| time(now_ms() - at))
     }

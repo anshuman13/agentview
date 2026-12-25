@@ -14,6 +14,7 @@ use super::found::Reveal;
 use super::marked::behind;
 use super::rows::{PlanStep, reason};
 use crate::chat::composer::file_rules::{mark_name, sent_files};
+use crate::chat::running::now::Now;
 use crate::chat::{Row, Transcript};
 use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
@@ -193,14 +194,7 @@ pub fn step(
 }
 
 // A run of steps as one line in words; open, the tasks the turn finished show under it and then its rows.
-pub fn fold(
-    this: &Entity<Transcript>,
-    key: &str,
-    fold: &Fold,
-    doing: Option<String>,
-    mark: Option<&FocusHandle>,
-    c: &Colors,
-) -> AnyElement {
+pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, mark: Option<&FocusHandle>, c: &Colors) -> AnyElement {
     let part = |text: String, color: Hsla| div().flex_none().text_color(color).child(format!("· {text}"));
     let time = duration(fold.ms);
     let (entity, id) = (this.clone(), key.to_owned());
@@ -221,7 +215,6 @@ pub fn fold(
                     d.child(part(format!("{} failed", fold.failed), c.err))
                 })
                 .when(!time.is_empty(), |d| d.child(part(time, c.fg_muted)))
-                .children(doing.map(|t| div().min_w_0().truncate().child(format!("· {t}"))))
                 .child(icon(
                     if fold.open { "chevron-down" } else { "chevron-right" },
                     px(14.),
@@ -551,47 +544,29 @@ pub fn user(text: &str, already_read: bool, sending: Sending, line: Option<(&str
         .into_any_element()
 }
 
-// "Working · 9m 10s · 32k tokens" under a running turn, or that it compacts, its dots in the timeline's dot column.
-pub fn working(what: &'static str, started: Option<i64>, tokens_out: u64, now: i64, c: &Colors) -> AnyElement {
-    let meter = started.map(|s| format!("· {}", meter(now - s, tokens_out)));
-    let dot = || div().size(px(4.)).rounded_full().bg(c.agent);
+// The last line of a chat that works: what it does now, and for how long.
+pub fn working(line: Now, c: &Colors) -> AnyElement {
     div()
         .flex()
         .items_center()
-        .gap(tokens::SPACE_6)
+        .gap(tokens::SPACE_8)
         .min_h(LINE_H)
-        .child(
-            div()
-                .flex()
-                .flex_none()
-                .items_center()
-                .gap(px(2.))
-                .w(px(DOT))
-                .mr(tokens::SPACE_6)
-                .child(dot())
-                .child(dot())
-                .child(dot()),
-        )
-        .child(div().ml(tokens::SPACE_4).text_color(c.fg_strong).child(what))
-        .children(meter.map(|m| div().text_color(c.fg_muted).child(m)))
+        .text_color(c.fg_muted)
+        .child(icon("loading", px(16.), c.agent))
+        .child(div().flex_1().min_w_0().child(line.text))
+        .child(div().flex_none().child(line.time))
         .into_any_element()
 }
 
-// Web's `turnMeter`: elapsed time, then the streamed output tokens once there are any.
-pub fn meter(ms: i64, tokens_out: u64) -> String {
+// How long a turn has worked.
+pub fn meter(ms: i64) -> String {
     let s = (ms.max(0) + 500) / 1000;
-    let time = if s < 60 {
+    if s < 60 {
         format!("{s}s")
     } else if s < 3600 {
         format!("{}m {}s", s / 60, s % 60)
     } else {
         format!("{}h {}m", s / 3600, (s % 3600) / 60)
-    };
-    match tokens_out {
-        0 => time,
-        n if n < 1000 => format!("{time} · {n} tokens"),
-        n if n < 10_000 => format!("{time} · {:.1}k tokens", n as f64 / 1000.),
-        n => format!("{time} · {}k tokens", (n as f64 / 1000.).round()),
     }
 }
 

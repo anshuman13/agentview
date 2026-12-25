@@ -265,7 +265,7 @@ impl Render for StatusBar {
         let clock_text = head::turn(session)
             .filter(|_| !stands)
             .filter(|_| store.linked && session.running == Some(true))
-            .map(|(at, _)| timeline::meter(now_ms() - at, 0));
+            .map(|at| timeline::meter(now_ms() - at));
         let state_icon = Self::icon(
             state_icon,
             match tone {

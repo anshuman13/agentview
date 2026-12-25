@@ -19,13 +19,9 @@ pub fn provider_label(provider: Option<&str>) -> &'static str {
     }
 }
 
-// The running turn's start and the output tokens streamed so far.
-pub fn turn(s: &SessionInfo) -> Option<(i64, u64)> {
-    let t = s.rest.get("turn")?;
-    Some((
-        t.get("startedAt")?.as_i64()?,
-        t.get("tokens").and_then(Value::as_u64).unwrap_or(0),
-    ))
+// When the running turn began.
+pub fn turn(s: &SessionInfo) -> Option<i64> {
+    s.rest.get("turn")?.get("startedAt")?.as_i64()
 }
 
 // The model button's "Opus 5.5" and, where the provider has efforts, "Medium".
