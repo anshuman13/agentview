@@ -19,7 +19,7 @@ fun onlyFeature(b: EngineBuild): BuildPart? = b.parts.singleOrNull()
 // Planning: a plan the build found is made ready.
 enum class Mark { Waiting, Working, Planning, NeedsYou, NotBuilt, Done }
 
-// A row of the feature's list. word: only for what goes on, is paused, set aside or needs you.
+// A row of the feature's list. word: only for what goes on, is paused, set aside, waits for its fix or needs you.
 data class WorkRow(val n: Int, val name: String, val mark: Mark, val word: String?)
 
 private val ENDED = setOf("done", "stopped")
@@ -28,7 +28,7 @@ private fun rowOf(n: Int, name: String, state: String, asks: Boolean, word: Stri
     asks || state == "blocked" -> WorkRow(n, name, Mark.NeedsYou, "Needs you")
     state == "done" -> WorkRow(n, name, Mark.Done, null)
     state == "aside" -> WorkRow(n, name, Mark.NotBuilt, word)
-    state == "paused" -> WorkRow(n, name, Mark.Waiting, word)
+    state == "paused" || state == "waiting" -> WorkRow(n, name, Mark.Waiting, word)
     word != null -> WorkRow(n, name, Mark.Working, word)
     else -> WorkRow(n, name, Mark.Waiting, null)
 }
@@ -60,7 +60,7 @@ fun agentAt(b: EngineBuild, n: Int): Int {
 
 private fun fixWord(state: String) = when (state) {
     in STILL -> taskWord(state)
-    "waiting" -> null
+    "waiting" -> FIX_WAITING
     else -> "Fixing"
 }
 
@@ -81,7 +81,8 @@ private fun taskRow(b: EngineBuild, t: BuildTask, asks: Set<Int>): WorkRow {
     return when {
         missing != null && !asked ->
             WorkRow(t.n, name, Mark.NotBuilt, if (fix != null && !missing.out) "Not fixed" else missingWord(missing))
-        fix == null && sentBack(b, t.n).isEmpty() ->
+        // Only a finished task waits for a fix of a screen that was sent back.
+        fix == null && (t.state != "done" || sentBack(b, t.n).isEmpty()) ->
             rowOf(t.n, name, t.state, asked, if (t.state == "waiting") null else taskWord(t.state))
         else -> rowOf(t.n, name, state, asked, fixWord(state))
     }
@@ -113,6 +114,7 @@ private fun reviewRow(b: EngineBuild, part: BuildPart, asks: Set<Int>): WorkRow?
 }
 
 private const val REVIEW = "Review"
+private const val FIX_WAITING = "Fix waiting"
 
 // Its tasks, then its review while that goes on or asks. asks: the places of what waits for you.
 fun workRows(b: EngineBuild, part: BuildPart, asks: Set<Int>): List<WorkRow> {
@@ -152,7 +154,7 @@ private fun doing(rows: List<WorkRow>): Pair<Mark, String> {
         step != null -> Mark.Working to step
         rows.any { it.word == "Fixing" } -> Mark.Working to "Fixing"
         // Its fix comes after what another feature builds now.
-        review != null && rows.none { it.mark == Mark.Working } -> Mark.Waiting to "Fix waiting"
+        review != null && rows.none { it.mark == Mark.Working } -> Mark.Waiting to FIX_WAITING
         else -> Mark.Working to "Building"
     }
 }

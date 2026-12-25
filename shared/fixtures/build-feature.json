@@ -85,10 +85,10 @@
     "hold": null
   },
   {
-    "name": "a fix that has not started has no word, and nothing is reviewed",
+    "name": "a finished task whose fix has not started says Fix waiting, and nothing is reviewed",
     "state": "running", "feature": "running", "asks": [],
     "tasks": [[1, "done"], [2, "waiting", { "task": 1 }]], "steps": [[1001, "review", "done", "a"]],
-    "rows": [["Task 1", "waiting", null], ["Review", "waiting", null]],
+    "rows": [["Task 1", "waiting", "Fix waiting"], ["Review", "waiting", null]],
     "hold": "Pause"
   },
   {
