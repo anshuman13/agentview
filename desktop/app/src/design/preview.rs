@@ -276,12 +276,13 @@ impl Render for Preview {
             .child(
                 canvas(
                     move |b, _, cx| {
-                        view.update(cx, |s, cx| {
-                            if s.stage != b.size {
-                                s.stage = b.size;
-                                cx.notify();
-                            }
-                        })
+                        if view.read(cx).stage == b.size {
+                            return;
+                        }
+                        view.update(cx, |s, _| s.stage = b.size);
+                        // After this draw: GPUI drops a call to draw again that comes during one.
+                        let view = view.clone();
+                        cx.defer(move |cx| view.update(cx, |_, cx| cx.notify()));
                     },
                     |_, _, _, _| {},
                 )

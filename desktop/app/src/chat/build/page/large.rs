@@ -339,7 +339,6 @@ impl BuildPage {
                 }));
                 kit::failed(why, Some(retry), c)
             }
-            // A share of a height that is itself a share comes out as nothing.
             None => div().absolute().inset_0().children(self.large.preview.clone()),
         };
         let under = match self.shown() {
