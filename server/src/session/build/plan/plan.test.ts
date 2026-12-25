@@ -27,12 +27,15 @@ const draw = (name: string, body = name) => {
   mkdirSync(at(DIR), { recursive: true });
   writeFileSync(at(`${DIR}/${name}.html`), `<html data-state="filled"><p>${body}</p></html>`);
 };
+let told: string | undefined;
 const session = (id: string) =>
   new PlanActs({
     cwd,
     firstSession: null,
     state: { session: { sessionId: id, running } },
-    setSession: () => undefined,
+    setSession: (p: { plan?: { slug: string } }) => {
+      told = p.plan?.slug;
+    },
     queueNext: async (text: string) => void sent.push(text),
     pushEvent: (e: ChatEvent) => void said.push(e),
     log: { weave: (list: ChatEvent[]) => void said.push(...list) },
@@ -204,9 +207,11 @@ describe('a plan that is ready', () => {
     // The chat is opened again.
     const { id } = said[0];
     said = [];
+    told = '';
     plans = session('s1');
     plans.load();
     expect([said.map((e) => e.id), plans.ready]).toEqual([[id], true]);
+    expect(told).toBe('refunds');
 
     expect(await approve()).toBe('ok');
     takeApproved(cwd, 'refunds');
