@@ -1,6 +1,6 @@
 import { STEP_FROM } from '../../../../../shared/build/build.js';
-import { fixText, withFixes } from '../fixes.js';
-import type { ComparedScreen } from '../../../../../shared/build/design.js';
+import { fixText } from '../fixes.js';
+import { type ComparedScreen, oneLine } from '../../../../../shared/build/design.js';
 import type { StepKind } from '../../../../../shared/protocol.js';
 import { plural } from '../../../../../shared/util.js';
 import { askedNow, closing, endTry, newTask, note, stopAgent, titleOf, type Draft } from './draft.js';
@@ -18,7 +18,8 @@ import type {
 } from './types.js';
 
 // What comes after the tasks. Each feature gets a check and one review of its code and its screens by an agent that built
-// none of it, and the build ends with a recap. What a review or a check finds becomes tasks of its feature, once by itself.
+// none of it, and the build ends with a recap. What a review or a check finds becomes tasks of its feature, until nothing is
+// wrong anymore.
 
 // What the user has now, once everything is over.
 export function recapStep(b: Build): Next | null {
@@ -50,14 +51,14 @@ function add(
   d.b.adding.push({ ...item, id: ++d.b.says });
 }
 
-// Whether a step may send its feature back by itself: once for the tasks it was made of, and not past the stop time or
-// the weekly cap. After that, what is still wrong is in the result.
+// Whether a step may send its feature back by itself: as long as the work since the last such step changed something, and
+// not past the stop time or the weekly cap. Otherwise what is still wrong is in the result.
 function maySendBack(d: Draft, t: EngineTask) {
-  const first = t.seen?.filter((n) => !d.b.tasks.find((x) => x.n === n)?.fix) ?? [];
-  const before = stepsOf(d.b, t.feature, t.kind as StepKind).filter(
-    (s) => s !== t && !s.out?.problem && (t.kind === 'review' || s.out?.result === 'failed'),
-  );
-  return !closing(d) && !before.some((s) => first.every((n) => s.seen?.includes(n)));
+  const last = stepsOf(d.b, t.feature, t.kind as StepKind)
+    .filter((s) => s !== t && !s.out?.problem)
+    .at(-1);
+  const since = d.b.tasks.filter((x) => t.seen?.includes(x.n) && !last?.seen?.includes(x.n));
+  return !closing(d) && (!last || since.some((x) => x.commits.length));
 }
 
 // Takes in what a step gave, and asks for the tasks that follow from it. detail: what the check command said.
@@ -103,9 +104,14 @@ function foundMore(d: Draft, { found }: StepOut) {
 }
 
 function fixes(d: Draft, t: EngineTask, out: StepOut, detail: string) {
-  const { check, tasks } = withFixes(out.result ?? 'none', out.findings ?? [], d.b.check.command);
-  if (out.findings) out.findings = check.findings;
-  for (const text of tasks) add(d, { text, files: [], feature: t.feature, ...(detail && { detail }) });
+  const failed = out.result === 'failed' ? [`\`${d.b.check.command}\` fails`] : [];
+  const [first, ...more] = [...failed, ...(out.findings ?? []).map((f) => f.text)];
+  if (!first) return;
+  // One agent fixes them all.
+  const text = fixText(first);
+  out.findings = out.findings?.map((f) => ({ ...f, task: text }));
+  const under = more.map((x) => `Also fix: ${oneLine(x)}`);
+  add(d, { text, files: [], feature: t.feature, ...(detail && { detail }), ...(under.length && { under }) });
 }
 
 // You want a problem fixed that the review left.

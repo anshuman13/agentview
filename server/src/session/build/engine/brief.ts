@@ -44,7 +44,7 @@ async function subtasks(b: EngineBuild, n: number) {
   if (!taskTexts(await textOf(specFile(b)))[n - 1]?.subtasks) return '';
   const { ticked = [] } = b.build.tasks[n - 1];
   const done = ticked.length ? ` Done already: ${ticked.join(', ')}. Their commits are on the branch.` : '';
-  return ` It has subtasks. Build them yourself, one after the other in their order, commit each on its own and then call subtask_done with its number.${done} Run the checks once, after the last one.`;
+  return ` It has subtasks. Build them yourself, one after the other in their order, commit each on its own and then call subtask_done with its number.${done} After each one, compile what it changed and run the tests for it, so that an error shows while you still know the code. Run the checks once, after the last one.`;
 }
 
 export async function taskBrief(b: EngineBuild, n: number) {

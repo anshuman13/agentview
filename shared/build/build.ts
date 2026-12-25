@@ -191,7 +191,7 @@ export const buildHelpers = (u: BuildUsage | null | undefined, now = Date.now())
 
 // The testing rules of a build, in one place. AGENTS.md says them in the same words; build.test.ts compares them.
 export const TEST_RULE =
-  'A task writes its code, runs `bun run verify` once, and again only after a fix, and commits. It starts no app, emulator or test server and takes no pictures. A finished feature is tested once in the real apps, and that one run takes all its pictures.';
+  'A task writes its code, runs `bun run verify` once, and again only after a fix, and commits. It starts no app, emulator or test server and takes no pictures. The review tests a finished feature in the real apps and takes all its pictures in that run. What it finds is fixed and tested again, until nothing is wrong.';
 
 // Builds also run in repos that have no verify script.
 export const TESTING = `${TEST_RULE} This also holds when the spec or the task asks for more. Without a verify script, run the quick checks AGENTS.md names for the files you changed, never the full check.`;

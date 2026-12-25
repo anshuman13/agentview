@@ -58,9 +58,9 @@ fun agentAt(b: EngineBuild, n: Int): Int {
     return stepsOf(b, part).lastOrNull { it.kind == "review" }?.n ?: n
 }
 
-private fun fixWord(b: EngineBuild, state: String) = when {
-    state in STILL -> taskWord(state)
-    state == "waiting" && b.state in ENDED -> null
+private fun fixWord(state: String) = when (state) {
+    in STILL -> taskWord(state)
+    "waiting" -> null
     else -> "Fixing"
 }
 
@@ -83,7 +83,7 @@ private fun taskRow(b: EngineBuild, t: BuildTask, asks: Set<Int>): WorkRow {
             WorkRow(t.n, name, Mark.NotBuilt, if (fix != null && !missing.out) "Not fixed" else missingWord(missing))
         fix == null && sentBack(b, t.n).isEmpty() ->
             rowOf(t.n, name, t.state, asked, if (t.state == "waiting") null else taskWord(t.state))
-        else -> rowOf(t.n, name, state, asked, fixWord(b, state))
+        else -> rowOf(t.n, name, state, asked, fixWord(state))
     }
 }
 
@@ -101,14 +101,13 @@ fun stepsOf(b: EngineBuild, part: BuildPart): List<BuildStep> =
 fun reviewedAt(b: EngineBuild, n: Int): BuildPart? =
     b.steps.firstOrNull { it.n == n }?.let { s -> b.parts.firstOrNull { it.id == s.feature } }
 
-// The check and the review of a feature are one row. It goes on while something is fixed, as the review looks again
-// after that.
+// The check and the review of a feature are one row. It waits while something is fixed, and looks again after that.
 private fun reviewRow(b: EngineBuild, part: BuildPart, asks: Set<Int>): WorkRow? {
     val step = stepsOf(b, part).lastOrNull() ?: return null
     val mends = tasksOf(b, part).any { it.fix != null && it.state !in setOf("done", "aside") }
     return when {
         step.state != "done" -> stepRow(b, step, step.n in asks, REVIEW)
-        mends && b.state !in ENDED -> stepRow(b, step.copy(kind = "review", state = "running"), false, REVIEW)
+        mends && b.state !in ENDED -> WorkRow(step.n, REVIEW, Mark.Waiting, null)
         else -> WorkRow(step.n, REVIEW, Mark.Done, null)
     }
 }
@@ -145,18 +144,30 @@ fun featureOf(b: EngineBuild, n: Int): BuildPart? =
 // A row of the build's list.
 data class FeatureRow(val id: String, val name: String, val mark: Mark, val word: String?)
 
+// What goes on in a feature that runs. Its check or review stands last, once its tasks are over.
+private fun doing(rows: List<WorkRow>): Pair<Mark, String> {
+    val review = rows.lastOrNull { it.n >= STEP_FROM }
+    val step = review?.word?.takeIf { review.mark == Mark.Working }
+    return when {
+        step != null -> Mark.Working to step
+        rows.any { it.word == "Fixing" } -> Mark.Working to "Fixing"
+        // Its fix comes after what another feature builds now.
+        review != null && rows.none { it.mark == Mark.Working } -> Mark.Waiting to "Fix waiting"
+        else -> Mark.Working to "Building"
+    }
+}
+
 private fun featureRow(b: EngineBuild, part: BuildPart, asks: Set<Int>): FeatureRow {
     val rows = workRows(b, part, asks)
     val name = part.name.ifEmpty { b.title }
     val missing = stuckOn(part, rows)
-    // Its check or review stands last, once its tasks are over.
-    val at = rows.lastOrNull { it.mark == Mark.Working && it.n >= STEP_FROM }?.word ?: "Building"
+    val (mark, word) = doing(rows)
     return when {
         rows.any { it.mark == Mark.NeedsYou } -> FeatureRow(part.id, name, Mark.NeedsYou, "Needs you")
         part.state == "done" -> FeatureRow(part.id, name, Mark.Done, null)
         part.state == "paused" -> FeatureRow(part.id, name, Mark.Waiting, "Paused")
         missing != null -> FeatureRow(part.id, name, Mark.NotBuilt, missingWord(missing))
-        part.state == "running" -> FeatureRow(part.id, name, Mark.Working, at)
+        part.state == "running" -> FeatureRow(part.id, name, mark, word)
         else -> FeatureRow(part.id, name, Mark.Waiting, null)
     }
 }

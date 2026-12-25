@@ -92,7 +92,7 @@ describe('the end of a build', () => {
     expect([small.b.status, small.b.steps]).toEqual(['done', undefined]);
   });
 
-  it('makes one task of a failed check, checks again after it, and leaves a second failure to you', () => {
+  it('fixes a failed check until it passes, and leaves it to you when a fix changed nothing', () => {
     const p = new End([['a.ts']]);
     p.finish(1);
     expect(p.checked(1001, false)).toMatchObject([
@@ -103,13 +103,17 @@ describe('the end of a build', () => {
     p.finish(2);
     expect(tasksOf([p.last('check') as Command])).toEqual(['check 1002']);
     p.checked(1002, false);
+    p.added();
+    p.finish(3, []);
+    p.checked(1003, false);
     p.handIn({ findings: [] });
     p.handIn();
-    expect([p.b.status, p.b.tasks.length, p.ran()]).toEqual(['done', 2, ['check', 'check', 'review', 'recap']]);
+    expect([p.b.status, p.b.tasks.length]).toEqual(['done', 3]);
+    expect(p.ran()).toEqual(['check', 'check', 'check', 'review', 'recap']);
     expect(p.result().check).toEqual({ result: 'failed', command: 'test' });
   });
 
-  it('builds what the review found, looks again, and leaves what is still wrong to you', () => {
+  it('fixes all the review found in one task, until a fix changed nothing', () => {
     const p = new End([['a.ts']]);
     p.finish(1);
     p.checked(1001);
@@ -119,14 +123,19 @@ describe('the end of a build', () => {
         { serious: false, text: 'a.ts:2 is slow' },
       ],
     });
+    expect(p.last('add')?.items).toMatchObject([
+      { text: 'Fix from the final check: a.ts:1 pays twice', under: ['Also fix: a.ts:2 is slow'] },
+    ]);
     p.added();
     p.finish(2);
     p.checked(1003);
     p.handIn({ findings: [{ serious: true, text: 'a.ts:1 still pays twice' }] });
+    p.added();
+    p.finish(3, []);
+    p.checked(1005);
     p.handIn();
-    expect([p.b.status, p.b.tasks.length]).toEqual(['done', 2]);
-    expect(p.ran()).toEqual(['check', 'review', 'check', 'review', 'recap']);
-    expect(p.result().findings.map((f) => f.text)).toEqual(['a.ts:2 is slow', 'a.ts:1 still pays twice']);
+    expect([p.b.status, p.b.tasks.length]).toEqual(['done', 3]);
+    expect(p.result().findings.map((f) => f.text)).toEqual(['a.ts:1 still pays twice']);
   });
 
   it('says whose row a fix is on, and what the review found there', () => {
@@ -148,7 +157,7 @@ describe('the end of a build', () => {
     p.toReview();
     p.look([wide]);
     p.added();
-    p.finish(2);
+    p.finish(2, []);
     p.checked(1003);
     p.look([wide], [{ serious: false, text: 'a.ts:2 is slow' }]);
     p.handIn();
@@ -386,11 +395,11 @@ describe('a built screen', () => {
     expect([p.b.screens?.[0].shot, p.b.screens?.[0].back]).toEqual([undefined, undefined]);
   });
 
-  it('goes back once by itself, is looked at again, and what still differs is in the result', () => {
+  it('goes back by itself, is looked at again, and what a fix left is in the result', () => {
     const p = reviewed([wide]);
     expect(p.last('add')?.items).toMatchObject([{ screen: 'list', note: '', differences: [wide] }]);
     p.added();
-    p.finish(2);
+    p.finish(2, []);
     p.checked(1003);
     expect(p.step?.due).toEqual(['list']);
     p.look([wide]);

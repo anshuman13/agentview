@@ -74,10 +74,9 @@ class ReviewLogicTest {
             )
         )
         val back = build.copy(screens = listOf(build.screens[0].copy(back = ScreenBack("Lower"))))
-        assertEquals("Fixing", workRow(back, 1, emptySet())?.word)
-        val over = back.copy(state = "done")
-        assertEquals("Waiting has no word once the build ended", null, workRow(over, 1, emptySet())?.word)
+        assertEquals("A fix that waits has no word", null, workRow(back, 1, emptySet())?.word)
         val fixing = build.copy(tasks = listOf(build.tasks[0], build.tasks[1].copy(state = "building")))
+        assertEquals("Fixing", workRow(fixing, 1, emptySet())?.word)
         assertEquals(listOf(2, 1), listOf(agentAt(fixing, 1), homeOf(fixing, 2)))
         assertEquals(listOf(1, 1002), listOf(agentAt(build, 1), agentAt(build, 1001)))
     }

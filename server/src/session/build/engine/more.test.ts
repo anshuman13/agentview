@@ -133,6 +133,8 @@ describe('when all is built before the stop time', () => {
     p.written();
     p.finish(3);
     p.hand({ findings: [{ serious: false, text: 'The day is grey' }], checked: 'The day', unchecked: [] });
+    p.written();
+    p.finish(4, []);
     p.b.until = p.at;
     p.hand({ found: plan });
     p.send({ kind: 'stop' });

@@ -16,8 +16,8 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 
 ## Checks
 - **In a build:** A task writes its code, runs `bun run verify` once, and again only after a fix, and commits. It starts no
-  app, emulator or test server and takes no pictures. A finished feature is tested once in the real apps, and that one run
-  takes all its pictures.
+  app, emulator or test server and takes no pictures. The review tests a finished feature in the real apps and takes all
+  its pictures in that run. What it finds is fixed and tested again, until nothing is wrong.
 - **Outside a build:** run `bun run verify` once when the change is done. Take one picture if a screen changed.
 - **While working:** a grep or one test file (`bun test <file>`) is enough. `bun run format` fixes formatting.
 - **Before a push:** the full check, `bun run check`, with `bun run check:rust` when `desktop/` changed and
@@ -72,8 +72,8 @@ Time matters as much as quality.
 ## Disk
 - Remove what you made once it is merged: worktrees, branches, test copies, build output in temp folders. A build's
   helper worktrees go by themselves after each task (`server/src/session/build/tidy.ts`).
-- Only the main checkout compiles Rust. In a worktree run no `cargo`, `bun run check:rust` or `scripts/shots.ts`, and no
-  `bun run verify` that lists them (`--list`): run its other checks, commit, and check the Rust after the merge.
+- A worktree compiles Rust too, always through `./env.sh cargo` from `desktop/`: it shares `desktop/target` with the main
+  checkout, so only the app itself is compiled again, and one compile runs at a time.
 - Total writes wear an SSD, not the space in use. Do not run `cargo clean`: the next build writes everything again.
 - `bun run check:rust` clears `desktop/target` above 15 GB, or above 8 GB when it is in memory (`docs/macs.md`, Macs).
 
@@ -82,7 +82,7 @@ Time matters as much as quality.
   checks it, and the pre-push hook runs `bun run check` (`bun install` installs the hooks).
 - Both apps show one version (`scripts/version.sh`); its last number rises with every commit. The push that finishes a
   spec raises the middle one in its own commit (`bun run bump minor`) and updates `README.md` where it no longer fits.
-- Small commits, one change each. No ticket ids in branches or titles.
+- One commit for a finished piece of work. No ticket ids in branches or titles.
 - The repo is public: no employer or client names, colleagues, channels, internal systems, private addresses or work
   data in code, fixtures, docs or commits. The pre-commit hook checks added lines against a private list of names.
 

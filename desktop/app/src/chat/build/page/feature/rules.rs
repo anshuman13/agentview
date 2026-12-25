@@ -165,10 +165,10 @@ pub fn sent_back(view: &BuildView, n: u32) -> Vec<&BuildScreen> {
     view.screens.iter().filter(own).collect()
 }
 
-fn fix_word(view: &BuildView, state: TaskState) -> Option<&'static str> {
+fn fix_word(state: TaskState) -> Option<&'static str> {
     match state {
         TaskState::Paused | TaskState::Aside => task_word(state),
-        TaskState::Waiting if over(view) => None,
+        TaskState::Waiting => None,
         _ => Some("Fixing"),
     }
 }
@@ -194,7 +194,7 @@ fn task_row(view: &BuildView, t: &BuildTask, asks: &[u32]) -> WorkRow {
         return row(t.n, name, t.state, asked, task_word(t.state));
     }
     let state = fix.map_or(TaskState::Waiting, |f| f.state);
-    row(t.n, name, state, asked, fix_word(view, state))
+    row(t.n, name, state, asked, fix_word(state))
 }
 
 fn tasks_of<'a>(view: &'a BuildView, part: &BuildPart) -> Vec<&'a BuildTask> {
@@ -228,19 +228,13 @@ fn step_word(kind: &str) -> &'static str {
     }
 }
 
-// The check and the review of a feature are one row. It goes on while something is fixed, as the review looks again
-// after that.
+// The check and the review of a feature are one row. It waits while something is fixed, and looks again after that.
 fn review_row(view: &BuildView, part: &BuildPart, asks: &[u32]) -> Option<WorkRow> {
     let step = feature_steps(view, part).next_back()?;
     let ended = |t: &BuildTask| matches!(t.state, TaskState::Done | TaskState::Aside);
     let fixing = || tasks_of(view, part).iter().any(|t| t.fix.is_some() && !ended(t));
     if step.state == "done" && !over(view) && fixing() {
-        let again = BuildStep {
-            kind: "review".into(),
-            state: "running".into(),
-            ..step.clone()
-        };
-        return Some(step_row(view, &again, false, REVIEW));
+        return Some(row(step.n, REVIEW, TaskState::Waiting, false, None));
     }
     Some(step_row(view, step, asks.contains(&step.n), REVIEW))
 }
@@ -281,10 +275,24 @@ fn stuck_on<'a>(part: &'a BuildPart, rows: &[WorkRow]) -> Option<&'a NotBuilt> {
     part.not_built.as_ref().filter(|_| !works)
 }
 
+// What goes on in a feature that runs. Its check or review stands last, once its tasks are over.
+fn doing(rows: &[WorkRow]) -> (Mark, &'static str) {
+    let review = rows.iter().rfind(|r| r.n > STEP_FROM);
+    if let Some(word) = review.filter(|r| r.mark == Mark::Working).and_then(|r| r.word) {
+        return (Mark::Working, word);
+    }
+    if rows.iter().any(|r| r.word == Some("Fixing")) {
+        return (Mark::Working, "Fixing");
+    }
+    // Its fix comes after what another feature builds now.
+    if review.is_some() && !rows.iter().any(|r| r.mark == Mark::Working) {
+        return (Mark::Waiting, "Fix waiting");
+    }
+    (Mark::Working, "Building")
+}
+
 fn feature_row(view: &BuildView, part: &BuildPart, asks: &[u32]) -> FeatureRow {
     let rows = work_rows(view, part, asks);
-    // Its check or review stands last, once its tasks are over.
-    let step = rows.iter().rfind(|r| r.mark == Mark::Working && r.n > STEP_FROM);
     let (mark, word) = if rows.iter().any(|r| r.mark == Mark::NeedsYou) {
         (Mark::NeedsYou, Some("Needs you"))
     } else {
@@ -292,7 +300,10 @@ fn feature_row(view: &BuildView, part: &BuildPart, asks: &[u32]) -> FeatureRow {
             (FeatureState::Done, _) => (Mark::Done, None),
             (FeatureState::Paused, _) => (Mark::Waiting, Some("Paused")),
             (_, Some(missing)) => (Mark::NotBuilt, Some(missing_word(missing))),
-            (FeatureState::Running, None) => (Mark::Working, step.and_then(|r| r.word).or(Some("Building"))),
+            (FeatureState::Running, None) => {
+                let (mark, word) = doing(&rows);
+                (mark, Some(word))
+            }
             _ => (Mark::Waiting, None),
         }
     };

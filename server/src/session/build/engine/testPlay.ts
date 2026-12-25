@@ -54,8 +54,8 @@ export class Play {
   merged = (n = 1) => this.send({ kind: 'merge_result', task: n, ok: true, detail: '' });
   // The result of the check of a feature, by the number of the step.
   checked = (n = 1001, ok = true) => this.send({ kind: 'check_result', task: n, ok, detail: ok ? 'Passed' : '1 test' });
-  finish(n = 1) {
-    this.done(n);
+  finish(n = 1, commits?: string[]) {
+    this.done(n, commits);
     this.merged(n);
     this.send({ kind: 'saved', task: n });
   }

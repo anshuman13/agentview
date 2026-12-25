@@ -15,6 +15,10 @@ import type { EngineTask } from './types.js';
 // What the agents of the steps after the tasks are told. Each starts fresh, built nothing itself and changes nothing.
 
 const HANDS_OFF = 'Change no code, no design, no spec and no notes.';
+const WHOLE =
+  'Test the finished feature in the real apps. Use every action on these screens, in every state, also what goes wrong and what has to be kept after the app or the server restarts. Try what the notes say was not checked.';
+const AGAIN =
+  'The feature was tested before and then fixed. In the real apps, test only what was fixed and what the fixes can have broken.';
 const last = (tool: string) =>
   ` Take as many turns as you need. Only ${tool} finishes this, and only you call it, never a helper. Nobody answers questions here.`;
 
@@ -53,7 +57,8 @@ async function screenPart(b: EngineBuild, t: EngineTask) {
   const design = onDisk(path.join(b.home, designDir(b.design ?? '')));
   return [
     '',
-    'This is the one test of the feature in the real apps. Start what it needs once, such as the app, the test server and the emulator. Go through the whole feature as a user would, take all pictures in that one run, and stop what you started. Compare each of these screens with its approved design. Trust only what you see.',
+    stepsOf(b.build, t.feature, 'review').some((s) => s !== t && s.out && !s.out.problem) ? AGAIN : WHOLE,
+    'Start what it needs once, such as the app, the test server and the emulator, take all pictures in that one run, and stop what you started. Compare each of these screens with its approved design. Trust only what you see.',
     ...screens.map(
       (s) =>
         `- ${s.name} (id ${s.id}, ${APP_VIEW[s.app]}): ${s.version ? path.join(design, versionFile(s.id, s.version)) : 'no design'}, states ${s.states.join(', ')}`,
@@ -62,7 +67,7 @@ async function screenPart(b: EngineBuild, t: EngineTask) {
       ? ['A screen with "no design" only gets its pictures: compare it with nothing and give it no differences.']
       : []),
     `Take a picture of the real, built screen for every state above, in light and in dark, in the way this project's AGENTS.md says pictures are taken. Never use a picture of the drawing. Do not end your turn while a command still takes pictures. Save each as a PNG in ${dir}.`,
-    `${DIFFERENCE_RULE} What does not work when you use it is a finding. If a picture cannot be taken, say why in "problem" and go on with the others.`,
+    `${DIFFERENCE_RULE} What the spec asks for, or the notes say was left that way on purpose, is no difference. What does not work when you use it is a finding. If a picture cannot be taken, say why in "problem" and go on with the others.`,
   ];
 }
 

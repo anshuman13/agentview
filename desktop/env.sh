@@ -12,4 +12,7 @@ if [ -z "$RUSTC_WRAPPER" ] && command -v sccache >/dev/null 2>&1; then
 fi
 # Compiles in memory on a Mac that asks for it.
 [ "$1" != cargo ] || "$(dirname "$0")/../scripts/ram-target.sh"
+case "$1 $2" in
+  "cargo build" | "cargo check" | "cargo clippy" | "cargo test") exec "$(dirname "$0")/../scripts/one-compile.sh" "$@" ;;
+esac
 exec "$@"

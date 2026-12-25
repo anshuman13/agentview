@@ -120,9 +120,9 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **A design is one HTML file per version, without scripts.** States and themes are chosen by CSS alone, so the desktop app and the phone show the same file in the guarded preview. A small change updates the same version and takes its approval back, so an approval always means the file you saw; a new number is a complete redesign (23 Dec 2026).
 
-**Rust compiles in one place, in memory where a Mac asks for it.** Only the main checkout compiles, since each worktree would write gigabytes of its own, and total writes are what wears an SSD. The memory disk needs the file `~/.mekk/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
+**All checkouts compile Rust in one folder, in memory where a Mac asks for it.** A folder per worktree would write gigabytes each, and total writes are what wears an SSD. They take turns, and a switch compiles only this repo's own crates again (25 Dec 2026). The memory disk needs the file `~/.mekk/ram-target`, because it takes up to 10 GB of memory (22 Dec 2026).
 
-**Every chat in a git project has its own worktree.** For every project and with no switch, made at the first edit, or at the first prompt on Codex, whose sandbox needs the folder before the turn. Unmerged work is never removed by itself. Mekk's own repo is left out until worktrees can compile Rust cheaply (23 Dec 2026).
+**Every chat in a git project has its own worktree.** For every project and with no switch, made at the first edit, or at the first prompt on Codex, whose sandbox needs the folder before the turn. Unmerged work is never removed by itself. (23 Dec 2026).
 
 **The accent is ink, and red means failed.** Pink links and switches read as failed beside a red-pink error, and blue on running work took colour from what needs you. Colour is now only for a state, a profile, a chart or code (23 Dec 2026).
 

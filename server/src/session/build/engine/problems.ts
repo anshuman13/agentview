@@ -16,10 +16,16 @@ export function homeOf(b: Build, t: EngineTask) {
   return s && madeBy(b, s, b.features.find((f) => f.tasks.includes(t.n))?.id);
 }
 
+// Whether the last fix of a finding is over without a change, so its problem is still there.
+export function changedNothing(b: Build, fix: string) {
+  const last = b.tasks.filter((t) => t.text === fix).at(-1);
+  return last?.step === 'done' && !last.commits.length;
+}
+
 const SCREEN = 'screen-';
 
 // Those of the features that are done, or of all once the build has ended, without what you removed. A review's finding that has a task is mended
-// there, or stands under what is not built.
+// there unless that changed nothing, or stands under what is not built.
 export function problemsOf(b: Build): BuildProblem[] {
   const over = b.status === 'done' || b.status === 'stopped';
   const isOpen = (id?: string) => {
@@ -35,7 +41,7 @@ export function problemsOf(b: Build): BuildProblem[] {
   });
   const found = (b.steps ?? []).flatMap(({ n, feature, out }) =>
     (out?.findings ?? []).flatMap((f, i): BuildProblem[] =>
-      f.task || f.left || !isOpen(feature)
+      (f.task && !changedNothing(b, f.task)) || f.left || !isOpen(feature)
         ? []
         : [{ id: `${n}-${i}`, texts: [f.text], serious: f.serious, ...(feature && { feature }) }],
     ),
