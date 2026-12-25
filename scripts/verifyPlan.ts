@@ -154,7 +154,8 @@ export function plan(changed: string[], repo: Repo): Check[] {
   };
   const addTests = (found: string[], area: string, file: string) => {
     if (found.length) for (const t of found) tests.add(t);
-    else wholeTests.add(area);
+    // A file that is gone has no tests of its own, and the type check finds what still imports it.
+    else if (files.has(file)) wholeTests.add(area);
     because('tests', file);
   };
   const scans = (file: string) => {

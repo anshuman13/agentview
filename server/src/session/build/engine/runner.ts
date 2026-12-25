@@ -46,6 +46,8 @@ export type EngineBuild = {
   helpers?: number;
   // The commit each task started from, so its own can be told apart. Empty where there is none.
   bases: Record<number, string>;
+  // The commit the last checked piece of each task ended at.
+  proved?: Record<number, string>;
   // What was changed and not committed in the build's own folder when a task began there. It is never committed.
   dirty?: Record<number, string[]>;
   // The worktree of each task that has one. A task without one works in the build's own folder.
@@ -382,6 +384,7 @@ export class BuildRunner {
     const again = await provePiece(this.saved, task, name, this.deps.checkMs ?? CHECK_MS, cut);
     if (cut.aborted) return null;
     if (again) return { again };
+    this.save({ proved: { ...this.saved.proved, [task]: await headOf(folderOf(this.saved, task)) } });
     const go = piece && next && `The subtask is checked and committed. Now build ${pieceText(next)}.`;
     return { place: piece?.place, ...(go && { next: go }) };
   }

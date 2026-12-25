@@ -60,6 +60,10 @@ describe('plan', () => {
     expect(run('scripts/job.sh')).toEqual({ tests: './scripts/job.test.ts' });
   });
 
+  it('runs no whole area for a file that was moved or deleted', () => {
+    expect(run('server/src/gone.ts').tests).toBe('./shared/folderSize.test.ts');
+  });
+
   it('runs a shared fixture in every app that reads it', () => {
     const checks = run('shared/fixtures/outline.json');
     expect(checks.tests).toContain('./shared/u.test.ts');

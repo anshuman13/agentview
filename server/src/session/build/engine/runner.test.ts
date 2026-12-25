@@ -161,6 +161,7 @@ test('an agent gets its subtasks one at a time, and only its own files are commi
   expect(prompts[1].text).toContain('Now build subtask 2, "Second".');
   expect(prompts[2].text).toContain('You are at subtask 2, "Second".');
   expect(git('log', '--reverse', '--format=%s').split('\n').slice(1)).toEqual(['First', 'Second']);
+  expect(onDisk().proved).toEqual({ 1: git('rev-parse', 'HEAD') });
   expect(git('status', '--porcelain')).toBe('?? yours.txt');
   expect(runner.state.tasks[0]).toMatchObject({ ticked: [1, 2], summary: 'Did it in s1\nDid it in s1' });
 });
