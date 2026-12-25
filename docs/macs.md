@@ -239,6 +239,10 @@ start of one, then words in one, then an icon's file name (`ellipsis`), which fi
 it hit and how many more fit; a miss lists every text that shows. `shell/words` reads the text from the drawn frame, so
 nothing needs a test id. `read` lists all of it in a test copy, row by row from the top: left, top, width and height in
 window points, `text` or `icon`, and the text or the icon's file name in quotes, as in `10 30 71 13 text "Fix the bug"`.
+`inspect` lists the layout mistakes on show in a test copy, a line for each and nothing without any: `cut`, `overlap`,
+`outside` (text or a control past the window's edge) and `shortened` (an ellipsis), with place and text, as in
+`cut 10 30 110 13 "Fix the login bug" right`. To tell a list that scrolls on from a text that is cut, it scrolls such a
+place one point and back. The rules and their cases are in `shared/fixtures/layout-problems.json`.
 A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
 
 **Pictures.** `scripts/shots.ts` is the only way to take desktop pictures. To see a change, take one sheet:

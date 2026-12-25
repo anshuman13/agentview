@@ -1,5 +1,6 @@
 // What a test copy's window says and where, so the bridge can click a button or a row by its text, its tooltip or its
 // icon. The words are put together from the drawn frame (`layer`), so whatever shows can be found and nothing else.
+mod inspect;
 mod layer;
 pub mod sheet;
 
@@ -8,15 +9,17 @@ use std::cell::RefCell;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+pub use inspect::inspect;
 pub use layer::{TextLayer, WindowLayer};
 
 #[derive(Debug, Clone, PartialEq)]
 enum What {
     Text(String),
     Icon(String),
+    Button,
 }
 
-// One glyph or icon in window points; `y` is a glyph's baseline and an icon's middle.
+// One glyph, icon or button in window points; `y` is a glyph's baseline and the middle of the others.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Mark {
     what: What,
@@ -24,6 +27,9 @@ pub struct Mark {
     right: f32,
     y: f32,
     em: f32,
+    // All of it, and the area it is cut to.
+    ink: Bounds<f32>,
+    clip: Bounds<f32>,
 }
 
 thread_local! {
@@ -51,6 +57,7 @@ pub fn layout(window: &Window) -> u64 {
     for m in layer::marks(window) {
         match &m.what {
             What::Text(s) | What::Icon(s) => s.hash(&mut h),
+            What::Button => {}
         }
         (m.x.to_bits(), m.y.to_bits()).hash(&mut h);
     }
@@ -176,7 +183,7 @@ fn listing(marks: &[Mark]) -> String {
     });
     let icons = marks.iter().filter_map(|m| match &m.what {
         What::Icon(name) => Some(shown([m.x, m.right, m.y - m.em / 2., m.em], "icon", name.clone())),
-        What::Text(_) => None,
+        What::Text(_) | What::Button => None,
     });
     let mut all: Vec<Shown> = texts.chain(icons).collect();
     let middle = |s: &Shown| s.area.origin.y + s.area.size.height / 2.;
@@ -281,22 +288,35 @@ fn find(label: &str, marks: &[Mark], tips: &[(&str, f32, f32)]) -> Result<Hit, S
 
 #[cfg(test)]
 mod tests {
+    use gpui_kit::{Bounds, point, size};
+
     use super::{Hit, Mark, What, find, listing};
 
+    // Cut by nothing.
+    pub fn mark(what: What, x: f32, right: f32, y: f32, em: f32) -> Mark {
+        let (top, height) = match what {
+            What::Text(_) => (y - 10., 10.),
+            _ => (y - em / 2., em),
+        };
+        Mark {
+            what,
+            x,
+            right,
+            y,
+            em,
+            ink: Bounds::new(point(x, top), size(right - x, height)),
+            clip: Bounds::new(point(0., 0.), size(1000., 1000.)),
+        }
+    }
+
     // 13 pt text with 7 pt letters and 4 pt spaces.
-    fn text(s: &str, x: f32, y: f32) -> Vec<Mark> {
+    pub fn text(s: &str, x: f32, y: f32) -> Vec<Mark> {
         let mut at = x;
         let mut out = Vec::new();
         for c in s.chars() {
             let wide = if c == ' ' { 4. } else { 7. };
             if c != ' ' {
-                out.push(Mark {
-                    what: What::Text(c.to_string()),
-                    x: at,
-                    right: at + wide,
-                    y,
-                    em: 13.,
-                });
+                out.push(mark(What::Text(c.to_string()), at, at + wide, y, 13.));
             }
             at += wide;
         }
@@ -342,13 +362,7 @@ mod tests {
 
     #[test]
     fn a_window_reads_row_by_row_with_its_places() {
-        let icon = Mark {
-            what: What::Icon("ellipsis".into()),
-            x: 200.,
-            right: 216.,
-            y: 34.,
-            em: 16.,
-        };
+        let icon = mark(What::Icon("ellipsis".into()), 200., 216., 34., 16.);
         let marks = [
             text("Second \"row\"", 10., 70.),
             vec![icon],
@@ -369,13 +383,7 @@ mod tests {
     #[test]
     fn tooltips_and_icons_are_labels_too() {
         let mut marks = text("Closed tasks", 10., 20.);
-        let icon = |x: f32| Mark {
-            what: What::Icon("ellipsis".into()),
-            x,
-            right: x + 16.,
-            y: 30.,
-            em: 16.,
-        };
+        let icon = |x: f32| mark(What::Icon("ellipsis".into()), x, x + 16., 30., 16.);
         marks.push(icon(80.));
         let found = |label: &str| find(label, &marks, &[("Close", 300., 12.)]).map(|h| (h.x, h.y, h.what));
         assert_eq!(found("Close"), Ok((300., 12., "Close".into())));

@@ -15,6 +15,7 @@ use gpui_kit::*;
 use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle as RawHandle};
 use serde_json::Value;
 
+use super::inspect::Laid;
 use super::{Mark, What};
 
 #[derive(Clone)]
@@ -27,6 +28,7 @@ enum Tile {
 struct Known {
     chars: HashMap<(FontId, GlyphId), String>,
     tiles: HashMap<(AtlasTextureId, u32), Tile>,
+    laid: Laid,
 }
 
 // The text system is used from several threads.
@@ -41,9 +43,20 @@ thread_local! {
     static MARKS: RefCell<Vec<Mark>> = const { RefCell::new(Vec::new()) };
 }
 
-// The glyphs and icons of the frame drawn last. The window hands its scene out only to be made an image, so the layer
-// takes it there.
+// The glyphs and icons of the frame drawn last, without those cut off by half or more.
 pub fn marks(window: &Window) -> Vec<Mark> {
+    let mut all = drawn(window);
+    all.retain(|m| m.what != What::Button && m.clip.contains(&m.ink.center()));
+    all
+}
+
+pub fn with_laid<T>(f: impl FnOnce(&Laid) -> T) -> T {
+    f(&known().laid)
+}
+
+// All of the frame drawn last that shows in part. The window hands its scene out only to be made an image, so the layer
+// takes it there.
+pub fn drawn(window: &Window) -> Vec<Mark> {
     READING.set(true);
     let _ = window.render_to_image();
     READING.set(false);
@@ -96,6 +109,7 @@ impl PlatformTextSystem for TextLayer {
         for (glyph, chars) in clusters(text, &line) {
             known.chars.entry(glyph).or_insert(chars);
         }
+        known.laid.add(text, f32::from(font_size), f32::from(line.width));
         line
     }
 
@@ -169,7 +183,10 @@ impl PlatformAtlas for AtlasLayer {
 
 type Area = Bounds<ScaledPixels>;
 
-// The sprites that name a glyph or icon, in window points, without those cut off or covered by a solid quad.
+// A rounded box up to this high, in points, is taken for a button.
+const BUTTON: f32 = 60.;
+
+// The sprites that name a glyph or icon and the buttons, in window points, without those covered by a solid quad.
 fn read(scene: &Scene, scale: f32) -> Vec<Mark> {
     let known = known();
     let covers: Vec<(DrawOrder, Area)> = scene
@@ -178,6 +195,22 @@ fn read(scene: &Scene, scale: f32) -> Vec<Mark> {
         .filter(|q| q.background.as_solid().is_some_and(|c| c.is_opaque()))
         .map(|q| (q.order, q.bounds.intersect(&q.content_mask.bounds)))
         .collect();
+    let points = |a: Area| {
+        Bounds::new(
+            a.origin.map(|v| v.0 / scale),
+            size(a.size.width.0 / scale, a.size.height.0 / scale),
+        )
+    };
+    // The middle of what shows of it is covered.
+    let covered = |order: DrawOrder, area: Area, mask: Area| {
+        let whole = area.center();
+        let middle = if mask.contains(&whole) {
+            whole
+        } else {
+            area.intersect(&mask).center()
+        };
+        covers.iter().any(|(o, q)| *o > order && q.contains(&middle))
+    };
     let mono = scene
         .monochrome_sprites
         .iter()
@@ -186,33 +219,45 @@ fn read(scene: &Scene, scale: f32) -> Vec<Mark> {
         .subpixel_sprites
         .iter()
         .map(|s| (s.order, s.tile, s.bounds, s.content_mask.bounds));
-    mono.chain(sub)
-        .filter_map(|(order, tile, area, mask)| {
-            let middle = area.center();
-            let covered = || covers.iter().any(|(o, q)| *o > order && q.contains(&middle));
-            if !mask.contains(&middle) || covered() {
-                return None;
-            }
-            let (left, top) = (area.origin.x.0, area.origin.y.0);
-            let right = (left + area.size.width.0) / scale;
-            Some(match known.tiles.get(&(tile.texture_id, tile.tile_id.0))? {
-                Tile::Glyph { text, origin, em } => Mark {
-                    what: What::Text(text.clone()),
-                    x: (left - origin.x) / scale,
-                    right,
-                    y: (top - origin.y) / scale,
-                    em: *em,
-                },
-                Tile::Icon(name) => Mark {
-                    what: What::Icon(name.clone()),
-                    x: left / scale,
-                    right,
-                    y: middle.y.0 / scale,
-                    em: area.size.height.0 / scale,
-                },
-            })
+    let sprites = mono.chain(sub).filter_map(|(order, tile, area, mask)| {
+        if covered(order, area, mask) {
+            return None;
+        }
+        let ink = points(area);
+        let (what, x, y, em) = match known.tiles.get(&(tile.texture_id, tile.tile_id.0))? {
+            Tile::Glyph { text, origin, em } => (
+                What::Text(text.clone()),
+                ink.left() - origin.x / scale,
+                ink.top() - origin.y / scale,
+                *em,
+            ),
+            Tile::Icon(name) => (What::Icon(name.clone()), ink.left(), ink.center().y, ink.size.height),
+        };
+        Some(Mark {
+            what,
+            x,
+            right: ink.right(),
+            y,
+            em,
+            ink,
+            clip: points(mask),
         })
-        .collect()
+    });
+    let buttons = scene.quads.iter().filter_map(|q| {
+        let (ink, mask) = (points(q.bounds), q.content_mask.bounds);
+        let seen = !q.background.is_transparent() || !q.border_color.is_transparent();
+        let button = seen && q.corner_radii.top_left.0 > 0. && ink.size.height <= BUTTON;
+        (button && !covered(q.order, q.bounds, mask)).then(|| Mark {
+            what: What::Button,
+            x: ink.left(),
+            right: ink.right(),
+            y: ink.center().y,
+            em: ink.size.height,
+            ink,
+            clip: points(mask),
+        })
+    });
+    sprites.chain(buttons).collect()
 }
 
 pub struct WindowLayer {
