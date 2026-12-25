@@ -7,7 +7,7 @@ import org.junit.Test
 
 class HitTest {
     private fun mark(text: String, top: Int, tap: Boolean = false) =
-        Mark(text, described = false, IntRect(0, top, 10, top + 10), tap)
+        Mark(text, Kind.Text, IntRect(0, top, 10, top + 10), tap)
 
     private fun found(label: String, vararg marks: Mark) =
         find(label, marks.toList()).let { Triple(it.mark.text, it.mark.bounds.top, it.others) }
@@ -43,8 +43,16 @@ class HitTest {
         assertEquals("Read the ".length + 2, find("docs", listOf(mark("Read the docs now", 1))).at)
     }
 
+    @Test fun anIconIsFoundByAnyOfItsNamesAfterWordsAndBeforeAPart() {
+        val icon = mark("lightbulb", 1).copy(kind = Kind.Icon)
+        assertEquals("lightbulb", found("light-bulb", icon).first)
+        assertEquals("Buy a lightbulb", found("lightbulb", icon, mark("Buy a lightbulb", 2)).first)
+        assertEquals("lightbulb", found("lightbulb", icon, mark("Lightbulbs", 2)).first)
+    }
+
     @Test fun aMissListsWhatShows() {
-        val e = assertThrows(Refused::class.java) { found("Delete", mark("Close", 1), mark("Open", 2)) }
-        assertEquals("nothing shows \"Delete\". Shown: Close | Open", e.message)
+        val icon = mark("trash", 2).copy(kind = Kind.Icon)
+        val e = assertThrows(Refused::class.java) { found("Delete", mark("Close", 1), icon) }
+        assertEquals("nothing shows \"Delete\". Shown: Close | icon trash", e.message)
     }
 }

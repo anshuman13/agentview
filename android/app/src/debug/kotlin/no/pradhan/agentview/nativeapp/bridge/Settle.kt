@@ -81,7 +81,8 @@ private fun look(): Seen {
         linked = windows.firstNotNullOfOrNull(::hub)?.connected?.value ?: true,
         requests = requests(),
         frame = Recomposer.runningRecomposers.value.any { it.hasPendingWork },
-        layout = windows.map { it.marks }
+        // An icon can turn without end.
+        layout = windows.map { w -> w.marks.filter { it.kind != Kind.Icon } }
     )
 }
 

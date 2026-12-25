@@ -156,12 +156,13 @@ and the outbox is sent on every connect.
 - The debug build has a test connection on an emulator (`android/app/src/debug/kotlin/.../bridge/`), the phone's
   counterpart of the Mac's bridge. It starts with the app and listens on the emulator's own localhost, port 7779. A
   release build and a real phone have none. After `a forward tcp:<free port> tcp:7779`, `curl 127.0.0.1:<free port>/read`
-  lists each window from back to front (page, sheet, dialog), with a line for every text and content description that
-  shows: left, top, width and height in screen pixels, `tap` when it can be tapped, `text` or `description`, and the
-  words. System dialogs, web views and other apps cannot be read; it says so when the app is not in front.
+  lists each window from back to front (page, sheet, dialog), with a line for every text, content description and
+  icon that shows: left, top, width and height in screen pixels, `tap` when it can be tapped, `text`, `description` or `icon`, and the
+  words or the icon's name. An icon with a description is listed by that alone, and a line icon (`shared/text/lineIcons.ts`)
+  without one is not listed. System dialogs, web views and other apps cannot be read; it says so when the app is not in front.
   The other words take their body as text (`curl -d '"Allow" long' .../click`). `click` takes a text that shows or `x y`,
-  and `long` holds it: a whole text first, then the start of one, then words in one, then a part of a word, and only in
-  the window in front. A miss lists the texts it looked through. `keys` has a line for each key (`Enter`, `Backspace`) or `text <s>`,
+  and `long` holds it: a whole text first, then the start of one, then words in one, then an icon's name, then a part
+  of a word, and only in the window in front. A miss lists the texts it looked through. `keys` has a line for each key (`Enter`, `Backspace`) or `text <s>`,
   which goes to the field with the focus. `back` closes the keyboard, menu, dialog or page. `scroll` takes `dy`, or
   `x y dy [dx]`, and `swipe` takes `left`, `right`, `up` or `down`, then a text, `x y` or nothing. `settle` answers once
   the server is linked, no request is on its way and no text moves, or after 5 s says what it still waits for.

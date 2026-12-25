@@ -16,8 +16,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
 import kotlin.math.sign
 
 private const val TAP_MS = 40L
@@ -50,11 +48,6 @@ private fun reached(): List<ShownWindow> {
     return windows.drop(front.coerceAtLeast(0))
 }
 
-private fun frame(view: View): IntRect {
-    val at = IntArray(2).also(view::getLocationOnScreen)
-    return IntRect(IntOffset(at[0], at[1]), IntSize(view.width, view.height))
-}
-
 private fun locate(target: Target): Spot {
     val windows = reached()
     return when (target) {
@@ -72,7 +65,7 @@ private fun locate(target: Target): Spot {
             // The letter's box can stick out of what shows of the text.
             val at = (hit.mark.letter(hit.at)?.intersect(hit.mark.bounds) ?: hit.mark.bounds).center
             val more = if (hit.others > 0) ", the first of ${hit.others + 1}" else ""
-            Spot(window.view, at.x.toFloat(), at.y.toFloat(), ": ${hit.mark.text}$more")
+            Spot(window.view, at.x.toFloat(), at.y.toFloat(), ": ${hit.mark.said}$more")
         }
     }
 }

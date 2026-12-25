@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -73,6 +75,26 @@ class ScreenTextTest {
         assertEquals("50", lines.last().split(' ')[3])
     }
 
+    @Test fun leavesOutWhatLiesBesideTheWindow() {
+        rule.setContent {
+            Text("Usage", Modifier.offset(x = (-300).dp))
+            Text("Half in", Modifier.offset(x = (-10).dp).size(100.dp, 20.dp))
+        }
+        assertEquals(listOf("window 1", "0 0 90 20 text \"Half in\""), lines())
+        assertEquals("nothing shows \"Usage\". Shown: Half in", rule.ask("click", "Usage"))
+    }
+
+    @Test fun readsAnIconByItsNameUnlessItIsDescribed() {
+        rule.setContent {
+            Column {
+                AvIcon("chevron-right")
+                AvIcon("trash", "Delete")
+                Text("\uE000")
+            }
+        }
+        assertEquals(listOf("window 1", "icon \"chevron-right\"", "description \"Delete\""), said(lines()))
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun readsDialogsAndSheetsAsWindowsInFront() {
@@ -88,7 +110,7 @@ class ScreenTextTest {
     }
 
     @Test fun saysThatASystemDialogIsNotRead() {
-        val mark = Mark("Page", described = false, IntRect(1, 2, 4, 6), tap = false)
+        val mark = Mark("Page", Kind.Text, IntRect(1, 2, 4, 6), tap = false)
         val lines = readScreen(
             listOf(ShownWindow(rule.activity.window.decorView, focused = false, listOf(mark)))
         ).lines()
