@@ -16,7 +16,7 @@ mod rules;
 mod subtasks;
 mod switch;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use gpui_kit::*;
@@ -170,6 +170,8 @@ pub struct BuildPage {
     part: Option<String>,
     // The place of the open task or step, over the page of its feature.
     task: Option<u32>,
+    // The subtasks whose text is open, each by the place of its task and its own in that task.
+    unfolded: HashSet<(u32, usize)>,
     side: Option<Side>,
     log: Log,
     history: Option<Result<Vec<BuildDecision>, String>>,
@@ -228,6 +230,7 @@ impl BuildPage {
             pick: None,
             part: None,
             task: None,
+            unfolded: HashSet::new(),
             side: None,
             log: Log::default(),
             history: None,
@@ -321,6 +324,7 @@ impl BuildPage {
         self.view = None;
         self.pick = None;
         (self.part, self.task, self.side) = (None, None, None);
+        self.unfolded.clear();
         self.log = Log::default();
         self.history = None;
         self.refused = None;
@@ -603,6 +607,7 @@ impl BuildPage {
         let other = matches!(&pick, Pick::Build(id) if on.as_ref() != Some(id));
         self.pick = Some(pick);
         (self.part, self.task) = (None, None);
+        self.unfolded.clear();
         self.plan_state.leave();
         self.close_side(cx);
         self.scroll = ScrollHandle::new();
