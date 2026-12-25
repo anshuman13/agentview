@@ -436,7 +436,8 @@ try {
       hostname,
       // Seconds a request may go without traffic; some routes wait on the agent host for up to a minute.
       idleTimeout: 255,
-      maxRequestBodySize: 64_000_000,
+      // Above the 100 MB of an upload, so its own limit answers.
+      maxRequestBodySize: 110_000_000,
       fetch: handle,
       websocket: {
         maxPayloadLength: 8_000_000,

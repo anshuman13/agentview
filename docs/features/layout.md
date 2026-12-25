@@ -135,7 +135,10 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   write that fails, say "Can't reach the Mac" or "The Mac took too long to answer", with Retry where the page has it
   (`ui/Format.kt`). The interval sync runs only while the app is visible
 - **Share to the app**: text or a link shared into Mekk asks "Add as task" (with a time read from the text), "Send
-  to chat", or, when a meeting runs or starts within 15 minutes, "Add to meeting notes"
+  to chat", or, when a meeting runs or starts within 15 minutes, "Add to meeting notes". Shared files are copied to the phone at once.
+  One that cannot be read or is over 100 MB is named with Leave it out, and nothing goes before that. The words and
+  the files wait together until the Mac has them: the page says so when the Mac does not answer, Undo (or Remove in the chat) brings them back to
+  the page, and they go in order, also while the app is closed or after the phone was restarted (`app/share/`)
 - **Phone alarm**: `mcp__agentview__phone_alarm` (time HH:MM, optional day within the next 7 days and label; no
   approval) sets an alarm in the phone's clock app. The server sends it to the native app stream (`client=phone`, not
   read-only) that opened last; with none it answers "No phone connected". In the background the app posts a "Set alarm

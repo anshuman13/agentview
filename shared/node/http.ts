@@ -27,7 +27,7 @@ export async function readBytes(req: Body, max: number, tooBig: string) {
   let size = 0;
   for await (const chunk of req instanceof Request ? (req.body ?? []) : req) {
     size += chunk.length;
-    if (size > max) throw new Error(tooBig);
+    if (size > max) throw new BadRequest(tooBig);
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);

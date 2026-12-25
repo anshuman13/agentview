@@ -67,8 +67,8 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
 The phone app takes the Mac's address under Settings > Mac and works over NetBird. It listens on one event stream
 from the Mac and resumes it from the last event it saw after a drop.
 
-Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Mordin task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
-not attach them again.
+Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Mordin task, and both can go to an open chat as one message, once; reopening the app from recents does
+not share them again. Words shared with a file cannot become a task, since a task would lose the file.
 
 Mekk only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
 websockets from other websites, including other servers on localhost. On a shared NetBird network, list the devices

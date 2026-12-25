@@ -3,14 +3,12 @@ package no.pradhan.agentview.nativeapp.app.hub
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import no.pradhan.agentview.nativeapp.app.DeepLink
-import no.pradhan.agentview.nativeapp.app.SharedItem
-import no.pradhan.agentview.nativeapp.app.shareChatText
+import no.pradhan.agentview.nativeapp.app.share.FileState
+import no.pradhan.agentview.nativeapp.app.share.keepFile
 import no.pradhan.agentview.nativeapp.app.text
+import no.pradhan.agentview.nativeapp.chat.composer.attachMark
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.meetings.SUMMARY_TEMPLATES
 import no.pradhan.agentview.nativeapp.codex.meetings.encodeNotesPicks
@@ -20,77 +18,28 @@ import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.sendFailure
-import no.pradhan.agentview.nativeapp.travel.Receipt
-import no.pradhan.agentview.nativeapp.travel.parseTravel
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.workspace.ConflictMarks
 import no.pradhan.agentview.nativeapp.workspace.commitBody
 import no.pradhan.agentview.nativeapp.workspace.marksIn
+import java.io.File
+import java.util.UUID
 
-internal suspend fun Hub.attachUri(uri: String): String? {
-    val r = app.contentResolver
-    val mime = r.getType(Uri.parse(uri)) ?: "image/jpeg"
-    val bytes = withContext(Dispatchers.IO) {
-        runCatching { r.openInputStream(Uri.parse(uri))?.use { it.readBytes() } }.getOrNull()
-    } ?: return null
-    return attach("shared.${mime.substringAfter('/', "jpg").substringBefore('+')}", mime, bytes)
+// A file picked in the composer, as its mark. It goes through a copy, so a large one does not fill the memory.
+internal suspend fun Hub.attachUri(uri: Uri, name: String): String? {
+    if (readOnly) return null
+    val copy = File(File(app.cacheDir, "attach"), UUID.randomUUID().toString())
+    val got = withContext(Dispatchers.IO) { keepFile(app, uri, copy) }
+    got.problem?.let { notify("$name: $it") }
+    return if (got.state == FileState.Ready) attachCopy(name, got.mime, copy) else null
 }
 
-fun Hub.shareToTravel(item: SharedItem) {
-    if (readOnly) {
-        notify(READ_ONLY_SENT)
-        return
-    }
-    viewModelScope.launch {
-        val r = app.contentResolver
-        var added = 0
-        var trip = ""
-        for (uri in item.images) {
-            val mime = r.getType(Uri.parse(uri)) ?: "image/jpeg"
-            val bytes =
-                withContext(
-                    Dispatchers.IO
-                ) { runCatching { r.openInputStream(Uri.parse(uri))?.use { it.readBytes() } }.getOrNull() }
-            if (bytes == null) {
-                notify("Could not read the shared file")
-                continue
-            }
-            val name = "receipt.${mime.substringAfter('/', "jpg").substringBefore('+')}"
-            attempt { api.postBytes("/api/travel/receipt?name=${enc(name)}", mime, bytes, slow = true) }
-                .onSuccess {
-                    trip = protocolJson.decodeFromString(Receipt.serializer(), it).tripId
-                    added++
-                }
-                .onFailure { notify("Receipt not added: ${it.message}") }
-        }
-        if (added == 0) return@launch
-        val name = attempt {
-            parseTravel(api.get("/api/travel")).trips.firstOrNull { it.id == trip }?.name
-        }.getOrNull() ?: "a trip"
-        notify(if (added == 1) "Receipt added to $name" else "$added receipts added to $name")
-        link.value = DeepLink(page = "travel")
-    }
-}
-
-fun Hub.shareToChat(chat: String, item: SharedItem) {
-    if (readOnly) {
-        notify(READ_ONLY_SENT)
-        return
-    }
-    viewModelScope.launch {
-        open(chat)
-        val paths = item.images.mapNotNull { attachUri(it) }
-        val text = (
-            listOf(shareChatText(item.subject, item.text)) + paths.map {
-                "[Image: $it]"
-            }
-            ).filter { it.isNotEmpty() }.joinToString("\n")
-        submit(text, false) { notify("That did not reach the chat") }
-        link.value = DeepLink(chat = chat)
-    }
-}
+private suspend fun Hub.attachCopy(name: String, mime: String, copy: File) =
+    attempt { attachMark(mime, api.paste(name, mime, copy)) }
+        .also { copy.delete() }
+        .onFailure { notify("Could not attach $name: ${it.message}") }
+        .getOrNull()
 
 suspend fun Hub.read(path: String): String = api.get(path, pageChat)
 

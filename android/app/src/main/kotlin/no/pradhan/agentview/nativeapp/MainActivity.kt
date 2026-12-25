@@ -21,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.App
-import no.pradhan.agentview.nativeapp.app.SharedItem
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.checkUpdate
 import no.pradhan.agentview.nativeapp.app.hub.follow
@@ -29,6 +28,7 @@ import no.pradhan.agentview.nativeapp.app.hub.loadFixture
 import no.pradhan.agentview.nativeapp.app.hub.refreshNotices
 import no.pradhan.agentview.nativeapp.app.hub.saveOrigin
 import no.pradhan.agentview.nativeapp.app.parseDeepLink
+import no.pradhan.agentview.nativeapp.app.share.receive
 import no.pradhan.agentview.nativeapp.app.update.UpdateEvents
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 
@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(
             "origin"
         )?.takeIf { it.isNotBlank() && it.trim().trimEnd('/') != hub.origin.value }?.let(hub::saveOrigin)
-        sharedFrom(intent)?.let { hub.shared.value = it }
+        takeShared(intent)
         parseDeepLink(intent.dataString)?.let { hub.follow(it.copy(starts = starts)) }
         intent.getStringExtra(
             "fixture"
@@ -132,15 +132,16 @@ class MainActivity : ComponentActivity() {
     }
 
     @Suppress("DEPRECATION")
-    private fun sharedFrom(intent: Intent): SharedItem? {
-        val images = when (intent.action) {
+    private fun takeShared(intent: Intent) {
+        val files = when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
             Intent.ACTION_SEND_MULTIPLE -> intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
-            else -> return null
-        }.map { it.toString() }
+            else -> return
+        }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
-        if (text.isNullOrBlank() && images.isEmpty()) return null
-        return SharedItem(text, intent.getStringExtra(Intent.EXTRA_SUBJECT), images)
+        if (!text.isNullOrBlank() || files.isNotEmpty()) {
+            hub.receive(text, intent.getStringExtra(Intent.EXTRA_SUBJECT), files)
+        }
     }
 }
 

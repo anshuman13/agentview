@@ -31,7 +31,6 @@ import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.History
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
-import no.pradhan.agentview.nativeapp.app.SharedItem
 import no.pradhan.agentview.nativeapp.app.ShellState
 import no.pradhan.agentview.nativeapp.app.WaitingSnapshot
 import no.pradhan.agentview.nativeapp.app.alarmFailure
@@ -43,6 +42,9 @@ import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.historyOf
 import no.pradhan.agentview.nativeapp.app.keptOf
 import no.pradhan.agentview.nativeapp.app.push.pushOf
+import no.pradhan.agentview.nativeapp.app.share.SharedItem
+import no.pradhan.agentview.nativeapp.app.share.clearLeft
+import no.pradhan.agentview.nativeapp.app.share.outboxOf
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.app.update.UpdateInstaller
 import no.pradhan.agentview.nativeapp.app.update.UpdateState
@@ -73,7 +75,6 @@ import no.pradhan.agentview.nativeapp.net.Drafts
 import no.pradhan.agentview.nativeapp.net.EventStream
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ModelInfo
-import no.pradhan.agentview.nativeapp.net.Outbox
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.net.ProviderOption
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_OPEN
@@ -193,7 +194,11 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val origin = MutableStateFlow(prefs.getString("origin", null) ?: DEFAULT_ORIGIN)
 
-    val outbox = Outbox(PrefsKeyValue(prefs), origin.value)
+    val outbox = outboxOf(app)
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) { attempt { clearLeft(app, outbox.items.value.flatMap { it.files }) } }
+    }
 
     internal val _connected = MutableStateFlow(false)
 

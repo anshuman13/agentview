@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.share.sendShared
+import no.pradhan.agentview.nativeapp.app.share.takeBackShared
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
@@ -191,6 +193,7 @@ internal suspend fun Hub.sendQueued(q: Queued): SendFailure? {
     val running = store.state.value.let { s ->
         (if (s.shownId == q.chat) s.session?.running else null) ?: s.live.firstOrNull { it.id == q.chat }?.running
     } == true
+    if (q.shared) return sendShared(q, running)
     val stops = running && q.steer
     val err = trySend(if (stops) steerCmd(q.text, q.id) else promptCmd(q.text, running, q.id, q.voice), q.chat)
     // Another Mac can be in use by now, and its chats are not this one's.
@@ -258,7 +261,9 @@ fun Hub.takeBack(id: String, chat: String, text: String, done: () -> Unit = {}) 
 // Takes back a message that never left the phone.
 fun Hub.cancelUnsent(id: String, chat: String, text: String) {
     // Gone already when it was just sent.
-    if (outbox.items.value.none { it.id == id }) return
+    val q = outbox.items.value.firstOrNull { it.id == id } ?: return
+    // The box cannot hold its files, so it is back on the page it came from.
+    if (q.files.isNotEmpty()) return takeBackShared(id)
     cancelQueued(id)
     backInBox(chat, text)
 }

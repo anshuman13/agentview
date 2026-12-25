@@ -70,6 +70,7 @@ import no.pradhan.agentview.nativeapp.app.menu.STATUS
 import no.pradhan.agentview.nativeapp.app.menu.TOOLS_ROUTE
 import no.pradhan.agentview.nativeapp.app.menu.ToolsScreen
 import no.pradhan.agentview.nativeapp.app.menu.featureOf
+import no.pradhan.agentview.nativeapp.app.share.ShareSheet
 import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.agents.AgentScreen

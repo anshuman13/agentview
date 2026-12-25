@@ -22,7 +22,9 @@ import no.pradhan.agentview.nativeapp.codex.AssistantRemote
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.net.URLEncoder
 
 // until is when the usage limit that caused it ends, reason the server's own word for why.
@@ -274,8 +276,18 @@ class Api(
 
     suspend fun paste(name: String, mime: String, bytes: ByteArray): String {
         val body = call(url("/api/paste?name=${enc(name)}").post(bytes.toRequestBody(mime.toMediaType())))
-        return protocolJson.parseToJsonElement(body.decodeToString()).jsonObject["path"]!!.jsonPrimitive.content
+        return pathIn(body.decodeToString())
     }
+
+    // From the phone's storage as it goes, so a large file does not fill the memory.
+    suspend fun paste(name: String, mime: String, file: File): String =
+        pathIn(postFile("/api/paste?name=${enc(name)}", mime, file))
+
+    private fun pathIn(body: String) =
+        protocolJson.parseToJsonElement(body).jsonObject["path"]!!.jsonPrimitive.content
+
+    suspend fun postFile(path: String, mime: String, file: File): String =
+        call(url(path).post(file.asRequestBody(mime.toMediaType())), slow).decodeToString()
 
     suspend fun bytes(path: String): ByteArray = call(url(path))
     suspend fun postBytes(

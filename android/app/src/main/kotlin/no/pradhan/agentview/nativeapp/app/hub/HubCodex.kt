@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.DeepLink
-import no.pradhan.agentview.nativeapp.app.SharedItem
+import no.pradhan.agentview.nativeapp.app.share.SharedItem
 import no.pradhan.agentview.nativeapp.app.shareTask
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.voice.voiceAnswer

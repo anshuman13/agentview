@@ -78,6 +78,16 @@ fun draftSnippet(text: String, max: Int = 40): String? {
     return if (line.length > max) line.take(max - 1).trimEnd() + "…" else line
 }
 
+// A copy on the phone of a file that goes with its words. `saved` is where the Mac has it, since `savedAt`.
+@Serializable
+data class KeptFile(
+    val name: String,
+    val mime: String,
+    val path: String,
+    val saved: String = "",
+    val savedAt: Long = 0
+)
+
 @Serializable
 data class Queued(
     val id: String,
@@ -87,7 +97,10 @@ data class Queued(
     val at: Long = 0,
     val voice: Boolean = false,
     // The address of the Mac it was written for, the only one it is sent to.
-    val mac: String = ""
+    val mac: String = "",
+    val files: List<KeptFile> = emptyList(),
+    // From another app's Share: it also goes while this app is closed.
+    val shared: Boolean = false
 )
 
 // Why a queued prompt was not sent; refused means the server answered with an error that a retry will not change.
@@ -130,14 +143,24 @@ class Outbox(private val kv: KeyValue, mac: String = "") {
 
     fun waits(mac: String) = oldest(mac) != null
 
-    fun add(q: Queued): Boolean {
+    fun has(id: String) = items.value.any { it.id == id }
+
+    @Synchronized fun change(id: String, to: (Queued) -> Queued) {
+        items.value = items.value.map { if (it.id == id) to(it) else it }
+        save()
+    }
+
+    // Null when it is gone, as it was sent.
+    @Synchronized fun take(id: String): Queued? = items.value.firstOrNull { it.id == id }?.also { cancel(id) }
+
+    @Synchronized fun add(q: Queued): Boolean {
         if (items.value.count { it.mac == q.mac } >= MAX_OUTBOX) return false
         items.value = items.value + q
         save()
         return true
     }
 
-    fun cancel(id: String) {
+    @Synchronized fun cancel(id: String) {
         items.value = items.value.filter { it.id != id }
         save()
     }

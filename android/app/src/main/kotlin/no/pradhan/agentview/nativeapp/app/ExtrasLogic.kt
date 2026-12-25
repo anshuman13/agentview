@@ -223,8 +223,6 @@ fun rowLink(type: String, key: String) = "agentview://open?$type=${part(key)}"
 
 fun viewLink(view: String) = "agentview://open?view=$view"
 
-data class SharedItem(val text: String?, val subject: String?, val images: List<String>)
-
 data class ShareTask(val title: String, val body: String, val url: String?)
 
 private val URL_RE = Regex("https?://\\S+")

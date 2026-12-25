@@ -17,7 +17,7 @@ async function prunePastes(dir: string) {
 
 // With `keep` the file stays: only the chats' folder is cleared.
 export async function savePaste(req: Body, name: string, dir = PASTES, keep = false) {
-  const body = await readBytes(req, 50_000_000, 'Files over 50 MB cannot be attached');
+  const body = await readBytes(req, 100_000_000, 'Files over 100 MB cannot be attached');
   await mkdir(dir, { recursive: true });
   const safe =
     path

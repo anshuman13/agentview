@@ -7,6 +7,7 @@ import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import java.io.File
 
 /** The /api/travel routes of the hub. Calls throw; travelWrite and the callers turn failures into notices. */
 internal class TravelApi(private val api: Api) {
@@ -31,6 +32,12 @@ internal class TravelApi(private val api: Api) {
             val trip = if (tripId.isEmpty()) "" else "trip=${enc(tripId)}&"
             api.postBytes("/api/travel/receipt?${trip}name=${enc(name)}", mime, bytes, slow = slow)
         }
+
+    // The hub picks the trip.
+    suspend fun addReceipt(name: String, mime: String, file: File): Receipt = protocolJson.decodeFromString(
+        Receipt.serializer(),
+        api.postFile("/api/travel/receipt?name=${enc(name)}", mime, file)
+    )
 }
 
 internal val Hub.travel get() = TravelApi(api)

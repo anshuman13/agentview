@@ -276,7 +276,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   host's memory, so a host restart ends both
 - `@chat:<session id>` in a prompt adds that chat's transcript path, so Claude can read it. The phone composer lists the
   chats after `@chat:`
-- An upload is marked `[Image: path]` or `[File: path]` by its type; the server refuses files over 50 MB
+- An upload is marked `[Image: path]` or `[File: path]` by its type; the server refuses files over 100 MB
 
 ## A worktree per chat
 
