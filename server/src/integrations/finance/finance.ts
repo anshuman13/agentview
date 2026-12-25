@@ -12,12 +12,15 @@ import {
   emptyFinance,
   mergeImport,
   NOT_STATEMENT,
+  summary,
   totalChange,
   parseActivityStatement,
   type FinanceData,
   type FinanceImport,
   type RowKind,
+  wholeNok,
 } from '../../../../shared/finance/finance.js';
+import { joinUnknownIb } from '../../../../shared/finance/ibAccount.js';
 
 const store = jsonFile<FinanceData>(() => path.join(financeDir(), 'finance.json'), emptyFinance());
 const MAX_FILE = 20_000_000;
@@ -38,9 +41,13 @@ export async function saveImports(imports: FinanceImport[], now = Date.now()): P
   let total = '';
   await store.update((d) => {
     for (const imp of imports) {
-      const m = mergeImport(d, imp, now);
-      total = totalChange(d, m.data, imp, m.left);
-      d = m.data;
+      const joined = joinUnknownIb(d, imp.account.id);
+      const twice = Math.round(summary(d).totalNok - summary(joined).totalNok);
+      const m = mergeImport(joined, imp, now);
+      total = totalChange(joined, m.data, imp, m.left);
+      if (twice > 0) total += `. ${wholeNok(twice)} that counted twice now counts once`;
+      // A first sync can end after the statement with the account number was added.
+      d = joinUnknownIb(m.data, imp.account.id);
       r.added += m.added;
       r.holdings += m.holdings;
       r.skipped += m.skipped;

@@ -178,7 +178,8 @@ then Biggest companies, Movers and US sectors as pages. The Watchlist page sorts
   key, so repeated uploads and syncs add no duplicates (`mergeImport`). A statement never lowers a synced total: the synced
   holdings of the same day stay, and so do they when the newer holdings in the file are worth less or a currency has no rate.
   Holdings in another currency count with the rate in the file, else the stored USD or EUR close of that day (`nokRate.ts`).
-  The answer says whether the total changed, by how much and why
+  The answer says whether the total changed, by how much and why. A sync that runs before any account number is known
+  saves under "IB"; the next import with a number moves all of that to the real account (`shared/finance/ibAccount.ts`)
 - **Market**: on weekdays after 22:30 local, quotes, missing closes and earnings (at most once per 7 days per symbol)
   (`marketSync.ts`). Every IB query waits up to 60 s for the connector, aborts after 2 minutes and takes its numbers from
   the tool results, not from the model's reply

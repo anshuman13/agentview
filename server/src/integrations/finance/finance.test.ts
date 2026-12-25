@@ -85,9 +85,13 @@ describe('a statement and the total', () => {
     day,
     ...(conid && { conid }),
   });
-  const synced = (day: string) => {
-    const account = { id: 'U1234567', name: 'U1234567', baseCurrency: 'NOK', updatedAt: 0, source: 'IB sync' };
-    return finance.saveImports([{ account, holdings: [held(day, 1300, 10, 7)], txns: [] }]);
+  const trade = { date: '2025-03-04', type: 'buy' as const, symbol: 'ACME', name: 'Acme', quantity: 10, price: 100 };
+  const buy = { ...trade, amount: -1000, fee: 1, currency: 'USD', amountNok: null };
+  const synced = (day: string, id = 'U1234567') => {
+    const account = { id, name: id, baseCurrency: 'NOK', updatedAt: 0, source: 'IB sync' };
+    const holdings = [{ ...held(day, 1300, 10, 7), accountId: id }];
+    const txns = [{ ...buy, key: 't1', accountId: id, source: 'IB sync' }];
+    return finance.saveImports([{ account, holdings, txns, snapshots: [{ accountId: id, day, valueNok: 13_000 }] }]);
   };
   const positions = (value: number, rate = '') =>
     [
@@ -123,6 +127,47 @@ describe('a statement and the total', () => {
     expect((await upload(positions(1500))).message).toEndWith(
       'no NOK rate for USD on 2025-12-31, so the older holdings stay',
     );
+    expect(await total()).toBe(13_000);
+  });
+
+  it('counts the first sync, saved before the account number was known, as the account of the statement', async () => {
+    await synced('2025-12-31', 'IB');
+    await finance.recordSyncError('IB', 'No answer');
+    expect((await upload(positions(1300, '10'))).message).toEndWith(
+      'Your total did not change: the synced holdings of 2025-12-31 stay',
+    );
+    const d = await finance.financeData();
+    expect(await total()).toBe(13_000);
+    expect(d.accounts.map((a) => [a.id, a.name, a.lastError?.message])).toEqual([
+      ['U1234567', 'U1234567', 'No answer'],
+    ]);
+    expect([...d.holdings, ...d.txns, ...d.snapshots].map((r) => r.accountId)).toEqual(Array(3).fill('U1234567'));
+    // The next sync finds the account and adds nothing twice.
+    expect(await synced('2025-12-31')).toMatchObject({ added: 0, skipped: 1 });
+    expect(await total()).toBe(13_000);
+  });
+
+  it('joins an account that was already counted twice, and says so', async () => {
+    await synced('2025-12-31', 'IB');
+    const file = path.join(dir(), 'finance.json');
+    const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const id = 'U1234567';
+    old.accounts.push({ id, name: 'Test Person', baseCurrency: 'NOK', updatedAt: 1, source: 'a.csv' });
+    old.holdings.push(held('2025-12-31', 1300, 10));
+    old.txns.push({ ...buy, key: 'h:1', accountId: id, source: 'a.csv' });
+    fs.writeFileSync(file, JSON.stringify(old));
+    expect(summary(old).totalNok).toBe(26_000);
+    expect((await upload(positions(1300, '10'))).message).toEndWith(
+      'the synced holdings of 2025-12-31 stay. 13 000 NOK that counted twice now counts once',
+    );
+    const d = await finance.financeData();
+    expect([await total(), d.txns.length, d.accounts.map((a) => a.name)]).toEqual([13_000, 1, ['Test Person']]);
+  });
+
+  it('joins a first sync that ends after the statement was added', async () => {
+    await upload(positions(1300, '10'));
+    await synced('2026-01-05', 'IB');
+    expect((await finance.financeData()).accounts.map((a) => a.id)).toEqual(['U1234567']);
     expect(await total()).toBe(13_000);
   });
 

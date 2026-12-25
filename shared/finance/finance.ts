@@ -534,6 +534,9 @@ export const mergeImport = (data: FinanceData, imp: FinanceImport, now: number):
   };
 };
 
+export const wholeNok = (n: number): string =>
+  `${String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, ' ')} NOK`;
+
 // What adding one statement did to the total, and why.
 export const totalChange = (before: FinanceData, after: FinanceData, imp: FinanceImport, left: LeftOut | null) => {
   const day = imp.holdings[0]?.day ?? '';
@@ -546,8 +549,7 @@ export const totalChange = (before: FinanceData, after: FinanceData, imp: Financ
   if (left) return `${same}: ${noRate}, so the older holdings stay`;
   const by = Math.round(summary(after).totalNok - summary(before).totalNok);
   if (!by) return noRate ? `${same}: ${noRate}` : same;
-  const size = String(Math.abs(by)).replace(/\B(?=(\d{3})+$)/g, ' ');
-  return `Your total went ${by > 0 ? 'up' : 'down'} by ${size} NOK: it now counts the holdings of ${day}${noRate && `, but there is ${noRate}`}`;
+  return `Your total went ${by > 0 ? 'up' : 'down'} by ${wholeNok(by)}: it now counts the holdings of ${day}${noRate && `, but there is ${noRate}`}`;
 };
 
 export type RowKind = 'transactions' | 'holdings';
