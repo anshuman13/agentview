@@ -9,14 +9,17 @@ use serde_json::{Value, json};
 
 use super::AllWork;
 use super::rules;
+use crate::chat::composer::pending::{Change, changes};
 use crate::chat::transcript::log::{Log, small, step_words};
 use crate::chat::transcript::output::{Whole, rest_line, whole_lines};
 use crate::chat::transcript::timeline::{self, code_box};
+use crate::diff::Snippet;
 use crate::net::NetResult;
 use crate::protocol::{ChatEvent, WorkKind, WorkPage, WorkRow, WorkState};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
 use crate::theme::{Colors, kit, tokens};
+use crate::workspace::editor::{code_lang, grammar};
 
 const AGAIN: Duration = Duration::from_secs(2);
 // The most a long command takes over its output.
@@ -28,6 +31,8 @@ pub struct Piece {
     agent: Option<String>,
     // None until it is read.
     page: Option<WorkPage>,
+    // The lines a step changed, one part per edit. They show in place of what it was given and answered.
+    changed: Vec<Snippet>,
     failed: bool,
     // The older steps are on their way.
     older: Option<Task<()>>,
@@ -45,6 +50,7 @@ impl Piece {
             row,
             agent: None,
             page: None,
+            changed: Vec::new(),
             failed: false,
             older: None,
             whole: Whole::First,
@@ -80,7 +86,10 @@ impl Piece {
 
     // All a command printed, None while only the first part of it is here.
     pub fn printed(&self) -> Option<&str> {
-        let page = self.page.as_ref().filter(|p| p.command.is_some())?;
+        let page = self
+            .page
+            .as_ref()
+            .filter(|p| p.command.is_some() && self.changed.is_empty())?;
         let text = self.all.as_deref().or((!page.cut).then_some(page.text.as_str()))?;
         (!text.is_empty()).then_some(text)
     }
@@ -93,6 +102,7 @@ impl Piece {
             "text": self.page.as_ref().map(|p| &p.text),
             "cut": self.page.as_ref().is_some_and(|p| p.cut) && self.all.is_none(),
             "steps": self.page.as_ref().map(|p| p.events.len()),
+            "changed": self.changed.iter().map(Snippet::rows).collect::<Vec<_>>(),
         })
     }
 }
@@ -186,8 +196,16 @@ fn step_of(events: &[ChatEvent], step: &str, cwd: &str, runs: bool) -> Option<Pi
         events: Vec::new(),
         earlier: 0,
     };
+    // One that failed changed nothing, so it shows why.
+    let edits = if result.is_some_and(|r| r.2) {
+        Vec::new()
+    } else {
+        changes(name, input)
+    };
+    let part = |e: Change| Snippet::new(e.old.unwrap_or_default(), e.new, grammar(code_lang(e.path)));
     Some(Piece {
         page: Some(page),
+        changed: edits.into_iter().map(part).collect(),
         ..Piece::of(row)
     })
 }
@@ -234,7 +252,7 @@ impl AllWork {
                 continue;
             };
             let was = p.live();
-            (p.row, p.page) = (new.row, new.page);
+            (p.row, p.page, p.changed) = (new.row, new.page, new.changed);
             if was && !p.live() && p.asked_whole() {
                 ended.push(p.row.id.clone());
             }
@@ -358,6 +376,13 @@ impl AllWork {
         };
         if let Some(command) = &page.command {
             let column = column.child(div().text_color(c.fg_muted).child(p.says(now)));
+            if !p.changed.is_empty() {
+                let parts = p
+                    .changed
+                    .iter()
+                    .map(|s| filled(c).px(tokens::SPACE_4).overflow_hidden().child(s.draw(cx)));
+                return scrolled(column.children(parts));
+            }
             if let Whole::Here(parts, state) = &p.whole {
                 let command = ran(command, c).flex_none().max_h(COMMAND_MAX).overflow_hidden();
                 let lines = whole_lines(parts, state).flex_1().min_h_0();

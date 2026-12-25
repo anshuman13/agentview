@@ -216,6 +216,28 @@ fn a_step_that_runs_goes_on_with_its_agent(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn an_edit_shows_the_lines_it_changed_and_a_failed_one_its_answer(cx: &mut TestAppContext) {
+    let (mut page, answers) = page(cx);
+    let agent = |failed: bool| {
+        let input = json!({ "file_path": "/w/src/repairs.ts", "old_string": "a\nb", "new_string": "a\nc" });
+        json!({ "row": { "id": "a1", "kind": "agent", "title": "Move the rules", "state": "running", "startedAt": 1 },
+            "prompt": "Move them.", "events": [
+                { "kind": "tool_use", "id": "x1", "name": "Edit", "input": input, "at": 1, "parent": "a1" },
+                { "kind": "tool_result", "id": "r1", "toolUseId": "x1", "text": "ok", "isError": failed, "at": 2, "parent": "a1" },
+            ] })
+    };
+    answer(&answers, "/api/chat/work/page a1", &agent(false));
+    page.follow("work-row-a1");
+    until(&mut page, |s| s["pages"][0]["steps"] == 2);
+    page.follow("log-step-x1");
+    assert_eq!(state(&mut page)["pages"][1]["changed"], json!([3]));
+    assert!(page.cx.debug_bounds("work-copy").is_none());
+    answer(&answers, "/api/chat/work/page a1", &agent(true));
+    until(&mut page, |s| s["pages"][1]["state"] == "Failed");
+    assert_eq!(state(&mut page)["pages"][1]["changed"], json!([]));
+}
+
+#[gpui_kit::test]
 fn stop_all_asks_and_stops_what_it_named(cx: &mut TestAppContext) {
     let (mut page, _answers) = page(cx);
     let before = page.sent().len();

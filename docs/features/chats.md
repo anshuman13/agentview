@@ -520,7 +520,8 @@ cannot be loaded says so, with Retry. A side chat or build opens as a chat. On t
 opens (`SavedChatPage.kt`), and that page and a chat that does not come (`ChatLoading.kt`) say so too, with Retry. Stop
 is on each row that can be stopped and never asks. Stop all asks first and names what will stop, unless only one runs. The app reads the rows again when work begins or ends,
 and the page of a running piece every 2 seconds. A step on an agent's page is one line in plain words (`work-words.json`)
-that opens its own page, which goes on while the agent works. An output you loaded whole while the command ran is read
+that opens its own page, which goes on while the agent works. An edit shows its changed lines there, a failed one what it
+was given and why it failed. An output you loaded whole while the command ran is read
 again when it ends.
 
 A chat rebuilt from its Claude session file after a host restart puts each subagent's steps right after its Agent call.
