@@ -19,7 +19,7 @@
     "cardBorder": { "desktop": ["border_card"], "phone": ["borderCard"], "dark": "#ffffff26", "light": "#00000017", "werk": "color-hairline" },
     "outline": { "desktop": ["border_strong"], "dark": "#ffffff33", "light": "#00000029", "werk": "color-hairline-strong" },
     "control": { "desktop": ["control"], "phone": ["borderStrong"], "dark": "#bbbbbb", "light": "#6c6c6c", "werk": "color-muted-soft" },
-    "scrim": { "phone": ["scrim"], "dark": "#00000099", "light": "#00000080" },
+    "scrim": { "desktop": ["scrim"], "phone": ["scrim"], "dark": { "desktop": "#00000080", "phone": "#00000099" }, "light": { "desktop": "#00000033", "phone": "#00000080" } },
     "scrollThumb": { "desktop": ["scroll_thumb"], "dark": "#79797966", "light": "#64646466" },
     "selection": { "desktop": ["selection"], "dark": "#ffffff33", "light": "#00000029", "werk": "color-hairline-strong" },
     "text": { "desktop": ["fg"], "phone": ["fg"], "dark": "#ffffff", "light": "#1f1f1f", "werk": "color-body" },

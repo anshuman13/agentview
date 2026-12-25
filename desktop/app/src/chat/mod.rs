@@ -1068,7 +1068,10 @@ impl Render for Transcript {
                 // The page's header stands beside it.
                 true if page.is_some() => None,
                 true => Some(self.back_to_page(&c, cx).into_any_element()),
-                false => Some(head::header(&self.store, &self.saved, &c, cx)),
+                false => {
+                    let tools = head::tools(&c, cx, self.store.read(cx));
+                    Some(head::header(&self.store, &self.saved, tools, &c, cx))
+                }
             };
             let bar = self.find_bar(cx);
             chat.children(head)

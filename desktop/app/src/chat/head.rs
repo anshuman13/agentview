@@ -1,15 +1,20 @@
-// The chat's header (back arrow, title, more button and the "Started from" line) and what the composer reads from
+// The chat's header (back arrow, title, Find, more button and the "Started from" line) and what the composer reads from
 // the session: the provider's name, the running turn's meter, and the settings line.
+use gpui_kit::component::Icon;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
 
+use super::Transcript;
 use super::transcript::timeline::{icon, icon_button};
 use crate::net::SavedSession;
 use crate::protocol::SessionInfo;
 use crate::store::{Store, ToAllChats};
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, tokens};
+use crate::theme::menu::fill;
+use crate::theme::{Colors, icons, kit, tokens};
 
 pub fn provider_label(provider: Option<&str>) -> &'static str {
     match provider {
@@ -302,7 +307,34 @@ pub fn title(store: &Store) -> String {
 // The height of the chat's name with the line under it, so nothing moves when a new chat opens.
 pub const HEAD_H: Pixels = px(49.);
 
-pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &App) -> AnyElement {
+// Find, and the menu of the last reply.
+pub(super) fn tools(c: &Colors, cx: &Context<Transcript>, store: &Store) -> Vec<AnyElement> {
+    let find = kit::icon_button("chat-find", "search", c)
+        .debug_selector(|| "chat-find".into())
+        .tip("Find in chat (⌘F)")
+        .on_click(cx.listener(|t, _, window, cx| t.open_find(window, cx)));
+    let entries = Transcript::last_reply_menu(&cx.entity(), store);
+    let more = (!entries.is_empty()).then(|| {
+        Button::new("chat-more")
+            .icon(Icon::empty().path(icons::path("ellipsis")))
+            .ghost()
+            .size(px(28.))
+            .text_color(c.fg_muted)
+            .tooltip("More")
+            .debug_selector(|| "chat-more".into())
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+            .into_any_element()
+    });
+    std::iter::once(find.into_any_element()).chain(more).collect()
+}
+
+pub fn header(
+    store: &Entity<Store>,
+    saved: &[SavedSession],
+    tools: Vec<AnyElement>,
+    c: &Colors,
+    cx: &App,
+) -> AnyElement {
     let chats = &store.read(cx).chats;
     let me = chats.live.iter().find(|l| l.id == chats.session.id);
     let title = title(store.read(cx));
@@ -378,7 +410,8 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
                 .child(icon("git-branch", px(14.), c.fg_muted))
                 .child(div().truncate().child(text))
                 .tip(folder)
-        }));
+        }))
+        .children(tools);
     div()
         .flex()
         .flex_col()

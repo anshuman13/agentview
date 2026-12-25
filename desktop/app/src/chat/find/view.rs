@@ -1,3 +1,4 @@
+use gpui_kit::component::Icon;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::input::Escape;
 use gpui_kit::component::menu::DropdownMenu;
@@ -11,7 +12,7 @@ use crate::protocol::FindHit;
 use crate::shell::frames;
 use crate::sidebar::{marks, words};
 use crate::theme::menu::{Entry, fill};
-use crate::theme::{Colors, Theme, kit, tokens};
+use crate::theme::{Colors, Theme, icons, kit, tokens};
 use crate::time::{day, now_ms, whole_day};
 
 const ROW_H: Pixels = px(42.);
@@ -64,6 +65,7 @@ impl FindPage {
         let days = self.days.clone().filter(|days| !days.is_empty())?;
         let page = cx.weak_entity();
         let button = Button::new("find-day")
+            .icon(Icon::empty().path(icons::path("calendar")))
             .label("Go to a day")
             .debug_selector(|| "find-day".into())
             .h(px(32.))

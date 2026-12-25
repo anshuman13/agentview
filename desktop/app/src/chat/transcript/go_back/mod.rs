@@ -6,6 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
 
+use crate::chat::transcript::rows::said;
 use crate::chat::{Transcript, archived};
 use crate::net::NetResult;
 use crate::protocol::{ChatEvent, ClientMessage, RewindPreview, SessionInfo};
@@ -106,24 +107,48 @@ impl Transcript {
         id: &str,
         copy: &str,
     ) -> Option<Rc<Vec<Entry>>> {
-        let chats = &store.chats;
+        let menu = Self::reply_entries(this, &store.chats.session, (store.chats.shown(), ix), id, copy);
+        (menu.len() > 1).then(|| Rc::new(menu))
+    }
+
+    // The same menu for the last reply of the chat, also while an older part shows. Empty before the first one.
+    pub(in crate::chat) fn last_reply_menu(this: &Entity<Self>, store: &Store) -> Vec<Entry> {
+        let events = &store.chats.events;
+        let last = events.iter().enumerate().rev().find_map(|(ix, e)| match e {
+            ChatEvent::Assistant {
+                id, text, parent: None, ..
+            } => Some((ix, id, said(text))).filter(|(_, _, text)| !text.trim().is_empty()),
+            _ => None,
+        });
+        last.map_or_else(Vec::new, |(ix, id, text)| {
+            Self::reply_entries(this, &store.chats.session, (events, ix), id, &text)
+        })
+    }
+
+    fn reply_entries(
+        this: &Entity<Self>,
+        session: &SessionInfo,
+        (events, ix): (&[ChatEvent], usize),
+        id: &str,
+        copy: &str,
+    ) -> Vec<Entry> {
         let copy = copy.to_owned();
         let mut menu = vec![Entry::new("Copy", "", move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()));
         })];
-        if can_go_on(&chats.session) {
+        if can_go_on(session) {
             let (this, id) = (this.clone(), id.to_owned());
             menu.push(Entry::new("Go on in a new chat", "", move |_, cx| {
                 this.update(cx, |t, cx| t.new_from(&id, cx));
             }));
         }
-        if let Some((prompt, text)) = answered(chats.shown(), ix).filter(|_| can_go_back(&chats.session)) {
+        if let Some((prompt, text)) = answered(events, ix).filter(|_| can_go_back(session)) {
             let (this, prompt, text) = (this.clone(), prompt.to_owned(), text.to_owned());
             menu.push(Entry::new("Go back to before this", "", move |_, cx| {
                 this.update(cx, |t, cx| t.ask_go_back(prompt.clone(), text.clone(), cx));
             }));
         }
-        (menu.len() > 1).then(|| Rc::new(menu))
+        menu
     }
 
     // The box of the new chat has the cursor once it is here.

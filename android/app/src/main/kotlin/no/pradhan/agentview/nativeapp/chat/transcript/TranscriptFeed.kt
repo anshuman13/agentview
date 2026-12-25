@@ -81,27 +81,20 @@ fun buildView(
     val built = buildTranscript(events)
     val before = if (prev?.chat == chat) prev.items.associateBy { it.id } else emptyMap()
     val items = built.map { b -> before[b.id]?.takeIf { it == b } ?: b }
-    val days = dayDividers(items, now)
+    val folds = if (prev?.chat == chat) {
+        foldTurns(items, events, prev.items, prev.events, prev.folds)
+    } else {
+        foldTurns(items, events)
+    }
+    val ats = events.associate { it.id to it.at }
+    // A text in a fold has no row for the line to stand over.
+    val days = dayDividers(folds.filterIsInstance<FoldRow.Row>().map { it.it }, ats, now)
     val answers = turnAnswers(items)
     return ChatView(
         chat, events, items, buildAgents(events, items), chatCost(events),
         items.filterIsInstance<Item.File>().filter { it.error == null }.map { it.path },
         rewindReplies(items), days, dayOfRows(items, days),
-        events.associate { it.id to it.at }, docCardIds(items),
-        if (prev?.chat == chat) {
-            foldTurns(
-                items,
-                events,
-                prev.items,
-                prev.events,
-                prev.folds
-            )
-        } else {
-            foldTurns(
-                items,
-                events
-            )
-        },
+        ats, docCardIds(items), folds,
         answers, openAnswerOf(items, answers), items.count { it is Item.Assistant }, part,
     )
 }

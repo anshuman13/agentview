@@ -68,7 +68,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   line its match is in. A file Claude opened with `open_file` stays as a card in every turn; a click opens it. A sketch shows there as itself: the title of its page over a picture of it in the app's theme (`transcript/sketch.rs`), and a click opens it large. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
   The rules are in `transcript/fold.rs` and `transcript/rows.rs`
 - The last line of a running turn stands right under the last row and scrolls with it. It says what it does now and for how long, and "Stopping" from Stop until it has ended. The last reply
-  shows Copy, a menu (Copy, Go on in a new chat, Go back to before this) and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
+  shows Copy, a menu (Copy, Go on in a new chat, Go back to before this; the header's … has the same for the last reply) and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
 - A turn you stopped ends with "You stopped it here" in one muted line, on the phone too, not one that Send now or ⌘Enter ended. The server says it with
   `stopped` on the turn's `result` event. No transcript holds it, so the server keeps it in `~/.mekk/chat-stops.json` and puts
@@ -254,7 +254,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   for that id (`newInFolder` in `server/src/host/chats.ts`). Without an id, as from the phone, each Ask starts a chat
 - **Drafts**: each chat keeps its own unsent text, also over an app restart (`store/drafts.rs`, `gpui-drafts.json` in
   the data folder, written half a second after a change). The newest 30 are kept. The Ask bar's text is one of them
-- **Find in chat** (⌘F, `chat/find/`): a page over the conversation. The server searches every prompt and reply of the
+- **Find in chat** (⌘F or the search button in the header, `chat/find/`): a page over the conversation. The server searches every prompt and reply of the
   chat for every word typed (`server/src/session/find.ts`), and each hit is a row with who wrote it and the day. A click
   opens the chat there with the word marked, and a small bar says "1 of 4": Enter and ⇧Enter or its arrows step, going
   round at the ends, and Escape closes it. "Go to a day" opens the first message of that day. Only the part of the chat

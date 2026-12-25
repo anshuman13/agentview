@@ -170,10 +170,20 @@ impl RenderOnce for Dialog {
                         move |_, window, cx| no(window, cx)
                     }),
             )
-            .children(
-                self.off
-                    .map(|label| kit::button("dialog-off", label, &c).cursor_default().opacity(0.5)),
-            )
+            .children(self.off.map(|label| {
+                div()
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .h(tokens::H_CONTROL)
+                    .px(tokens::SPACE_12)
+                    .rounded(tokens::R_CONTROL)
+                    .bg(c.field)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .whitespace_nowrap()
+                    .child(label)
+            }))
             .children(acts.then(|| {
                 div()
                     .id("dialog-act")
@@ -233,7 +243,10 @@ impl RenderOnce for Dialog {
                         .capture_action(move |_: &Escape, window, cx| escape(window, cx))
                         .child(div().flex_1().min_w_0().child(Input::new(&field).appearance(false)))
                 }
-                None => div().text_size(tokens::TEXT_BODY).text_color(c.fg).child(self.text),
+                None => div()
+                    .text_size(tokens::TEXT_BODY)
+                    .text_color(c.fg_muted)
+                    .child(self.text),
             })
             .when(!self.files.is_empty(), |d| d.child(files(self.files, &c)))
             .children(
@@ -272,7 +285,7 @@ impl RenderOnce for Dialog {
             .h(size.height)
             .font_weight(FontWeight::NORMAL)
             .whitespace_normal()
-            .bg(c.surf_bg.opacity(0.6))
+            .bg(c.scrim)
             .child(card);
         deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
     }

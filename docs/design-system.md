@@ -350,7 +350,7 @@ Status pairs: the colour is for text and icons on the surfaces; the container ho
 | running, agents | `agent` | `agentContainer`, `onAgentContainer` |
 | new, unread, upcoming | `info` | `infoContainer`, `onInfoContainer` |
 
-Profile dots: `work` is blue, `personal` violet. Sheets and the Material scrim use `scrim` (60% black dark, 50% light, Claude's dialog scrim, 26 Nov 2026).
+Profile dots: `work` is blue, `personal` violet. Sheets and the Material scrim use `scrim` (60% black dark, 50% light, Claude's dialog scrim, 26 Nov 2026). The desktop's `scrim`, behind a question, is 50% dark and 20% light.
 
 Contrast ratios (worst case is text on `sunken`; `scripts/tokens.test.ts` checks them).
 

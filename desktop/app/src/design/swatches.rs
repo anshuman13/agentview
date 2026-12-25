@@ -54,6 +54,7 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         surf_chrome,
         surf_panel,
         surf_overlay,
+        scrim,
         field,
         border,
         border_card,

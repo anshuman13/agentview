@@ -508,15 +508,23 @@ fun dayName(at: Long, now: Long, zone: java.time.ZoneId = codexZone): String {
     }
 }
 
-fun dayDividers(items: List<Item>, now: Long, zone: java.time.ZoneId = codexZone): Map<String, String> {
+// A line over the first message of each day, yours or a reply, but not over today's when all of the chat is of today.
+// The desktop's `days` runs the same cases (`shared/fixtures/day-lines.json`).
+fun dayDividers(
+    items: List<Item>,
+    ats: Map<String, Long>,
+    now: Long,
+    zone: java.time.ZoneId = codexZone
+): Map<String, String> {
     val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     val out = HashMap<String, String>()
     var prev: java.time.LocalDate? = null
     for (it in items) {
-        if (it !is Item.User || it.at <= 0) continue
-        val day = java.time.Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate()
+        val at = ats[it.id] ?: 0L
+        if ((it !is Item.User && it !is Item.Assistant) || at <= 0) continue
+        val day = java.time.Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
         if (day != prev && (prev != null || day != today)) {
-            out[it.id] = dayName(it.at, now, zone)
+            out[it.id] = dayName(at, now, zone)
         }
         prev = day
     }

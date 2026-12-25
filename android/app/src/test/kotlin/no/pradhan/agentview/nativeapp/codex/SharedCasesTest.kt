@@ -82,6 +82,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.TimelineRow
 import no.pradhan.agentview.nativeapp.chat.transcript.agentGroup
 import no.pradhan.agentview.nativeapp.chat.transcript.agentMeta
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
+import no.pradhan.agentview.nativeapp.chat.transcript.buildView
 import no.pradhan.agentview.nativeapp.chat.transcript.chatTranscriptView
 import no.pradhan.agentview.nativeapp.chat.transcript.diagramSummary
 import no.pradhan.agentview.nativeapp.chat.transcript.editCount
@@ -521,6 +522,15 @@ class SharedCasesTest {
                     c.getValue("running").jsonPrimitive.boolean
                 )
             )
+        }
+    }
+
+    @Test fun dayLineCases() {
+        for (c in cases("day-lines")) {
+            val events = c.getValue("events").jsonArray.map { it.decode<ChatEvent>() }
+            val expected = c.getValue("expected").jsonObject.mapValues { it.value.jsonPrimitive.content }
+            val now = c.getValue("now").jsonPrimitive.long
+            assertEquals(c.str("name"), expected, buildView("c", events, now, null).days)
         }
     }
 
