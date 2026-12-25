@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import type { Account, AgentRuntime, Provider, ServerMessage, StartHow } from '../../../shared/protocol.js';
-import { savedChat } from '../agent/allChats.js';
+import { renameChat, savedChat } from '../agent/allChats.js';
 import { resolveRoute, provider, rememberProvider, transcriptPath } from '../agent/registry.js';
 import { archivedAs, readable, restoreSessions } from '../agent/claude/sessions/bin.js';
 import { AgentSession } from '../session/session.js';
@@ -27,7 +27,7 @@ import {
   treeRepo,
 } from '../workspace/chatTree.js';
 import { waitedFor } from '../../../shared/chat/commands.js';
-import { errText, inside } from '../../../shared/util.js';
+import { chatTitle, errText, inside } from '../../../shared/util.js';
 import { BUILD_CAP_PCT, parseBuild, type BuildArgs } from '../../../shared/build/build.js';
 import { latestSample } from '../usage/store.js';
 import { log } from '../log.js';
@@ -42,6 +42,7 @@ import { watchFiles } from './watchFiles.js';
 import { lastActive } from './summary.js';
 import { chatBuilds, nameChat, onEngine, startPlan, takeBuilds, typedBuild } from './builds.js';
 import { engineFolders } from './engine.js';
+import { wholeChat } from './find.js';
 import { broadcastLive, holdsMessage, learning, runs, seenRunning, summaryOf } from './listing.js';
 import { endedFailed, noteSeen, refreshMarks } from './seen.js';
 import { savedChanged, remember, saveSoon, saveWhenNew } from './restore/persist.js';
@@ -57,6 +58,7 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);
   if (m.type !== 'append') savedChanged(chat);
+  if (chat.unnamed && m.type === 'event' && m.event.kind === 'user') nameByFirst(chat, m.event.text);
   const woke = seenRunning(chat, watched(chat.state) || chat.build.helpers.waiting);
   const listed =
     m.type === 'event' ? m.event.kind === 'user' : m.type === 'session' ? listedChanged(chat) : m.type !== 'append';
@@ -269,7 +271,9 @@ async function resumeSaved(sessionId: string) {
   // A chat whose folder is gone opens read-only, so its transcript stays readable.
   if ((await isDir(dir)) && dir !== PROJECT && !allowedFolder(dir))
     throw new Error(`Not a workspace folder: ${info.cwd}`);
-  const chat = await createChat(dir, sessionId, (await rootTitle(sessionId)) ?? info.title);
+  const title = (await rootTitle(sessionId)) ?? info.title;
+  const chat = await createChat(dir, sessionId, title);
+  if (title === UNNAMED && !archived) startsHere(chat);
   if (archived) chat.setSession({ readOnly: true, archived });
   return chat;
 }
@@ -345,7 +349,7 @@ async function startIn(asked: NewRequest) {
   if (req.text && build && build !== 'usage' && !onClaude(req.provider)) return startBuildIn(req, req.text, build, how);
   const chat =
     req.upTo && from
-      ? await forkFrom(from, req.upTo)
+      ? await goOnFrom(from, req.upTo)
       : await newChat(req.cwd, from, req.fork, req.provider, undefined, undefined, undefined, how);
   if (how) await keepHow(req.cwd, how);
   await startModel(chat, req.model);
@@ -409,12 +413,34 @@ async function startApart(chat: AgentSession, text: string, args: BuildArgs) {
   return copy;
 }
 
-export async function forkFrom(
-  from: AgentSession,
-  replyId: string | null,
-  title = from.title ? `${from.title} (fork)` : '',
-) {
-  const sessionId = await from.forkAt(replyId, title || undefined);
+// The saved name of a chat that goes on from another one, until its first message.
+const UNNAMED = 'New chat';
+
+function startsHere(chat: AgentSession, from?: string) {
+  chat.title = '';
+  chat.titleFrom = chat.state.events.length;
+  chat.unnamed = true;
+  const line = { id: randomUUID(), kind: 'system', text: 'New chat from here', at: Date.now(), starts: true } as const;
+  chat.pushEvent({ ...line, ...(from && { from }) });
+}
+
+function nameByFirst(chat: AgentSession, text: string) {
+  chat.unnamed = false;
+  const { sessionId } = chat.state.session;
+  // You can have given it a name already.
+  if (chat.title || !sessionId) return;
+  chat.title = chatTitle(text);
+  renameChat(sessionId, chat.title).catch((err) => log('chat', `could not save the name of ${chat.id}`, err));
+}
+
+// A new chat with everything up to and with a reply. The chat it comes from stays as it is.
+async function goOnFrom(from: AgentSession, replyId: string) {
+  const chat = await copyOf(from, await from.forkAt(replyId, UNNAMED, await wholeChat(from)), '');
+  startsHere(chat, from.state.session.sessionId ?? undefined);
+  return chat;
+}
+
+async function copyOf(from: AgentSession, sessionId: string, title: string) {
   rememberProvider(sessionId, from.driver.provider, from.state.session.runtime);
   // A fork starts from what its parent has committed, in a worktree of its own.
   const parentDir = from.tree?.own ? undefined : from.tree?.dir;
@@ -422,17 +448,23 @@ export async function forkFrom(
   const repo = await treeRepo(from.cwd);
   const tree = repo ? { repo, ...(branch && { from: branch, old: [parentDir] }) } : undefined;
   if (tree) await saveTree(sessionId, tree);
-  const chat = await createChat(from.cwd, sessionId, title, false, from.driver.provider);
-  chat.system(`Forked from ${from.title || 'this chat'}`, false, undefined, from.state.session.sessionId ?? undefined);
-  return chat;
+  return createChat(from.cwd, sessionId, title, false, from.driver.provider);
 }
 
 export function subtask(chat: AgentSession, text: string, task: string, id: string) {
   chat.pushEvent({ id, kind: 'user', text, at: Date.now() });
   if (!task) return chat.system('Usage: /subtask <task>');
   if (!chat.driver.capabilities.forkAt) return chat.system('This chat cannot start a subtask', true);
-  forkFrom(chat, null, firstSentence(task, 70)).then(
+  const name = firstSentence(task, 70);
+  const copied = async () => copyOf(chat, await chat.forkAt(null, name), name);
+  copied().then(
     (copy) => {
+      copy.system(
+        `Copied from ${chat.title || 'this chat'}`,
+        false,
+        undefined,
+        chat.state.session.sessionId ?? undefined,
+      );
       const parent = chat.state.session.sessionId;
       const child = copy.state.session.sessionId;
       copy.sideOf = parent;

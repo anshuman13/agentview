@@ -76,6 +76,8 @@ export class AgentSession implements AgentHost {
   sideOf: string | null = null;
   // Events before this index are a side fork's copied history, so the first prompt after it names the chat.
   titleFrom = 0;
+  // Its first message still has to give it its name.
+  unnamed = false;
   onIdle: (() => void) | null = null;
   onJobTurn: ((runId: string, failed: boolean) => void) | null = null;
   created = Date.now();
@@ -565,15 +567,17 @@ export class AgentSession implements AgentHost {
     this.setSession({ running: true });
   }
 
-  // A new session holding this chat up to and with one reply, or the whole chat without one.
-  forkAt(replyId: string | null, title = this.title ? `${this.title} (fork)` : undefined) {
+  // A new session holding this chat up to and with one reply, or the whole chat without one. `events` is the whole chat.
+  forkAt(replyId: string | null, title: string, events = this.state.events) {
     const { sessionId } = this.state.session;
     if (!sessionId) throw new Error('This chat has no saved conversation yet');
     // After going back, the whole saved conversation holds more than the chat shows.
     if (!replyId && !this.back.pending) return this.driver.forkAt(sessionId, null, title);
-    const reply = this.state.events.filter((e) => (replyId ? e.id === replyId : e.kind === 'assistant')).at(-1);
+    const reply = events.filter((e) => (replyId ? e.id === replyId : e.kind === 'assistant')).at(-1);
     if (reply?.kind !== 'assistant') throw new Error('That reply is not in this chat');
-    return this.driver.forkAt(sessionId, reply, title);
+    const same = (e: ChatEvent) => e.kind === 'assistant' && !e.parent && e.text.trim() === reply.text.trim();
+    const later = events.slice(events.indexOf(reply) + 1).filter(same).length;
+    return this.driver.forkAt(sessionId, { id: reply.id, text: reply.text, later }, title);
   }
 
   interrupt() {

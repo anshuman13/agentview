@@ -190,6 +190,7 @@ fn is_card(row: &Row, events: &[ChatEvent]) -> bool {
         ChatEvent::Blocked { .. }
             | ChatEvent::Review { .. }
             | ChatEvent::System { error: true, .. }
+            | ChatEvent::System { starts: true, .. }
             | ChatEvent::Result { .. }
     ) || matches!(row.kind, Kind::File | Kind::Plan)
         // What a chat saw of your page stays in sight.

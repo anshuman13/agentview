@@ -60,6 +60,8 @@ data class ChatEvent(
     val model: String? = null,
     val stopping: Boolean = false,
     val stopped: Boolean = false,
+    // A chat that goes on from a reply of another one starts here.
+    val starts: Boolean = false,
     val rule: String = "",
     val reason: String = "",
     val allowed: Boolean = false,

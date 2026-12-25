@@ -17,7 +17,7 @@ fn cases<T: DeserializeOwned>(name: &str) -> T {
 
 #[test]
 fn times_and_connector_steps_read_as_on_the_phone() {
-    use crate::chat::composer::stopped_last;
+    use crate::chat::composer::{starts_here, stopped_last};
     use crate::chat::step_label;
     use crate::chat::transcript::fold::duration;
     use crate::chat::transcript::log::step_words;
@@ -53,6 +53,10 @@ fn times_and_connector_steps_read_as_on_the_phone() {
         };
         let events: Vec<_> = c["events"].as_array().unwrap().iter().map(event).collect();
         assert_eq!(json!(stopped_last(&events)), c["is"], "{c}");
+    }
+    for c in f["startsHere"].as_array().unwrap() {
+        let events: Vec<ChatEvent> = serde_json::from_value(c["events"].clone()).unwrap();
+        assert_eq!(json!(starts_here(&events)), c["is"], "{c}");
     }
 }
 

@@ -193,7 +193,7 @@ impl Render for RowView {
                 Some(state) => {
                     let shows = row.newest || self.copy.is_focused(window);
                     let text = said(text);
-                    let menu = Transcript::reply_menu(&this, store, row.event, &text);
+                    let menu = Transcript::reply_menu(&this, store, row.event, id, &text);
                     timeline::reply(
                         &timeline::Said {
                             id,
@@ -257,6 +257,7 @@ impl Render for RowView {
                     lines::card(said, *at, t.page.clone(), &c)
                 }
             }
+            ChatEvent::System { text, starts: true, .. } => timeline::day_line(text, &c).into_any_element(),
             ChatEvent::System { text, error, .. } => note(text.clone(), if *error { c.err } else { c.fg_muted }),
             ChatEvent::Result { stopped: true, .. } => timeline::stopped(&c),
             ChatEvent::Result { id, text, .. } => Transcript::failed(&this, id, text, label, &c, cx),

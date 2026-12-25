@@ -12,8 +12,9 @@ const msgs = [
 ];
 
 describe('replyUuid', () => {
-  it('finds a streamed reply by its text, the latest first', () => {
-    expect(replyUuid(msgs, { id: 'random', text: ' Same ' })).toBe('a2');
-    expect(replyUuid(msgs, { id: 'random', text: 'hi' })).toBeNull();
+  it('finds a streamed reply by its text and by how many later ones say the same', () => {
+    expect(replyUuid(msgs, { id: 'random', text: ' Same ', later: 0 })).toBe('a2');
+    expect(replyUuid(msgs, { id: 'random', text: 'Same', later: 1 })).toBe('a1');
+    expect(replyUuid(msgs, { id: 'random', text: 'hi', later: 0 })).toBeNull();
   });
 });

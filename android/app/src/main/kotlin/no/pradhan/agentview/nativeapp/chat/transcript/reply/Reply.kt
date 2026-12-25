@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.forkReply
+import no.pradhan.agentview.nativeapp.app.hub.goOnFrom
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.work.useInMain
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -45,13 +45,13 @@ internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @C
     val mainOf by hub.shell.mainOf.collectAsStateWithLifecycle()
     val main = mainOf?.takeIf { r.answer }?.let { { text: String -> hub.useInMain(it, text) } }
     val more = @Composable { close: () -> Unit ->
+        ReplyMenuItems(hub, chat, r, close, rewind)
         if (main != null && !last) {
             MenuItem("Use in main chat", "arrow-left", {
                 close()
                 main(r.text)
             })
         }
-        ReplyMenuItems(hub, chat, r.item.id.takeIf { r.fork }, close, rewind)
     }
     OlderReplyMenu(r, enabled = !last, more = more) {
         Column {
@@ -87,7 +87,6 @@ private fun OlderReplyMenu(
 ) {
     var menu by remember { mutableStateOf(false) }
     var select by remember { mutableStateOf(false) }
-    val copyText = rememberCopyText()
     val haptic = LocalHapticFeedback.current
     val open = {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -103,11 +102,8 @@ private fun OlderReplyMenu(
         content()
         Menu(menu, { menu = false }) {
             val close = { menu = false }
+            more(close)
             if (r.answer) {
-                MenuItem("Copy", "copy", {
-                    close()
-                    copyText(r.text, "Reply")
-                })
                 MenuItem(readLabel(r), readIcon(r), {
                     close()
                     r.read()
@@ -117,7 +113,6 @@ private fun OlderReplyMenu(
                     select = true
                 })
             }
-            more(close)
         }
     }
     // The sheet is its own window with its own selection, so its text selects.
@@ -126,23 +121,32 @@ private fun OlderReplyMenu(
     }
 }
 
-// Fork, Ask on the side and Go back, each where the chat can do it.
+// Copy, Go on and Go back in the order of the desktop's menu, each where the chat can do it.
 @Composable
-private fun ReplyMenuItems(hub: Hub, chat: String, fork: String?, close: () -> Unit, onRewind: (() -> Unit)?) {
-    if (fork != null) {
-        MenuItem("Fork from here", "repo-forked", {
+private fun ReplyMenuItems(hub: Hub, chat: String, r: ReplyInfo, close: () -> Unit, onRewind: (() -> Unit)?) {
+    val copyText = rememberCopyText()
+    if (r.answer) {
+        MenuItem("Copy", "copy", {
             close()
-            hub.forkReply(fork)
+            copyText(r.text, "Reply")
         })
-        MenuItem("Ask on the side", "comment-discussion", {
+    }
+    if (r.fork) {
+        MenuItem("Go on in a new chat", "git-branch", {
             close()
-            hub.askSide.value = chat
+            hub.goOnFrom(r.item.id)
         })
     }
     if (onRewind != null) {
         MenuItem(GO_BACK, "discard", {
             close()
             onRewind()
+        })
+    }
+    if (r.fork) {
+        MenuItem("Ask on the side", "comment-discussion", {
+            close()
+            hub.askSide.value = chat
         })
     }
 }

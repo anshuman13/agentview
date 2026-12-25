@@ -71,6 +71,31 @@ fn until(page: &mut Page, is: impl Fn(&mut Page) -> bool) {
 }
 
 #[gpui_kit::test]
+fn a_reply_goes_on_in_a_new_chat_with_the_cursor_in_its_box(cx: &mut TestAppContext) {
+    let mut page = Page::at(&serve(Answers::default()), cx);
+    let said = |id: &str, kind: &str, text: &str| json!({ "id": id, "kind": kind, "text": text, "at": 1 });
+    let events = [said("u1", "user", "Prices"), said("a1", "assistant", "Done.")];
+    let init = |id: &str, events: &[Value]| {
+        let session = json!({ "id": id, "sessionId": format!("s-{id}"), "cwd": "/w" });
+        json!({ "type": "init", "state": { "session": session, "events": events } })
+    };
+    page.say(&init("c1", &events));
+    let menu: Vec<String> = page.chat.read_with(page.cx, |t, cx| {
+        let store = t.store.read(cx);
+        let menu = Transcript::reply_menu(&page.chat, store, 1, "a1", "Done.").unwrap();
+        menu.iter().map(|e| e.label.to_string()).collect()
+    });
+    assert_eq!(menu, ["Copy", "Go on in a new chat", "Go back to before this"]);
+
+    page.chat.update(page.cx, |t, cx| t.new_from("a1", cx));
+    let here = json!({ "id": "n1", "kind": "system", "text": "New chat from here", "starts": true, "at": 2 });
+    page.say(&init("c2", &[events[0].clone(), events[1].clone(), here]));
+    page.cx.run_until_parked();
+    page.cx.simulate_input("Cargo bikes");
+    assert_eq!(typed(&mut page), "Cargo bikes");
+}
+
+#[gpui_kit::test]
 fn the_message_comes_back_into_the_box_and_undo_takes_it_out(cx: &mut TestAppContext) {
     let answers = Answers::default();
     let mut page = Page::at(&serve(answers.clone()), cx);

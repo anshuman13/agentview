@@ -625,7 +625,7 @@ export class CodexDriver implements AgentDriver {
 
   // A new thread holding this one through the turn with the reply, or all of it without one; returns its id.
   // In a process of its own: the one that forks a thread keeps writing it, so the new chat could not resume it.
-  forkAt(sessionId: string, reply: { id: string } | null, title?: string): Promise<string> {
+  forkAt(sessionId: string, reply: { id: string } | null, title: string): Promise<string> {
     if (!reply) return this.forkThread(sessionId, null, title);
     const turnOf = (thread: Thread) => thread.turns.find((t) => t.items.some((i) => i.id === reply.id))?.id;
     return this.forkThread(sessionId, turnOf, title);

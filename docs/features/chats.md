@@ -68,7 +68,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   line its match is in. A file Claude opened with `open_file` stays as a card in every turn; a click opens it. A sketch shows there as itself: the title of its page over a picture of it in the app's theme (`transcript/sketch.rs`), and a click opens it large. `set_status`, `ToolSearch` and `TodoWrite` calls, thinking, and subagents' own steps are left out.
   The rules are in `transcript/fold.rs` and `transcript/rows.rs`
 - The last line of a running turn stands right under the last row and scrolls with it. It says what it does now and for how long, and "Stopping" from Stop until it has ended. The last reply
-  shows Copy, a menu (Copy, Go back to before this) and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
+  shows Copy, a menu (Copy, Go on in a new chat, Go back to before this) and its time under it; an older one shows them on hover and while Copy has the keyboard focus, with the date when it is not from today. A shell block
   has Run, which types it into the terminal, as `!command` in the composer does
 - A turn you stopped ends with "You stopped it here" in one muted line, on the phone too, not one that Send now or ⌘Enter ended. The server says it with
   `stopped` on the turn's `result` event. No transcript holds it, so the server keeps it in `~/.mekk/chat-stops.json` and puts
@@ -268,8 +268,8 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   and the microphone the first time; a refusal, a missing microphone or an unavailable recognizer shows on that line.
   Only the installed app can ask (`voice.rs`)
 
-Not in the desktop app: the rest of an earlier prompt shown while typing, fork,
-rewind, the agents and memory lists, a running subagent's progress and the context panel.
+Not in the desktop app: the rest of an earlier prompt shown while typing,
+the agents and memory lists, a running subagent's progress and the context panel.
 
 ## Phone transcript
 
@@ -286,8 +286,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - A tap on that line opens its steps as a page over the chat (`StepsSheet.kt`), and a step opens there to its input and
   output, with Show all of it under one that was cut (`work/WholeOutput.kt`).
   Three or more good reads and searches in a row show as "Explored 2 files, 1 search"
-- The last reply has Copy, Read aloud and a menu with Fork from here, Ask on the side
-  and Go back to before this. A long press on an older reply opens the same menu, with Select text (`Reply.kt`)
+- The last reply has Copy, Read aloud and a menu with Copy, Go on in a new chat, Go back to before this
+  and Ask on the side. A long press on an older reply opens the same menu, with Read aloud and Select text (`Reply.kt`)
 - An edit shows as a line diff with its added and removed counts (`shared/fixtures/edit-marks.json`). Output longer than
   9 lines shows its first 3 and last 5 lines. A Bash step that pushes or opens a PR reads "Pushed <branch>" or
   "Created PR #6" (`shared/fixtures/ship-step.json`)
@@ -420,7 +420,7 @@ compiles Rust, and for chats started with In the project. Chats from before this
   Control, the diff and new terminals follow the worktree; a terminal from before says which folder it is in
 - A worktree that cannot be made leaves the chat in the shared folder, with a line that says why
 
-## New chat, fork and going back
+## New chat, going on and going back
 
 On the phone, unless a line says otherwise. All of it needs a provider that supports it.
 
@@ -433,8 +433,9 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   one you picked last. The project sheet shows the five used last (a chat in its own copy counts for its project), a
   search over all of them by name and folder, and Another folder, which goes through the folders of the Mac from the
   home folder (`GET /api/folders`). The desktop app has its own page (New chat, under Desktop)
-- **Fork from here** (Claude chats) opens an exact copy of the conversation up to that reply, titled "<title> (fork)";
-  the parent is left as it is
+- **Go on in a new chat** (both apps, Claude and Codex chats) is in the menu of a reply. It opens a new chat with
+  everything up to and with that reply, the line "New chat from here" and the cursor in the box. The chat is called New
+  chat until your first message names it (`goOnFrom` in `server/src/host/chats.ts`). The first chat stays as it is
 - **Go back to before this** (both apps, Claude and Codex chats) is in the menu of the last reply to a message. It puts
   the chat and the files the agent changed back to how they were before that message, later turns' edits included, and
   the message is back in the box. The question names the files, from a dry run (`/api/rewind/preview`). When they can't

@@ -128,7 +128,8 @@ export interface AgentDriver {
   pointBefore(promptId: string): Promise<BackPoint>;
   // The next message goes on from this point, null for the end again. The host hears wentOn once it did.
   goTo(point: BackPoint | null): void;
-  forkAt(sessionId: string, reply: { id: string; text: string } | null, title?: string): Promise<string>;
+  // `later` counts the replies after it that say the same.
+  forkAt(sessionId: string, reply: { id: string; text: string; later: number } | null, title: string): Promise<string>;
   stopTask(toolUseId: string): Promise<boolean>;
   mcpStatus(): Promise<McpServer[] | null>;
   refreshUsage?(): Promise<void>;

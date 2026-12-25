@@ -213,7 +213,7 @@ On the phone:
 - A long press opens a sheet with Rename, Pin, Mute and Archive, as on the Mac (`sessions/ChatAct.kt`, cases in `shared/fixtures/chat-menu.json`).
   Archive happens at once and a line at the bottom offers Undo; it is off for a chat that works or waits for you. A row swipes right to pin and
   left to archive. A running or waiting chat only swipes right, and nothing swipes or opens in read-only mode
-- The header has Search and **+** for a [New chat](chats.md#new-chat-fork-and-going-back)
+- The header has Search and **+** for a [New chat](chats.md#new-chat-going-on-and-going-back)
 - An open chat that failed ends with "<Provider> stopped: <the error's first line>" and Retry; a stalled one has Resume above
   the composer, which stops the hung turn and sends "continue" once
 

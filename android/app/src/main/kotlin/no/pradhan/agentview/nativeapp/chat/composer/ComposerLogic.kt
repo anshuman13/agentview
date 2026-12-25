@@ -295,13 +295,14 @@ fun ghostFor(text: String, history: List<String>): String {
     }?.substring(text.length) ?: ""
 }
 
-// The empty field's hint; state is denied, waiting, compacting, running, stopped or idle.
+// The empty field's hint; state is denied, waiting, compacting, running, stopped, starts or idle.
 fun composerPlaceholder(state: String) = when (state) {
     "denied" -> "Why, or what to do instead"
     "waiting" -> "Answer above"
     "compacting" -> "Sends when compacting is done"
     "running" -> "Read at the next step"
     "stopped" -> "Say how it should go on"
+    "starts" -> "Say what it should do now"
     else -> "Write a message"
 }
 
@@ -321,11 +322,16 @@ internal fun boxAway(waiting: Boolean, empty: Boolean, typing: Boolean, wrote: B
 internal fun stoppedLast(events: List<ChatEvent>) =
     events.lastOrNull { it.kind == "user" || it.kind == "result" }?.let { it.kind == "result" && it.stopped } == true
 
-internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Boolean, stopped: Boolean) = when {
+// The chat goes on from another one and has no message of its own. The desktop's `starts_here` runs the same cases.
+internal fun startsHere(events: List<ChatEvent>) =
+    events.lastOrNull { it.starts || it.kind == "user" || it.kind == "assistant" }?.starts == true
+
+internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Boolean, events: List<ChatEvent>) = when {
     waiting -> "waiting"
     compacting -> "compacting"
     running -> "running"
-    stopped -> "stopped"
+    stoppedLast(events) -> "stopped"
+    startsHere(events) -> "starts"
     else -> "idle"
 }
 

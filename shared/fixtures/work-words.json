@@ -44,5 +44,12 @@
     { "events": ["user", "result"], "is": false },
     { "events": ["user", "stopped", "user"], "is": false },
     { "events": [], "is": false }
+  ],
+  "startsHere": [
+    { "events": [{ "kind": "user", "id": "u", "text": "Go", "at": 1 }, { "kind": "assistant", "id": "a", "text": "Done.", "streaming": false, "at": 1 }, { "kind": "system", "id": "s", "text": "New chat from here", "starts": true, "at": 1 }], "is": true },
+    { "events": [{ "kind": "user", "id": "u", "text": "Go", "at": 1 }, { "kind": "assistant", "id": "a", "text": "Done.", "streaming": false, "at": 1 }, { "kind": "system", "id": "s", "text": "New chat from here", "starts": true, "at": 1 }, { "kind": "system", "id": "o", "text": "Model set", "at": 1 }], "is": true },
+    { "events": [{ "kind": "user", "id": "u", "text": "Go", "at": 1 }, { "kind": "assistant", "id": "a", "text": "Done.", "streaming": false, "at": 1 }, { "kind": "system", "id": "s", "text": "New chat from here", "starts": true, "at": 1 }, { "kind": "user", "id": "u", "text": "Go", "at": 1 }], "is": false },
+    { "events": [{ "kind": "user", "id": "u", "text": "Go", "at": 1 }, { "kind": "assistant", "id": "a", "text": "Done.", "streaming": false, "at": 1 }, { "kind": "system", "id": "o", "text": "Model set", "at": 1 }], "is": false },
+    { "events": [], "is": false }
   ]
 }

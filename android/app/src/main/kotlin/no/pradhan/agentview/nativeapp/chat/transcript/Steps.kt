@@ -38,7 +38,8 @@ sealed interface Item {
         override val id: String,
         val text: String,
         val error: Boolean = false,
-        val from: String? = null
+        val from: String? = null,
+        val starts: Boolean = false
     ) : Item
 
     @Immutable data class Step(override val id: String, val use: ChatEvent, val result: ChatEvent?) : Item
@@ -423,7 +424,7 @@ private fun itemsFrom(
                 e.text
             ).let { if (it.isNotBlank()) items += Item.Assistant(e.id, it, e.streaming) }
             e.kind == "result" && e.stopped -> items += Item.Stopped(e.id)
-            e.kind == "system" -> items += Item.System(e.id, e.text, e.error, e.from)
+            e.kind == "system" -> items += Item.System(e.id, e.text, e.error, e.from, e.starts)
             e.kind == "blocked" -> items += Item.Blocked(e.id, e)
             e.kind == "review" -> items += Item.Review(e.id, e)
             e.kind == "tool_use" && !e.name.endsWith("__set_status") -> {

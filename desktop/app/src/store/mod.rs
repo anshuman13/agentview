@@ -479,6 +479,12 @@ impl Store {
         self.switch(ClientMessage::OpenSession { session_id }, cx);
     }
 
+    // Goes on from a reply in a new chat; the stream follows its init.
+    pub fn go_on(&mut self, reply: &str, cx: &mut Context<Self>) {
+        let up_to = reply.to_owned();
+        self.switch(ClientMessage::NewFrom { up_to }, cx);
+    }
+
     // Shows another chat: its init arrives on the stream, and a reconnect asks for it.
     pub fn open(&mut self, chat: &str, cx: &mut Context<Self>) {
         self.stream.set_chat(chat);

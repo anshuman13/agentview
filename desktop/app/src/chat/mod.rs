@@ -73,6 +73,10 @@ use crate::time::now_ms;
 // Longest tool input or result text an open tool row shows.
 const DETAIL_MAX: usize = 4000;
 
+// What the rows show of the session: whether it runs, its agent, its folder, its newest plan, and whether a reply can
+// go on in a new chat or go back.
+type Shown = (bool, Option<String>, Option<String>, Option<String>, (bool, bool));
+
 pub struct Transcript {
     store: Entity<Store>,
     drafts: Entity<Drafts>,
@@ -116,8 +120,7 @@ pub struct Transcript {
     // Of the sketches the chats opened.
     pictures: Entity<Pictures>,
     chat: String,
-    // What the rows show of the session: whether it runs, its agent, its folder and its newest plan.
-    shown: (bool, Option<String>, Option<String>, Option<String>, bool),
+    shown: Shown,
     // Steps and folds shown open.
     open: HashSet<String>,
     // The row whose opening stopped the list from following its end.
@@ -263,7 +266,7 @@ impl Transcript {
             views: HashMap::new(),
             pictures: cx.new(|_| Pictures::default()),
             chat: String::new(),
-            shown: (false, None, None, None, false),
+            shown: (false, None, None, None, (false, false)),
             open: HashSet::new(),
             held: None,
             resized: false,
@@ -530,7 +533,10 @@ impl Transcript {
             session.provider.clone(),
             session.cwd.clone(),
             build::plan_slug(session),
-            transcript::go_back::can_go_back(session),
+            (
+                transcript::go_back::can_go_on(session),
+                transcript::go_back::can_go_back(session),
+            ),
         );
         let part = store.chats.part.is_some();
         let new = rows(store.chats.shown(), running && !part, &self.open);

@@ -145,6 +145,8 @@ export type ChatEvent =
       error?: boolean;
       reset?: number;
       from?: string;
+      // A chat that goes on from a reply of another one starts here.
+      starts?: true;
       // The id of the prompt this says was not sent. The apps stop drawing it.
       unsent?: string;
     }

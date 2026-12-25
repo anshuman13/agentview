@@ -93,6 +93,9 @@ pub enum ChatEvent {
         error: bool,
         reset: Option<i64>,
         from: Option<String>,
+        // A chat that goes on from a reply of another one starts here.
+        #[serde(default)]
+        starts: bool,
         // The prompt this says was not sent.
         unsent: Option<String>,
     },

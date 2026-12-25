@@ -1043,7 +1043,8 @@ impl Render for Composer {
         } else {
             let asked = (!chats.pending.is_empty()).then_some(self.aside);
             let stopped = !running && stopped_last(&chats.events);
-            placeholder(asked, session.compacting == Some(true), stopped).to_owned()
+            let starts = !running && starts_here(&chats.events);
+            placeholder(asked, session.compacting == Some(true), stopped, starts).to_owned()
         };
         let attachments = can(session, "attachments");
         let mode = match page {
@@ -1302,14 +1303,26 @@ pub fn mime_for(name: &str) -> &'static str {
 }
 
 // The empty field's hint. `asked` is whether an open question is answered in the build's list.
-pub fn placeholder(asked: Option<bool>, compacting: bool, stopped: bool) -> &'static str {
+pub fn placeholder(asked: Option<bool>, compacting: bool, stopped: bool, starts: bool) -> &'static str {
     match asked {
         Some(true) => "Answer in the build list",
         Some(false) => "Answer above",
         None if compacting => "Sends when compacting is done",
         None if stopped => "Say how it should go on",
+        None if starts => "Say what it should do now",
         None => USUAL,
     }
+}
+
+// The chat goes on from another one and has no message of its own. The phone's `startsHere` runs the same cases.
+pub fn starts_here(events: &[ChatEvent]) -> bool {
+    let own = |e: &&ChatEvent| {
+        matches!(
+            e,
+            ChatEvent::User { .. } | ChatEvent::Assistant { .. } | ChatEvent::System { starts: true, .. }
+        )
+    };
+    matches!(events.iter().rev().find(own), Some(ChatEvent::System { .. }))
 }
 
 // You stopped the last reply and have not written since. The phone's `stoppedLast` runs the same cases.

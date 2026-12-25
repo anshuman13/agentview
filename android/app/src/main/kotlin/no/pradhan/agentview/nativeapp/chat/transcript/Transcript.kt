@@ -486,7 +486,7 @@ internal fun ItemRow(
             last,
             fresh
         )
-        is Item.System -> SystemRow(hub, it)
+        is Item.System -> if (it.starts) DayDivider(it.text) else SystemRow(hub, it)
         is Item.Stopped -> StoppedLine()
         is Item.Step -> StepItem(hub, it, cwd, settled, session ?: chat, foldOpen(hub.chatView(chat), "step"))
         is Item.File -> FileItem(hub, it, cwd, card)

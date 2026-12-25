@@ -63,7 +63,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatFiles
 import no.pradhan.agentview.nativeapp.app.hub.interrupt
@@ -134,8 +136,9 @@ internal fun Composer(
     val window = LocalWindowInfo.current
     // Use again and Saved prompts tap in a sheet or menu window; focus waits until this window has it back.
     LaunchedEffect(chatId) {
-        hub.composerFocus.collect {
+        merge(hub.composerFocus, hub.focusOnOpen.filterNotNull()).collect {
             if (it != chatId) return@collect
+            hub.focusOnOpen.compareAndSet(it, null)
             s.reload()
             snapshotFlow { window.isWindowFocused }.first { f -> f }
             runCatching {
@@ -220,8 +223,10 @@ internal fun Composer(
                     }
                 },
                 field = {
-                    val stopped by hub.store.state.select { stoppedLast(it.events) }
-                    val state = placeholderState(waiting, session?.compacting == true, running, stopped)
+                    val compacting = session?.compacting == true
+                    val state by hub.store.state.select(waiting, compacting, running) {
+                        placeholderState(waiting, compacting, running, it.events)
+                    }
                     KeyboardImages(
                         if (session?.capabilities?.attachments == false) { _, _ -> } else attach.image
                     ) {

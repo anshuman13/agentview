@@ -135,6 +135,11 @@ pub enum ClientMessage {
         id: String,
         how: serde_json::Value,
     },
+    // A new chat with everything of the open one up to and with this reply.
+    #[serde(rename = "new_session", rename_all = "camelCase")]
+    NewFrom {
+        up_to: String,
+    },
     // Asks the chat's agent for its MCP servers; the reply comes as a session update.
     McpStatus,
     McpReconnect {

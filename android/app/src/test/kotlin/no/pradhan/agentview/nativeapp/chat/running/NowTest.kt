@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat.running
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import no.pradhan.agentview.nativeapp.chat.composer.startsHere
 import no.pradhan.agentview.nativeapp.chat.composer.stoppedLast
 import no.pradhan.agentview.nativeapp.chat.transcript.duration
 import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
@@ -40,11 +41,15 @@ class NowTest {
     private data class Stop(val events: List<String>, val `is`: Boolean)
 
     @Serializable
+    private data class Start(val events: List<ChatEvent>, val `is`: Boolean)
+
+    @Serializable
     private data class Words(
         val times: List<Time>,
         val connectors: List<Connector>,
         val steps: List<Did>,
-        val stoppedLast: List<Stop>
+        val stoppedLast: List<Stop>,
+        val startsHere: List<Start>
     )
 
     @Test fun timesAndConnectorStepsReadAsOnTheDesktop() {
@@ -68,6 +73,7 @@ class NowTest {
         for (s in words.steps) {
             assertEquals(s.text, stepWords(ChatEvent("t", "tool_use", name = s.tool, input = s.input), "/r"))
         }
+        for (s in words.startsHere) assertEquals("${s.events}", s.`is`, startsHere(s.events))
         for (s in words.stoppedLast) {
             val events = s.events.map {
                 ChatEvent("e", if (it == "user") "user" else "result", stopped = it == "stopped")

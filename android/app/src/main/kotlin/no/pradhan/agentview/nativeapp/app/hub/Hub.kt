@@ -209,6 +209,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val composerFocus = MutableSharedFlow<String>(extraBufferCapacity = 1)
 
+    // The chat whose box takes the cursor once it is on screen.
+    val focusOnOpen = MutableStateFlow<String?>(null)
+
     // The integrations the server's settings file turns on (shared/protocol.ts PublicSettings).
     val deploy = MutableStateFlow(false)
 

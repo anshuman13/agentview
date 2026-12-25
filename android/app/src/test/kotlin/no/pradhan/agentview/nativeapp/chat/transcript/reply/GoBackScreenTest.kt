@@ -47,6 +47,9 @@ class GoBackScreenTest {
         rule.setContent { AgentViewTheme("light") { ChatScreen(fx.hub) } }
         rule.waitUntilAtLeastOneExists(hasContentDescription("Reply actions"), WAIT_MS)
         rule.onNodeWithContentDescription("Reply actions").performClick()
+        val menu = listOf("Copy", "Go on in a new chat", "Go back to before this")
+        val tops = menu.map { rule.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals("the desktop has the same order", tops.sorted(), tops)
         rule.onNodeWithText("Go back to before this").performClick()
         waitFor("prices.ts")
         rule.onNodeWithText("Go back").performClick()

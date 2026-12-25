@@ -368,7 +368,7 @@ private fun emptyFold(id: String, last: Boolean, hidden: List<Item> = emptyList(
 // The items that show as their own row in every turn.
 private fun isCard(item: Item, cards: Set<String>) = item is Item.Blocked || item is Item.Review ||
     item is Item.Stopped ||
-    (item is Item.System && (item.error || isBuildLine(item.id))) ||
+    (item is Item.System && (item.error || item.starts || isBuildLine(item.id))) ||
     (item is Item.File && item.error == null && (isSketchPath(item.path) || item.id in cards)) ||
     (item is Item.Step && item.use.name in CARD_TOOLS)
 

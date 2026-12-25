@@ -1,12 +1,12 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { waitFor } from '../../../testing.js';
 import * as registry from '../agent/registry.js';
 import { Runs } from '../session/build/runs.js';
-import type { StartHow } from '../../../shared/protocol.js';
+import type { ChatEvent, StartHow } from '../../../shared/protocol.js';
 import * as files from '../workspace/files.js';
 
 const mocks = { runs: new Runs() };
@@ -67,7 +67,9 @@ const { CodexDriver } = await import('../agent/codex/driver.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
 const { jobRepo, withoutPaseo } = await import('../workspace/testRepo.js');
 withoutPaseo();
-const { buildChat, chatTool, createChat, jobChat, newInFolder, reviewJob, subtask } = await import('./chats.js');
+const { buildChat, chatTool, closeChat, createChat, jobChat, newInFolder, openSaved, reviewJob, subtask } =
+  await import('./chats.js');
+const { savedChat } = await import('../agent/allChats.js');
 const { newChatInfo } = await import('./start/how.js');
 const { command } = await import('./commands.js');
 await import('../session/session.js');
@@ -358,6 +360,57 @@ describe('chatTool', () => {
         'An unattended chat cannot create or change jobs.',
       );
     }
+  });
+});
+
+describe('going on in a new chat', () => {
+  let allowed: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    allowed = vi.spyOn(files, 'allowedFolder').mockReturnValue(true);
+  });
+  afterEach(() => allowed.mockRestore());
+
+  it('has everything up to the reply, is named by its first message and leaves the first chat as it is', async () => {
+    const cwd = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'go-on-')));
+    const dir = path.join(process.env.CLAUDE_CONFIG_DIR ?? '', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));
+    mkdirSync(dir, { recursive: true });
+    const sessionId = randomUUID();
+    const said = ['Prices for bikes', 'Done.', 'Make it forty', 'Done.', 'Thanks', 'Any time.'];
+    const ids = said.map(() => randomUUID());
+    const lines = said.map((text, i) => {
+      const type = i % 2 ? 'assistant' : 'user';
+      const message = { role: type, content: i % 2 ? [{ type: 'text', text }] : text };
+      const timestamp = new Date(1_800_000_000_000 + i * 1000).toISOString();
+      const parentUuid = i ? ids[i - 1] : null;
+      return JSON.stringify({ type, uuid: ids[i], parentUuid, sessionId, cwd, isSidechain: false, timestamp, message });
+    });
+    const saved = path.join(dir, `${sessionId}.jsonl`);
+    writeFileSync(saved, `${lines.join('\n')}\n`);
+    const words = (c: { state: { events: ChatEvent[] } }) =>
+      c.state.events.flatMap((e) => (e.kind === 'user' || e.kind === 'assistant' || e.kind === 'system' ? e.text : []));
+
+    const first = await createChat(cwd, sessionId, 'Bikes');
+    // A reply that came while the app ran has an id of its own.
+    const events = first.state.events;
+    const reply = must(events.find((e) => e.kind === 'assistant'));
+    reply.id = 'live-1';
+    const before = [readFileSync(saved, 'utf8'), JSON.stringify(first.state)];
+    const next = chatOf(await newInFolder({ op: 'new', cwd, from: first.id, upTo: 'live-1' }));
+    expect(words(next)).toEqual(['Prices for bikes', 'Done.', 'New chat from here']);
+    expect(next.title).toBe('');
+
+    // Opened again before its first message it is still a chat without a name.
+    const id = must(next.state.session.sessionId ?? undefined);
+    closeChat(next);
+    const again = await openSaved(id);
+    expect([again.title, words(again).at(-1)]).toEqual(['', 'New chat from here']);
+
+    await again.prompt('Cargo bikes instead');
+    expect(again.title).toBe('Cargo bikes instead');
+    await waitFor(async () => expect((await savedChat(id))?.title).toBe('Cargo bikes instead'));
+    expect([readFileSync(saved, 'utf8'), JSON.stringify(first.state)]).toEqual(before);
+    expect(first.title).toBe('Bikes');
+    for (const d of [cwd, dir]) rmSync(d, { recursive: true, force: true });
   });
 });
 

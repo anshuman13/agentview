@@ -97,15 +97,17 @@ fun Hub.newChat(cwd: String? = null, text: String? = null) {
     }
 }
 
-// Fork from here: a new chat holding this one up to and with the reply.
-fun Hub.forkReply(replyId: String) {
+// A new chat with everything of this one up to and with the reply, and the cursor in its box.
+fun Hub.goOnFrom(replyId: String) {
     if (readOnly) {
         notify(READ_ONLY_SENT)
         return
     }
     viewModelScope.launch {
         val id = switchTo(newSessionCmd(upTo = replyId))
-        if (id == null) notify("The fork did not open") else link.value = DeepLink(chat = id)
+        if (id == null) return@launch notify("The new chat did not open")
+        focusOnOpen.value = id
+        link.value = DeepLink(chat = id)
     }
 }
 

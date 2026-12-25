@@ -1,4 +1,4 @@
-// Going back to before an answer: the menu of a reply, the question that names the files that change, and Undo. The rules
+// The menu of a reply, and going back to before it: the question that names the files that change, and Undo. The rules
 // are the phone's (`shared/fixtures/go-back.json`, `went-back.json`, `rewind-replies.json`).
 use std::rc::Rc;
 
@@ -81,28 +81,55 @@ fn undone<'a>(text: &'a str, message: &str) -> &'a str {
 }
 
 pub fn can_go_back(s: &SessionInfo) -> bool {
+    can(s, "rewind")
+}
+
+pub fn can_go_on(s: &SessionInfo) -> bool {
+    can(s, "forkAt")
+}
+
+fn can(s: &SessionInfo, what: &str) -> bool {
     let can = s
         .rest
         .get("capabilities")
-        .and_then(|c| c.get("rewind"))
+        .and_then(|c| c.get(what))
         .and_then(Value::as_bool);
     can != Some(false) && s.running != Some(true) && s.read_only != Some(true) && archived::archived(s).is_none()
 }
 
 impl Transcript {
-    // The menu of the reply of event `ix`. Empty for one that has only Copy.
-    pub(super) fn reply_menu(this: &Entity<Self>, store: &Store, ix: usize, copy: &str) -> Option<Rc<Vec<Entry>>> {
+    // The menu of the reply of event `ix`. None for one that has only Copy.
+    pub(super) fn reply_menu(
+        this: &Entity<Self>,
+        store: &Store,
+        ix: usize,
+        id: &str,
+        copy: &str,
+    ) -> Option<Rc<Vec<Entry>>> {
         let chats = &store.chats;
-        let (prompt, text) = answered(chats.shown(), ix).filter(|_| can_go_back(&chats.session))?;
-        let (prompt, text, copy, this) = (prompt.to_owned(), text.to_owned(), copy.to_owned(), this.clone());
-        Some(Rc::new(vec![
-            Entry::new("Copy", "", move |_, cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()));
-            }),
-            Entry::new("Go back to before this", "", move |_, cx| {
+        let copy = copy.to_owned();
+        let mut menu = vec![Entry::new("Copy", "", move |_, cx| {
+            cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()));
+        })];
+        if can_go_on(&chats.session) {
+            let (this, id) = (this.clone(), id.to_owned());
+            menu.push(Entry::new("Go on in a new chat", "", move |_, cx| {
+                this.update(cx, |t, cx| t.new_from(&id, cx));
+            }));
+        }
+        if let Some((prompt, text)) = answered(chats.shown(), ix).filter(|_| can_go_back(&chats.session)) {
+            let (this, prompt, text) = (this.clone(), prompt.to_owned(), text.to_owned());
+            menu.push(Entry::new("Go back to before this", "", move |_, cx| {
                 this.update(cx, |t, cx| t.ask_go_back(prompt.clone(), text.clone(), cx));
-            }),
-        ]))
+            }));
+        }
+        (menu.len() > 1).then(|| Rc::new(menu))
+    }
+
+    // The box of the new chat has the cursor once it is here.
+    fn new_from(&mut self, reply: &str, cx: &mut Context<Self>) {
+        self.composer.update(cx, |c, cx| c.start_with(String::new(), cx));
+        self.store.update(cx, |s, cx| s.go_on(reply, cx));
     }
 
     fn ask_go_back(&mut self, prompt: String, text: String, cx: &mut Context<Self>) {
