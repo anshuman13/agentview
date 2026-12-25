@@ -50,7 +50,7 @@ private fun one(n: Double) = NumberFormat.getNumberInstance(NB).apply { maximumF
 private fun pct(n: Double?) = if (n == null) "-" else "${one(n)} %"
 private fun months(n: Int) = "$n ${if (n == 1) "month" else "months"}"
 private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
-private fun monthLabel(month: String) = runCatching { YearMonth.parse(month).format(MONTH) }.getOrDefault(month)
+internal fun monthLabel(month: String) = runCatching { YearMonth.parse(month).format(MONTH) }.getOrDefault(month)
 private fun extrasText(p: Payslip) = p.extras.joinToString(", ") { "${it.label} ${amount(it.amount)}" }
 
 // Edit callback, null on read-only phones so no edit actions show.

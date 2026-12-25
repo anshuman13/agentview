@@ -24,14 +24,18 @@ import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.FieldLabel
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import java.time.LocalDate
 
 private const val NAME_WEIGHT = 1.4f
 
@@ -40,11 +44,11 @@ private const val NAME_WEIGHT = 1.4f
 @Composable
 fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -> Unit, onSaved: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var form by remember(edit) { mutableStateOf(initialForm(edit, data)) }
+    val first = remember(edit) { initialForm(edit, data) }
+    var form by remember(edit) { mutableStateOf(first) }
     var busy by remember(edit) { mutableStateOf(false) }
     var error by remember(edit) { mutableStateOf<String?>(null) }
     val lineLabel = linesLabel(edit)
-    val remove = removeChange(edit)
     val post: (JsonObject) -> Unit = { change ->
         if (hub.readOnly) {
             hub.notify(READ_ONLY_SENT)
@@ -70,7 +74,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
         ).let { r -> if (r.change != null) post(r.change) else error = r.error }
     }
     val decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-    Sheet(onClose, editTitle(edit)) {
+    Sheet(onClose, editTitle(edit), action = removeMenu(edit, busy, post)) {
         Column(
             Modifier.imePadding().padding(vertical = Tokens.sp4),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
@@ -79,7 +83,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
                 FieldLabel(f.label)
                 TextField(
                     form.values[f.key] ?: "",
-                    { v -> form = form.copy(values = form.values + (f.key to v)) },
+                    { v -> form = typedIn(form, first, f, v, LocalDate.now().toString()) },
                     placeholder = when (f.kind) { FieldKind.Day -> "YYYY-MM-DD"
                         FieldKind.Month -> "YYYY-MM"
                         else -> "" },
@@ -89,6 +93,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
                         else -> KeyboardOptions.Default
                     },
                 )
+                dayNote(form, first, f)?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
             }
             if (lineLabel != null) {
                 FieldLabel(lineLabel)
@@ -134,10 +139,28 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
             }
             error?.let { Text(it, style = Type.footnote, color = av.loss) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
-                if (remove != null) Button("Remove", { post(remove) }, variant = ButtonVariant.Danger, enabled = !busy)
                 Button("Cancel", onClose)
                 Button(if (busy) "Saving…" else "Save", save, variant = ButtonVariant.Filled, enabled = !busy)
             }
+        }
+    }
+}
+
+// The form's menu with Remove, which asks first. Null when there is nothing to remove.
+private fun removeMenu(edit: PersonalEdit, busy: Boolean, post: (JsonObject) -> Unit): (@Composable () -> Unit)? {
+    val change = removeChange(edit)
+    val ask = removeAsk(edit)
+    if (change == null || ask == null) return null
+    return {
+        var asking by remember(edit) { mutableStateOf(false) }
+        MoreButton { close ->
+            MenuItem("Remove", "trash", {
+                close()
+                asking = true
+            }, danger = true, enabled = !busy)
+        }
+        if (asking) {
+            ConfirmDialog(ask.title, ask.detail, "Remove", { post(change) }, safe = true) { asking = false }
         }
     }
 }

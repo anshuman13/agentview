@@ -630,7 +630,8 @@ enum class DialogTone { Neutral, Warn;
     fun color(c: AvColors): Color = if (this == Warn) c.warn else c.accentText
 }
 
-// Confirm (web Confirm): a Dialog with Cancel and one action named by its verb, the destructive one in red.
+// Confirm (web Confirm): a Dialog with Cancel and one action named by its verb, the destructive one in red. With
+// `safe`, Cancel is the filled button.
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -638,6 +639,7 @@ fun ConfirmDialog(
     action: String,
     onConfirm: () -> Unit,
     danger: Boolean = true,
+    safe: Boolean = false,
     extra: (@Composable () -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
@@ -646,7 +648,7 @@ fun ConfirmDialog(
         onDismiss,
         detail = detail,
         actions = {
-            Button("Cancel", onDismiss)
+            Button("Cancel", onDismiss, variant = if (safe) ButtonVariant.Filled else ButtonVariant.Outlined)
             Button(action, {
                 onConfirm()
                 onDismiss()

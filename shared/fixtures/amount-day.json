@@ -1,0 +1,9 @@
+[
+  {"name": "a new amount gets today", "shown": "2026-11-02", "first": "2026-11-02", "changed": true, "chosen": false, "expected": "2026-12-16"},
+  {"name": "an amount without a day gets today", "shown": "", "first": "", "changed": true, "chosen": false, "expected": "2026-12-16"},
+  {"name": "the amount is typed back", "shown": "2026-12-16", "first": "2026-11-02", "changed": false, "chosen": false, "expected": "2026-11-02"},
+  {"name": "a chosen day stays", "shown": "2026-12-01", "first": "2026-11-02", "changed": true, "chosen": true, "expected": "2026-12-01"},
+  {"name": "the old day, chosen again, stays", "shown": "2026-11-02", "first": "2026-11-02", "changed": true, "chosen": true, "expected": "2026-11-02"},
+  {"name": "today, chosen, stays when the amount is typed back", "shown": "2026-12-16", "first": "2026-11-02", "changed": false, "chosen": true, "expected": "2026-12-16"},
+  {"name": "a day that was emptied stays empty", "shown": "", "first": "2026-11-02", "changed": true, "chosen": true, "expected": ""}
+]

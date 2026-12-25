@@ -6,6 +6,7 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::tokens::Colors;
 use super::{Theme, kit, tokens};
 
 actions!(dialog, [Answer, Dismiss, NextButton]);
@@ -32,6 +33,8 @@ pub struct Dialog {
     text: SharedString,
     act: SharedString,
     deletes: bool,
+    // Cancel is the filled button.
+    safe: bool,
     // Enter presses the filled button without the focus on it.
     enter: bool,
     yes: Act,
@@ -43,6 +46,12 @@ impl Dialog {
     pub fn deletes(mut self) -> Self {
         self.deletes = true;
         self.without_enter()
+    }
+
+    // Deletes, and Cancel is the main button: it is the filled one, and Enter presses it.
+    pub fn safe(mut self) -> Self {
+        self.safe = true;
+        self.deletes()
     }
 
     // The Enter that opened the question, held or pressed twice, does not answer it.
@@ -66,6 +75,7 @@ pub fn dialog(
         text: text.into(),
         act: act.into(),
         deletes: false,
+        safe: false,
         enter: true,
         yes: Box::new(yes),
         no: Box::new(no),
@@ -78,6 +88,28 @@ struct Held {
     act: FocusHandle,
     // What had the focus when the question came.
     back: Option<FocusHandle>,
+}
+
+// The button that stands out.
+fn filled(id: &'static str, label: SharedString, fill: Hsla, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(tokens::H_CONTROL)
+        .px(tokens::SPACE_12)
+        .rounded(tokens::R_CONTROL)
+        .border_1()
+        .border_color(fill)
+        .bg(fill)
+        .text_size(tokens::TEXT_SMALL)
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(c.on_primary)
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .hover(|d| d.opacity(0.9))
+        .child(label)
 }
 
 impl RenderOnce for Dialog {
@@ -107,16 +139,23 @@ impl RenderOnce for Dialog {
             })
         };
         let (yes, no) = (then(self.yes), then(self.no));
-        let (deletes, enter) = (self.deletes, self.enter);
+        let (deletes, safe, enter) = (self.deletes, self.safe, self.enter);
         let focus = c.focus;
-        let fill = if deletes { c.err } else { c.primary };
+        let (cancel_el, act_el) = if safe {
+            let act = kit::button("dialog-act", self.act, &c).text_color(c.err);
+            (filled("dialog-cancel", "Cancel".into(), c.primary, &c), act)
+        } else {
+            let fill = if deletes { c.err } else { c.primary };
+            let cancel = kit::button("dialog-cancel", "Cancel", &c);
+            (cancel, filled("dialog-act", self.act, fill, &c))
+        };
         let buttons = div()
             .flex()
             .justify_end()
             .gap(tokens::SPACE_8)
             .pt(tokens::SPACE_12)
             .child(
-                kit::button("dialog-cancel", "Cancel", &c)
+                cancel_el
                     .track_focus(&cancel)
                     .focus_visible(move |d| d.border_color(focus))
                     .on_click({
@@ -125,26 +164,9 @@ impl RenderOnce for Dialog {
                     }),
             )
             .child(
-                div()
-                    .id("dialog-act")
+                act_el
                     .track_focus(&act)
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .h(tokens::H_CONTROL)
-                    .px(tokens::SPACE_12)
-                    .rounded(tokens::R_CONTROL)
-                    .border_1()
-                    .border_color(fill)
-                    .bg(fill)
-                    .text_size(tokens::TEXT_SMALL)
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.on_primary)
-                    .whitespace_nowrap()
-                    .cursor_pointer()
-                    .hover(|d| d.opacity(0.9))
                     .focus_visible(move |d| d.border_color(focus))
-                    .child(self.act)
                     .on_click({
                         let yes = yes.clone();
                         move |_, window, cx| yes(window, cx)
@@ -182,7 +204,7 @@ impl RenderOnce for Dialog {
             .key_context(CONTEXT)
             .track_focus(&dialog)
             .on_action(move |_: &Answer, window, cx| {
-                if on_cancel.is_focused(window) {
+                if on_cancel.is_focused(window) || (safe && !on_act.is_focused(window)) {
                     no(window, cx);
                 } else if enter || on_act.is_focused(window) {
                     yes(window, cx);
@@ -218,6 +240,7 @@ mod tests {
     struct Page {
         field: FocusHandle,
         deletes: bool,
+        safe: bool,
         asks: bool,
         said: Vec<&'static str>,
     }
@@ -236,7 +259,11 @@ mod tests {
                 let yes = cx.listener(|p: &mut Self, _, _, cx| p.say("yes", cx));
                 let no = cx.listener(|p: &mut Self, _, _, cx| p.say("no", cx));
                 let d = dialog("ask", "Delete it?", "It is gone after this.", "Delete", yes, no);
-                if self.deletes { d.deletes() } else { d }
+                match (self.safe, self.deletes) {
+                    (true, _) => d.safe(),
+                    (_, true) => d.deletes(),
+                    _ => d,
+                }
             });
             div()
                 .size_full()
@@ -252,22 +279,27 @@ mod tests {
             Theme::follow(WindowAppearance::Dark, cx);
             init(cx);
         });
-        let cases: [(bool, &str, &[&str]); 6] = [
-            (false, "enter", &["yes"]),
-            (false, "escape", &["no"]),
-            (true, "enter", &[]),
-            (true, "enter escape", &["no"]),
+        let cases: [(bool, bool, &str, &[&str]); 9] = [
+            (false, false, "enter", &["yes"]),
+            (false, false, "escape", &["no"]),
+            (true, false, "enter", &[]),
+            (true, false, "enter escape", &["no"]),
             // Cancel is the first button Tab goes to.
-            (true, "tab enter", &["no"]),
-            (true, "tab tab enter", &["yes"]),
+            (true, false, "tab enter", &["no"]),
+            (true, false, "tab tab enter", &["yes"]),
+            // Cancel is the main button.
+            (true, true, "enter", &["no"]),
+            (true, true, "tab enter", &["no"]),
+            (true, true, "tab tab enter", &["yes"]),
         ];
-        for (deletes, keys, said) in cases {
+        for (deletes, safe, keys, said) in cases {
             let (page, cx) = cx.add_window_view(|window, cx| {
                 let field = cx.focus_handle();
                 field.focus(window, cx);
                 Page {
                     field,
                     deletes,
+                    safe,
                     asks: true,
                     said: vec![],
                 }

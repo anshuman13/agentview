@@ -140,11 +140,11 @@ Budget. Income gives the newest year's net, compared with the year before only w
 - **Pension**: the balance with its date, and the employer's rate
 
 Edit on Home, Budget and Pension, and Add account on Cash, open a form in place of the page, only while the amounts show; a cash
-account opens its own form, which also removes it after a question. Enter or Save sends it, Escape or Cancel gives it up. In
+account opens its own form, whose menu has Remove. It asks first, with Cancel as the main button, as the phone does for an account and a payslip. Enter or Save sends it, Escape or Cancel gives it up. In
 kroner, here, in What if and in the phone's forms, a point before exactly three digits separates thousands: "2.500" and
 "1.234,50" are 2 500 and 1 234,50, while "2.5" and "1234.50" are decimals and "1234.500" is refused
-(`shared/fixtures/amounts.json`). In a rate and in years a point is always a decimal. Dates are YYYY-MM-DD. Typing over an amount sets its date to today,
-until you type another date. A refused save says why above the buttons and keeps what was typed, as does leaving the page;
+(`shared/fixtures/amounts.json`). In a rate and in years a point is always a decimal. Dates are YYYY-MM-DD. Typing over an amount sets its date to today
+(on the phone a line says so), and a date you typed yourself stays (`shared/fixtures/amount-day.json`). A refused save says why above the buttons and keeps what was typed, as does leaving the page;
 quitting the app drops it. Payslips are added on the phone or by an agent in a chat.
 
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a stock without prices at
