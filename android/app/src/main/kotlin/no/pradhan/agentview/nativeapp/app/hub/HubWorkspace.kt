@@ -10,6 +10,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import no.pradhan.agentview.nativeapp.chat.FindRequest
+import no.pradhan.agentview.nativeapp.chat.hitBeforeLoaded
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.attempt
@@ -18,6 +20,7 @@ import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.groupChats
 import no.pradhan.agentview.nativeapp.sessions.withMark
 import no.pradhan.agentview.nativeapp.sessions.withRestored
+import no.pradhan.agentview.nativeapp.ui.loadErrorText
 
 fun Hub.refreshWorkspace(force: Boolean = false): Job? {
     val now = System.currentTimeMillis()
@@ -96,18 +99,40 @@ fun Hub.jumpTo(chat: String, turn: String) {
     }
 }
 
+// Loads older messages until those a search found are there. The transcript opens at them once they are in it.
+fun Hub.loadFound(find: FindRequest) {
+    if (find.loading) return
+    find.loading = true
+    viewModelScope.launch {
+        loadingEarlier.first { !it }
+        loadingEarlier.value = true
+        attempt { loadUntil(store.state.value.shownId) { !hitBeforeLoaded(it, find.query, find.at) } }.onFailure {
+            findRequest.value = null
+            notify("Could not load earlier messages: ${it.message}")
+        }
+        loadingEarlier.value = false
+        find.loading = false
+    }
+}
+
 private suspend fun Hub.loadUntil(chat: String, turn: String) {
+    val has = { events: List<ChatEvent> -> events.any { it.id == turn } }
+    loadUntil(chat, has)
+    check(has(store.state.value.events)) { "that prompt is gone" }
+}
+
+// Adds the older pages in one go.
+private suspend fun Hub.loadUntil(chat: String, enough: (List<ChatEvent>) -> Boolean) {
     val s = store.state.value
     val first = s.events.firstOrNull()?.id ?: error("no messages")
-    if (s.events.any { it.id == turn }) return
+    if (enough(s.events)) return
     var older = emptyList<ChatEvent>()
     var left = s.earlier
-    while (left > 0 && older.none { it.id == turn }) {
+    while (left > 0 && (older.isEmpty() || !enough(older))) {
         val (page, earlier) = api.earlier(chat, older.firstOrNull()?.id ?: first, JUMP_PAGE)
         older = page + older
         left = earlier
     }
-    check(older.any { it.id == turn }) { "that prompt is gone" }
     store.prepend(chat, first, older, left)
 }
 
@@ -147,6 +172,15 @@ private fun Hub.restore(sessionId: String, row: SavedSession?, pinned: Boolean) 
 }
 
 private const val RESTORE_FAILED = "Could not restore the chat. It is still archived."
+
+// Restores the archived chat that is open to read. Its session says when it is back.
+fun Hub.bringBack(sessionId: String, onFail: (String) -> Unit) {
+    viewModelScope.launch {
+        attempt { api.restore(sessionId) }.onFailure { onFail(loadErrorText(it.message.orEmpty())) }
+        refreshWorkspace(force = true)
+        loadBin()
+    }
+}
 
 fun Hub.loadBin() {
     val from = origin.value

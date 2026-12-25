@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -35,6 +36,8 @@ import no.pradhan.agentview.nativeapp.chat.LATE_AFTER_MS
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.FoundText
+import no.pradhan.agentview.nativeapp.ui.LocalFoundQuery
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuLabel
@@ -138,10 +141,12 @@ private const val FOLD_LINES = 6
 private fun FoldText(key: String, text: String, color: Color) {
     var open by rememberSaveable(key) { mutableStateOf(false) }
     var long by remember(key) { mutableStateOf(false) }
-    Text(
-        text,
-        style = Type.body,
-        color = color,
+    val query = LocalFoundQuery.current
+    LaunchedEffect(query) { if (query != null) open = true }
+    FoundText(
+        AnnotatedString(text),
+        query,
+        style = Type.body.copy(color = color),
         maxLines = if (open) Int.MAX_VALUE else FOLD_LINES,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = { long = if (open) it.lineCount > FOLD_LINES else it.hasVisualOverflow },

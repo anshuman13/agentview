@@ -205,13 +205,8 @@ impl Transcript {
                 }
             }
         }
-        // A hit in a closed fold opens it.
-        let folded = hit.as_ref().and_then(|hit| {
-            let holds = |r: &&super::Row| r.fold.as_ref().is_some_and(|f| !f.open && f.hidden.contains(hit));
-            self.rows.iter().find(holds).map(|r| r.key.clone())
-        });
-        if let Some(key) = folded {
-            self.toggle_fold(&key, cx);
+        if let Some(hit) = &hit {
+            self.unfold(hit, cx);
         }
         let row = hit.and_then(|hit| self.rows.iter().position(|r| r.key == hit));
         if let Some(ix) = row.filter(|ix| !self.in_full(*ix, cx)) {
@@ -219,6 +214,18 @@ impl Transcript {
             self.scroller.update(cx, |s, cx| s.scroll_to_item(ix, cx));
         }
         cx.notify();
+    }
+
+    // Opens the closed fold a message is in.
+    pub(super) fn unfold(&mut self, id: &str, cx: &mut Context<Self>) {
+        let holds = |r: &&super::Row| {
+            r.fold
+                .as_ref()
+                .is_some_and(|f| !f.open && f.hidden.iter().any(|h| h == id))
+        };
+        if let Some(key) = self.rows.iter().find(holds).map(|r| r.key.clone()) {
+            self.toggle_fold(&key, cx);
+        }
     }
 
     fn find_earlier(&mut self, cx: &mut Context<Self>) {

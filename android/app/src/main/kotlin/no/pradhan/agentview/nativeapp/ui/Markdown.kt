@@ -16,16 +16,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -42,11 +48,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -72,6 +81,62 @@ val LocalDiagramCard = staticCompositionLocalOf<(@Composable (src: String) -> Un
 
 // Shows a snack naming what was done, such as "Code copied"; set once by the app shell.
 val LocalNotice = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+// The search that found a text in this message: the line with its first word stands out and comes into view.
+val LocalFoundQuery = compositionLocalOf<String?> { null }
+
+// The block with that line.
+private val LocalFoundBlock = compositionLocalOf<MdBlock?> { null }
+
+@Composable
+private fun queryIn(b: MdBlock) = LocalFoundQuery.current?.takeIf { LocalFoundBlock.current === b }
+
+// How much around a found line comes into view with it.
+private const val FOUND_ROOM = 200f
+
+// A text whose line with the first word of query stands out, if there is one.
+@Composable
+fun FoundText(
+    text: AnnotatedString,
+    query: String?,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Type.body,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    softWrap: Boolean = true,
+    onTextLayout: (TextLayoutResult) -> Unit = {}
+) {
+    val line = remember(text.text, query) { query?.let { foundLine(text.text, it) } }
+    val mark = av.accentSoft
+    val shown = remember(text, line, mark) {
+        if (line == null) {
+            text
+        } else {
+            buildAnnotatedString {
+                append(text)
+                addStyle(SpanStyle(background = mark), line.first, line.last + 1)
+            }
+        }
+    }
+    val into = remember { BringIntoViewRequester() }
+    var laid by remember { mutableStateOf<TextLayoutResult?>(null) }
+    LaunchedEffect(line, laid?.lineCount) {
+        val box = laid?.takeIf { line != null && line.first < it.layoutInput.text.length }?.getBoundingBox(line!!.first)
+        if (box != null) into.bringIntoView(box.inflate(FOUND_ROOM))
+    }
+    Text(
+        shown,
+        modifier.bringIntoViewRequester(into),
+        style = style,
+        maxLines = maxLines,
+        overflow = overflow,
+        softWrap = softWrap,
+        onTextLayout = {
+            laid = it
+            onTextLayout(it)
+        }
+    )
+}
 
 @Composable
 fun inlineText(inlines: List<Inline>): AnnotatedString {
@@ -142,7 +207,13 @@ fun Markdown(
     }
     val fade = streaming && !motionOff()
     blocks?.let {
-        CompositionLocalProvider(LocalStreamFade provides fade, LocalFreshBlock provides fresh) {
+        val query = LocalFoundQuery.current
+        val at = remember(it, query) { query?.let { q -> foundBlock(it, q) } }
+        CompositionLocalProvider(
+            LocalStreamFade provides fade,
+            LocalFreshBlock provides fresh,
+            LocalFoundBlock provides at
+        ) {
             MdBlocks(it, modifier, reading, muted)
         }
     }
@@ -185,9 +256,10 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
     }
     val body = (if (reading) Type.reading else Type.body).copy(color = color)
     when (b) {
-        is MdBlock.Para -> Text(fadedText(inlineText(b.inlines), body.color), style = body)
-        is MdBlock.Heading -> Text(
+        is MdBlock.Para -> FoundText(fadedText(inlineText(b.inlines), body.color), queryIn(b), style = body)
+        is MdBlock.Heading -> FoundText(
             fadedText(inlineText(b.inlines), body.color),
+            queryIn(b),
             style = if (reading) {
                 body.copy(
                     fontWeight = FontWeight.Bold,
@@ -212,7 +284,7 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
                     b.text
                 )
             } else {
-                CodeBlock(b.text, b.lang)
+                CodeBlock(b.text, b.lang, query = queryIn(b))
             }
         }
         is MdBlock.Quote -> Row(Modifier.height(IntrinsicSize.Min)) {
@@ -242,7 +314,8 @@ fun CodeBlock(
     text: String,
     lang: String = "",
     modifier: Modifier = Modifier,
-    runnable: Boolean = true
+    runnable: Boolean = true,
+    query: String? = null
 ) {
     val copyText = rememberCopyText()
     val run = LocalRunShell.current?.takeIf { runnable && runsInTerminal(lang) }
@@ -259,10 +332,10 @@ fun CodeBlock(
             IconBtn("copy", "Copy code", { copyText(text, "Code") })
         }
         val code = colors?.invoke(text, lang) ?: AnnotatedString(text)
-        Text(
+        FoundText(
             code,
-            style = Mono,
-            color = av.fg,
+            query,
+            style = Mono.copy(color = av.fg),
             softWrap = codeWrap,
             modifier = Modifier.fillMaxWidth()
                 .then(if (codeWrap) Modifier else Modifier.edgeFade(scroll).horizontalScroll(scroll))
@@ -310,16 +383,19 @@ internal fun Modifier.bottomFade(): Modifier =
 
 @Composable
 private fun TableView(t: MdBlock.Table) {
+    val query = queryIn(t)
     val cols = maxOf(t.header.size, t.rows.maxOfOrNull { it.size } ?: 0)
     Column(Modifier.horizontalScroll(rememberScrollState())) {
         val rows = (if (t.header.isEmpty()) emptyList() else listOf(t.header)) + t.rows
         rows.forEachIndexed { r, row ->
             Row {
                 for (c in 0 until cols) {
-                    Text(
+                    val head = r == 0 && t.header.isNotEmpty()
+                    val style = Type.subheadline.copy(color = av.fg)
+                    FoundText(
                         inlineText(row.getOrElse(c) { emptyList() }),
-                        style = Type.subheadline.copy(color = av.fg),
-                        fontWeight = if (r == 0 && t.header.isNotEmpty()) FontWeight.SemiBold else null,
+                        query,
+                        style = if (head) style.copy(fontWeight = FontWeight.SemiBold) else style,
                         modifier = Modifier.width(
                             Tokens.tableCell
                         ).padding(top = Tokens.sp4, bottom = Tokens.sp4, end = Tokens.sp6),

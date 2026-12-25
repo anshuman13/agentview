@@ -37,6 +37,7 @@ import no.pradhan.agentview.nativeapp.chat.chats.rememberChatStep
 import no.pradhan.agentview.nativeapp.chat.composer.ChatActions
 import no.pradhan.agentview.nativeapp.chat.composer.ComposerSheets
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
+import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.running.RunningSheet
 import no.pradhan.agentview.nativeapp.chat.running.rememberRunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
@@ -86,6 +87,9 @@ class ChatPanels {
     var dialog by mutableStateOf<String?>(null)
 
     var askSide by mutableStateOf(false)
+
+    // What a search found here, while its line stands out.
+    internal val found = mutableStateOf<Found?>(null)
 
     // The fold whose steps the Steps sheet shows.
     var steps by mutableStateOf<String?>(null)
@@ -165,7 +169,6 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     val request = asked?.takeIf { settled && view.events.isNotEmpty() }
     val subFind = request?.takeIf { it.sub != null && it.sub != live.sessionId }
     val findRequest = request?.takeIf { subFind == null }
-    LaunchedEffect(findRequest) { if (findRequest != null) panels.find = true }
     val running = session?.running ?: live.running
     val cwd = session?.cwd ?: live.cwd
     val edits = remember(view.changed, cwd) { view.changed.map { relPath(it, cwd) }.filter { !it.startsWith("/") } }
@@ -209,7 +212,8 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
         build = build,
         onSibling = { hub.openAside(it) }
     )
-    val talk = ChatTalk(live, session, panels, view, work, ChatFinds(findRequest, subFind), onOpenAgent, build)
+    val finds = ChatFinds(findRequest, subFind, panels.found)
+    val talk = ChatTalk(live, session, panels, view, work, finds, onOpenAgent, build)
     val typed = remember(live.id) { TypedHere() }
     if (page != null) {
         val title = live.title.ifBlank { UNTITLED }
@@ -234,7 +238,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     }
     panels.steps?.let { id ->
         CompositionLocalProvider(LocalOpenFile provides pathOpener(hub, panels, live)) {
-            StepsSheet(hub, id, cwd, { agent ->
+            StepsSheet(hub, id, cwd, panels.found.value, { agent ->
                 panels.steps = null
                 onOpenAgent(agent)
             }) { panels.steps = null }

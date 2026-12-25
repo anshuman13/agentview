@@ -2,14 +2,15 @@
 // size, user bubbles on the right and the working line under a turn.
 use std::sync::LazyLock;
 
-use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::text::{TextView, TextViewState, TextViewStyle};
+use gpui_kit::component::{ElementExt, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use regex::Regex;
 
 use super::fold::{Fold, denied, duration};
+use super::found::Reveal;
 use super::marked::behind;
 use super::rows::{PlanStep, reason};
 use crate::chat::{Row, Transcript};
@@ -455,8 +456,37 @@ fn attached(id: String, path: &str) -> Stateful<Div> {
         .tip(path.to_owned())
 }
 
-fn block(at: usize, pieces: &[Piece<'_>]) -> Div {
+// A text with the line a search found, which stands out and comes into view once.
+fn lined(text: &str, line: &str, reveal: &Reveal, c: &Colors) -> Option<Div> {
+    let at = text.find(line)?;
+    let start = text[..at].rfind('\n').map_or(0, |i| i + 1);
+    let end = at + line.len();
+    let end = text[end..].find('\n').map_or(text.len(), |i| end + i);
+    let part = |t: &str| (!t.is_empty()).then(|| div().child(t.to_owned()));
+    let mark = HighlightStyle {
+        background_color: Some(c.selection),
+        ..Default::default()
+    };
+    let shown = StyledText::new(text[start..end].to_owned());
+    let reveal = reveal.clone();
+    let shown = div()
+        .child(shown.with_highlights([(at - start..at - start + line.len(), mark)]))
+        .on_prepaint(move |b, window, _| {
+            if reveal.take() {
+                window.request_autoscroll(b);
+            }
+        });
+    let before = text[..start].strip_suffix('\n').unwrap_or_default();
+    let after = text[end..].strip_prefix('\n').unwrap_or_default();
+    let lines = div().whitespace_normal().children(part(before)).child(shown);
+    Some(lines.children(part(after)))
+}
+
+fn block(at: usize, pieces: &[Piece<'_>], line: Option<(&str, &Reveal)>, c: &Colors) -> Div {
     if let [Piece::Text(text)] = pieces {
+        if let Some(lined) = line.and_then(|(line, reveal)| lined(text, line, reveal, c)) {
+            return lined;
+        }
         return div().whitespace_normal().child((*text).to_owned());
     }
     let pieces = pieces.iter().enumerate().map(|(i, piece)| match piece {
@@ -476,7 +506,7 @@ fn block(at: usize, pieces: &[Piece<'_>]) -> Div {
 }
 
 // A prompt, muted until the server has it. `already_read` says Remove came too late.
-pub fn user(text: &str, already_read: bool, sending: Sending, c: &Colors) -> AnyElement {
+pub fn user(text: &str, already_read: bool, sending: Sending, line: Option<(&str, &Reveal)>, c: &Colors) -> AnyElement {
     let said = match sending {
         Sending::Late => Some("Sending…"),
         _ => already_read.then_some("Already read"),
@@ -492,7 +522,7 @@ pub fn user(text: &str, already_read: bool, sending: Sending, c: &Colors) -> Any
         .text_size(tokens::TEXT_READING)
         .line_height(px(22.))
         .when(sending != Sending::Taken, |d| d.text_color(c.fg_muted))
-        .children(blocks(text).iter().enumerate().map(|(i, b)| block(i, b)))
+        .children(blocks(text).iter().enumerate().map(|(i, b)| block(i, b, line, c)))
         .children(said.map(|s| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(s)));
     div()
         .flex()

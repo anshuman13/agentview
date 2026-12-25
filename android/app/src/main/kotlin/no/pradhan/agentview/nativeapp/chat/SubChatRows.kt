@@ -17,15 +17,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.hub.subChatEvents
 import no.pradhan.agentview.nativeapp.app.hub.subChats
+import no.pradhan.agentview.nativeapp.chat.old.Found
+import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptBox
@@ -54,10 +53,8 @@ class SubChatsState(private val hub: Hub, private val scope: CoroutineScope) {
     var unfolded by mutableStateOf(false)
     val feeds = mutableStateMapOf<String, SubFeed>()
 
-    // The search hit to scroll to once its sub-chat is open, and its top within the sub-chat rows once laid out.
-    var hit by mutableStateOf<String?>(null)
-    var hitY by mutableStateOf<Float?>(null)
-    var rowsBox: LayoutCoordinates? = null
+    // The search hit to show once its sub-chat is open.
+    var hit by mutableStateOf<Found?>(null)
 
     suspend fun load(sessionId: String, chat: String) {
         val list = attempt { hub.subChats(sessionId) }.getOrNull() ?: return
@@ -130,19 +127,18 @@ fun SeekSubChat(hub: Hub, state: SubChatsState, find: FindRequest?) {
         }
         hub.findRequest.value = null
         val hits = findInChat(feed.events, find.query, find.at)
-        state.hitY = null
-        state.hit = hits.getOrNull(findStart(feed.events, hits, find.at))
+        state.hit = hits.getOrNull(findStart(feed.events, hits, find.at))?.let { Found(it, find.query) }
     }
 }
 
 // One collapsed card per earlier sub-chat, oldest first, folded to the last FOLD_AT; a tap shows
 // its transcript read-only.
 @Composable
-fun SubChatRows(hub: Hub, state: SubChatsState, chat: String, cwd: String) {
+internal fun SubChatRows(hub: Hub, state: SubChatsState, chat: String, cwd: String, found: Found?) {
     val (shown, hidden) = foldRows(state.subs, state.unfolded)
     if (shown.isEmpty()) return
     Column(
-        Modifier.fillMaxWidth().padding(bottom = Tokens.sp8).onGloballyPositioned { state.rowsBox = it },
+        Modifier.fillMaxWidth().padding(bottom = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         if (hidden > 0) MoreLine("Show $hidden earlier") { state.unfolded = true }
@@ -157,7 +153,7 @@ fun SubChatRows(hub: Hub, state: SubChatsState, chat: String, cwd: String) {
                 open = feed != null,
                 onToggle = { state.toggle(s.sessionId) }
             ) {
-                if (feed != null) SubFeedRows(hub, chat, feed, cwd, state) { state.earlier(s.sessionId) }
+                if (feed != null) SubFeedRows(hub, chat, feed, cwd, found) { state.earlier(s.sessionId) }
             }
         }
     }
@@ -169,7 +165,7 @@ private fun SubFeedRows(
     chat: String,
     feed: SubFeed,
     cwd: String,
-    state: SubChatsState,
+    found: Found?,
     onEarlier: () -> Unit
 ) {
     val items =
@@ -184,16 +180,9 @@ private fun SubFeedRows(
         if (feed.loading && items.isEmpty()) MoreLine("Loading…") {}
         feed.error?.let { Text(it, style = Type.footnote, color = av.err) }
         items.forEach { item ->
-            val mark = if (item.id == state.hit) {
-                Modifier.onGloballyPositioned { c ->
-                    state.rowsBox?.takeIf {
-                        it.isAttached
-                    }?.let { state.hitY = it.localPositionOf(c, Offset.Zero).y }
-                }
-            } else {
-                Modifier
+            FoundIn(found, item.id) {
+                ItemRow(hub, item, chat, cwd, settled = true, onOpenAgent = {}, readOnly = true)
             }
-            Box(mark) { ItemRow(hub, item, chat, cwd, settled = true, onOpenAgent = {}, readOnly = true) }
         }
     }
 }

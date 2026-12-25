@@ -39,6 +39,7 @@ import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.composer.contextPercent
 import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
+import no.pradhan.agentview.nativeapp.chat.old.archivedLine
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.work.BuildHead
 import no.pradhan.agentview.nativeapp.chat.work.BuildPageItems
@@ -180,7 +181,7 @@ private fun FullHeader(
             MenuItem("Archive", "archive", {
                 close()
                 panels.dialog = "archive"
-            }, danger = true, enabled = (live.sessionId ?: session?.sessionId) != null)
+            }, danger = true, enabled = session?.archived == null && (live.sessionId ?: session?.sessionId) != null)
         }
     }
     if (newChat) NewChatFromHeader(hub, cwd) { newChat = false }
@@ -208,7 +209,10 @@ private fun HeaderTitle(
         )
         val asks by hub.store.state.select { it.pending.isNotEmpty() }
         val prompt = panels.prompt
-        if (asks) {
+        val archived = session?.archived
+        if (archived != null) {
+            StandLine(null, listOf(archivedLine(archived, System.currentTimeMillis())))
+        } else if (asks) {
             ChatSubtitle(place, live.copy(pending = live.pending.coerceAtLeast(1)), session, facts.build)
         } else if (prompt == null) {
             ChatSubtitle(place, live, session, facts.build)

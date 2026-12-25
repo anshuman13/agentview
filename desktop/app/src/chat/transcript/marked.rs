@@ -117,7 +117,9 @@ impl Transcript {
     // A letter typed on something else goes to the box. False for any other key.
     pub(crate) fn type_in_box(&self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let typed = stroke.key_char.clone().filter(|k| !k.chars().any(char::is_control));
-        let Some(typed) = typed.filter(|_| !stroke.modifiers.platform && !stroke.modifiers.control) else {
+        let Some(typed) =
+            typed.filter(|_| !self.is_archived(cx) && !stroke.modifiers.platform && !stroke.modifiers.control)
+        else {
             return false;
         };
         cx.stop_propagation();

@@ -51,6 +51,8 @@ pub struct MessageHit {
     pub session_id: String,
     pub parent_id: Option<String>,
     pub text: String,
+    // An ISO time.
+    pub at: String,
 }
 
 // A list route; an error reply (such as no worktree tool) reads as an empty list.

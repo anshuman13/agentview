@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::transcript::timeline::{icon, icon_button};
 use crate::net::SavedSession;
 use crate::protocol::SessionInfo;
-use crate::store::Store;
+use crate::store::{Store, ToAllChats};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, tokens};
 
@@ -321,7 +321,16 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
         .pt(tokens::SPACE_8)
         .pb(tokens::SPACE_4)
         .h(px(36.))
-        .when_some(from.clone(), |d, (session, _)| {
+        .when(store.read(cx).from_all, |d| {
+            let store = store.clone();
+            d.child(
+                icon_button("chat-to-all", "arrow-left", c.fg, c)
+                    .debug_selector(|| "chat-to-all".into())
+                    .tip("Back to All chats")
+                    .on_click(move |_, _, cx| store.update(cx, |_, cx| cx.emit(ToAllChats))),
+            )
+        })
+        .when_some(from.clone().filter(|_| !store.read(cx).from_all), |d, (session, _)| {
             d.child(icon_button("chat-back", "arrow-left", c.fg, c).on_click(open(session)))
         })
         .child(

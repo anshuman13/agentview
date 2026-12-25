@@ -405,6 +405,7 @@ never import material3.
   row (`inRow`) a long press shows it in a popup. Every cut is listed with its route in `OneLineAllow.kt`, and
   `OneLineTest.kt` fails on one that is not
 - `Markdown`, `CodeBlock`: rendered Markdown, and a code block with Copy and, for shell, Run in the terminal
+- `FoundText`: a text whose line with a searched word stands out and comes into view
 - `AvIcon`: a codicon or line icon at a fixed size that ignores the font scale
 
 **Thread** (`codex/thread/`)

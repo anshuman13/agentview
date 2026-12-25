@@ -1,0 +1,14 @@
+{
+  "line": [
+    { "name": "the line with the first word", "text": "Yes. Each line gets its own rate.\nAn invoice shows two lines.", "query": "invoice two", "expected": "An invoice shows two lines." },
+    { "name": "in any case and part of a word, without the space around it", "text": "First\n   Økt TAXES here  \nlast tax", "query": "tax", "expected": "Økt TAXES here" },
+    { "name": "one line", "text": "tax", "query": " Tax ", "expected": "tax" },
+    { "name": "the word is not in it", "text": "One\nTwo", "query": "three", "expected": null },
+    { "name": "no words", "text": "One", "query": " ", "expected": null }
+  ],
+  "archived": [
+    { "name": "deleted on a day", "until": "2026-12-28T09:00:00", "now": "2026-12-25T10:00:00", "mac": "Archived. It is deleted for good on 28 Dec.", "phone": "Archived until 28 Dec, then deleted" },
+    { "name": "deleted in the next year", "until": "2027-01-03T09:00:00", "now": "2026-12-28T10:00:00", "mac": "Archived. It is deleted for good on 3 Jan 2027.", "phone": "Archived until 3 Jan 2027, then deleted" },
+    { "name": "one that stays names no day", "until": null, "now": "2026-12-25T10:00:00", "mac": "Archived", "phone": "Archived" }
+  ]
+}

@@ -268,7 +268,7 @@ impl BuildPage {
     fn your_words(&self, key: &str, text: &str, c: &Colors, cx: &Context<Self>) -> AnyElement {
         let cut = text.char_indices().nth(SHORT).map(|(i, _)| i);
         let Some(cut) = cut else {
-            return timeline::user(text, false, Sending::Taken, c);
+            return timeline::user(text, false, Sending::Taken, None, c);
         };
         let open = self.agent_state.open.contains(key);
         let shown = if open {
@@ -283,7 +283,7 @@ impl BuildPage {
         div()
             .flex()
             .flex_col()
-            .child(timeline::user(&shown, false, Sending::Taken, c))
+            .child(timeline::user(&shown, false, Sending::Taken, None, c))
             .child(more)
             .into_any_element()
     }

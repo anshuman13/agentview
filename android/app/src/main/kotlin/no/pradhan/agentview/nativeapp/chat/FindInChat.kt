@@ -55,11 +55,13 @@ fun findInChat(events: List<ChatEvent>, query: String, at: Long? = null): List<S
     return listOfNotNull((turns.lastOrNull { it.first <= at } ?: turns.firstOrNull())?.second)
 }
 
-// A sidebar message hit waiting for its chat: the find bar opens on it once that chat shows. `at` is the hit's time,
-// null when unknown.
+// A message a search found, waiting for its chat, which opens at it. `at` is the hit's time, null when unknown.
 // `sessionId` is the chat's root; `sub` the sub-chat the hit is in, which opens among the earlier sub-chats unless it
 // is the live one.
-class FindRequest(val sessionId: String, val query: String, val at: Long?, val sub: String? = null)
+class FindRequest(val sessionId: String, val query: String, val at: Long?, val sub: String? = null) {
+    // The older messages it is in are on their way.
+    internal var loading = false
+}
 
 // Whether the hit lies before the loaded events, older than the first one, or with no
 // time, not found in them.
@@ -88,22 +90,12 @@ fun findLabel(cur: Int, count: Int, earlier: Int) =
     (if (count == 0) "No matches" else "${cur + 1} of $count") + if (earlier > 0) " · loaded only" else ""
 
 @Composable
-fun FindBar(hub: Hub, events: List<ChatEvent>, earlier: Int, request: FindRequest?, onClose: () -> Unit) {
+fun FindBar(hub: Hub, events: List<ChatEvent>, earlier: Int, onClose: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var cur by remember { mutableIntStateOf(0) }
     val loading by hub.loadingEarlier.collectAsStateWithLifecycle()
-    var from by remember { mutableStateOf<FindRequest?>(null) }
-    val hits = remember(events, query, from) { findInChat(events, query, from?.takeIf { it.query == query }?.at) }
+    val hits = remember(events, query) { findInChat(events, query) }
     val at = cur.coerceIn(0, maxOf(hits.size - 1, 0))
-    LaunchedEffect(request) {
-        if (request == null) return@LaunchedEffect
-        from = request
-        val found = findInChat(events, request.query, request.at)
-        query = request.query
-        cur = findStart(events, found, request.at)
-        found.getOrNull(cur)?.let { hub.showTurn.value = it }
-        hub.findRequest.value = null
-    }
     LaunchedEffect(hits.firstOrNull(), query) { hits.getOrNull(at)?.let { hub.showTurn.value = it } }
     val go = { to: Int ->
         cur = to

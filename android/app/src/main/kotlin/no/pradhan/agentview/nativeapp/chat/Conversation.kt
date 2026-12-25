@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -25,6 +26,8 @@ import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.later.LaterLine
+import no.pradhan.agentview.nativeapp.chat.old.Found
+import no.pradhan.agentview.nativeapp.chat.old.RestoreFoot
 import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.running.RunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
@@ -51,8 +54,8 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.transcriptDensity
 
-// A find that waits for the messages, in this chat or in one of its earlier sub-chats.
-internal class ChatFinds(val here: FindRequest?, val sub: FindRequest?)
+// A find that waits for the messages, in this chat or in one of its earlier sub-chats, and what it found.
+class ChatFinds(val here: FindRequest?, val sub: FindRequest?, val found: MutableState<Found?>)
 
 // The chat whose conversation shows.
 internal class ChatTalk(
@@ -82,7 +85,7 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
     if (panels.find) {
         val earlier by hub.store.state.select { it.earlier }
         BackHandler { panels.find = false }
-        FindBar(hub, talk.view.events, earlier, talk.finds.here) { panels.find = false }
+        FindBar(hub, talk.view.events, earlier) { panels.find = false }
     }
     val runShell = rememberRunShell(hub)
     SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
@@ -95,8 +98,11 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
     }
     if (tasks == null) ChatAsks(hub, talk)
     OverBox(hub, talk, asks = pending.isNotEmpty(), withChats)
-    if (session?.readOnly == true) {
-        EmptyState(if (session.archived != null) "Archived" else "Folder missing: this chat is read-only")
+    val archivedId = session?.takeIf { it.archived != null }?.let { live.sessionId ?: it.sessionId }
+    if (archivedId != null) {
+        RestoreFoot(hub, live.id, archivedId)
+    } else if (session?.readOnly == true) {
+        EmptyState("Folder missing: this chat is read-only")
     } else {
         // In the tasks the request is answered in their list, and the box stays.
         val over = tasks == null && pending.isNotEmpty()
@@ -161,10 +167,10 @@ private fun Messages(hub: Hub, talk: ChatTalk) {
         talk.onOpenAgent,
         { panels.steps = it },
         { panels.prompt = it },
+        talk.finds,
         Modifier.fillMaxSize(),
         if (failed) failedLine(talk.view.events, providerLabel(live.provider)) else null,
-        live.sessionId,
-        talk.finds.sub
+        live.sessionId
     )
 }
 

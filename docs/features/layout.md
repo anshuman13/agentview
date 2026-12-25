@@ -176,6 +176,8 @@ The rules both clients or the server apply:
   every list leaves out what is in there. Undo and Restore take the entry out. Codex's own archive is not used.
 - **An archived chat can be read.** It opens without its agent, a message to it is refused, and an open one stands in no list
   (`archived` on the session and the live chat, `until` is the day it goes). The search finds archived chats too and marks them.
+  Restore stands where the box would be, with the day the chat is deleted for good if it has one (`chat/archived.rs`, phone
+  `chat/old/ArchivedChat.kt`). A restore that fails says why, with Retry
   A packed one gets its messages back beside Claude's other chats when it opens. Its packed copy goes only once it is restored, so a
   restore that fails leaves it as it was and says why (`packed.ts`)
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats, Codex threads that Mekk never ran,
@@ -221,6 +223,9 @@ texts in `shared/fixtures/all-chats.json`).
   newest group are open, and the older ones are closed
 - **Search** finds chats with every word in their name, and from 3 letters also those where it was said, archived ones too
   (`GET /api/sessions/search`). The chats found stand in one list, the last used first, with the line that was found.
+  A click opens the chat at that line, which stands out for 3 seconds (`transcript/found.rs`, phone `chat/old/`; cases in
+  `shared/fixtures/found-line.json`). Older messages load until it is there. On the Mac a line from before a `/clear` can't be shown,
+  and it says to open the chat on the phone
   It stays inside the filter
 - **Archived** has square ticks for several chats at once: on the Mac when you point at a row, on the phone with the icon in the header or
   a long press. Restore and Delete for good work on what you picked. Delete all is there while any chat is archived and you neither

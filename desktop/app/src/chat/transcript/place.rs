@@ -83,5 +83,6 @@ impl Transcript {
     // Scrolling while the older pages load ends the way back.
     pub(crate) fn scrolled(&mut self, latest: bool) {
         self.seek.take_if(|s| !latest && !s.landed);
+        self.sought.take_if(|_| !latest);
     }
 }

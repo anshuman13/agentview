@@ -1,6 +1,7 @@
 // The open chat's transcript: a virtualized list of its events, pinned to the bottom while there, paging older
 // events in at the top. Under it, over the box: what the agent asks, what runs and what waits.
 mod above;
+mod archived;
 mod build;
 mod composer;
 mod find;
@@ -18,6 +19,7 @@ pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::ask::{Allow, AlwaysAllow, Deny};
 pub use composer::pending::{Reply, answers, asked, sends_on_click};
 pub use composer::{Composer, Picked, message, not_attached, pasted, read_picked};
+pub(crate) use transcript::found::sought;
 pub use transcript::paging::{PageDown, PageUp, ToLatest, init};
 pub use transcript::rows::{Kind, Row, line_count, plan, rows, step_label};
 pub(crate) use transcript::timeline::markdown;
@@ -31,11 +33,13 @@ use gpui_kit::component::message_scroller::{MessageScroller, MessageScrollerStat
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use archived::Bringing;
 use build::{BuildLine, BuildPage, Layout, Room, lines};
 use composer::ask::{AskCard, Asks};
 use find::Find;
 use fitted::Fitted;
 use running::Running;
+use transcript::found::Lit;
 use transcript::learned::LearnedLine;
 use transcript::marked::Marked;
 use transcript::place::{Place, Seek};
@@ -52,7 +56,7 @@ use crate::net::SavedSession;
 use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::frames;
 use crate::shell::wake::{self, Ticking};
-use crate::store::{Changed, Chats, Drafts, Store};
+use crate::store::{Changed, Chats, Drafts, Sought, Store};
 use crate::theme::{Colors, Theme, kit, tokens};
 
 // Longest tool input or result text an open tool row shows.
@@ -104,6 +108,12 @@ pub struct Transcript {
     places: HashMap<String, Place>,
     // The row the open chat goes back to, until it is on screen.
     seek: Option<Seek>,
+    // What a search found in the open chat, until its message is loaded, and the row that stands out for it.
+    sought: Option<Sought>,
+    lit: Option<Lit>,
+    // The archived chat you restore, and the keys while no box is there.
+    bringing: Option<Bringing>,
+    foot_keys: FocusHandle,
     // The error that has Retry, and the last one Retry was clicked on.
     retry: Option<String>,
     retried: Option<String>,
@@ -168,7 +178,7 @@ impl Transcript {
                 let latest = !scroller.read(cx).is_scrolled_up();
                 t.scrolled(latest);
                 t.composer.update(cx, |c, cx| c.scrolled(!latest, cx));
-                let latest = latest && t.seek.is_none();
+                let latest = latest && t.seek.is_none() && t.sought.is_none();
                 t.store.update(cx, |s, _| s.chats.at_latest = latest);
                 cx.notify();
             }),
@@ -202,6 +212,10 @@ impl Transcript {
             resized: false,
             places: HashMap::new(),
             seek: None,
+            sought: None,
+            lit: None,
+            bringing: None,
+            foot_keys: cx.focus_handle(),
             retry: None,
             retried: None,
             asks: Asks::new(drafts.clone()),
@@ -249,6 +263,8 @@ impl Transcript {
             "waiting": self.waiting.view.read(cx).bridge_state(),
             "reading": self.asks.cards().any(|card| card.read(cx).reading()),
             "next": next::next(self.store.read(cx)).map(next::title),
+            "archived": self.archived_state(cx),
+            "found": self.lit_state(cx),
         })
     }
 
@@ -308,6 +324,7 @@ impl Transcript {
         let card = self.asks.cards().next();
         match card {
             Some(card) => card.update(cx, |a, cx| a.take_keys(window, cx)),
+            None if self.is_archived(cx) => self.foot_keys.focus(window, cx),
             None => self.composer.update(cx, |b, cx| b.focus(window, cx)),
         }
     }
@@ -389,20 +406,23 @@ impl Transcript {
         self.scroller.update(cx, |s, cx| s.remeasure_items(ix..ix + 1, cx));
     }
 
-    // The element of a row, whose view is made when it first comes near the screen.
-    fn row(&mut self, ix: usize, cx: &mut Context<Self>) -> AnyElement {
-        let Some(row) = self.rows.get(ix) else {
-            return div().into_any_element();
-        };
+    // The view of a row, which is made when it is first asked for.
+    fn row_view(&mut self, ix: usize, cx: &mut Context<Self>) -> Option<Entity<RowView>> {
+        let row = self.rows.get(ix)?;
         if !self.views.contains_key(&row.key) {
-            let store = self.store.clone();
-            let Some(event) = store.read(cx).chats.events.get(row.event).cloned() else {
-                return div().into_any_element();
-            };
+            let event = self.store.read(cx).chats.events.get(row.event).cloned()?;
             let list = cx.weak_entity();
             let view = cx.new(|cx| RowView::new(list, row, &event, &self.chat, &self.pictures, cx));
             self.views.insert(row.key.clone(), Fitted::new(view, cx));
         }
+        self.views.get(&row.key).map(|v| v.view.clone())
+    }
+
+    fn row(&mut self, ix: usize, cx: &mut Context<Self>) -> AnyElement {
+        if self.row_view(ix, cx).is_none() {
+            return div().into_any_element();
+        }
+        let row = &self.rows[ix];
         let view = self.views[&row.key].element(self.wide);
         let Some(cards) = self.cards.get(&row.key) else {
             return view;
@@ -451,6 +471,7 @@ impl Transcript {
             self.held = None;
             self.views.clear();
             self.find = None;
+            (self.sought, self.lit) = (None, None);
             self.chat = chat;
             let api = self.store.read(cx).api();
             cx.spawn(async move |this, cx| {
@@ -501,6 +522,7 @@ impl Transcript {
         }
         self.keep_line(cx);
         self.place_cards(cx);
+        self.find_line(cx);
         self.land(cx);
         cx.notify();
     }
@@ -754,7 +776,11 @@ impl Render for Transcript {
             .map(|card| div().flex_none().px(tokens::SPACE_16).pb(tokens::SPACE_8).child(card));
         let asks: Vec<Div> = asks.collect();
         // The request has the place of the box, unless you are writing. The keys go along.
-        let away = !asks.is_empty() && !self.composer.read(cx).writes(cx);
+        let archived = self.archived_foot(&c, cx);
+        if archived.is_none() {
+            self.bringing = None;
+        }
+        let away = archived.is_some() || !asks.is_empty() && !self.composer.read(cx).writes(cx);
         if self.composer.update(cx, |b, cx| b.put_away(away, cx)) {
             self.box_.stale();
         }
@@ -835,6 +861,7 @@ impl Render for Transcript {
             .children(running)
             .children(waiting)
             .children(next)
+            .children(archived)
             .child(self.box_.element(self.wide))
             .children(texts);
         let chat = self.paged(div().flex().flex_col().flex_1().min_w_0().h_full(), cx);

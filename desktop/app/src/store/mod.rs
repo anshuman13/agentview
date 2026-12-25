@@ -3,6 +3,7 @@
 mod changed;
 mod chats;
 mod drafts;
+mod old;
 mod rules;
 mod seen;
 mod sending;
@@ -10,6 +11,7 @@ mod sending;
 pub use changed::Changed;
 pub use chats::Chats;
 pub use drafts::{ASK, Drafts, Half, read_list, restore_unsent, write_list};
+pub use old::{Restored, Sought, ToAllChats};
 pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
 pub use seen::{Kept, Marked};
 
@@ -50,6 +52,9 @@ pub struct Store {
     answered: Option<String>,
     // The text and id of the last Ask that failed: the server may have it all the same.
     unheard: Option<(String, String)>,
+    // The open chat was opened from All chats, and what a search found in it.
+    pub from_all: bool,
+    pub sought: Option<Sought>,
     // Counts the switches to another chat, so a late failure does not undo a newer one.
     switches: u64,
     // What changed since the views last heard, and what holds back the next word to them.
@@ -120,6 +125,8 @@ impl Store {
                 denied: HashMap::new(),
                 answered: None,
                 unheard: None,
+                from_all: false,
+                sought: None,
                 switches: 0,
                 changed: Changed::default(),
                 hold: None,
@@ -398,6 +405,7 @@ impl Store {
     // Sends a command that shows another chat; when it fails the chat on screen stays the open one.
     fn switch(&mut self, msg: ClientMessage, cx: &mut Context<Self>) {
         self.chats.open();
+        (self.from_all, self.sought) = (false, None);
         self.switches += 1;
         let (switch, sent) = (self.switches, self.post(msg, cx));
         cx.spawn(async move |this, cx| {
@@ -418,6 +426,7 @@ impl Store {
         if !self.chats.settled {
             self.stream.set_chat(&self.chats.session.id);
             self.chats.settled = true;
+            self.sought = None;
         }
     }
 

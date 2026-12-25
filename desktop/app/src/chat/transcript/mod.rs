@@ -2,6 +2,7 @@
 // draw them, `sketch.rs` a sketch the chat opened. Beside them what moves over the list by keys and by place, the failed turn's Retry, the change review
 // card and the line for what Memory learned.
 pub(super) mod fold;
+pub(crate) mod found;
 pub(super) mod learned;
 pub(super) mod marked;
 pub(super) mod paging;

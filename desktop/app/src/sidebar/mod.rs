@@ -11,6 +11,7 @@ mod sessions;
 
 use crate::theme::kit::Tip as _;
 pub use all::AllChats;
+pub(crate) use all::rules::{marks, words};
 use folders::Places;
 pub use folders::chat_place;
 use projects::Stand;
@@ -35,7 +36,7 @@ use crate::protocol::LiveChat;
 use crate::settings::prefs::Prefs;
 use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
-use crate::store::{Changed, Kept, Marked, Store};
+use crate::store::{Changed, Kept, Marked, Restored, Store, ToAllChats};
 use crate::theme::icons;
 use crate::theme::{Theme, tokens};
 
@@ -288,7 +289,7 @@ pub struct Sidebar {
     // An arrow key moved the cursor, so its row scrolls into view when it is drawn.
     reveal: Rc<Cell<bool>>,
     scroll: ScrollHandle,
-    _subs: [Subscription; 4],
+    _subs: [Subscription; 6],
     // Reads the saved chats and the bin, also when a live chat changes what is saved.
     poll: Entity<Every>,
     live: Vec<Saved>,
@@ -426,6 +427,11 @@ impl Sidebar {
                     s.edits += 1;
                     s.keep_lists(Some(k.pins.clone()), Some(k.mutes.clone()), cx);
                 }),
+                cx.subscribe(&store, |s, _, back: &Restored, cx| {
+                    s.unlist(Some(std::slice::from_ref(&back.0)));
+                    s.edited(cx);
+                }),
+                cx.subscribe(&store, |s, _, _: &ToAllChats, cx| s.open_page(Page::AllChats, cx)),
                 cx.subscribe(&filter, |_, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         cx.notify();
@@ -582,7 +588,10 @@ impl Sidebar {
             self.opened = Some(id.to_owned());
             self.store.update(cx, |s, cx| s.open(id, cx));
         } else {
-            self.store.update(cx, |s, cx| s.look(cx));
+            self.store.update(cx, |s, cx| {
+                s.from_all = false;
+                s.look(cx);
+            });
         }
         cx.notify();
     }

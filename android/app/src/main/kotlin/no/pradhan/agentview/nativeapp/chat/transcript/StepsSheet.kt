@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -16,6 +18,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
+import no.pradhan.agentview.nativeapp.chat.old.Found
+import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Markdown
@@ -30,12 +34,19 @@ import no.pradhan.agentview.nativeapp.ui.select
 // The steps behind one quiet line of the chat, over the chat, which stays where it was. A step opens in place to its
 // input and output.
 @Composable
-internal fun StepsSheet(hub: Hub, id: String, cwd: String, onOpenAgent: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun StepsSheet(
+    hub: Hub,
+    id: String,
+    cwd: String,
+    found: Found?,
+    onOpenAgent: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     val view by hub.transcript.view.collectAsStateWithLifecycle()
     val fold = remember(view.folds, id) { foldOf(view.folds, id) }
     val running by hub.store.state.select { it.session?.running ?: false }
     val live = running && fold?.last == true
-    FoldSheet(hub, fold, live, cwd, null, onOpenAgent, onDismiss)
+    FoldSheet(hub, fold, live, cwd, null, onOpenAgent, found, onDismiss)
 }
 
 // agents: those of a transcript that is not the chat's, such as a build task's.
@@ -47,6 +58,7 @@ internal fun FoldSheet(
     cwd: String,
     agents: List<Agent>?,
     onOpenAgent: (String) -> Unit,
+    found: Found? = null,
     onDismiss: () -> Unit
 ) {
     val rows = remember(fold?.hidden, live) { sheetRows(fold?.hidden.orEmpty(), live) }
@@ -64,11 +76,17 @@ internal fun FoldSheet(
             style = Type.footnote,
             color = av.fgMuted
         )
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = sheetHeight()).keepScrollInside()) {
+        val list = rememberLazyListState()
+        LaunchedEffect(found) {
+            rows.indexOfFirst { it.key == found?.id }.takeIf { it >= 0 }?.let { list.scrollToItem(it) }
+        }
+        LazyColumn(Modifier.fillMaxWidth().heightIn(max = sheetHeight()).keepScrollInside(), list) {
             items(rows, key = { it.key }) { r ->
                 Box(Modifier.padding(horizontal = Tokens.listPad)) {
                     when (r) {
-                        is SheetRow.Say -> Markdown(r.it.text, Modifier.padding(vertical = Tokens.sp4), reading = true)
+                        is SheetRow.Say -> FoundIn(found, r.key) {
+                            Markdown(r.it.text, Modifier.padding(vertical = Tokens.sp4), reading = true)
+                        }
                         is SheetRow.Steps -> SheetSteps(hub, r, live, cwd, open, agents, onOpenAgent)
                     }
                 }

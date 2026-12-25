@@ -28,6 +28,32 @@ import org.commonmark.node.StrongEmphasis
 import org.commonmark.node.ThematicBreak
 import org.commonmark.parser.Parser
 
+// The line of a text with the first word of a search, without the space around it.
+fun foundLine(text: String, query: String): IntRange? {
+    val word = query.trim().split(Regex("\\s+")).first()
+    val at = if (word.isEmpty()) -1 else text.indexOf(word, ignoreCase = true)
+    if (at < 0) return null
+    val start = text.lastIndexOf('\n', at) + 1
+    val end = text.indexOf('\n', at + word.length).takeIf { it >= 0 } ?: text.length
+    val line = text.substring(start, end)
+    val from = start + line.length - line.trimStart().length
+    return from until from + line.trim().length
+}
+
+// The first paragraph, heading, code or table with the word.
+fun foundBlock(blocks: List<MdBlock>, query: String): MdBlock? = blocks.firstNotNullOfOrNull { b ->
+    val here = { text: String -> b.takeIf { foundLine(text, query) != null } }
+    when (b) {
+        is MdBlock.Para -> here(plainText(b.inlines))
+        is MdBlock.Heading -> here(plainText(b.inlines))
+        is MdBlock.Code -> here(b.text)
+        is MdBlock.Table -> here((listOf(b.header) + b.rows).flatten().joinToString("\n") { plainText(it) })
+        is MdBlock.Quote -> foundBlock(b.blocks, query)
+        is MdBlock.Items -> b.items.firstNotNullOfOrNull { foundBlock(it, query) }
+        MdBlock.Rule -> null
+    }
+}
+
 fun runsInTerminal(lang: String) = lang.lowercase() in setOf("sh", "bash", "zsh", "shell")
 
 sealed interface Inline {

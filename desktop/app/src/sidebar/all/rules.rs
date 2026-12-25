@@ -76,6 +76,11 @@ pub fn words(query: &str) -> Vec<String> {
     query.to_lowercase().split_whitespace().map(str::to_owned).collect()
 }
 
+// The hit is in the chat, or in what it went on in after a /clear.
+pub fn is_of(hit: &MessageHit, chat: &str) -> bool {
+    hit.session_id == chat || hit.parent_id.as_deref() == Some(chat)
+}
+
 // The chats that show, the last used first: by the filter, and in a search those with every word in their name or a hit.
 pub fn found<'a>(chats: Vec<Chat<'a>>, hits: &'a [MessageHit], query: &str, filter: Filter) -> Vec<Chat<'a>> {
     let words = words(query);
@@ -86,8 +91,7 @@ pub fn found<'a>(chats: Vec<Chat<'a>>, hits: &'a [MessageHit], query: &str, filt
             if words.is_empty() {
                 return Some(c);
             }
-            let of = |h: &&MessageHit| h.session_id == c.id || h.parent_id.as_deref() == Some(c.id);
-            c.line = hits.iter().find(of).map(|h| h.text.as_str());
+            c.line = hits.iter().find(|h| is_of(h, c.id)).map(|h| h.text.as_str());
             let title = c.title.to_lowercase();
             (c.line.is_some() || words.iter().all(|w| title.contains(w))).then_some(c)
         })

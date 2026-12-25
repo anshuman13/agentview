@@ -33,13 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,13 +46,12 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
 import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
 import no.pradhan.agentview.nativeapp.app.hub.rewind
-import no.pradhan.agentview.nativeapp.chat.FindRequest
+import no.pradhan.agentview.nativeapp.chat.ChatFinds
 import no.pradhan.agentview.nativeapp.chat.SeekSubChat
 import no.pradhan.agentview.nativeapp.chat.SubChatRows
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
@@ -68,6 +65,10 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.SaidByBuild
 import no.pradhan.agentview.nativeapp.chat.buildpage.said
 import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
 import no.pradhan.agentview.nativeapp.chat.foldRows
+import no.pradhan.agentview.nativeapp.chat.old.Found
+import no.pradhan.agentview.nativeapp.chat.old.FoundIn
+import no.pradhan.agentview.nativeapp.chat.old.FoundList
+import no.pradhan.agentview.nativeapp.chat.old.OpenAtFound
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.codex.memory.Learned
@@ -99,7 +100,6 @@ private const val BADGE_MAX = 9
 
 // Older messages load once this many rows from the top come into view.
 private const val TOP_ROWS = 4
-private const val HIT_WAIT_MS = 2000L
 private val WIDE_MAX = Tokens.sp20 * WIDE_MAX_STEPS
 
 @Composable
@@ -115,13 +115,13 @@ fun Transcript(
     onOpenAgent: (String) -> Unit,
     onOpenSteps: (String) -> Unit,
     onPrompt: (Item.User?) -> Unit,
+    finds: ChatFinds,
     modifier: Modifier = Modifier,
     failed: String? = null,
-    sessionId: String? = null,
-    subFind: FindRequest? = null
+    sessionId: String? = null
 ) {
     val subChats = rememberSubChats(hub, sessionId, chatId)
-    SeekSubChat(hub, subChats, subFind)
+    SeekSubChat(hub, subChats, finds.sub)
     val items = view.items
     val rows = view.rows
     val noEvents by hub.store.state.select { s -> s.events.all { it.queued } }
@@ -183,23 +183,17 @@ fun Transcript(
     NotePlace(hub.places, chatId, list, listState, atBottom)
     ReturnToPlace(hub, chatId, list, listState, settled, lead) { stick.value = false }
     JumpToTurn(hub, jump, list, listState, stick, pin, lead)
-    val margin = with(LocalDensity.current) { Tokens.touch.roundToPx() }
-    LaunchedEffect(subChats.hit) {
-        if (subChats.hit == null) return@LaunchedEffect
+    val leaveLatest = {
         stick.value = false
         pin.value = false
-        val index = lead + list.size + (if (earlier > 0) 1 else 0)
-        listState.scrollToItem(index)
-        val y = withTimeoutOrNull(HIT_WAIT_MS) { snapshotFlow { subChats.hitY }.first { it != null } }
+    }
+    OpenAtFound(hub, finds, view, FoundList(list, listState, lead), leaveLatest, onOpenSteps)
+    LaunchedEffect(subChats.hit) {
+        val hit = subChats.hit ?: return@LaunchedEffect
+        leaveLatest()
+        listState.scrollToItem(lead + list.size + (if (earlier > 0) 1 else 0))
+        finds.found.value = hit
         subChats.hit = null
-        val size = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size
-            ?: return@LaunchedEffect
-        val info = listState.layoutInfo
-        listState.scrollToItem(
-            index,
-            size - (y?.toInt() ?: 0) -
-                (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding) + margin
-        )
     }
 
     val aloud = rememberReadAloud(hub, chatId)
@@ -252,7 +246,8 @@ fun Transcript(
                 aloud,
                 onOpenAgent,
                 onOpenSteps,
-                learned
+                learned,
+                finds.found.value
             )
             if (earlier > 0) {
                 item(key = "earlier") {
@@ -270,7 +265,9 @@ fun Transcript(
                     }
                 }
             }
-            if (subChats.subs.isNotEmpty()) item(key = "subchats") { SubChatRows(hub, subChats, chatId, cwd) }
+            if (subChats.subs.isNotEmpty()) {
+                item(key = "subchats") { SubChatRows(hub, subChats, chatId, cwd, finds.found.value) }
+            }
             if (rows.isEmpty()) {
                 item(key = "empty") {
                     if (settled && noEvents == view.events.isEmpty() && !(blank && (loading || earlierDue))) {
@@ -297,7 +294,7 @@ fun Transcript(
     }
 }
 
-private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, away: List<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit, learned: List<Learned>) {
+private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, away: List<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit, learned: List<Learned>, found: Found?) {
     // Fields that keep their identity while a reply streams, so the rows do not capture the view, which does not.
     val days = view.days
     val docCards = view.docCards
@@ -319,21 +316,23 @@ private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<Fo
                 it == null -> {}
                 else -> {
                     val born = remember(it.id) { fresh.take(it.id) }
-                    ItemRow(
-                        hub,
-                        it,
-                        chatId,
-                        cwd,
-                        !running,
-                        onOpenAgent,
-                        if (!running && canRewind) rewinds[it.id] else null,
-                        card = it.id in docCards,
-                        answer = it.id in answers && (!running || it.id != openAnswer),
-                        fork = canFork && !running && it.id in answers,
-                        fresh = born,
-                        last = it.id == lastReply,
-                        aloud = aloud
-                    )
+                    FoundIn(found, it.id) {
+                        ItemRow(
+                            hub,
+                            it,
+                            chatId,
+                            cwd,
+                            !running,
+                            onOpenAgent,
+                            if (!running && canRewind) rewinds[it.id] else null,
+                            card = it.id in docCards,
+                            answer = it.id in answers && (!running || it.id != openAnswer),
+                            fork = canFork && !running && it.id in answers,
+                            fresh = born,
+                            last = it.id == lastReply,
+                            aloud = aloud
+                        )
+                    }
                 }
             }
             if (i == 0) LearnedLines(hub, learned)

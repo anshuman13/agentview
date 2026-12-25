@@ -1,6 +1,6 @@
 // All chats: one page that finds any chat by its name or by what was said in it, also an archived one, and restores or
 // deletes archived ones, one or several at once.
-mod rules;
+pub mod rules;
 mod view;
 
 use std::collections::BTreeMap;
@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use super::rules::Mark;
 use super::sessions::last_used;
 use super::{Page, Sidebar, live_of};
+use crate::chat::sought;
 use crate::format::plural;
 use crate::net::{Api, MessageHit};
 use crate::shell::history::{Spot, Top};
@@ -162,6 +163,21 @@ impl AllChats {
             None => self.picked.push(id.to_owned()),
         }
         cx.notify();
+    }
+
+    // The chat, at the line the search found in it.
+    fn open(&self, id: &str, cx: &mut Context<Self>) {
+        let query = self.query(cx);
+        let hit = self
+            .hits
+            .iter()
+            .find(|h| rules::is_of(h, id))
+            .filter(|_| !query.is_empty());
+        let sought = hit.map(|h| sought(&h.session_id, &query, &h.at));
+        self.sidebar.update(cx, |s, cx| {
+            s.open_saved(id, cx);
+            s.store.update(cx, |s, cx| s.opened_from_all(sought, cx));
+        });
     }
 
     // The chats that show, by the filter and the search.

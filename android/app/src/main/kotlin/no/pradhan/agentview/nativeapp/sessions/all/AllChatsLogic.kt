@@ -106,11 +106,13 @@ fun <T> timeGroups(rows: List<T>, now: Long, at: (T) -> Long): List<TimeGroup<T>
 // "5m" today, else "14 Dec", with the year when it is not this one.
 fun usedAt(at: Long, now: Long): String {
     val (day, today) = dayOf(at) to dayOf(now)
-    return when {
-        day == today -> rowAge(at, now)
-        day.year == today.year -> DAY.format(day)
-        else -> DAY_AND_YEAR.format(day)
-    }
+    return if (day == today) rowAge(at, now) else dayText(at, now)
+}
+
+// "14 Dec", with the year when it is not this one.
+fun dayText(at: Long, now: Long): String {
+    val day = dayOf(at)
+    return (if (day.year == dayOf(now).year) DAY else DAY_AND_YEAR).format(day)
 }
 
 private const val NAMED = 3

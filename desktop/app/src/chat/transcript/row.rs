@@ -1,9 +1,10 @@
 // One transcript row as its own view, so new content redraws the row it belongs to and no other.
 use gpui_kit::component::button::Button;
-use gpui_kit::component::text::TextViewState;
+use gpui_kit::component::text::{RangeHighlight, TextViewState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::found::{Reveal, found_line};
 use super::rows::{Kind, Row, plan_step, said, step_label};
 use super::sketch::Sketch;
 use super::{review, timeline};
@@ -14,6 +15,9 @@ use crate::protocol::{ChatEvent, ClientMessage};
 use crate::shell::frames;
 use crate::theme::{Theme, tokens};
 
+// How many bytes of text under a found line come into view with it.
+const UNDER: usize = 300;
+
 pub struct RowView {
     list: WeakEntity<Transcript>,
     key: String,
@@ -21,6 +25,9 @@ pub struct RowView {
     text: Option<Entity<TextViewState>>,
     // The text is longer than the list last measured.
     grew: bool,
+    // The search whose line stands out in it, and that the line has yet to come into view.
+    lit: Option<String>,
+    reveal: Reveal,
     // The keys of a reply's Copy.
     copy: FocusHandle,
     // The file the chat opened, when it is a sketch.
@@ -60,6 +67,8 @@ impl RowView {
             key: row.key.clone(),
             text,
             grew: false,
+            lit: None,
+            reveal: Reveal::default(),
             copy: cx.focus_handle(),
             sketch,
             _subs: sub.into_iter().chain(drawn).collect(),
@@ -82,8 +91,48 @@ impl RowView {
         cx.notify();
     }
 
+    // Marks the line a search found and brings it into view, or takes the mark away.
+    pub fn light(&mut self, query: Option<String>, cx: &mut Context<Self>) {
+        self.reveal.set(query.is_some());
+        self.lit = query;
+        if self.lit.is_some() {
+            self.mark_line(cx);
+        } else if let Some(text) = &self.text {
+            text.update(cx, |t, cx| t.clear_range_highlights(cx));
+        }
+        cx.notify();
+    }
+
+    // Text that is not parsed yet is marked when it is.
+    fn mark_line(&mut self, cx: &mut Context<Self>) {
+        let (Some(query), Some(text)) = (&self.lit, &self.text) else {
+            return;
+        };
+        let shown = text.read(cx).rendered_text();
+        let Some(line) = found_line(shown.as_str(), query).filter(|_| self.reveal.take()) else {
+            return;
+        };
+        // A little under where it starts, so that the line is not the last one on screen.
+        let under = shown
+            .as_str()
+            .floor_char_boundary((line.start + UNDER).min(shown.len().saturating_sub(1)));
+        let color = Theme::of(cx).c.selection;
+        text.update(cx, |t, cx| {
+            let _ = t.set_range_highlights([RangeHighlight::new(line, color)], cx);
+            let _ = t.reveal_range(under..under, cx);
+        });
+    }
+
+    // For the tests over the bridge.
+    pub fn lit_line(&self, cx: &App) -> Option<String> {
+        let shown = self.text.as_ref()?.read(cx).rendered_text();
+        let line = found_line(shown.as_str(), self.lit.as_ref()?)?;
+        Some(shown.as_str()[line].to_owned())
+    }
+
     fn parsed(&mut self, cx: &mut Context<Self>) {
         cx.notify();
+        self.mark_line(cx);
         if std::mem::take(&mut self.grew) {
             let _ = self.list.update(cx, |t, cx| t.measure(&self.key, cx));
         }
@@ -134,7 +183,11 @@ impl Render for RowView {
                 already_read,
                 sending,
                 ..
-            } => timeline::user(text, *already_read, *sending, &c),
+            } => {
+                let line = self.lit.as_ref().and_then(|query| found_line(text, query));
+                let line = line.map(|r| (&text[r], &self.reveal));
+                timeline::user(text, *already_read, *sending, line, &c)
+            }
             ChatEvent::Assistant { id, text, at, .. } => match &self.text {
                 Some(state) if row.kind == Kind::Note => timeline::note(state, &c).into_any_element(),
                 Some(state) => {

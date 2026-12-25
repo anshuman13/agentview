@@ -145,7 +145,7 @@ impl AllChats {
             .child(meta(rules::used(chat.at as i64, now_ms())).w(USED_W).text_right())
             .on_click(cx.listener(move |p, _, _, cx| {
                 if p.picked.is_empty() {
-                    p.sidebar.update(cx, |s, cx| s.open_saved(&id, cx));
+                    p.open(&id, cx);
                 } else if p.busy.is_none() {
                     p.pick(&id, cx);
                 }
