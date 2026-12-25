@@ -61,6 +61,7 @@ export class SessionSettings {
     const mode = startModeFor(asked, this.s.driver.provider) ?? 'default';
     await this.s.driver.setPermissionMode(mode);
     this.s.setSession({ permissionMode: mode });
+    this.s.mode.choose(mode);
     this.s.system(`Permission mode: ${mode}`);
   }
 

@@ -29,6 +29,7 @@ import { isOver } from '../../session/build/engine/view.js';
 import { STOPPED_BY_YOU } from '../../session/build/runs.js';
 import { reviewStore } from '../../session/build/reviewStore.js';
 import { laterStore } from '../../session/later.js';
+import { forgetModes } from '../../session/mode.js';
 import { forgetTrees } from '../../workspace/chatTree.js';
 import { isUnmerged, removeWork } from '../../workspace/chatWork.js';
 import { closeByUser } from '../chats.js';
@@ -141,6 +142,7 @@ async function removeChat(left: Left) {
   night.forget(gone);
   laterStore.forget(all);
   reviewStore.forget(all);
+  forgetModes(all);
   forgetProviders(all);
   await forgetSaved(ids);
   await Promise.all([

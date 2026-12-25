@@ -2,7 +2,8 @@
 
 ## Models
 
-New chats start in Auto mode: the agent asks only before risky actions. When a browser upload is refused because its
+New chats start in Auto mode: the agent asks only before risky actions. A mode
+you choose stays with the chat, also after a restart or a long pause; one where nobody chose goes on in Auto. When a browser upload is refused because its
 folder is not part of the chat, a card offers Add folder, which adds that folder and tells the agent to retry.
 
 The model menu lists the newest version of each family, models without a version and the current model; the rest are under

@@ -28,6 +28,7 @@ import { EventLog } from './eventLog.js';
 import { blockedRule, uploadDir } from './events.js';
 import { expandChatMentions } from './chatMentions.js';
 import { Mcp } from './mcp.js';
+import { Mode } from './mode.js';
 import { MessageQueue } from './messageQueue.js';
 import { Compaction } from './compaction.js';
 import { parseFindings, reviewTarget, saveFindings } from './build/findings.js';
@@ -93,6 +94,7 @@ export class AgentSession implements AgentHost {
   readonly waiting = new MessageQueue(this);
   readonly turn = new Turn(this);
   readonly settings = new SessionSettings(this);
+  readonly mode = new Mode(this);
   readonly mcp = new Mcp(this);
   readonly usage = new UsageLimit(this);
   readonly wakeups = new Wakeups(this);
@@ -110,8 +112,6 @@ export class AgentSession implements AgentHost {
   private sent: Pick<SessionInfo, 'commands' | 'mcp'> | null = null;
   // How the /clear that left the queue started, until the provider reports the new session id.
   private clearing: SubVia | null = null;
-  // The permission mode before Plan.
-  private modeBefore = 'auto';
   constructor(
     public cwd: string,
     driver: DriverFactory,
@@ -146,9 +146,10 @@ export class AgentSession implements AgentHost {
       recentFiles: [],
     };
     this.approvals = new Approvals(this.state, (m) => this.emit(m));
-    this.approvals.changes = () => CHANGES.has(this.ownMode);
+    this.approvals.changes = () => CHANGES.has(this.mode.own);
     this.approvals.goOn = (changes) =>
-      this.setPermissionMode(!changes ? 'default' : CHANGES.has(this.ownMode) ? this.ownMode : 'acceptEdits');
+      this.setPermissionMode(!changes ? 'default' : CHANGES.has(this.mode.own) ? this.mode.own : 'acceptEdits');
+    this.approvals.planDone = () => this.mode.planDone();
     this.log = new EventLog(
       this.state,
       (m) => this.emit(m),
@@ -272,7 +273,7 @@ export class AgentSession implements AgentHost {
     if (patch.sessionId) this.cleared(patch.sessionId);
     if (patch.running !== undefined && patch.running !== wasRunning)
       patch = { ...patch, turn: patch.running ? { startedAt: Date.now(), tokens: 0 } : null };
-    if (patch.permissionMode === 'plan') this.modeBefore = this.ownMode;
+    if (patch.permissionMode === 'plan') this.mode.planning();
     this.state.session = {
       ...this.state.session,
       ...patch,
@@ -284,6 +285,7 @@ export class AgentSession implements AgentHost {
     if (patch.sessionId) {
       this.tree?.save();
       this.review.bind(patch.sessionId);
+      this.mode.bind(patch.sessionId);
     }
     this.sendSession(patch);
   }
@@ -421,12 +423,6 @@ export class AgentSession implements AgentHost {
 
   setDirs(dirs: string[]) {
     return this.settings.setDirs(dirs);
-  }
-
-  // The mode of the chat, and while it plans the one from before.
-  private get ownMode() {
-    const mode = this.state.session.permissionMode;
-    return !mode || mode === 'plan' ? this.modeBefore : mode;
   }
 
   canUseTool(toolName: string, input: Record<string, unknown>, opts: AskOptions) {

@@ -86,7 +86,7 @@ export class ClaudeDriver implements AgentDriver {
 
   private live: StreamText;
 
-  private resumedAuto = false;
+  private resumedMode = false;
   private allowed: string[] = [];
   private mcp = new McpControl(
     () => this.cwd,
@@ -300,6 +300,7 @@ export class ClaudeDriver implements AgentDriver {
       onStop: (input) => this.toolHooks.onStop(input),
       mcp: this.mcp.added,
       effort: (!openrouter && this.state.session.effort) || undefined,
+      mode: (this.state.session.permissionMode as PermissionMode | null) ?? undefined,
       fork: this.fork,
       configDir: configDir(this.account),
       openrouter,
@@ -605,9 +606,11 @@ export class ClaudeDriver implements AgentDriver {
     });
     if (newId) this.watchHistory(true);
     if (changed) host.system(`Session started with ${msg.model}`);
-    if (this.resume && msg.permissionMode !== 'auto' && !this.resumedAuto) {
-      this.resumedAuto = true;
-      void this.q?.setPermissionMode('auto').then(() => host.setSession({ permissionMode: 'auto' }), keepCurrent);
+    // A chat goes on in the mode you chose, and in Auto when you never did.
+    const mode = (host.mode?.chosen ?? 'auto') as PermissionMode;
+    if (this.resume && msg.permissionMode !== mode && !this.resumedMode) {
+      this.resumedMode = true;
+      void this.q?.setPermissionMode(mode).then(() => host.setSession({ permissionMode: mode }), keepCurrent);
     }
     if (this.state.session.commands.length === 0) void this.loadMeta();
   }

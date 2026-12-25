@@ -62,6 +62,8 @@ export class Approvals {
   // How the chat goes on after a plan: whether it changed files without asking before, and what sets it.
   changes: () => boolean = () => false;
   goOn: (changes: boolean) => Promise<unknown> = () => Promise.resolve();
+  // The plan starts without a word on that.
+  planDone: () => void = () => undefined;
 
   constructor(
     private state: ServerState,
@@ -187,7 +189,11 @@ export class Approvals {
     else {
       const start = () =>
         w.resolve({ behavior: 'allow', updatedInput: w.input, updatedPermissions: always ? w.suggestions : undefined });
-      if (changes === undefined || req?.kind !== 'permission' || req.toolName !== 'ExitPlanMode') return start();
+      if (req?.kind !== 'permission' || req.toolName !== 'ExitPlanMode') return start();
+      if (changes === undefined) {
+        this.planDone();
+        return start();
+      }
       // Never starts another way than you chose.
       this.goOn(changes).then(start, () =>
         w.resolve({ behavior: 'deny', message: 'Mekk could not set how to go on. Ask again to start with this plan.' }),

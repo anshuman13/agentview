@@ -10,6 +10,7 @@ import {
   type HookCallback,
   type McpServerConfig,
   type Options,
+  type PermissionMode,
   type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import { BIG_BRO, type Effort } from '../../../../shared/protocol.js';
@@ -118,6 +119,7 @@ export function agentOptions(o: {
   onStop: HookCallback;
   mcp?: Record<string, McpServerConfig>;
   effort?: Effort;
+  mode?: PermissionMode;
   fork?: boolean;
   configDir?: string;
   openrouter?: OpenRouterSettings | null;
@@ -185,7 +187,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     ],
     extraArgs: o.unattended ? {} : { chrome: null },
     ...(o.unattended && { sandbox: sandboxOf(o.unattended) }),
-    permissionMode: 'auto',
+    permissionMode: o.mode ?? 'auto',
     mcpServers: { agentview: agentviewServer(o), ...ownChrome(o.unattended), ...o.mcp },
     toolConfig: { askUserQuestion: { previewFormat: 'markdown' } },
     canUseTool: o.canUseTool,

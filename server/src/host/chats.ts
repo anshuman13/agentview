@@ -187,6 +187,7 @@ export async function createChat(
   chat.phoneAlarm = phoneAlarm;
   await chat.loadHistory();
   if (resume && !fork) {
+    chat.mode.load(resume);
     await takeBuilds(chat);
     chat.plans.load();
     chat.review.load(resume);

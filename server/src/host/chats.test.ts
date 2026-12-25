@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, setSystemTime, vi } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -150,6 +150,56 @@ describe('reviewing each turn', () => {
     copy.setReview(true);
     copy.setReview(false);
     expect((await createChat(cwd, sessionId)).state.session.review).toBe(true);
+  });
+});
+
+describe('the permission mode of a chat that goes on', () => {
+  // The first message of the CLI after it started again, in the mode it has by itself.
+  async function goesOn(cwd: string, sessionId: string, own: string) {
+    const chat = await createChat(cwd, sessionId);
+    const shown = chat.state.session.permissionMode;
+    const asked: string[] = [];
+    const driver = chat.driver as unknown as { q: unknown; onInit(m: object): void };
+    driver.q = { setPermissionMode: async (m: string) => void asked.push(m), close: () => undefined };
+    driver.onInit({ session_id: sessionId, model: 'm', permissionMode: own, mcp_servers: [], tools: [] });
+    await waitFor(() => expect(chat.state.session.permissionMode).toBe(asked.at(-1) ?? own));
+    chat.close();
+    live.delete(chat.id);
+    return { shown, mode: chat.state.session.permissionMode };
+  }
+
+  async function saved(...chosen: string[]) {
+    const cwd = mkdtempSync(path.join(os.tmpdir(), 'mode-'));
+    const sessionId = randomUUID();
+    const chat = await createChat(cwd);
+    for (const mode of chosen) await chat.setPermissionMode(mode);
+    chat.setSession({ sessionId });
+    chat.close();
+    live.delete(chat.id);
+    return { cwd, sessionId };
+  }
+
+  it.each(['plan', 'default'])('stays %s after a restart and after a week', async (mode) => {
+    const { cwd, sessionId } = await saved(mode);
+    const kept = { shown: mode, mode };
+    expect(await goesOn(cwd, sessionId, 'auto')).toEqual(kept);
+    setSystemTime(Date.now() + 7 * 86_400_000);
+    try {
+      expect(await goesOn(cwd, sessionId, 'auto')).toEqual(kept);
+      expect(await goesOn(cwd, sessionId, mode)).toEqual(kept);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  it('is Auto where nobody chose', async () => {
+    const { cwd, sessionId } = await saved();
+    expect(await goesOn(cwd, sessionId, 'default')).toEqual({ shown: 'auto', mode: 'auto' });
+  });
+
+  it('knows after a restart how the chat worked before Plan', async () => {
+    const { cwd, sessionId } = await saved('default', 'plan');
+    expect((await createChat(cwd, sessionId)).mode.own).toBe('default');
   });
 });
 

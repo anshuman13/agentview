@@ -224,6 +224,8 @@ export interface AgentHost {
   setSession(patch: Partial<SessionInfo>): void;
   noteFile(rel: string, source: 'tool' | 'watcher'): void;
   captureEdit(file: string): void;
+  // The permission mode you chose, null when you never did.
+  readonly mode?: { readonly chosen: string | null };
   // The chat's own git worktree; none for a chat that works in its folder.
   tree?: ChatTree | null;
   canUseTool(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision>;
