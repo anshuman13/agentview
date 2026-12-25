@@ -53,6 +53,7 @@ use crate::ops::deploy::Deploy;
 use crate::ops::mcp::{self, McpPage};
 use crate::ops::pulls::{self, Pulls, StartChat};
 use crate::ops::usage_page::UsagePage;
+use crate::page_picture::{self, Taken};
 use crate::page_text::PageText;
 use crate::palette::{self, Closed, Palette, Run};
 use crate::protocol::ClientMessage;
@@ -422,7 +423,11 @@ impl Shell {
             cx.subscribe_in(&store, window, |s, _, file: &ShowFile, window, cx| {
                 s.show_file(file, window, cx)
             }),
-            cx.subscribe(&store, |s, _, ask: &LookAtPage, cx| s.tell_page(ask, cx)),
+            cx.subscribe_in(&store, window, |_, _, ask: &LookAtPage, window, cx| {
+                let (shell, ask) = (cx.entity(), ask.clone());
+                // A picture draws the window, which can't be done while the shell is updated.
+                window.defer(cx, move |window, cx| Self::tell_page(&shell, &ask, window, cx));
+            }),
             cx.subscribe_in(&store, window, |s, _, range: &ShowRange, window, cx| {
                 s.workspace.update(cx, |w, cx| w.show_range(range, window, cx));
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Changes, cx));
@@ -1258,13 +1263,47 @@ impl Shell {
             error: page.is_none().then_some("Mekk shows another chat now"),
             text: page.as_ref().map(|p| p.text.clone()),
             page: page.map(|p| p.name),
+            picture: None,
+            note: None,
         }
     }
 
-    fn tell_page(&mut self, ask: &LookAtPage, cx: &mut Context<Self>) {
-        let msg = self.told_page(ask, cx);
-        // Without an answer the server says so itself after 5 seconds.
-        self.store.read(cx).call(msg, cx).detach();
+    fn picture(shell: &Entity<Self>, window: &mut Window, cx: &mut App) -> Result<Taken, &'static str> {
+        let s = shell.read(cx);
+        if s.palette.read(cx).open || s.workspace.read(cx).switcher.read(cx).open {
+            return Err("a search lies over the page");
+        }
+        page_picture::take(window, cx)
+    }
+
+    // Without an answer the server says so itself after 5 seconds.
+    fn tell_page(shell: &Entity<Self>, ask: &LookAtPage, window: &mut Window, cx: &mut App) {
+        let mut msg = shell.read(cx).told_page(ask, cx);
+        let store = shell.read(cx).store.clone();
+        let mut image = None;
+        if let ClientMessage::LookAtPageResult { note, error: None, .. } = &mut msg
+            && ask.picture
+        {
+            match Self::picture(shell, window, cx) {
+                Ok(taken) => (image, *note) = (Some(taken.image), taken.note),
+                Err(why) => *note = Some(why),
+            }
+        }
+        let Some(image) = image else {
+            return store.read(cx).call(msg, cx).detach();
+        };
+        let made = cx.background_spawn(async move { page_picture::encode(image) });
+        cx.spawn(async move |cx| {
+            let made = made.await;
+            if let ClientMessage::LookAtPageResult { picture, note, .. } = &mut msg {
+                if made.is_none() {
+                    *note = Some(page_picture::TOO_LARGE);
+                }
+                *picture = made;
+            }
+            cx.update(|cx| store.read(cx).call(msg, cx).detach());
+        })
+        .detach();
     }
 
     // The chat has the whole page: its own, or a workspace page with nothing open.
@@ -2074,7 +2113,14 @@ impl Render for Shell {
                             .flex_1()
                             .min_w_0()
                             .children(self.unsynced_el(&c, cx))
-                            .child(div().flex_1().min_h_0().child(kit::noted(main, note)))
+                            .child(
+                                div()
+                                    .relative()
+                                    .flex_1()
+                                    .min_h_0()
+                                    .child(kit::noted(main, note))
+                                    .children((!alone).then(page_picture::pane).flatten()),
+                            )
                             // Only where the chat has no room. The Board has New task, and a sketch its own field.
                             .when(self.page.is_hub() && !self.page.has_board() && !shows, |d| {
                                 d.child(self.ask.clone())
@@ -2119,6 +2165,8 @@ mod needs_tests;
 mod new_chat_tests;
 #[cfg(test)]
 mod open_file_tests;
+#[cfg(all(test, target_os = "macos"))]
+mod page_picture_tests;
 #[cfg(test)]
 mod page_text_tests;
 #[cfg(test)]

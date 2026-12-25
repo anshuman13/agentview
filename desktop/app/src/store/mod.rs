@@ -94,6 +94,7 @@ impl EventEmitter<ShowFile> for Store {}
 pub struct LookAtPage {
     pub id: String,
     pub chat: String,
+    pub picture: bool,
 }
 
 impl EventEmitter<LookAtPage> for Store {}
@@ -186,8 +187,8 @@ impl Store {
                     }
                     return;
                 }
-                ServerMessage::LookAtPage { id, chat } => {
-                    cx.emit(LookAtPage { id, chat });
+                ServerMessage::LookAtPage { id, chat, picture } => {
+                    cx.emit(LookAtPage { id, chat, picture });
                     return;
                 }
                 ServerMessage::Seen {

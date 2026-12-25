@@ -202,6 +202,7 @@ dependencies = [
  "gpui-kit",
  "gpui-webview",
  "gpui_platform",
+ "gpui_platform_apple",
  "hubstore",
  "image",
  "jiff 0.2.46",

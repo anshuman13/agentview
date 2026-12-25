@@ -15,6 +15,7 @@ fn look(shell: &Entity<Shell>, chat: &str, cx: &mut VisualTestContext) -> Value 
     let ask = LookAtPage {
         id: "p1".into(),
         chat: chat.into(),
+        picture: false,
     };
     let said = shell.read_with(cx, |s, cx| s.told_page(&ask, cx));
     serde_json::to_value(said).unwrap()

@@ -10,6 +10,7 @@ use gpui_webview::WebView;
 use serde_json::Value;
 
 use super::pins::{self, Heard, Look, Pin, Spot, Turned};
+use crate::page_picture;
 use crate::sketches::rules::sketch_doc;
 use crate::theme::{Theme, hex};
 
@@ -269,6 +270,9 @@ impl Render for Preview {
             self.tell_fit(cx);
         }
         self.draw_pins(cx);
+        if self.web.as_ref().is_some_and(|w| w.read(cx).visible()) {
+            page_picture::web_view();
+        }
         let view = cx.entity();
         div()
             .relative()

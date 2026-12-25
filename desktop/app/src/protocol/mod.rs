@@ -109,6 +109,8 @@ pub enum ServerMessage {
     LookAtPage {
         id: String,
         chat: String,
+        #[serde(default)]
+        picture: bool,
     },
     Error {
         text: String,

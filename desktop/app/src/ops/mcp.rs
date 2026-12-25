@@ -14,6 +14,7 @@ use super::mcp_rules::{self as rules, Filter, Help, Labels, SHOWS};
 use super::{CARD_ROW_H, card_row, chat_id, session_field, tag};
 use crate::hub::wiki::index::small;
 use crate::net::Api;
+use crate::page_picture;
 use crate::page_text::PageText;
 use crate::protocol::ClientMessage;
 use crate::shell::history::{Spot, Top};
@@ -644,7 +645,11 @@ impl McpPage {
             ("In this chat", s.in_chat.to_string()),
         ]
         .into_iter()
-        .chain(r.command.clone().map(|cmd| ("Command", cmd)))
+        // It can have a key in it.
+        .chain(r.command.clone().map(|cmd| {
+            let covered = page_picture::taking();
+            ("Command", if covered { page_picture::COVERED.into() } else { cmd })
+        }))
         .map(|(k, v)| {
             card_row(
                 SharedString::from(format!("mcp-fact-{k}")),

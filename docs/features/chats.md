@@ -40,7 +40,10 @@ asks you. A chat that runs by itself can't use it, and what was read is not logg
 On the Mac each page writes its own text (`page_text` beside `bridge_state`, put together with `page_text.rs`): what is
 open, the ids of cards, tasks, meetings and stocks, and the selected text. The editor gives the open file and the
 selection, not the whole file. What a password or key field holds is left out, and so are amounts you have hidden in
-Finance. The call shows in the transcript as "Looked at" and the page's name, also when the work around it is folded.
+Finance. A picture (`page_picture.rs`) has the middle pane alone, without the sidebar and the chat, and is made smaller
+until it fits in 2 MB. A key field and the command of an MCP server are covered in it: a new password or key field needs
+`page_picture::cover`. A web page inside the pane, such as a sketch, is missing, and the answer says so. The chat alone, or
+a search over the page, gives no picture and the reason. The call shows in the transcript as "Looked at" and the page's name, also when the work around it is folded.
 
 ## Desktop
 

@@ -13,6 +13,7 @@ use super::prefs::{CODE_FONT_SIZES, Prefs, TAB_SIZES, THEMES};
 use super::rules;
 use super::{CONTEXT, GROUPS, Settings};
 use crate::hub::home::Go;
+use crate::page_picture;
 use crate::sidebar::Page;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -216,7 +217,14 @@ impl Settings {
         let id = self.model_id(cx);
         let ch = rules::choice(view, &id, self.busy);
         let has_key = view.is_some_and(|v| v.has_key);
-        let mut key_row = vec![div().flex_1().child(Input::new(&self.key).xsmall()).into_any_element()];
+        let mut key_row = vec![
+            div()
+                .relative()
+                .flex_1()
+                .child(Input::new(&self.key).xsmall())
+                .children(page_picture::cover(&c))
+                .into_any_element(),
+        ];
         if !self.key.read(cx).value().trim().is_empty() {
             key_row.push(
                 kit::button("st-key-save", "Save key", &c)

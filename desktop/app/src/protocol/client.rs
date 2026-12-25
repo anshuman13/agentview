@@ -146,6 +146,11 @@ pub enum ClientMessage {
         page: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         text: Option<String>,
+        // A PNG in base64, and what it lacks or why there is none.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        picture: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        note: Option<&'static str>,
         #[serde(skip_serializing_if = "Option::is_none")]
         error: Option<&'static str>,
     },

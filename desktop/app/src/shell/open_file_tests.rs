@@ -1,5 +1,7 @@
 // What the window does when its chat opens a file for the user.
-use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance};
+use std::path::Path;
+
+use gpui_kit::{App, Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance};
 use serde_json::{Value, json};
 
 use super::quick::QuickEntry;
@@ -14,18 +16,21 @@ use crate::theme::Theme;
 // A port nothing listens on, so the window never reaches a real server.
 pub const NOWHERE: &str = "http://127.0.0.1:9";
 
+// All that a window needs of the app.
+pub fn store(dir: &Path, cx: &mut App) -> Entity<Store> {
+    gpui_kit::init(cx);
+    cx.set_global(crate::held::Unsaved::open(dir));
+    prefs::apply(Prefs::load(dir), cx);
+    Theme::follow(WindowAppearance::Dark, cx);
+    wake::stand(true, true, cx);
+    Store::connect(Api::new(NOWHERE), "", cx)
+}
+
 pub fn window(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
     cx.executor().allow_parking();
     let dir = std::env::temp_dir().join(format!("agentview-open-file-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
-    let store = cx.update(|cx| {
-        gpui_kit::init(cx);
-        cx.set_global(crate::held::Unsaved::open(&dir));
-        prefs::apply(Prefs::load(&dir), cx);
-        Theme::follow(WindowAppearance::Dark, cx);
-        wake::stand(true, true, cx);
-        Store::connect(Api::new(NOWHERE), "", cx)
-    });
+    let store = cx.update(|cx| store(&dir, cx));
     let (shell, cx) = cx.add_window_view(|window, cx| Shell::new(store, QuickEntry::default(), dir, window, cx));
     say(
         &shell,

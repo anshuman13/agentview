@@ -41,7 +41,7 @@ gpui-kit = { version = "1.1.0", features = [
     "tree-sitter-typescript",
     "tree-sitter-yaml",
 ] }
-# test-support gives Window::render_to_image for the test bridge's shot.
+# test-support gives Window::render_to_image, for the picture of a page (page_picture.rs) and the test bridge's shot.
 gpui_platform = { version = "0.3.0", features = ["test-support"] }
 gpui-webview = "1.1.0"
 hubstore = { path = "../hubstore" }
@@ -70,3 +70,7 @@ objc2-avf-audio = { version = "0.3", default-features = false, features = ["std"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSBundle", "NSData", "NSDictionary", "NSError", "NSLocale", "NSString", "NSUserDefaults", "NSValue"] }
 objc2-speech = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-avf-audio", "SFSpeechRecognitionMetadata", "SFSpeechRecognitionRequest", "SFSpeechRecognitionResult", "SFSpeechRecognitionTask", "SFSpeechRecognizer", "SFTranscription"] }
 objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentWorld", "WKFrameInfo", "WKScriptMessage", "WKScriptMessageHandler", "WKSnapshotConfiguration", "WKUserContentController", "WKUserScript", "WKWebView"] }
+
+# Real letters in the tests that compare pictures (shell/page_picture_tests.rs).
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_platform_apple = "0.3.0"

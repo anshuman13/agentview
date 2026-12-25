@@ -438,15 +438,17 @@ fn what_you_do_with_a_plan_or_a_build_reads_as_the_server_takes_it() {
 #[test]
 fn a_look_at_the_open_page_reads_and_answers_as_the_server_does() {
     let asked = parse_message(r#"{"type":"look_at_page","id":"p1","chat":"c1","picture":true}"#).expect("parses");
-    assert!(matches!(asked, ServerMessage::LookAtPage { id, chat } if id == "p1" && chat == "c1"));
+    assert!(matches!(asked, ServerMessage::LookAtPage { id, chat, picture: true } if id == "p1" && chat == "c1"));
     let answer = ClientMessage::LookAtPageResult {
         id: "p1".into(),
         page: Some("Tasks".into()),
         text: Some("Later".into()),
+        picture: Some("TWFu".into()),
+        note: None,
         error: None,
     };
     assert_eq!(
         serde_json::to_value(answer).unwrap(),
-        serde_json::json!({ "type": "look_at_page_result", "id": "p1", "page": "Tasks", "text": "Later" })
+        serde_json::json!({ "type": "look_at_page_result", "id": "p1", "page": "Tasks", "text": "Later", "picture": "TWFu" })
     );
 }

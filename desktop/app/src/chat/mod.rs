@@ -58,6 +58,7 @@ use crate::hub::Hub;
 use crate::hub::board::pictures::Pictures;
 use crate::hub::setup::Setup;
 use crate::net::SavedSession;
+use crate::page_picture;
 use crate::page_text::PageText;
 use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::frames;
@@ -764,6 +765,14 @@ impl Render for Transcript {
                 .h_full()
                 .flex_none()
                 .child(self.waiting_page.clone())
+                .into_any_element(),
+            None if page_picture::taking() => div()
+                .relative()
+                .w(w)
+                .h_full()
+                .flex_none()
+                .child(self.page.clone())
+                .children(page_picture::pane())
                 .into_any_element(),
             None => self
                 .page

@@ -10,6 +10,7 @@ pub mod hub;
 pub mod needs;
 pub mod net;
 pub mod ops;
+pub mod page_picture;
 pub mod page_text;
 pub mod palette;
 pub mod protocol;
