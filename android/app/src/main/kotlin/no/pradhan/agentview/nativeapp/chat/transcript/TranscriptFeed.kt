@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.agents.buildAgents
-import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
-import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import kotlin.coroutines.CoroutineContext
 
@@ -32,7 +30,6 @@ class ChatView(
     val dayOf: Map<String, String>,
     val ats: Map<String, Long>,
     val sent: String?,
-    val checklist: List<ChecklistItem>?,
     val docCards: Set<String>,
     val folds: List<FoldRow>,
     val answers: Set<String>, // turnAnswers(items, running = false)
@@ -54,7 +51,7 @@ class ChatView(
         openAnswer: String? = this.openAnswer
     ) =
         ChatView(
-            chat, events, items, agents, cost, changed, rewinds, days, dayOf, ats, sent, checklist, docCards,
+            chat, events, items, agents, cost, changed, rewinds, days, dayOf, ats, sent, docCards,
             folds.map {
                 it.with(
                     item
@@ -79,9 +76,6 @@ fun buildView(chat: String, events: List<ChatEvent>, now: Long, prev: ChatView?)
         items.filterIsInstance<Item.File>().filter { it.error == null }.map { it.path },
         rewindReplies(items), days, dayOfRows(items, days),
         events.associate { it.id to it.at }, items.lastOrNull { it is Item.User }?.id,
-        latestChecklist(
-            events
-        ),
         docCardIds(items),
         if (prev?.chat == chat) {
             foldTurns(

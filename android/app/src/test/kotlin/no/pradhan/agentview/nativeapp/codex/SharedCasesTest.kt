@@ -32,7 +32,6 @@ import no.pradhan.agentview.nativeapp.chat.build.BuildCardResume
 import no.pradhan.agentview.nativeapp.chat.build.buildCard
 import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.chat.can
-import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.FileState
 import no.pradhan.agentview.nativeapp.chat.composer.OnItsWay
@@ -49,7 +48,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.ghostFor
 import no.pradhan.agentview.nativeapp.chat.composer.holds
 import no.pradhan.agentview.nativeapp.chat.composer.inBox
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
-import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
 import no.pradhan.agentview.nativeapp.chat.composer.longPlan
 import no.pradhan.agentview.nativeapp.chat.composer.markLabel
 import no.pradhan.agentview.nativeapp.chat.composer.modelRow
@@ -1048,22 +1046,6 @@ class SharedCasesTest {
                     ?: p["file"]?.let { f -> Part.File(f.jsonPrimitive.content) } ?: Part.Text(p.str("text"))
             }
             assertEquals(c.str("name"), expected, userParts(c.str("text")))
-        }
-    }
-
-    @Test fun latestChecklist() {
-        for (c in cases("checklist-events")) {
-            val events = c.getValue("events").jsonArray.map { it.decode<ChatEvent>() }
-            val expected = c.nullable(
-                "expected"
-            )?.jsonArray?.map {
-                ChecklistItem(
-                    it.jsonObject.str("content"),
-                    it.jsonObject.str("activeForm"),
-                    it.jsonObject.str("status")
-                )
-            }
-            assertEquals(c.str("name"), expected, latestChecklist(events))
         }
     }
 

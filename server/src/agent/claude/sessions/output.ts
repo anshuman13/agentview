@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { clipResult } from '../../steps.js';
+import { clipResult, leftRunning } from '../../steps.js';
 
 // Claude Code keeps an output over 30,000 characters in a file of its own, and its transcript then holds only this.
 const KEPT =
@@ -15,6 +15,8 @@ export function shownResult(text: string): { text: string; cut?: true } {
 // The whole of an output, null when its file is gone. A tool can print any path, so only a file Claude Code wrote for a
 // chat is read: <projects>/<folder>/<session>/tool-results/<name>.
 export async function wholeResult(text: string, projects: string[]): Promise<string | null> {
+  const task = leftRunning(text);
+  if (task) return task.file ? readFile(task.file, 'utf8').catch(() => null) : null;
   const file = text.match(KEPT)?.[1];
   if (file === undefined) return text;
   const real = path.resolve(file);

@@ -12,7 +12,7 @@ class BottomBarLogicTest {
     }
 
     @Test fun aChatWithThePagesOverItAndATaskHaveNoBar() {
-        for (route in listOf(CHAT_ROUTE, AGENT_ROUTE, SPEC_ROUTE, DESIGN_ROUTE, NEW_CARD, "card:work:a")) {
+        for (route in listOf(CHAT_ROUTE, PIECE_ROUTE, SPEC_ROUTE, DESIGN_ROUTE, NEW_CARD, "card:work:a")) {
             assertFalse(route, barShown(route, hidden = false))
         }
     }

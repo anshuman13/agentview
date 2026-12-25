@@ -279,6 +279,14 @@ class Api(
             call(url("/api/chat/events?chat=${enc(chat)}&before=${enc(before)}&limit=$limit")).decodeToString()
         )
 
+    // Every agent, command and side chat of an open chat.
+    suspend fun work(chat: String) = list("/api/chat/work?chat=${enc(chat)}", WorkRow.serializer())
+
+    suspend fun workPage(chat: String, id: String, before: String = ""): WorkPage = protocolJson.decodeFromString(
+        WorkPage.serializer(),
+        call(url("/api/chat/work/page?chat=${enc(chat)}&id=${enc(id)}&before=${enc(before)}")).decodeToString()
+    )
+
     // All that a step printed, null when it is gone. chat: an open chat, or the session of a saved one.
     suspend fun output(chat: String, step: String): String? = protocolJson.parseToJsonElement(
         call(url("/api/chat/output?chat=${enc(chat)}&id=${enc(step)}")).decodeToString()
@@ -298,13 +306,6 @@ class Api(
         "/api/chat/subchats?session=${enc(session)}" + if (all) "&all=1" else "",
         SubChat.serializer()
     )
-    suspend fun subChatEvents(session: String, before: String = "", limit: Int = 150): Pair<List<ChatEvent>, Int> =
-        parseEarlier(
-            call(
-                url("/api/chat/subchat-events?session=${enc(session)}&before=${enc(before)}&limit=$limit")
-            ).decodeToString()
-        )
-
     suspend fun paste(name: String, mime: String, bytes: ByteArray): String {
         val body = call(url("/api/paste?name=${enc(name)}").post(bytes.toRequestBody(mime.toMediaType())))
         return protocolJson.parseToJsonElement(body.decodeToString()).jsonObject["path"]!!.jsonPrimitive.content

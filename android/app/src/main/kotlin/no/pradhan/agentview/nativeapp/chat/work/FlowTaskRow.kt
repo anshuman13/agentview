@@ -100,7 +100,7 @@ private fun stateLine(t: FlowTask, result: TaskResult?, done: String?, open: Boo
 private fun doneTap(open: Boolean) = if (open) "Fold" else "Show commits"
 
 private fun workTap(hub: Hub, facts: BuildFacts, t: FlowTask, helper: RunningAgent?) = when {
-    helper?.loaded == true -> Tap("Open the helper") { facts.onOpenAgent(helper.id) }
+    helper != null -> Tap("Open the helper") { facts.onOpenAgent(helper.id) }
     t.state == "working" && t.agentId == null -> Tap("Transcript") { hub.showTranscript(facts.live.id) }
     else -> null
 }

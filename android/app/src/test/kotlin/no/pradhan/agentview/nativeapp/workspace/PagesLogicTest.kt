@@ -5,8 +5,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import no.pradhan.agentview.nativeapp.chat.agents.agentMeta
-import no.pradhan.agentview.nativeapp.chat.agents.agentRowMeta
 import no.pradhan.agentview.nativeapp.chat.agents.buildAgents
 import no.pradhan.agentview.nativeapp.chat.agents.elapsed
 import no.pradhan.agentview.nativeapp.chat.agents.reportText
@@ -267,8 +265,6 @@ class PagesLogicTest {
         assertEquals("running", a.status)
         assertEquals("Read x.kt", a.lastStep)
         assertEquals(2000, a.lastAt)
-        assertEquals("running · 1 step · Reading", agentRowMeta(a))
-        assertEquals("Explore · 4s · 12k tokens · 3 tool uses", agentMeta(a, 5000))
         val done = buildAgents(
             events + ChatEvent("r", "tool_result", toolUseId = "a1", text = "All good", at = 9000) +
                 ChatEvent("i2", "agent", toolUseId = "a1", status = "done", endedAt = 9000)

@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.app.hub.gitStatus
 import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.app.hub.showTranscript
 import no.pradhan.agentview.nativeapp.app.sketchLink
+import no.pradhan.agentview.nativeapp.chat.allwork.openPiece
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.LocalOpenSaid
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageChat
@@ -38,11 +39,11 @@ import no.pradhan.agentview.nativeapp.chat.composer.ChatActions
 import no.pradhan.agentview.nativeapp.chat.composer.ComposerSheets
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.old.Found
-import no.pradhan.agentview.nativeapp.chat.running.RunningSheet
+import no.pradhan.agentview.nativeapp.chat.running.JobSheet
 import no.pradhan.agentview.nativeapp.chat.running.rememberRunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
-import no.pradhan.agentview.nativeapp.chat.transcript.StepsSheet
+import no.pradhan.agentview.nativeapp.chat.transcript.StepsPage
 import no.pradhan.agentview.nativeapp.chat.transcript.relPath
 import no.pradhan.agentview.nativeapp.chat.work.AskSideSheet
 import no.pradhan.agentview.nativeapp.chat.work.BuildHead
@@ -52,7 +53,6 @@ import no.pradhan.agentview.nativeapp.chat.work.openAside
 import no.pradhan.agentview.nativeapp.chat.work.rememberBuildHead
 import no.pradhan.agentview.nativeapp.chat.work.rememberParent
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
-import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ops.PullRequest
 import no.pradhan.agentview.nativeapp.ops.PullsScreen
@@ -74,8 +74,7 @@ import no.pradhan.agentview.nativeapp.workspace.ChangesPager
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
 class ChatPanels {
-    var running by mutableStateOf(false)
-
+    var job by mutableStateOf(false)
     var chats by mutableStateOf(false)
     var memory by mutableStateOf(false)
     var tools by mutableStateOf(false)
@@ -91,7 +90,7 @@ class ChatPanels {
     // What a search found here, while its line stands out.
     internal val found = mutableStateOf<Found?>(null)
 
-    // The fold whose steps the Steps sheet shows.
+    // The fold whose steps show over the chat.
     var steps by mutableStateOf<String?>(null)
     internal var composerSheet by mutableStateOf<Picker?>(null)
 
@@ -142,11 +141,11 @@ fun fileChat(f: FilePath, live: List<LiveChat>, fallback: String): String =
     f.session?.let { s -> live.firstOrNull { it.sessionId == s }?.id } ?: f.chat ?: fallback
 
 @Composable
-fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = null) {
+fun ChatScreen(hub: Hub, onBack: (() -> Unit)? = null) {
     val store = hub.store.state
     val shownId by store.select { it.shownId }
     val session by store.select { it.session }
-    val run by store.select { st -> activeRun(st.runs, st.shownId) }
+    val job by store.select { st -> activeRun(st.runs, st.shownId)?.takeIf { it.kind == "job" } }
     val settled by store.select { it.settled }
     val hasEvents by store.select { it.events.isNotEmpty() }
     val feed by hub.transcript.view.collectAsStateWithLifecycle()
@@ -169,6 +168,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     val request = asked?.takeIf { settled && view.events.isNotEmpty() }
     val subFind = request?.takeIf { it.sub != null && it.sub != live.sessionId }
     val findRequest = request?.takeIf { subFind == null }
+    LaunchedEffect(subFind) { subFind?.sub?.let { hub.openPiece(live.id, it) } }
     val running = session?.running ?: live.running
     val cwd = session?.cwd ?: live.cwd
     val edits = remember(view.changed, cwd) { view.changed.map { relPath(it, cwd) }.filter { !it.startsWith("/") } }
@@ -197,7 +197,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
         return
     }
 
-    val work = rememberRunningWork(hub, live, session, view)
+    val work = rememberRunningWork(hub, live, view)
     val parent = rememberParent(hub, live, onBack)
     val build = rememberBuildHead(hub, live.id, panels, finding = panels.find || asked != null)
     val page = rememberBuildPage(hub, live.id, session?.plan, build?.run)
@@ -212,8 +212,8 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
         build = build,
         onSibling = { hub.openAside(it) }
     )
-    val finds = ChatFinds(findRequest, subFind, panels.found)
-    val talk = ChatTalk(live, session, panels, view, work, finds, onOpenAgent, build)
+    val finds = ChatFinds(findRequest, panels.found)
+    val talk = ChatTalk(live, session, panels, view, work, finds, { hub.openPiece(live.id, it) }, build)
     val typed = remember(live.id) { TypedHere() }
     if (page != null) {
         val title = live.title.ifBlank { UNTITLED }
@@ -238,13 +238,10 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     }
     panels.steps?.let { id ->
         CompositionLocalProvider(LocalOpenFile provides pathOpener(hub, panels, live)) {
-            StepsSheet(hub, id, cwd, panels.found.value, { agent ->
-                panels.steps = null
-                onOpenAgent(agent)
-            }) { panels.steps = null }
+            StepsPage(hub, id, cwd, panels.found.value, talk.onOpenAgent) { panels.steps = null }
         }
     }
-    if (panels.running) RunningSheet(hub, live, session, view.agents, work, panels, onOpenAgent)
+    job?.takeIf { panels.job }?.let { JobSheet(hub, it, live) { panels.job = false } }
     if (panels.askSide) AskSideSheet(hub, live.id) { panels.askSide = false }
     if (panels.chats) ChatsSheet(hub, work.others, cwd) { panels.chats = false }
     val leave = { onBack?.invoke() ?: Unit }
@@ -252,8 +249,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     val actions = ChatActions(
         live.title.ifBlank { UNTITLED },
         onRename = if (sessionId == null) null else ({ panels.dialog = "rename" }),
-        work = workLabel(maxOf(view.agents.size, live.agentList.size), run),
-        onWork = { panels.running = true },
+        onJob = if (job == null) null else ({ panels.job = true }),
         onTools = { panels.tools = true },
         onClose = {
             if (running || live.pending > 0) {
@@ -266,12 +262,6 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onBack: (() -> Unit)? = 
     )
     ComposerSheets(hub, session, panels.composerSheet, actions) { panels.composerSheet = it }
     ChatSheets(hub, live, session, panels, cwd, leave)
-}
-
-private fun workLabel(agents: Int, run: ChatRun?) = when {
-    agents > 0 -> "Agents \u00b7 $agents"
-    run?.kind == "job" -> "Run"
-    else -> null
 }
 
 // Whether the keyboard was open in the chat before it got its page.

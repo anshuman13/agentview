@@ -44,7 +44,7 @@ class FollowNewestTest {
         rule.setContent {
             AgentViewTheme("light") {
                 val view = remember(events) { buildView(CHAT, events, 0L, null) }
-                val finds = remember { ChatFinds(null, null, mutableStateOf(null)) }
+                val finds = remember { ChatFinds(null, mutableStateOf(null)) }
                 Transcript(
                     fx.hub, view, 0, true, CHAT, CWD, running, false, {}, {}, {}, finds, Modifier.height(400.dp)
                 )

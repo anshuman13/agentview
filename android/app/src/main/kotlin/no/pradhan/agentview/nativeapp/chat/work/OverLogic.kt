@@ -34,9 +34,10 @@ class Families(private val saved: List<SavedSession>, private val live: List<Liv
 
     private fun sessions(c: LiveChat) = listOfNotNull(c.sessionId, c.firstSession).flatMapTo(mutableSetOf(), ::sessions)
 
-    fun sidesOf(c: LiveChat): List<LiveChat> {
+    // Its side chats and the builds it started.
+    fun childrenOf(c: LiveChat): List<LiveChat> {
         val mine = sessions(c)
-        return live.filter { it.id != c.id && sideOf(it) in mine }
+        return live.filter { it.id != c.id && (sideOf(it) ?: buildOf(it)) in mine }
     }
 
     fun over(c: LiveChat): Over? {

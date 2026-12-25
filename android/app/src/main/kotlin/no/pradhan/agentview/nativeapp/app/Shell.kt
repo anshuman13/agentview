@@ -72,7 +72,8 @@ import no.pradhan.agentview.nativeapp.app.menu.ToolsScreen
 import no.pradhan.agentview.nativeapp.app.menu.featureOf
 import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
-import no.pradhan.agentview.nativeapp.chat.agents.AgentScreen
+import no.pradhan.agentview.nativeapp.chat.allwork.AllWorkPage
+import no.pradhan.agentview.nativeapp.chat.allwork.PiecePage
 import no.pradhan.agentview.nativeapp.chat.design.DesignPage
 import no.pradhan.agentview.nativeapp.chat.start.NewChatPage
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
@@ -316,6 +317,18 @@ private fun ShownPlace(hub: Hub, history: History, twoPane: Boolean, back: () ->
     }
 }
 
+private val OVER_CHAT = setOf(WORK_ROUTE, PIECE_ROUTE, SPEC_ROUTE, DESIGN_ROUTE, WAITING_ROUTE)
+
+// A page that belongs to a chat.
+@Composable
+private fun OverChat(hub: Hub, at: Place, back: () -> Unit) = when (at.route) {
+    WORK_ROUTE -> AllWorkPage(hub, at.id, back)
+    PIECE_ROUTE -> PiecePage(hub, at.chat, at.id, back)
+    SPEC_ROUTE -> SpecPage(hub, at.id, at.chat, onBack = back)
+    DESIGN_ROUTE -> DesignPage(hub, at.id, onBack = back)
+    else -> WaitingPage(hub, at.id, back)
+}
+
 @Composable
 private fun PlaceScreen(hub: Hub, at: Place, back: () -> Unit) {
     val tab = at.tab
@@ -324,16 +337,7 @@ private fun PlaceScreen(hub: Hub, at: Place, back: () -> Unit) {
         tab == Tab.Sessions -> Sessions(hub)
         tab != null -> CodexScreen(hub, rootOf(tab))
         list != null -> CodexScreen(hub, list)
-        at.route == AGENT_ROUTE -> AgentScreen(
-            hub,
-            at.id,
-            onBack = back,
-            onOpenAgent = hub::openAgent,
-            onStep = { id -> hub.move { it.aside(Place(AGENT_ROUTE, id)) } }
-        )
-        at.route == SPEC_ROUTE -> SpecPage(hub, at.id, at.chat, onBack = back)
-        at.route == DESIGN_ROUTE -> DesignPage(hub, at.id, onBack = back)
-        at.route == WAITING_ROUTE -> WaitingPage(hub, at.id, back)
+        at.route in OVER_CHAT -> OverChat(hub, at, back)
         at.route == ORIGIN_ROUTE -> Column(Modifier.fillMaxSize()) { OriginScreen(hub, onDone = back) }
         at.route == NEW_ROUTE -> ReadingWidth(NEW_ROUTE) { NewChatPage(hub, back) }
         at.route == TOOLS_ROUTE -> ReadingWidth("tools") { ToolsScreen(hub, back, hub::openPage) }
@@ -344,8 +348,6 @@ private fun PlaceScreen(hub: Hub, at: Place, back: () -> Unit) {
         else -> CodexScreen(hub, route = at.route, onBack = back)
     }
 }
-
-private fun Hub.openAgent(id: String) = go(Place(AGENT_ROUTE, id))
 
 // A chat opened from a find goes straight to its transcript.
 @Composable
@@ -448,7 +450,7 @@ private fun ChatPanes(hub: Hub, history: History, twoPane: Boolean, states: Save
             Box(Modifier.width(Tokens.hairline).fillMaxHeight().background(av.border))
         }
         Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) {
-            states.SaveableStateProvider(chat.key) { ChatScreen(hub, hub::openAgent, back.takeIf { !twoPane }) }
+            states.SaveableStateProvider(chat.key) { ChatScreen(hub, back.takeIf { !twoPane }) }
         }
     }
 }

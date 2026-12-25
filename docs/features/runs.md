@@ -212,7 +212,7 @@ A build with a stop time has the same page, with what is in `chat/buildpage/nigh
 
 ## A run in its chat
 
-On the phone a coding job's run heads its chat's Running sheet with Stop, its state line and the Now row (`RunNow` in `RunsUi.kt`): the latest status
+On the phone Run in Chat settings shows a coding job with Stop, its state line and the Now row (`RunNow` in `RunsUi.kt`): the latest status
 or round, whichever is newer, with the steps left. A build has its tasks and the chat's menu instead. The chat header reads "Running · 2 agents" while agents run with no turn, as the
 desktop's status bar does.
 
@@ -378,10 +378,8 @@ from a build chat gets the parent of that build chat, and builds started any oth
 On the phone the tool call shows in the calling chat as a build card (`BuildCard.kt`, `shared/fixtures/build-card.json`): the
 spec name, the state (Writing spec, Waiting for approval, Running, Paused, Needs you, Done, Stopped), "Task n of N", the last
 round and Open, from `GET /api/chat/spawned`, refreshed when the chat's events change and every 30 s until the build ends. A
-card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. While a
-build the chat started is open, the Running line above the composer counts it, and the Running sheet (`RunningSheet.kt`,
-`build-rows.json`) shows its state, task and the same buttons, a build that waits on you first
-([chats.md](chats.md#phone-transcript)). The build opens over its chat, on its tasks (below).
+card waiting for approval has Build all, a paused or blocked one Resume, and once the run has a spec, Open spec. A
+build the chat started is a row of its All work ([chats.md](chats.md#all-work)). The build opens over its chat, on its tasks (below).
 
 On the phone a build's chat has two views, Tasks and Transcript, with two icons beside the title (`chat/work/BuildView.kt`). A build with
 tasks, or one whose design waits for you, opens on Tasks from Sessions, a notification, the build card, a link and a restart of the app. Before that it has

@@ -49,6 +49,7 @@ import no.pradhan.agentview.nativeapp.app.waitingSnapshot
 import no.pradhan.agentview.nativeapp.chat.ChatStore
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.RecentChats
+import no.pradhan.agentview.nativeapp.chat.allwork.AllWork
 import no.pradhan.agentview.nativeapp.chat.composer.BoxFiles
 import no.pradhan.agentview.nativeapp.chat.composer.KeptReplies
 import no.pradhan.agentview.nativeapp.chat.composer.draftKey
@@ -180,6 +181,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val outputs = WholeOutputs(viewModelScope) { chat, step ->
         api.output(chat ?: store.state.value.shownId, step)
     }
+
+    val allWork = AllWork { api.work(it) }
 
     val notifier = Notifier(app)
 

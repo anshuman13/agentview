@@ -6,7 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,9 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
@@ -24,63 +21,54 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.chat.ChatPanels
-import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
-import no.pradhan.agentview.nativeapp.chat.build.openBuilds
+import no.pradhan.agentview.nativeapp.chat.ChatTalk
+import no.pradhan.agentview.nativeapp.chat.allwork.openAllWork
 import no.pradhan.agentview.nativeapp.chat.rememberReading
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.work.Families
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.net.SpawnedBuild
-import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
-// The line above the composer for everything that runs. withChats is false where the Sessions list is already beside
-// the chat.
+// The line above the box: All work of this chat, and the other chats that run or need you. withChats is false where the
+// Sessions list is already beside the chat.
 @Composable
-internal fun Running(hub: Hub, work: RunningWork, panels: ChatPanels, withChats: Boolean) {
+internal fun Running(hub: Hub, talk: ChatTalk, withChats: Boolean) {
+    val work = talk.work
     val reading = rememberReading(hub)
-    val here = work.here.isNotEmpty()
+    val here = talk.view.events.isNotEmpty()
     val elsewhere = withChats && work.elsewhere.isNotEmpty()
-    if (here || elsewhere) {
-        val needsYou = work.needsHere || (elsewhere && work.needsElsewhere)
-        AnimatedVisibility(
-            !reading || needsYou,
-            enter = expandVertically(tween(Tokens.dur * 2)),
-            exit = shrinkVertically(tween(Tokens.dur * 2))
-        ) {
-            RunningLine(work, { panels.running = true }, if (elsewhere) ({ panels.chats = true }) else null)
+    if (!here && !elsewhere) return
+    val needsYou = work.needsHere || (elsewhere && work.needsElsewhere)
+    AnimatedVisibility(
+        !reading || needsYou,
+        enter = expandVertically(tween(Tokens.dur * 2)),
+        exit = shrinkVertically(tween(Tokens.dur * 2))
+    ) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            if (here) Here(work.needsHere) { hub.openAllWork(talk.live.id) } else Spacer(Modifier)
+            if (elsewhere) Elsewhere(work) { talk.panels.chats = true }
         }
     }
 }
 
 @Composable
-private fun RunningLine(work: RunningWork, onHere: () -> Unit, onElsewhere: (() -> Unit)?) =
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (work.here.isEmpty()) Spacer(Modifier.weight(1f)) else Here(work, onHere, Modifier.weight(1f))
-        if (onElsewhere != null) Elsewhere(work, onElsewhere)
-    }
-
-@Composable
-private fun Here(work: RunningWork, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Here(needsYou: Boolean, onClick: () -> Unit) {
     val needs = av.needsYou
-    Box(
-        modifier.heightIn(min = Tokens.touch)
-            .clickable(onClickLabel = "Show what runs in this chat", onClick = onClick)
+    Row(
+        Modifier.heightIn(min = Tokens.touch).clickable(onClick = onClick)
             .padding(start = Tokens.listPad, end = Tokens.sp4),
-        contentAlignment = Alignment.CenterStart
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
         Text(
             buildAnnotatedString {
-                append(work.here)
-                if (work.needsHere) {
+                append("All work")
+                if (needsYou) {
                     append(" \u00b7 ")
                     withStyle(SpanStyle(color = needs)) { append("needs you") }
                 }
@@ -88,6 +76,7 @@ private fun Here(work: RunningWork, onClick: () -> Unit, modifier: Modifier = Mo
             style = Type.footnote,
             color = av.fgMuted
         )
+        AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
     }
 }
 
@@ -103,40 +92,10 @@ private fun Elsewhere(work: RunningWork, onClick: () -> Unit) = Row(
 }
 
 @Composable
-internal fun rememberRunningWork(hub: Hub, live: LiveChat, session: SessionInfo?, view: ChatView): RunningWork {
+internal fun rememberRunningWork(hub: Hub, live: LiveChat, view: ChatView): RunningWork {
     val chats by hub.store.state.select { it.live }
-    val runs by hub.store.state.select { it.runs }
     val ws by hub.workspace.collectAsStateWithLifecycle()
-    val sessionId = live.sessionId ?: session?.sessionId
-    val builds = rememberBuilds(hub, sessionId, view, chats)
-    val sides = remember(live, chats, ws.saved) { Families(ws.saved, chats).sidesOf(live) }
-    val running = session?.running ?: live.running
-    val shells = session?.shells.orEmpty()
-    return remember(live, running, view.agents, view.checklist, builds, runs, sides, chats, shells) {
-        runningWork(
-            RunningFacts(live, running, view.agents, builds, runs, view.checklist, sides, chats, shells)
-        )
+    return remember(live, chats, ws.saved, view.agents) {
+        runningWork(live, chats, Families(ws.saved, chats).childrenOf(live), view.agents)
     }
-}
-
-// The builds this chat started. Asks again when the chat starts one or a build's run moves on, and every 30 s while a
-// build is open.
-@Composable
-private fun rememberBuilds(
-    hub: Hub,
-    sessionId: String?,
-    view: ChatView,
-    chats: List<LiveChat>
-): List<SpawnedBuild> {
-    var builds by remember(sessionId) { mutableStateOf<List<SpawnedBuild>>(emptyList()) }
-    val started = remember(view.events) { view.events.count { it.kind == "tool_use" && it.name == BUILD_TOOL } }
-    val moved = remember(chats, sessionId) {
-        chats.filter { sessionId != null && it.spawnedBy == sessionId }
-            .map { Triple(it.id, it.run?.state, it.run?.round) }
-    }
-    val open = openBuilds(builds).isNotEmpty()
-    WhileStarted(sessionId, started, moved, open) {
-        if (sessionId != null) pollBuilds(hub.api, sessionId, again = open) { builds = it }
-    }
-    return builds
 }

@@ -71,7 +71,8 @@ enum class RingState(val label: String?) {
     NeedsYou("Needs you"),
     Working("Working"),
     Ready("Ready"),
-    Done("Done")
+    Done("Done"),
+    Failed("Failed")
 }
 
 @Composable
@@ -80,6 +81,7 @@ fun RingState.color(): Color = when (this) {
     RingState.NeedsYou -> av.needsYou
     RingState.Working -> av.agent
     RingState.Ready, RingState.Done -> av.ok
+    RingState.Failed -> av.err
 }
 
 @Composable
@@ -91,7 +93,10 @@ fun StateRing(state: RingState, modifier: Modifier = Modifier) {
         Box(
             modifier.then(named).size(Tokens.icon).border(Tokens.stroke, state.color(), CircleShape),
             contentAlignment = Alignment.Center
-        ) { if (state == RingState.Done) AvIcon("check", null, Tokens.iconSm, tint = state.color()) }
+        ) {
+            val mark = if (state == RingState.Done) "check" else "close".takeIf { state == RingState.Failed }
+            mark?.let { AvIcon(it, null, Tokens.iconSm, tint = state.color()) }
+        }
     }
 }
 

@@ -200,7 +200,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
     takes a note, which a screen without differences needs. A missing picture says why, a screen nobody designed says "Not
     designed", and a small change shows the screen from before the build. An answer to send back can be changed until the build goes on
 - **Design of a build in the old loop, on the phone** (`chat/design/`, rules shared with the desktop in `design-step.json`): a full page over the
-  chat, opened by Show design where the build waits for it (Tasks, the Running sheet of the chat that started it, build card), Design in the
+  chat, opened by Show design where the build waits for it (Tasks, build card), Design in the
   menu of the build's chat, and Start design beside Build all under the spec. Back returns to the chat.
   It has the three paths, or a tab per screen, the versions, a menu for the state, the design, Approve and the box
   - A tap pins a numbered note, written in a sheet; a tap on a pin edits it, and "2 notes to send" lists them all, also those
@@ -276,8 +276,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   runs of steps, in order (`foldTurns` in `WorkFold.kt`, `shared/fixtures/work-fold.json`)
 - A run of steps is one muted line in words, "Edited 3 files, ran 2 commands", with failures counted in red (`stepWords` in
   `TimelineLogic.kt`, `shared/fixtures/timeline-rows.json`). While it runs the line names the current step
-- A tap on that line opens the Steps sheet over the chat (`StepsSheet.kt`), and a step opens there to its input and output,
-  with Show all of it under one that was cut (`work/WholeOutput.kt`).
+- A tap on that line opens its steps as a page over the chat (`StepsSheet.kt`), and a step opens there to its input and
+  output, with Show all of it under one that was cut (`work/WholeOutput.kt`).
   Three or more good reads and searches in a row show as "Explored 2 files, 1 search"
 - The last reply has Copy, Read aloud and a menu with Fork from here, Ask on the side
   and Rewind files. A long press on an older reply opens the same menu, with Select text (`Reply.kt`)
@@ -287,23 +287,20 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - A subagent shows where its Agent call ran, with type, steps, tokens and time. Agents started together form one group:
   the first 3, "+N more agents" and a combined line (`shared/fixtures/agent-rows.json`). Progress summaries are on for
   Claude chats only and cost a small cached fork of the agent every 30 s
-- **Running line**: one line above the composer. The left part counts what runs in this chat ("2 agents, 1 build",
-  or "To do 2 of 5" when only the agent's list is open). A build says its task, "Build: task 3 of 9",
-  in the chat that started it while nothing else runs. A build's own chat counts neither the build nor the helpers on its tasks. The line ends with "needs you" when a build or side chat waits. The
-  right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens the Chats
-  sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
-  or type it shows only when something needs you
+- **Running line**: one line above the composer. The left part opens **All work** (below) and says "needs you" when a
+  build or side chat of this chat waits. The right part says how many other chats need you, else how many run, by the
+  counts Sessions uses, and opens the Chats sheet. While you scroll down or type the line shows only when something
+  needs you. A tap on the line that says what runs now opens All work too
 - **Waiting messages** (`chat/waiting/`, `shared/fixtures/queue-strip.json`): the next one is a line between the running
   line and the box, as on the Mac, with Send now except while the chat compacts. A tap opens the page Waiting messages:
   a tap on one opens a sheet to read, change or remove it, and Remove all is at the top. Both removals offer Undo. A
   message written offline waits here too, last, until the phone can send it
-- **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
-  chats (from `/subtask`, while they are open; one with a new answer still counts on the line), Commands
-  left running in the background (last output line, time, Stop) and To do. A chat on a coding job has the run's
-  state on top. Agents that have ended are folded at the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both
-- **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap
+- **All work** (`chat/allwork/`): every agent, command and side chat of the chat, and the builds it started, one row
+  each with its state and time ([below](#all-work)). A chat on a coding job has the job's state under Run in Chat settings
+  (`JobSheet.kt`)
+- **Work over its chat**: a build or side chat opens with a line on top, the parent's title and "2 of 3". A tap
   returns to where the parent was being read (`ChatPlace.kt`), which is a step like any other. The arrows go to the previous and next one of the
-  same kind (`chat/work/`, `Families`). A finished agent shows its report first, a running one its newest steps
+  same kind (`chat/work/`, `Families`)
 - A build of the old loop opens on its **tasks** ([runs.md](runs.md)): what needs you, who works on what and on which step, and each finished
   task's result and commit. The two icons in the header switch to the transcript and back, and Back from the transcript goes to the tasks only when you came from them. A round records the task it
   worked on, so results stay right when tasks are done out of order
@@ -502,14 +499,19 @@ On the phone the chat says how many builds it started (`buildsLine` in `ListLogi
 Archive and Restore move the builds too, and archiving a build chat also archives the chat that started it. Delete build
 archives one build and its sub-chats (`DELETE /api/sessions?id=&archive&only`), refused with 409 while it runs.
 
-On the phone the earlier sub-chats show above the live transcript as collapsed rows with their title, result line and
-commit (`GET /api/chat/subchats`); a tap opens one read-only, paged from `GET /api/chat/subchat-events`.
+The earlier sub-chats are rows of All work, each with its transcript, read-only and paged.
 
-## Agents
+## All work
 
-The phone's Running sheet, also opened by Agents in Chat settings, lists the running subagents with their latest step
-and time, and the ended ones with status, time and tokens. A tap opens the report, prompt and steps, and Back returns to
-the list. Ended agents of a Workflow call are listed under the workflow's name. A running
-agent's time counts from its Agent call, or from the server's live agent list when that call is not loaded.
+`GET /api/chat/work?chat=` lists every agent, command and side chat of a chat, the builds it started and its parts from
+before a `/clear` (`server/src/host/work.ts`, `session/work.ts`). It reads the events the host holds and, for a long chat,
+the older ones from the transcript, so nothing is missing after a restart. The commands an agent ran are on its own page.
+What needs you comes first, then what runs (the oldest first), what failed and what is done (the newest first). You can
+search in the titles and show only what failed. The order and the times are in `shared/fixtures/all-work.json`.
+
+A row opens its page from `GET /api/chat/work/page?chat=&id=&before=`: a command with its output and Show all of it, an
+agent with its prompt, report and steps, an earlier part with its transcript. A page that cannot be loaded says so, with
+Retry. A side chat or build opens as a chat. Stop is on each row that can be stopped, and Stop all stops them all. The
+app reads the rows again when work begins or ends, and the page of a running piece every 2 seconds.
 
 A chat rebuilt from its Claude session file after a host restart puts each subagent's steps right after its Agent call.

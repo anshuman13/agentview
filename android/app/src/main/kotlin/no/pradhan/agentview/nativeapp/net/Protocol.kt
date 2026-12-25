@@ -256,6 +256,31 @@ data class SubChat(
     val commit: SubChatCommit? = null
 )
 
+// shared/protocol.ts WorkRow: one row of All work of a chat.
+@Serializable
+data class WorkRow(
+    val id: String,
+    val kind: String,
+    val title: String = "",
+    val state: String = "",
+    val startedAt: Long = 0,
+    val endedAt: Long? = null,
+    val chat: String? = null,
+    val stop: Boolean = false
+)
+
+@Serializable
+data class WorkPage(
+    val row: WorkRow,
+    val command: String? = null,
+    val text: String = "",
+    val cut: Boolean = false,
+    val prompt: String = "",
+    val report: String? = null,
+    val events: List<ChatEvent> = emptyList(),
+    val earlier: Int = 0
+)
+
 // shared/protocol.ts RewindPreview: what a file rewind to before a prompt would change.
 @Serializable
 data class RewindPreview(

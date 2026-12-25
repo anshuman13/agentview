@@ -53,8 +53,8 @@ suspend fun Hub.terminals() = parseTerms(read("/api/terms"))
 fun Hub.newTerminal(failure: String, done: (Boolean) -> Unit) = write("/api/terms", "", failure, done)
 suspend fun Hub.sketches() = parseSketches(read("/api/sketches"))
 suspend fun Hub.featureUseCounts() = api.featureUse()
+suspend fun Hub.workPage(chat: String, id: String, before: String) = api.workPage(chat, id, before)
 suspend fun Hub.subChats(session: String, all: Boolean = false) = api.subChats(session, all)
-suspend fun Hub.subChatEvents(session: String, before: String) = api.subChatEvents(session, before)
 suspend fun Hub.rewindPreview(chat: String, id: String) = api.rewindPreview(chat, id)
 suspend fun Hub.searchMessages(
     q: String

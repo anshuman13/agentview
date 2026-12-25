@@ -43,7 +43,7 @@ class WorkLogicTest {
         assertEquals(Over("s1", "Trip plan", 2, 2, "b1", null), over("b2"))
         assertEquals(Over("s1", "Trip plan", 1, 2, null, "q2", true), over("q1"))
         assertEquals(Over("s2", "Trip plan", 2, 2, "q1", null, true), over("q2"))
-        assertEquals(listOf("q1", "q2"), Families(saved, live).sidesOf(main).map { it.id })
+        assertEquals(listOf("b1", "q1", "b2", "q2"), Families(saved, live).childrenOf(main).map { it.id })
         assertNull(over("m"))
         assertNull(over("x"))
     }

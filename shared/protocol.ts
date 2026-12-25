@@ -993,6 +993,35 @@ export type RestartWait = { id: string; title: string; why: BusyWhy };
 
 export type LiveAgent = { id: string; description: string; type: string; group?: string; startedAt: number };
 
+// One row of All work of a chat: an agent, a command, a side chat or build it started, or an earlier part of the chat from
+// before a /clear. id is the tool call of the first two and the session of the others.
+export type WorkRow = {
+  id: string;
+  kind: 'agent' | 'command' | 'side' | 'build' | 'earlier';
+  title: string;
+  state: 'needs' | 'running' | 'failed' | 'stopped' | 'done';
+  startedAt: number;
+  endedAt?: number;
+  // The open chat of a side chat or build.
+  chat?: string;
+  // It can be stopped on its own: with `stop_task`, or `interrupt` in its chat.
+  stop?: true;
+};
+
+// The page of a row, as GET /api/chat/work/page returns it. A command has its output, the others what was said and done.
+export type WorkPage = {
+  row: WorkRow;
+  command?: string;
+  // cut: it is only the first part, and GET /api/chat/output has all of it.
+  text?: string;
+  cut?: true;
+  prompt?: string;
+  report?: string;
+  events?: ChatEvent[];
+  // How many events are before these.
+  earlier?: number;
+};
+
 export type LiveNow = { text: string; at: number; done?: string; next?: string[] };
 
 export type LiveChat = {

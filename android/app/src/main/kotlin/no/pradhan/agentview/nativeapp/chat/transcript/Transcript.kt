@@ -52,8 +52,6 @@ import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
 import no.pradhan.agentview.nativeapp.app.hub.rewind
 import no.pradhan.agentview.nativeapp.chat.ChatFinds
-import no.pradhan.agentview.nativeapp.chat.SeekSubChat
-import no.pradhan.agentview.nativeapp.chat.SubChatRows
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.BuildCard
@@ -64,12 +62,10 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.PlanReady
 import no.pradhan.agentview.nativeapp.chat.buildpage.SaidByBuild
 import no.pradhan.agentview.nativeapp.chat.buildpage.said
 import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
-import no.pradhan.agentview.nativeapp.chat.foldRows
 import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.old.FoundList
 import no.pradhan.agentview.nativeapp.chat.old.OpenAtFound
-import no.pradhan.agentview.nativeapp.chat.rememberSubChats
 import no.pradhan.agentview.nativeapp.chat.running.waitedCommand
 import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
@@ -122,8 +118,6 @@ fun Transcript(
     failed: String? = null,
     sessionId: String? = null
 ) {
-    val subChats = rememberSubChats(hub, sessionId, chatId)
-    SeekSubChat(hub, subChats, finds.sub)
     val items = view.items
     val rows = view.rows
     val noEvents by hub.store.state.select { s -> s.events.all { it.queued } }
@@ -192,13 +186,6 @@ fun Transcript(
         pin.value = false
     }
     OpenAtFound(hub, finds, view, FoundList(list, listState, lead), leaveLatest, onOpenSteps)
-    LaunchedEffect(subChats.hit) {
-        val hit = subChats.hit ?: return@LaunchedEffect
-        leaveLatest()
-        listState.scrollToItem(lead + list.size + (if (earlier > 0) 1 else 0))
-        finds.found.value = hit
-        subChats.hit = null
-    }
 
     val aloud = rememberReadAloud(hub, chatId)
     val learned = rememberLearned(hub, sessionId ?: chatId, view.events, running)
@@ -268,9 +255,6 @@ fun Transcript(
                         )
                     }
                 }
-            }
-            if (subChats.subs.isNotEmpty()) {
-                item(key = "subchats") { SubChatRows(hub, subChats, chatId, cwd, finds.found.value) }
             }
             if (rows.isEmpty()) {
                 item(key = "empty") {

@@ -122,8 +122,8 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   10 minutes. Cancel takes out only what was dictated, not what you typed meanwhile. Talk in the + menu is the same
   without Stop: Send ends it and marks the prompt as spoken
 - **Chat settings**, from the chat's menu or the ring in the header: the name (a tap renames), Context with its ring, the
-  plan's usage when it runs high, More (the permission and how it writes), model, effort, account, transcript view, Add folder, the
-  Running sheet ("Agents · 3" or "Run"), Tools and Close chat, which stops the agent and keeps the chat in Sessions.
+  plan's usage when it runs high, More (the permission and how it writes), model, effort, account, transcript view, Add folder,
+  Run for a coding job, Tools and Close chat, which stops the agent and keeps the chat in Sessions.
   Add folder (Claude and Codex chats) shows the project list of a new chat and lets the agent use a second folder,
   kept per session in `~/.mekk/added-dirs.json`; each shows as a chip above the field with a close mark
 - **Page header**: every page has one header row: Back, the title and at most two icons. A line under

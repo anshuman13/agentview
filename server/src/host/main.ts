@@ -38,6 +38,7 @@ import { lastActive } from './summary.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
 import { restoreChats } from './restore/restoreChats.js';
+import { allWork, workPage } from './work.js';
 import { deleteChats, deleteOld, unmergedOf } from './remove/remove.js';
 import { SOCK } from '../socket.js';
 import { pidLock } from '../../../shared/node/pidLock.js';
@@ -140,6 +141,10 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id).view(req.limit);
     case 'events_before':
       return get(req.id).before(req.before, req.limit);
+    case 'work':
+      return allWork(get(req.id));
+    case 'work_page':
+      return workPage(get(req.id), req.row, req.before);
     case 'build_flow':
       return flow(get(req.id));
     case 'build':

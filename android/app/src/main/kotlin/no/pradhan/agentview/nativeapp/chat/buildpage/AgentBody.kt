@@ -23,17 +23,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.chat.agents.AgentBody
+import no.pradhan.agentview.nativeapp.chat.agents.agentWork
 import no.pradhan.agentview.nativeapp.chat.running.doingNow
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldSheet
 import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow
+import no.pradhan.agentview.nativeapp.chat.transcript.StepsOf
 import no.pradhan.agentview.nativeapp.chat.transcript.TaskLines
 import no.pradhan.agentview.nativeapp.chat.transcript.WorkDots
 import no.pradhan.agentview.nativeapp.chat.transcript.foldOf
 import no.pradhan.agentview.nativeapp.chat.transcript.gap
 import no.pradhan.agentview.nativeapp.chat.transcript.gapAbove
+import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
@@ -165,12 +168,13 @@ private fun TaskSheets(
 ) {
     over.steps?.let { id ->
         val fold = remember(view, id) { foldOf(view.folds, id) }
-        FoldSheet(page.hub, fold, live && fold?.last == true, cwd, view.agents, {
+        val turn = StepsOf(live && fold?.last == true, cwd, StepOutputs(page.hub.outputs, session), view.agents) {
             over.steps = null
             over.agent = it
-        }, session = session) { over.steps = null }
+        }
+        FoldSheet(page.hub, fold, turn) { over.steps = null }
     }
-    over.agent?.let { id -> AgentSheet(page, view, id, cwd, { over.agent = it }) { over.agent = null } }
+    over.agent?.let { id -> AgentSheet(page, view, id, { over.agent = it }) { over.agent = null } }
 }
 
 private fun LazyListScope.transcript(
@@ -208,14 +212,13 @@ private fun AgentSheet(
     page: BuildPage,
     view: ChatView,
     id: String,
-    cwd: String,
     onOpen: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val agent = view.agents.firstOrNull { it.id == id } ?: return
     Sheet(onDismiss, agent.description, padded = false) {
         Box(Modifier.fillMaxWidth().heightIn(max = sheetHeight()).keepScrollInside()) {
-            AgentBody(page.hub, agent, cwd, page.chat, onOpen)
+            AgentBody(page.hub, agentWork(agent), page.chat, onOpen)
         }
     }
 }

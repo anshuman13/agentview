@@ -55,8 +55,8 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.transcriptDensity
 
-// A find that waits for the messages, in this chat or in one of its earlier sub-chats, and what it found.
-class ChatFinds(val here: FindRequest?, val sub: FindRequest?, val found: MutableState<Found?>)
+// A find that waits for the messages, and what it found.
+class ChatFinds(val here: FindRequest?, val found: MutableState<Found?>)
 
 // The chat whose conversation shows.
 internal class ChatTalk(
@@ -121,7 +121,7 @@ private fun ColumnScope.OverBox(hub: Hub, talk: ChatTalk, asks: Boolean, withCha
     if (asks && keyboardOpen()) return
     val paused = talk.build?.run?.takeIf { talk.build.view == null && !it.engine && !asks }
     if (paused != null) PausedLine(hub, paused)
-    if (talk.build?.view != BuildView.Tasks) Running(hub, talk.work, talk.panels, withChats)
+    if (talk.build?.view != BuildView.Tasks) Running(hub, talk, withChats)
     WaitingStrip(hub, talk.live.id, talk.session)
     if (!asks) QuietLine(hub, talk.live.id)
     if (!asks) FullLine(hub, talk.session)
@@ -180,7 +180,7 @@ private fun Messages(hub: Hub, talk: ChatTalk) {
 private fun OldTasks(hub: Hub, talk: ChatTalk, run: ChatRun, list: LazyListState) {
     val pending by hub.store.state.select { it.pending }
     val waits = pending.ifEmpty { listOfNotNull(talk.live.asked) }
-    val facts = BuildFacts(talk.live, run, talk.work.allAgents, waits, talk.mode, talk.onOpenAgent)
+    val facts = BuildFacts(talk.live, run, talk.work.agents, waits, talk.mode, talk.onOpenAgent)
     BuildTasks(hub, facts, list, Modifier.fillMaxSize())
 }
 

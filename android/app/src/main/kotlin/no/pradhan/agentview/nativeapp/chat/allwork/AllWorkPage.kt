@@ -1,0 +1,151 @@
+package no.pradhan.agentview.nativeapp.chat.allwork
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.chat.work.openOver
+import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
+import no.pradhan.agentview.nativeapp.net.WorkRow
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.OneLine
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.RingState
+import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.SearchField
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberNow
+import no.pradhan.agentview.nativeapp.ui.select
+
+private enum class Look { All, Failed, Search }
+
+// Every agent, command and side chat of a chat, what runs first. A row opens its own page.
+@Composable
+internal fun AllWorkPage(hub: Hub, chat: String, onBack: () -> Unit) {
+    KeepAllWork(hub, chat)
+    val rows = hub.allWork.of(chat)
+    var look by rememberSaveable { mutableStateOf(Look.All) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val all = {
+        look = Look.All
+        query = ""
+    }
+    BackHandler(look != Look.All) { all() }
+    Column(Modifier.fillMaxSize()) {
+        when (look) {
+            Look.All -> AllHeader(hub, chat, rows.orEmpty(), onBack) { look = it }
+            Look.Failed -> PageHeader("All work", all, subtitle = { Sub("Failed") })
+            Look.Search -> {
+                PageHeader("Search in the work", all)
+                SearchField(query, { query = it }, "Search in the work", focus = true)
+            }
+        }
+        when {
+            rows == null -> NotRead(hub, chat)
+            rows.isEmpty() -> EmptyState("Nothing has run in this chat yet", small = false)
+            else -> WorkList(hub, chat, picked(rows, query, look == Look.Failed), look)
+        }
+    }
+}
+
+@Composable
+private fun AllHeader(hub: Hub, chat: String, rows: List<WorkRow>, onBack: () -> Unit, onLook: (Look) -> Unit) {
+    val title by hub.store.state.select(chat) { st -> st.live.firstOrNull { it.id == chat }?.title.orEmpty() }
+    val stops = rows.filter { it.stop }
+    PageHeader("All work", onBack, subtitle = if (title.isBlank()) null else ({ Sub(title) })) {
+        if (rows.isEmpty()) return@PageHeader
+        IconBtn("search", "Search in the work", { onLook(Look.Search) })
+        MoreButton { close ->
+            MenuItem("Failed", "error", {
+                close()
+                onLook(Look.Failed)
+            }, enabled = rows.any { it.state == "failed" })
+            MenuItem("Stop all", "debug-stop", {
+                close()
+                stops.forEach(hub::stopRow)
+            }, danger = true, enabled = stops.isNotEmpty() && !hub.readOnly)
+        }
+    }
+}
+
+@Composable
+internal fun Sub(text: String) = OneLine(text, style = Type.meta, color = av.fgMuted)
+
+@Composable
+private fun NotRead(hub: Hub, chat: String) {
+    val scope = rememberCoroutineScope()
+    if (!hub.allWork.failed(chat)) return Loading("Loading\u2026", small = false)
+    Missing("The work could not be loaded.") { scope.launch { hub.allWork.refresh(chat) } }
+}
+
+// One line on what could not be loaded, with Retry.
+@Composable
+internal fun Missing(text: String, onRetry: () -> Unit) = Column(
+    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8),
+    verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
+) {
+    Text(text, style = Type.body, color = av.fgMuted)
+    Button("Retry", onRetry)
+}
+
+@Composable
+private fun WorkList(hub: Hub, chat: String, rows: List<WorkRow>, look: Look) {
+    val clock = rememberNow(rows.any { it.live })
+    val groups = remember(rows, look) { if (look == Look.All) rows.groupBy { it.group } else mapOf(null to rows) }
+    if (rows.isEmpty()) return EmptyState("Nothing found")
+    LazyColumn(Modifier.fillMaxSize()) {
+        for ((group, some) in groups) {
+            if (group != null) item(key = group.name) { GroupHeading(group.head) }
+            items(some, key = { it.id }) { Row(hub, chat, it) { clock.value } }
+        }
+    }
+}
+
+@Composable
+private fun Row(hub: Hub, chat: String, r: WorkRow, now: () -> Long) {
+    val scope = rememberCoroutineScope()
+    val open = {
+        when {
+            r.kind != "side" && r.kind != "build" -> hub.openPiece(chat, r.id)
+            r.chat != null -> hub.openOver(r.chat)
+            else -> scope.launch { hub.openSavedOver(r.id) }.let {}
+        }
+    }
+    val stop: (@Composable () -> Unit)? = if (r.stop) ({ StopButton(hub, r) }) else null
+    ItemRow(r.title, open, RowLead.Ring(ring(r)), time = rowTime(r, now()), trailing = stop)
+}
+
+@Composable
+internal fun StopButton(hub: Hub, r: WorkRow) =
+    IconBtn("debug-stop", "Stop ${r.title}", { hub.stopRow(r) }, enabled = !hub.readOnly)
+
+private fun ring(r: WorkRow) = when (r.state) {
+    "needs" -> RingState.NeedsYou
+    "running" -> RingState.Working
+    "failed" -> RingState.Failed
+    "stopped" -> RingState.Task
+    else -> RingState.Done
+}

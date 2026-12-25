@@ -13,7 +13,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.withLive
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveAgent
-import no.pradhan.agentview.nativeapp.ui.plural
 
 // The sub-agents of a chat, newest first in the list.
 @Immutable
@@ -162,40 +161,4 @@ fun tokensText(n: Long): String = if (n < TOKENS_K) {
         if (n < TOKENS_ONE_DECIMAL_BELOW) "%.1fk tokens" else "%.0fk tokens",
         n / TOKENS_K.toDouble()
     )
-}
-
-fun agentMeta(a: Agent, now: Long): String = listOfNotNull(
-    a.type,
-    a.model,
-    elapsed((a.endedAt ?: now) - a.startedAt),
-    a.info?.usage?.let { tokensText(it.tokens) },
-    a.info?.usage?.let { plural(it.toolUses, "tool use") },
-    if (a.info?.background == true) "background" else null,
-).joinToString(" · ")
-
-fun agentGroups(agents: List<Agent>): List<Pair<String?, List<Agent>>> {
-    val runs = agents.mapNotNull { it.group }.toSet().size
-    fun stage(a: Agent): String? = a.group?.let { g ->
-        val phase = a.type.takeIf { it != "general-purpose" }.orEmpty()
-        if (phase.isEmpty()) g else if (runs > 1) "$g · $phase" else phase
-    }
-    val list = agents.reversed()
-    return agents.map(::stage).distinct().map { s -> s to list.filter { stage(it) == s } }.sortedBy { it.first != null }
-}
-
-fun agentTrailing(a: Agent, now: Long): String {
-    val took = elapsed((a.endedAt ?: now) - a.startedAt)
-    val usage = a.info?.usage
-    return if (a.group != null && usage != null) "$took · ${tokensText(usage.tokens)}" else took
-}
-
-fun agentRowMeta(a: Agent): String = listOf(
-    if (a.group != null) a.status.replaceFirstChar { it.uppercase() } else a.status,
-    if (a.item.steps.isNotEmpty()) plural(a.item.steps.size, "step") else "",
-    (if (a.status == "running") a.info?.progress else null) ?: a.lastStep,
-).filter { it.isNotEmpty() }.joinToString(" · ")
-
-fun agentBadge(agents: List<Agent>): Pair<Int, Boolean> {
-    val running = agents.count { it.status == "running" }
-    return if (running > 0) running to true else agents.size to false
 }

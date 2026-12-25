@@ -17,6 +17,9 @@ export type HostRequest =
   | { op: 'tool_call'; id: string; name: string; args: unknown }
   | { op: 'state'; id: string; limit?: number }
   | { op: 'events_before'; id: string; before: string; limit?: number }
+  | { op: 'work'; id: string }
+  // A row of it by its id; null when it is gone.
+  | { op: 'work_page'; id: string; row: string; before?: string }
   | { op: 'build_flow'; id: string }
   | { op: 'design'; id: string; act: DesignAct }
   | { op: 'plan'; id: string; slug: string; act: PlanAct }

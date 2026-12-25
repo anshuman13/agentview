@@ -37,7 +37,7 @@ class ChatAskScreenTest {
         confirmFirst = false
     )
 
-    private fun show() = rule.setContent { AgentViewTheme("light") { ChatScreen(fx.hub, {}) } }
+    private fun show() = rule.setContent { AgentViewTheme("light") { ChatScreen(fx.hub) } }
 
     @Test fun theBoxMakesRoomForARequest() {
         fx.show(finishedTurn())

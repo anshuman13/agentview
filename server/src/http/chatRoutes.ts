@@ -151,6 +151,13 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
         return failed(404, errText(err));
       }
     }),
+    'GET /api/chat/work': entry(({ chat }) => d.host.req({ op: 'work', id: chat.id })),
+    'GET /api/chat/work/page': entry(async ({ url, chat }) => {
+      const before = url.searchParams.get('before') ?? '';
+      const row = url.searchParams.get('id') ?? '';
+      const page = await d.host.req({ op: 'work_page', id: chat.id, row, ...(before && { before }) });
+      return page ?? failed(404, 'This piece of work is gone');
+    }),
     'ANY /api/chat/build-flow': entry(async ({ chat }) => {
       try {
         return await d.host.req({ op: 'build_flow', id: chat.id });

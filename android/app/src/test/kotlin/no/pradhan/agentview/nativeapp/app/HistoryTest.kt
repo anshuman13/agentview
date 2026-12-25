@@ -51,7 +51,7 @@ class HistoryTest {
                 (sessions.go(build).go(transcript).closeTo(build) to listOf("sessions", "assistant")),
             "a build opened on its conversation, then closed" to
                 (start.go(transcript).closeTo(build) to listOf("assistant")),
-            "an agent in a chat" to (chat.go(Place(AGENT_ROUTE, "x")) to listOf("chat a", "sessions", "assistant")),
+            "an agent in a chat" to (chat.go(Place(PIECE_ROUTE, "x")) to listOf("chat a", "sessions", "assistant")),
             "a page of the menu" to (tasks.go(Place("more/usage")) to listOf("tasks", "assistant")),
             "a tool" to (start.go(Place("more/tools")).go(Place("more/mcp")) to listOf("more/tools", "assistant")),
             "a meeting in Meetings" to (start.tap(Tab.Meetings).go(meeting) to listOf("meetings", "assistant")),
@@ -145,7 +145,7 @@ class HistoryTest {
 
     @Test fun theMarkedTabIsWhereYouAre() {
         assertEquals(Tab.Meetings, start.tap(Tab.Meetings).go(meeting).tab)
-        assertEquals(Tab.Sessions, start.go(a).go(Place(AGENT_ROUTE, "x")).tab)
+        assertEquals(Tab.Sessions, start.go(a).go(Place(PIECE_ROUTE, "x")).tab)
         assertEquals(null, start.go(Place(listRoute("wiki"))).go(library).tab)
     }
 }

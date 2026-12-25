@@ -64,9 +64,8 @@ internal class ChatActions(
     val name: String,
     // Null while the chat has no session to rename.
     val onRename: (() -> Unit)?,
-    // The row that opens the Running sheet, "Agents \u00b7 3" or "Run", null when there is nothing to show.
-    val work: String?,
-    val onWork: () -> Unit,
+    // Opens the coding job of the chat, null without one.
+    val onJob: (() -> Unit)?,
     val onTools: () -> Unit,
     val onClose: () -> Unit
 )
@@ -271,8 +270,8 @@ private fun ChatRows(chat: ChatActions, close: () -> Unit) = Group {
             go()
         }
     }
-    chat.work?.let {
-        ListRow(it, onClick = then(chat.onWork), trailing = { Chevron() })
+    chat.onJob?.let {
+        ListRow("Run", onClick = then(it), trailing = { Chevron() })
         Hairline()
     }
     ListRow("Tools", onClick = then(chat.onTools), trailing = { Chevron() })

@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
+import no.pradhan.agentview.nativeapp.chat.allwork.openAllWork
 import no.pradhan.agentview.nativeapp.chat.running.Now
 import no.pradhan.agentview.nativeapp.chat.running.nowLine
 import no.pradhan.agentview.nativeapp.chat.running.workTime
@@ -49,7 +50,7 @@ import no.pradhan.agentview.nativeapp.ui.rememberBeat
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
-// A run of tool steps as one quiet line in words; a tap opens its steps in a sheet.
+// A run of tool steps as one quiet line in words; a tap opens its steps.
 // A long press opens the turn's menu with the claims it read and proposed and the memories it wrote.
 @Composable
 internal fun TaskLines(
@@ -172,14 +173,15 @@ private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
     }
 }
 
-// The last line of a chat that works or waits for a command: what runs now, and for how long.
+// The last line of a chat that works or waits for a command: what runs now, and for how long. A tap opens All work.
 @Composable
 internal fun Working(hub: Hub, view: ChatView, cwd: String) {
     val session by hub.store.state.select { it.session }
     val line = remember(session, view.events, cwd) { nowLine(session, view.events, cwd) } ?: Now("Working", null)
     val now by rememberNow(line.since != null)
     Row(
-        Modifier.gap(Tokens.sp12).fillMaxWidth().semantics(mergeDescendants = true) {},
+        Modifier.gap(Tokens.sp6).fillMaxWidth().heightIn(min = Tokens.touch)
+            .clickable(onClickLabel = "Show all work") { session?.let { hub.openAllWork(it.id) } },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {

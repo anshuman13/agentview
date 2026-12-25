@@ -23,6 +23,13 @@ export function wholeOutput(text: string, max = WHOLE) {
   return `${head}\n\n… ${text.length - max} characters left out …\n\n${tail}`;
 }
 
+// What Claude Code answers at once for a command it leaves running, and the file the command writes to.
+const LEFT_RUNNING = /^Command (?:running in background|was \w+ backgrounded)/;
+const TASK_OUTPUT = /Output is being written to: (\/\S+\/tasks\/[\w-]+\.output)/;
+
+export const leftRunning = (text: string): { file?: string } | null =>
+  LEFT_RUNNING.test(text) ? { file: text.match(TASK_OUTPUT)?.[1] } : null;
+
 // The tools that write files, and the file one writes (a notebook edit names notebook_path).
 export const EDIT_TOOLS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 export const editedPath = (input: unknown) => {

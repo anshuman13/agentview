@@ -42,7 +42,6 @@ import { fileReply, sketchBody } from './designRoutes.js';
 import { tokensByChat } from '../usage/store.js';
 import { rootOf } from '../../../shared/chat/subChats.js';
 import { groupOf, listLinks, roundOf } from '../agent/subChats.js';
-import { pageBefore } from '../session/eventLog.js';
 import { wholeOutput } from '../agent/steps.js';
 import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
@@ -397,18 +396,6 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         }),
       );
       return rows.filter((r): r is SpawnedBuild => r !== null);
-    }),
-    // A saved sub-chat's events, read-only and paged like /api/chat/events, without starting the agent.
-    'ANY /api/chat/subchat-events': entry(async ({ url }) => {
-      const id = url.searchParams.get('session') ?? '';
-      const events = id ? await strategyOf(id).transcripts.read(id) : null;
-      if (!events) return failed(404, 'That chat has no saved transcript');
-      const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
-      try {
-        return pageBefore(events, url.searchParams.get('before') ?? '', Number.isNaN(limit) ? undefined : limit);
-      } catch (err) {
-        return failed(404, errText(err));
-      }
     }),
     // The whole output of a step: `chat` is an open chat or a saved one's session. text is null when it is gone.
     'ANY /api/chat/output': entry(async ({ url }) => {
