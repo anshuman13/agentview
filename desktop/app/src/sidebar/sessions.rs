@@ -541,15 +541,12 @@ impl Sidebar {
             .searching
             .then(|| parts::search(&self.filter, &c).mb(tokens::SPACE_4));
         let base = div().flex().flex_col().child(title).children(search);
+        if self.saved.is_empty() && (self.failed || needs.is_none()) {
+            return base.children(needs).child(self.nothing_el(&c, cx));
+        }
         let all = parts::link("all-chats", "All chats", &c)
             .debug_selector(|| "all-chats".into())
             .on_click(cx.listener(|s, _, _, cx| s.open_page(Page::AllChats, cx)));
-        if self.saved.is_empty() && (self.failed || needs.is_none()) {
-            return base
-                .children(needs)
-                .children(self.nothing_el(&c, cx))
-                .child(all.mt(tokens::SPACE_12));
-        }
         base.children(needs)
             .child(parts::heading("Projects", &c).children(personal.map(|p| Self::switch(p, &c, cx))))
             .child(list)
@@ -557,17 +554,20 @@ impl Sidebar {
     }
 
     // Without saved chats: they are on their way, there are none, or they did not load.
-    fn nothing_el(&self, c: &Colors, cx: &Context<Self>) -> Option<Div> {
+    fn nothing_el(&self, c: &Colors, cx: &Context<Self>) -> Div {
         if self.failed {
             let retry = kit::button("sessions-retry", "Retry", c).on_click(cx.listener(|s, _, _, cx| s.load_saved(cx)));
-            return Some(parts::nothing("The chats could not be loaded.", retry, c));
+            return parts::nothing("The chats could not be loaded.", retry, c);
         }
-        self.read.then(|| {
-            let new = kit::primary("sessions-first", "New chat", "", c)
-                .debug_selector(|| "sessions-first".into())
-                .on_click(cx.listener(|s, _, _, cx| s.new_here(cx)));
-            parts::nothing("No chats yet", new, c)
-        })
+        if !self.read {
+            return kit::loading_bars("sessions-loading", tokens::SPACE_12)
+                .px(tokens::SPACE_16)
+                .py(tokens::SPACE_12);
+        }
+        let new = kit::primary("sessions-first", "New chat", "", c)
+            .debug_selector(|| "sessions-first".into())
+            .on_click(cx.listener(|s, _, _, cx| s.new_here(cx)));
+        parts::nothing("No chats yet", new, c)
     }
 
     // The field over the list. Closing it shows every chat again.

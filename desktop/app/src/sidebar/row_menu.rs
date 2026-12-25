@@ -240,21 +240,21 @@ impl Sidebar {
         .detach();
     }
 
-    pub(super) fn note_el(&self, c: &Colors, cx: &Context<Self>) -> Option<Div> {
+    // An archived chat has a dark note with Undo. A failure stands at the foot of the list until it is closed.
+    pub(super) fn note_el(&self, window: &Window, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
         let note = self.note.as_ref()?;
-        let undo = note.archived.clone().map(|id| {
-            kit::action("chat-undo", "Undo", "history", c).on_click(cx.listener(move |s, _, _, cx| {
+        if let Some(id) = note.archived.clone() {
+            let undo = kit::toast_action("chat-undo", "Undo").on_click(cx.listener(move |s, _, _, cx| {
                 s.note = None;
                 s.restore(id.clone(), cx);
                 cx.notify();
-            }))
-        });
+            }));
+            return Some(kit::toast(note.text.clone(), undo, window, c).into_any_element());
+        }
         let close = kit::icon_button("chat-note", "close", c).on_click(cx.listener(|s, _, _, cx| {
             s.note = None;
             cx.notify();
         }));
-        let tone = if note.archived.is_some() { c.fg_strong } else { c.err };
-        let end = undo.into_iter().chain([close]).collect();
-        Some(kit::note(note.text.clone(), tone, end, c))
+        Some(kit::note(note.text.clone(), c.err, vec![close], c).into_any_element())
     }
 }

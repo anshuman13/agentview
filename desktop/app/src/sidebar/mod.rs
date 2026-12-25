@@ -1156,7 +1156,9 @@ impl Render for Sidebar {
                                     _ => self.sessions_view(focused, cx),
                                 }),
                         )
-                        .when(self.view == View::Sessions, |d| d.children(self.note_el(&c, cx))),
+                        .when(self.view == View::Sessions, |d| {
+                            d.children(self.note_el(window, &c, cx))
+                        }),
                 )
                 .when(!linked, |d| {
                     d.child(

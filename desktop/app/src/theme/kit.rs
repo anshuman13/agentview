@@ -675,6 +675,8 @@ struct Loading {
     id: ElementId,
     // None for a text.
     rows: Option<usize>,
+    // Between the lines of a text.
+    gap: Pixels,
 }
 
 // How wide the lines of a text on its way are.
@@ -700,7 +702,7 @@ impl RenderOnce for Loading {
         let Some(rows) = self.rows else {
             let bar = |w: f32| div().h(px(12.)).w(relative(w)).rounded(px(6.)).bg(c.field);
             let line = |w: f32| div().flex().items_center().h(px(36.)).child(bar(w));
-            return div().flex().flex_col().children(TEXT_BARS.map(line));
+            return div().flex().flex_col().gap(self.gap).children(TEXT_BARS.map(line));
         };
         let bar = |w: f32| div().h(px(10.)).w(relative(w)).rounded(tokens::R_ROW).bg(c.card_hover);
         let rows = (0..rows).map(|i| {
@@ -722,14 +724,19 @@ impl RenderOnce for Loading {
 
 // A page or card on its way: nothing at first, then its rows as muted bars.
 pub fn loading(id: impl Into<ElementId>, rows: usize) -> Div {
-    let (id, rows) = (id.into(), Some(rows));
-    div().w_full().child(Loading { id, rows })
+    let (id, rows, gap) = (id.into(), Some(rows), px(0.));
+    div().w_full().child(Loading { id, rows, gap })
 }
 
 // A text on its way: nothing at first, then loose bars like its lines.
 pub fn loading_text(id: impl Into<ElementId>) -> Div {
+    loading_bars(id, px(0.))
+}
+
+// The same bars, `gap` apart, for a list without cards.
+pub fn loading_bars(id: impl Into<ElementId>, gap: Pixels) -> Div {
     let id = id.into();
-    div().w_full().child(Loading { id, rows: None })
+    div().w_full().child(Loading { id, rows: None, gap })
 }
 
 // Under a field that was typed in while another device changed the same text: what the other wrote, and the choice.
@@ -802,6 +809,56 @@ pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, 
                 .child(div().min_w_0().child(text.into()))
                 .children(end),
         )
+}
+
+// What an action did, with its one way back: a dark note at the bottom right of the window, above the message box. Drawn
+// over everything from wherever it is a child; only the note itself takes clicks.
+pub fn toast(text: impl Into<SharedString>, undo: Stateful<Div>, window: &Window, c: &Colors) -> Deferred {
+    let size = window.viewport_size();
+    let card = div()
+        .occlude()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .w(px(340.))
+        .min_h(px(40.))
+        .pl(px(14.))
+        .pr(tokens::SPACE_6)
+        .py(tokens::SPACE_4)
+        .rounded(px(10.))
+        .bg(c.primary)
+        .text_color(c.on_primary)
+        .text_size(tokens::TEXT_SMALL)
+        .line_height(px(20.))
+        .child(div().flex_1().min_w_0().child(text.into()))
+        .child(undo);
+    let layer = div()
+        .flex()
+        .items_end()
+        .justify_end()
+        .w(size.width)
+        .h(size.height)
+        .pr(tokens::SPACE_16)
+        .pb(px(150.))
+        .font_weight(FontWeight::NORMAL)
+        .whitespace_normal()
+        .child(card);
+    deferred(anchored().position(point(px(0.), px(0.))).child(layer))
+}
+
+// The button in a `toast`.
+pub fn toast_action(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(28.))
+        .px(tokens::SPACE_12)
+        .rounded(tokens::R_CONTROL)
+        .cursor_pointer()
+        .hover(|d| d.opacity(0.8))
+        .child(label.into())
 }
 
 // A page and its note, which takes a strip of its own at the foot, so it hides no row and nothing above it moves.
