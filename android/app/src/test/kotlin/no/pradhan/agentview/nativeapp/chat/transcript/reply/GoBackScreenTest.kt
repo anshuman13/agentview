@@ -19,6 +19,7 @@ import no.pradhan.agentview.nativeapp.net.WentBack
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,6 +59,9 @@ class GoBackScreenTest {
         val session = SessionInfo(id = CHAT, sessionId = CHAT, cwd = CWD, wentBack = WentBack("u1", MESSAGE, 1))
         fx.hub.store.handle(ServerMessage.Init(CHAT, emptyList(), 0, session, emptyList()))
         waitFor("1 file changed back")
+        val line = rule.onNodeWithText("1 file changed back").fetchSemanticsNode().positionInRoot.y
+        val snack = SCREEN_END + fx.hub.shell.snackFloor.shift(SCREEN_END)
+        assertTrue("a message ends at $snack, over the line at $line", snack <= line)
         rule.onNodeWithText("Undo").performClick()
         rule.waitUntilDoesNotExist(hasText(MESSAGE) and hasSetTextAction(), WAIT_MS)
         assertEquals("", fx.hub.draft(CHAT))
@@ -65,6 +69,7 @@ class GoBackScreenTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
+        const val SCREEN_END = 100_000f
         const val MESSAGE = "A check is 40"
     }
 }

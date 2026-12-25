@@ -37,6 +37,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.ToastCard
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 
 internal const val GO_BACK = "Go back to before this"
@@ -143,10 +144,11 @@ private fun ChangedBack(preview: RewindPreview?) {
     preview?.note?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
 }
 
-// Over the box after going back, until the next message.
+// Over the box after going back, until the next message. Why an Undo was refused shows above it, so Undo can be tapped
+// again.
 @Composable
 internal fun WentBackLine(hub: Hub, chat: String, session: SessionInfo?) {
     val went = session?.wentBack?.takeIf { !hub.readOnly } ?: return
-    val at = Modifier.padding(horizontal = Tokens.listPad)
+    val at = Modifier.aboveSnacks(hub.shell.snackFloor).padding(horizontal = Tokens.listPad)
     ToastCard(wentLine(went.files), "Undo", { hub.undoGoBack(chat, went.text) }, at)
 }

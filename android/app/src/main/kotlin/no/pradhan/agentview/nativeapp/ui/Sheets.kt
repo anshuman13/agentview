@@ -476,7 +476,8 @@ fun MoreButton(
     }
 }
 
-// Where the input boxes on screen start, so a snack shows above them, also with the keyboard open.
+// Where the input boxes on screen, and a line with a button over one, start, so a snack shows above them, also with the
+// keyboard open.
 class SnackFloor {
     private val tops = mutableStateMapOf<Any, Float>()
 
@@ -490,7 +491,7 @@ class SnackFloor {
     fun shift(bottom: Float) = ((tops.values.minOrNull() ?: bottom) - bottom).coerceAtMost(0f)
 }
 
-// Marks an input box a snack must not cover.
+// Marks an input box, or a line with a button over one, that a snack must not cover.
 @Composable
 fun Modifier.aboveSnacks(floor: SnackFloor): Modifier {
     val box = remember { Any() }

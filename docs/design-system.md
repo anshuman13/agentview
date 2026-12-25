@@ -472,7 +472,8 @@ never import material3.
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb
 - `DateDialog`, `TimeDialog`: a day picker and a 24-hour time picker on `raised`
 - `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card.
-  `aboveSnacks` marks an input box; with its `SnackFloor` the host shows a message above that box, also over the keyboard
+  `aboveSnacks` marks an input box, or a line with a button over it; with its `SnackFloor` the host shows a message
+  above that, also over the keyboard
 
 **Status**
 - `Badge`: a pill with the status word: waiting, sent, done, failed, late, skipped, new or running. One per row
