@@ -1258,6 +1258,14 @@ const GET: Record<string, (u: URL) => unknown> = {
   ],
   '/api/paste': (u) => ({ path: `/tmp/pastes/${(u.searchParams.get('name') ?? 'file').replace(/[^\w.-]+/g, '-')}` }),
   '/api/repos': () => sessions.repos,
+  '/api/folders': (u) => {
+    const at = u.searchParams.get('path') || '/home';
+    const folders: Record<string, string[]> = {
+      '/home': ['Documents', 'work'],
+      '/home/work': ['old-site', 'shop-app'],
+    };
+    return { path: at, ...(at !== '/home' && { parent: at.replace(/\/[^/]+$/, '') }), folders: folders[at] ?? [] };
+  },
   '/api/new-chat': () => ({
     provider: 'claude',
     copies: true,

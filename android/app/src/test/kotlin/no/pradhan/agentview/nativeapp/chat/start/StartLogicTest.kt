@@ -1,12 +1,24 @@
 package no.pradhan.agentview.nativeapp.chat.start
 
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.NOT_CONNECTED
+import no.pradhan.agentview.nativeapp.net.Repo
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.StartHow
+import no.pradhan.agentview.nativeapp.net.Worktree
+import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.sessions.Workspace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class StartLogicTest {
     private class Kept : KeyValue {
@@ -20,14 +32,25 @@ class StartLogicTest {
     private val kv = Kept()
     private val draft = NewChatDraft(kv)
 
+    // shared/fixtures/project-list.json has 40 projects; the desktop app runs the same cases.
     @Test
-    fun projectSearchPutsNamesThatStartWithTheWordFirst() {
-        val repos = listOf("shop", "old-tile", "tile", "tile-web").map { RepoChoice("/w/$it", it, "~/w") }
-        fun found(q: String) = foundRepos(repos, q).map { it.name }
-        assertEquals(listOf("tile", "tile-web", "old-tile"), found("Til"))
-        assertEquals(listOf("tile-web"), found("web tile"))
-        assertEquals(repos.map { it.name }, found(" "))
-        assertEquals(emptyList<String>(), found("nothing"))
+    fun findsAProjectAsTheSharedCases() {
+        val all = Json.parseToJsonElement(File("../../shared/fixtures/project-list.json").readText()).jsonObject
+        fun <T> rows(k: String, of: KSerializer<T>) =
+            protocolJson.decodeFromJsonElement(ListSerializer(of), all.getValue(k))
+        val ws = Workspace(
+            rows("repos", Repo.serializer()),
+            rows("trees", Worktree.serializer()),
+            rows("chats", SavedSession.serializer())
+        )
+        fun found(q: String) = foundProjects(projectsByUse(emptyList(), ws), q).map { it.name }
+        for (c in all.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val expected = c.getValue("expected").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(c["name"].toString(), expected, found(c.getValue("query").jsonPrimitive.content))
+        }
+        val letters = all.getValue("letters").jsonObject
+        assertEquals(ws.repos.map { it.name }.toSet(), letters.keys)
+        for ((name, three) in letters) assertEquals(name, found(three.jsonPrimitive.content).first())
     }
 
     @Test

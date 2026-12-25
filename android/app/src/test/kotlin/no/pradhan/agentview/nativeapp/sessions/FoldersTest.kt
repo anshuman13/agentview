@@ -47,14 +47,6 @@ class FoldersTest {
     }
 
     @Test
-    fun projectsAreTheWaitingOnesThenTheNewest() {
-        val ws = Workspace(repos + Repo("empty", "/w/empty"), trees, listOf(saved("s1", "/w/agentview", 50)))
-        val waits = live("l2", "/wt/shop-x", pending = 1, active = 20)
-        assertEquals(listOf("shop", "agentview", "empty"), groupByRepo(listOf(waits), ws).map { it.name })
-        assertEquals(listOf("agentview", "shop", "empty"), groupByRepo(emptyList(), ws).map { it.name })
-    }
-
-    @Test
     fun subChatsFoldIntoTheirRootRowEverywhere() {
         val sub = SavedSession("k2", "task", "/w/agentview", null, 30, parentId = "k1", via = "build")
         val ws = Workspace(

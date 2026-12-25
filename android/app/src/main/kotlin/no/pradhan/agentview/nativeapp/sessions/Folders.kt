@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.sessions
 
-import no.pradhan.agentview.nativeapp.chat.start.RepoChoice
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -139,52 +138,12 @@ fun chatBranch(saved: String?, repo: String?): String? {
     return b.takeIf { !isDefaultBranch(it) }
 }
 
-// The line under a repo in a picker: its root folder and branch (web RepoPicker).
-fun repoDetail(r: Repo) = metaLine(r.root, if (r.kind == "new") "empty" else r.branch.ifEmpty { "no git" })
-
-class RepoGroup(val key: String, val name: String) {
-    var last = 0L
-        private set
-    var waiting = false
-
-    fun seen(at: Long) {
-        last = maxOf(last, at)
-    }
-}
-
 fun queryWords(q: String) = q.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
 
 fun matchesWords(words: List<String>, vararg texts: String?): Boolean {
     if (words.isEmpty()) return false
     val hay = texts.joinToString(" ") { it ?: "" }.lowercase()
     return words.all { hay.contains(it) }
-}
-
-fun newChatChoices(groups: List<RepoGroup>, ws: Workspace, sessionCwd: String?): Pair<String?, List<RepoChoice>> {
-    val here = sessionCwd?.ifEmpty {
-        null
-    }?.let { c -> folderKey(c, ws.repos, ws.trees) }?.takeIf { k -> groups.any { g -> g.key == k } }
-    return here to groups.sortedByDescending { g -> g.key == here }.map { g ->
-        RepoChoice(
-            g.key, g.name,
-            ws.repos.firstOrNull {
-                it.cwd == g.key
-            }?.let(::repoDetail)
-        )
-    }
-}
-
-// Every project once, the ones with a waiting chat first and then the newest.
-fun groupByRepo(live: List<LiveChat>, ws: Workspace): List<RepoGroup> {
-    val m = LinkedHashMap<String, RepoGroup>()
-    fun group(cwd: String) = folderKey(cwd, ws.repos, ws.trees).let { m.getOrPut(it) { RepoGroup(it, folderName(it)) } }
-    for (s in ws.saved) group(s.cwd).seen(s.lastModified)
-    for (c in live) {
-        group(c.cwd).seen(c.lastActive)
-        if (c.pending > 0) group(c.cwd).waiting = true
-    }
-    for (r in ws.repos) if (r.cwd !in m) group(r.cwd).seen(r.lastCommit.toLong())
-    return m.values.sortedByDescending { it.last }.sortedByDescending { it.waiting }
 }
 
 fun mutedIds(muted: Set<String>, saved: List<SavedSession>) = muted + saved.filter {

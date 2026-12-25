@@ -35,6 +35,10 @@
   "moreRepos": [
     { "name": "shop-app", "root": "/work", "kind": "app", "cwd": "/work/shop-app", "branch": "main", "dirty": 3, "lastCommit": 0, "paseo": false },
     { "name": "stock-import", "root": "/work", "kind": "data", "cwd": "/work/stock-import", "branch": "main", "dirty": 0, "lastCommit": 0, "paseo": false },
-    { "name": "handbook", "root": "/work", "kind": "docs", "cwd": "/work/handbook", "branch": "main", "dirty": 1, "lastCommit": 0, "paseo": false }
+    { "name": "handbook", "root": "/work", "kind": "docs", "cwd": "/work/handbook", "branch": "main", "dirty": 1, "lastCommit": 0, "paseo": false },
+    { "name": "newsletter", "root": "/work", "kind": "app", "cwd": "/work/newsletter", "branch": "main", "dirty": 0, "lastCommit": 0, "paseo": false },
+    { "name": "price-list", "root": "/work", "kind": "app", "cwd": "/work/price-list", "branch": "main", "dirty": 0, "lastCommit": 0, "paseo": false },
+    { "name": "notes-app", "root": "/work", "kind": "app", "cwd": "/work/notes-app", "branch": "main", "dirty": 0, "lastCommit": 0, "paseo": false },
+    { "name": "bike-shop", "root": "/work", "kind": "app", "cwd": "/work/bike-shop", "branch": "main", "dirty": 0, "lastCommit": 0, "paseo": false }
   ]
 }

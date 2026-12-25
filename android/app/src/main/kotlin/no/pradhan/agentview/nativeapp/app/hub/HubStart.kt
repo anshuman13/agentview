@@ -6,21 +6,17 @@ import no.pradhan.agentview.nativeapp.app.CHAT_ROUTE
 import no.pradhan.agentview.nativeapp.app.NEW_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.chat.modelGroup
-import no.pradhan.agentview.nativeapp.chat.start.RepoChoice
+import no.pradhan.agentview.nativeapp.chat.start.projectsByUse
+import no.pradhan.agentview.nativeapp.net.FolderList
 import no.pradhan.agentview.nativeapp.net.NewChatInfo
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.newSessionCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.sessions.groupByRepo
-import no.pradhan.agentview.nativeapp.sessions.newChatChoices
+import no.pradhan.agentview.nativeapp.sessions.folderKey
 
-// The project of the open chat, and all of them.
-internal fun Hub.projects(from: String?): Pair<String?, List<RepoChoice>> {
-    val ws = workspace.value
-    return newChatChoices(groupByRepo(store.state.value.live, ws), ws, from)
-}
+internal fun Hub.projects() = projectsByUse(store.state.value.live, workspace.value)
 
 // Opens the page of a new chat, in `project` when one is given. No chat is made before its Start.
 fun Hub.openNew(
@@ -28,10 +24,15 @@ fun Hub.openNew(
     from: String? = store.state.value.session?.cwd,
     text: ((String?) -> String)? = null
 ) {
-    val (here, all) = projects(from)
-    fresh.open(project, here ?: all.firstOrNull()?.key, text)
+    val ws = workspace.value
+    val here = from?.ifEmpty { null }?.let { folderKey(it, ws.repos, ws.trees) }
+    fresh.open(project, here ?: projects().firstOrNull()?.cwd, text)
     go(Place(NEW_ROUTE))
 }
+
+// The folders in one, or in the home folder of the Mac.
+internal suspend fun Hub.readFolders(path: String): FolderList =
+    protocolJson.decodeFromString(api.get("/api/folders?path=${enc(path)}"))
 
 internal suspend fun Hub.readNewInfo(cwd: String) {
     val got = attempt {

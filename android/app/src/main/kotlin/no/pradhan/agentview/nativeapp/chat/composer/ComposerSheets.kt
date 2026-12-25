@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
@@ -27,6 +26,7 @@ import no.pradhan.agentview.nativeapp.chat.effortChoices
 import no.pradhan.agentview.nativeapp.chat.router.RouterPicker
 import no.pradhan.agentview.nativeapp.chat.router.idOf
 import no.pradhan.agentview.nativeapp.chat.router.modelName
+import no.pradhan.agentview.nativeapp.chat.start.ProjectSheet
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.chat.transcript.VIEW_NOTE
 import no.pradhan.agentview.nativeapp.net.Capabilities
@@ -34,8 +34,6 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.net.newestModels
 import no.pradhan.agentview.nativeapp.ops.mcpToggleCmd
-import no.pradhan.agentview.nativeapp.sessions.groupByRepo
-import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
@@ -52,7 +50,6 @@ import no.pradhan.agentview.nativeapp.ui.Toggle
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.select
 
 private const val ROUTER_RUNTIME = "openrouter-native"
 
@@ -160,54 +157,35 @@ private fun ConnectorsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) 
     }
 }
 
-// The folders Claude may use besides the chat folder: the added ones to remove, then the repos to
-// add.
+// The folders the agent may use besides the chat folder: the added ones to remove, then the projects to add.
 @Composable
 private fun FoldersSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
     val dirs = session?.dirs.orEmpty()
-    val chats by hub.store.state.select { it.live }
-    val ws by hub.workspace.collectAsStateWithLifecycle()
-    val choices = newChatChoices(groupByRepo(chats, ws), ws, session?.cwd).second.filter {
-        it.key != null && it.key != session?.cwd && it.key !in dirs
-    }
-    val icon = { name: String -> @Composable { AvIcon(name, null, Tokens.iconMd, tint = av.fgMuted) } }
     val idle = session?.running != true && !hub.readOnly
-    Sheet({ onSheet(null) }, "Add folder", padded = false, full = false, onBack = { onSheet(Picker.Settings) }) {
-        if (dirs.isNotEmpty()) {
-            SectionHeader("Added")
-            Group {
-                dirs.forEachIndexed { i, d ->
-                    if (i > 0) Hairline(lead = true)
-                    ListRow(
-                        dirName(d),
-                        d,
-                        leading = icon("folder"),
-                        onClick = if (idle) {
-                            { hub.setDirs(dirs - d) }
-                        } else {
-                            null
-                        },
-                        trailing = { AvIcon("close", "Remove", Tokens.iconMd, tint = av.fgMuted) }
-                    )
-                }
-            }
-        }
-        SectionHeader("Repos")
+    ProjectSheet(
+        hub,
+        "Add folder",
+        null,
+        { if (idle) hub.setDirs(dirs + it) else hub.notify("Stop the chat before you change its folders") },
+        { onSheet(null) },
+        onBack = { onSheet(Picker.Settings) },
+        without = (dirs + listOfNotNull(session?.cwd)).toSet()
+    ) {
+        if (dirs.isEmpty()) return@ProjectSheet
+        SectionHeader("Added")
         Group {
-            choices.forEachIndexed { i, r ->
+            dirs.forEachIndexed { i, d ->
                 if (i > 0) Hairline(lead = true)
                 ListRow(
-                    r.name,
-                    r.key,
-                    leading = icon("folder"),
+                    dirName(d),
+                    d,
+                    leading = { AvIcon("folder", null, Tokens.iconMd, tint = av.fgMuted) },
                     onClick = if (idle) {
-                        {
-                            hub.setDirs(dirs + r.key!!)
-                            onSheet(null)
-                        }
+                        { hub.setDirs(dirs - d) }
                     } else {
                         null
-                    }
+                    },
+                    trailing = { AvIcon("close", "Remove", Tokens.iconMd, tint = av.fgMuted) }
                 )
             }
         }

@@ -141,7 +141,7 @@ private fun ProjectFacts(hub: Hub, cwd: String?) {
     val connected by hub.connected.collectAsStateWithLifecycle()
     LaunchedEffect(connected) { hub.refreshWorkspace() }
     LaunchedEffect(cwd, ws) {
-        if (cwd == null) hub.projects(null).second.firstOrNull()?.let { hub.fresh.pick(it.key) }
+        if (cwd == null) hub.projects().firstOrNull()?.let { hub.fresh.pick(it.cwd) }
     }
     LaunchedEffect(cwd, connected) { if (cwd != null) hub.readNewInfo(cwd) }
 }

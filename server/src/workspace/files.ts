@@ -7,7 +7,7 @@ import { SKETCH_DIRS, sketchRename, sketchTitle } from '../../../shared/text/ske
 import { MEKK_DIR, OLD_DIR } from '../../../shared/workspace/mekk.js';
 import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
 import { expandHome, workspaceRoots } from '../settings.js';
-import { type Encoding, isEncoding } from '../../../shared/protocol.js';
+import { type Encoding, type FolderList, isEncoding } from '../../../shared/protocol.js';
 import { decodeText, detectEncoding, encodeText } from './encoding.js';
 import { git } from './git.js';
 import { onDisk } from './mekk.js';
@@ -100,6 +100,19 @@ export async function renameSketch(cwd: string, name: string, title: string) {
 export async function deleteSketch(cwd: string, name: string) {
   await rm((await sketchFile(cwd, name)).abs);
   return { name };
+}
+
+// The folders in one, from the home folder on. Hidden ones are left out.
+export async function listFolders(asked: string): Promise<FolderList> {
+  const home = os.homedir();
+  const dir = path.resolve(expandHome(asked || '~'));
+  const entries = await readdir(dir, { withFileTypes: true });
+  const named = entries.filter((e) => !e.name.startsWith('.') && (e.isDirectory() || e.isSymbolicLink()));
+  // A link counts when it leads to a folder.
+  const stats = await Promise.all(named.map((e) => stat(path.join(dir, e.name)).catch(() => null)));
+  const folders = named.filter((_, i) => stats[i]?.isDirectory()).map((e) => e.name);
+  folders.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+  return { path: dir, ...(dir !== home && inside(dir, home) && { parent: path.dirname(dir) }), folders };
 }
 
 export async function listDir(cwd: string, rel: string) {

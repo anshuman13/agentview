@@ -1,0 +1,63 @@
+{
+  "repos": [
+    {"name": "bike-shop", "cwd": "/w/bike-shop", "lastCommit": 100},
+    {"name": "web-shop", "cwd": "/w/web-shop", "lastCommit": 101},
+    {"name": "newsletter", "cwd": "/w/newsletter", "lastCommit": 102},
+    {"name": "price-list", "cwd": "/w/price-list", "lastCommit": 103},
+    {"name": "notes-app", "cwd": "/w/notes-app", "lastCommit": 104},
+    {"name": "agenda-sync", "cwd": "/w/agenda-sync", "lastCommit": 105},
+    {"name": "bakery-orders", "cwd": "/w/bakery-orders", "lastCommit": 106},
+    {"name": "camp-booking", "cwd": "/w/camp-booking", "lastCommit": 107},
+    {"name": "club-members", "cwd": "/w/club-members", "lastCommit": 108},
+    {"name": "dance-class", "cwd": "/w/dance-class", "lastCommit": 109},
+    {"name": "energy-log", "cwd": "/w/energy-log", "lastCommit": 110},
+    {"name": "film-nights", "cwd": "/w/film-nights", "lastCommit": 111},
+    {"name": "garden-plan", "cwd": "/w/garden-plan", "lastCommit": 112},
+    {"name": "guest-list", "cwd": "/w/guest-list", "lastCommit": 113},
+    {"name": "hiking-maps", "cwd": "/w/hiking-maps", "lastCommit": 114},
+    {"name": "ice-rink", "cwd": "/w/ice-rink", "lastCommit": 115},
+    {"name": "invoice-mail", "cwd": "/w/invoice-mail", "lastCommit": 116},
+    {"name": "jazz-radio", "cwd": "/w/jazz-radio", "lastCommit": 117},
+    {"name": "kite-weather", "cwd": "/w/kite-weather", "lastCommit": 118},
+    {"name": "library-cards", "cwd": "/w/library-cards", "lastCommit": 119},
+    {"name": "meal-planner", "cwd": "/w/meal-planner", "lastCommit": 120},
+    {"name": "museum-guide", "cwd": "/w/museum-guide", "lastCommit": 121},
+    {"name": "nail-salon", "cwd": "/w/nail-salon", "lastCommit": 122},
+    {"name": "open-hours", "cwd": "/w/open-hours", "lastCommit": 123},
+    {"name": "parking-spots", "cwd": "/w/parking-spots", "lastCommit": 124},
+    {"name": "photo-wall", "cwd": "/w/photo-wall", "lastCommit": 125},
+    {"name": "quiz-night", "cwd": "/w/quiz-night", "lastCommit": 126},
+    {"name": "recipe-box", "cwd": "/w/recipe-box", "lastCommit": 127},
+    {"name": "repair-cafe", "cwd": "/w/repair-cafe", "lastCommit": 128},
+    {"name": "school-lunch", "cwd": "/w/school-lunch", "lastCommit": 129},
+    {"name": "ski-passes", "cwd": "/w/ski-passes", "lastCommit": 130},
+    {"name": "song-book", "cwd": "/w/song-book", "lastCommit": 131},
+    {"name": "tennis-court", "cwd": "/w/tennis-court", "lastCommit": 132},
+    {"name": "ticket-desk", "cwd": "/w/ticket-desk", "lastCommit": 133},
+    {"name": "travel-diary", "cwd": "/w/travel-diary", "lastCommit": 134},
+    {"name": "urban-bees", "cwd": "/w/urban-bees", "lastCommit": 135},
+    {"name": "vet-visits", "cwd": "/w/vet-visits", "lastCommit": 136},
+    {"name": "wine-cellar", "cwd": "/w/wine-cellar", "lastCommit": 137},
+    {"name": "yoga-studio", "cwd": "/w/yoga-studio", "lastCommit": 138},
+    {"name": "zoo-tour", "cwd": "/w/zoo-tour", "lastCommit": 139}
+  ],
+  "trees": [
+    {"cwd": "/copies/zoo-tour-1", "repo": "/w/zoo-tour", "name": "saturday"}
+  ],
+  "chats": [
+    {"sessionId": "s0", "title": "A chat", "cwd": "/w/bike-shop", "lastModified": 9000},
+    {"sessionId": "s1", "title": "A chat", "cwd": "/w/web-shop/site", "lastModified": 8000},
+    {"sessionId": "s2", "title": "A chat", "cwd": "/copies/zoo-tour-1", "lastModified": 7000},
+    {"sessionId": "s3", "title": "A chat", "cwd": "/w/bike-shop", "lastModified": 10},
+    {"sessionId": "s4", "title": "A chat", "cwd": "/gone/old-copy", "lastModified": 9500},
+    {"sessionId": "s5", "title": "A chat", "cwd": "/w/ice-rink", "lastModified": 50}
+  ],
+  "cases": [
+    {"name": "the five used last, a chat before any commit, and a chat in a copy counts", "query": "", "expected": ["bike-shop", "web-shop", "zoo-tour", "ice-rink", "yoga-studio"]},
+    {"name": "names that start with it, then names that have it", "query": "Shop", "expected": ["bike-shop", "web-shop"]},
+    {"name": "a start of the name wins over one used later", "query": "ki", "expected": ["kite-weather", "ski-passes", "parking-spots", "hiking-maps", "camp-booking"]},
+    {"name": "every word, in any order", "query": "night quiz", "expected": ["quiz-night"]},
+    {"name": "nothing", "query": "xyz", "expected": []}
+  ],
+  "letters": {"bike-shop": "bik", "web-shop": "web", "newsletter": "new", "price-list": "pri", "notes-app": "not", "agenda-sync": "age", "bakery-orders": "bak", "camp-booking": "cam", "club-members": "clu", "dance-class": "dan", "energy-log": "ene", "film-nights": "fil", "garden-plan": "gar", "guest-list": "gue", "hiking-maps": "hik", "ice-rink": "ice", "invoice-mail": "inv", "jazz-radio": "jaz", "kite-weather": "kit", "library-cards": "lib", "meal-planner": "mea", "museum-guide": "mus", "nail-salon": "nai", "open-hours": "ope", "parking-spots": "par", "photo-wall": "pho", "quiz-night": "qui", "recipe-box": "rec", "repair-cafe": "rep", "school-lunch": "sch", "ski-passes": "ski", "song-book": "son", "tennis-court": "ten", "ticket-desk": "tic", "travel-diary": "tra", "urban-bees": "urb", "vet-visits": "vet", "wine-cellar": "win", "yoga-studio": "yog", "zoo-tour": "zoo"}
+}

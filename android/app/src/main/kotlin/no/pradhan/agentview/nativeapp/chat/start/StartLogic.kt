@@ -6,24 +6,41 @@ import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.restoreUnsent
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.KeyValue
+import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.NOT_CONNECTED
 import no.pradhan.agentview.nativeapp.net.NewChatInfo
+import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.StartHow
 import no.pradhan.agentview.nativeapp.net.decodeOrKeep
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.sessions.Workspace
+import no.pradhan.agentview.nativeapp.sessions.folderKey
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import java.util.UUID
 
-class RepoChoice(val key: String?, val name: String, val detail: String? = null)
+// How many projects show before you search.
+private const val FEW = 5
 
-// The projects that have every word in their name or folder. The ones whose name starts with the first word come first,
-// else they keep their order.
-fun foundRepos(repos: List<RepoChoice>, query: String): List<RepoChoice> {
+// Every project, the one used last first: by its chats, also those in a copy of it, and by its last commit without any.
+fun projectsByUse(live: List<LiveChat>, ws: Workspace): List<Repo> {
+    val used = (ws.saved.map { it.cwd to it.lastModified } + live.map { it.cwd to it.lastActive })
+        .groupBy({ folderKey(it.first, ws.repos, ws.trees) }, { it.second })
+    return ws.repos.sortedWith(
+        compareByDescending<Repo> { used[it.cwd]?.max() ?: 0L }.thenByDescending { it.lastCommit }
+    )
+}
+
+// The first five, or the projects that have every word in their name or folder. The ones whose name starts with the
+// first word come first, then those that have it in the name. The cases are in shared/fixtures/project-list.json, for
+// the desktop app too.
+fun foundProjects(projects: List<Repo>, query: String): List<Repo> {
     val words = queryWords(query)
-    if (words.isEmpty()) return repos
-    return repos.filter { matchesWords(words, it.name, it.detail) }
-        .sortedByDescending { it.name.lowercase().startsWith(words.first()) }
+    if (words.isEmpty()) return projects.take(FEW)
+    return projects.filter { matchesWords(words, it.name, it.cwd) }.sortedBy {
+        val at = it.name.lowercase().indexOf(words.first())
+        if (at < 0) 2 else minOf(at, 1)
+    }
 }
 
 class StartChoice(val value: String, val label: String, val about: String) {

@@ -5,6 +5,7 @@ use gpui_kit::*;
 
 use super::{Start, rules};
 use crate::net::Repo;
+use crate::sidebar::Places;
 use crate::theme::{Colors, kit, tokens};
 use crate::workspace::files::fetch;
 
@@ -21,11 +22,18 @@ impl Start {
         let api = self.store.read(cx).api();
         fetch(
             cx,
-            move || Ok::<_, String>((api.repos()?, api.saved_sessions().unwrap_or_default())),
+            move || {
+                let repos = api.repos()?;
+                let chats = api.saved_sessions().unwrap_or_default();
+                // A chat in its own copy counts for its project.
+                let trees = api.worktrees();
+                let root = String::new();
+                Ok::<_, String>((Places { repos, trees, root }, chats))
+            },
             |s, got, cx| {
                 // Without an answer the last list stays, and Another folder works too.
-                if let Ok((repos, chats)) = got {
-                    (s.repos, s.chats) = (repos, chats);
+                if let Ok((places, chats)) = got {
+                    (s.places, s.chats) = (places, chats);
                     cx.notify();
                 }
             },
@@ -34,7 +42,7 @@ impl Start {
     }
 
     pub(super) fn shown(&self, cx: &App) -> Vec<&Repo> {
-        rules::projects(&self.repos, &self.chats, &self.query.read(cx).value())
+        rules::projects(&self.places, &self.chats, &self.query.read(cx).value())
     }
 
     pub(super) fn pick_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {

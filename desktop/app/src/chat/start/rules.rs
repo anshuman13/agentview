@@ -1,6 +1,6 @@
 // What can be chosen for a new chat, and which projects its list shows.
 use crate::net::{Repo, SavedSession};
-use crate::sidebar::projects::inside;
+use crate::sidebar::Places;
 
 #[derive(Debug, PartialEq)]
 pub struct Choice {
@@ -65,13 +65,13 @@ pub fn name(cwd: &str) -> &str {
 const FEW: usize = 5;
 
 // The projects used last, or those with every word in their name or folder: a name that starts with the first word
-// comes first.
-pub fn projects<'a>(repos: &'a [Repo], chats: &[SavedSession], query: &str) -> Vec<&'a Repo> {
+// comes first, then one that has it. The cases are in `shared/fixtures/project-list.json`, for Android too.
+pub fn projects<'a>(places: &'a Places, chats: &[SavedSession], query: &str) -> Vec<&'a Repo> {
     let used = |r: &Repo| {
-        let here = chats.iter().filter(|c| inside(&c.cwd, &r.cwd));
+        let here = chats.iter().filter(|c| places.home(&c.cwd) == r.cwd);
         here.map(|c| c.last_modified).fold(0., f64::max)
     };
-    let mut found: Vec<(f64, &Repo)> = repos.iter().map(|r| (used(r), r)).collect();
+    let mut found: Vec<(f64, &Repo)> = places.repos.iter().map(|r| (used(r), r)).collect();
     found.sort_by(|(a, x), (b, y)| b.total_cmp(a).then(y.last_commit.total_cmp(&x.last_commit)));
     let query = query.to_lowercase();
     let words: Vec<&str> = query.split_whitespace().collect();
@@ -83,6 +83,42 @@ pub fn projects<'a>(repos: &'a [Repo], chats: &[SavedSession], query: &str) -> V
         words.iter().all(|w| text.contains(w))
     };
     let mut found: Vec<&Repo> = found.into_iter().map(|(_, r)| r).filter(|r| has(r)).collect();
-    found.sort_by_key(|r| !r.name.to_lowercase().starts_with(first));
+    found.sort_by_key(|r| match r.name.to_lowercase().find(first) {
+        Some(0) => 0,
+        Some(_) => 1,
+        None => 2,
+    });
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    use super::*;
+
+    #[test]
+    fn finds_a_project_as_the_shared_cases() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/project-list.json");
+        let all: Value = serde_json::from_str(&std::fs::read_to_string(path).expect("read")).expect("json");
+        let places = Places {
+            repos: serde_json::from_value(all["repos"].clone()).expect("repos"),
+            trees: serde_json::from_value(all["trees"].clone()).expect("trees"),
+            ..Places::default()
+        };
+        let chats: Vec<SavedSession> = serde_json::from_value(all["chats"].clone()).expect("chats");
+        let found = |query: &str| {
+            let got = projects(&places, &chats, query);
+            got.into_iter().map(|r| r.name.as_str()).collect::<Vec<_>>()
+        };
+        for c in all["cases"].as_array().expect("cases") {
+            let got = found(c["query"].as_str().expect("query"));
+            assert_eq!(serde_json::json!(got), c["expected"], "{}", c["name"]);
+        }
+        let letters = all["letters"].as_object().expect("letters");
+        assert_eq!(letters.len(), places.repos.len());
+        for (name, three) in letters {
+            assert_eq!(found(three.as_str().expect("letters")).first(), Some(&name.as_str()));
+        }
+    }
 }

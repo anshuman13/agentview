@@ -75,6 +75,7 @@ import {
   removeWorktree,
 } from '../workspace/worktrees.js';
 import { deleteTrees } from '../workspace/chatTree.js';
+import { listFolders } from '../workspace/files.js';
 import { branchSlug, makeWorktree } from '../workspace/makeWorktree.js';
 import { savePaste } from './body.js';
 import { failed } from '../../../shared/node/json.js';
@@ -542,6 +543,7 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     ),
     'ANY /api/worktrees': entry(() => listWorktrees(liveCwds())),
     'ANY /api/repos': entry(() => listRepos()),
+    'GET /api/folders': entry(({ url }) => listFolders(url.searchParams.get('path') ?? '')),
     'GET /api/new-chat': entry(({ url }) =>
       d.host.req({ op: 'new_info', cwd: expandHome(url.searchParams.get('cwd') ?? '') }),
     ),

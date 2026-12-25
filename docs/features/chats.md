@@ -59,7 +59,8 @@ Redacted blocks arrive empty and Codex chats send none.
 - **New chat** (⌘N, `start/`, `store/fresh.rs`): one box in the middle of the page. Under it are the project, whether the
   chat works in the project or in its own copy, how it starts (Right away, Plan first or Build) and More, with the
   permission and how it writes. They are filled in as in the last chat of that project (`GET /api/new-chat`,
-  `host/start/how.ts`). No chat is made until you send, so none is left empty. If the start fails, the words and choices stay
+  `host/start/how.ts`). The project list shows the five used last, a search over all of them and Another folder
+  (`start/rules.rs`, as on the phone). No chat is made until you send, so none is left empty. If the start fails, the words and choices stay
   with the reason and Retry; what you type while it starts goes along to the chat
 - **Empty chat**: the box in the middle of the page with the project's name over it
 - **Header**: the title on one line, in full in its tooltip, the [branch](#a-worktree-per-chat) at its right, and for a chat started from another one a back arrow with
@@ -378,8 +379,9 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   the project (`GET /api/new-chat`). Words, files and choices are kept when you leave the page or the app stops, until
   the chat has started. No chat is made before Start. If the start fails, everything stays with the reason and Retry;
   what you type while it starts is in the chat's box. The chat gets the model of the last chat in the project, else the
-  one you picked last. The project sheet shows the 8 newest and searches all of them by name and folder. The desktop app
-  has its own page (New chat, under Desktop)
+  one you picked last. The project sheet shows the five used last (a chat in its own copy counts for its project), a
+  search over all of them by name and folder, and Another folder, which goes through the folders of the Mac from the
+  home folder (`GET /api/folders`). The desktop app has its own page (New chat, under Desktop)
 - **Fork from here** (Claude chats) opens an exact copy of the conversation up to that reply, titled "<title> (fork)";
   the parent is left as it is
 - **Rewind files** puts the files back to how they were before that prompt, later turns' edits included. The confirm

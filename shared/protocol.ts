@@ -1211,6 +1211,9 @@ export type NewChatInfo = {
   capabilities?: SessionInfo['capabilities'];
 };
 
+// GET /api/folders?path=: the names of the folders in one. Without a path it is the home folder, which has no parent.
+export type FolderList = { path: string; parent?: string; folders: string[] };
+
 export type ClientMessage =
   | { type: 'prompt'; text: string; id?: string; voice?: boolean }
   | { type: 'queue'; text: string; id?: string; voice?: boolean }

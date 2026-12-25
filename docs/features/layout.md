@@ -121,9 +121,9 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   without Stop: Send ends it and marks the prompt as spoken
 - **Chat settings**, from the chat's menu or the ring in the header: the name (a tap renames), Context with its ring, the
   plan's usage when it runs high, permission mode, model, effort, account, output style, transcript view, Add folder, the
-  Running sheet ("Agents · 3" or "Run"), Tools and Close chat, which stops the agent and keeps the chat in Sessions. Add folder (Claude chats) lets Claude use a second folder, kept per
-  session in
-  `~/.mekk/added-dirs.json`; each shows as a chip above the field with a close mark
+  Running sheet ("Agents · 3" or "Run"), Tools and Close chat, which stops the agent and keeps the chat in Sessions.
+  Add folder (Claude and Codex chats) shows the project list of a new chat and lets the agent use a second folder,
+  kept per session in `~/.mekk/added-dirs.json`; each shows as a chip above the field with a close mark
 - **Page header**: every page has one header row: Back, the title and at most two icons. A line under
   the title shows only where a date matters, as on a trip or a pull request
 - **Pull to refresh** syncs Home, Tasks, Meetings, the Library and Routines

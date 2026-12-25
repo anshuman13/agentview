@@ -14,8 +14,9 @@ use gpui_kit::*;
 use super::composer::OpenMore;
 use super::transcript::timeline;
 use super::{Composer, Transcript};
-use crate::net::{Repo, SavedSession};
+use crate::net::SavedSession;
 use crate::protocol::Sending;
+use crate::sidebar::Places;
 use crate::store::{Changed, Fresh, How, Store};
 use crate::theme::{Colors, Theme, kit, tokens};
 use rules::{Choice, PLACES, WAYS, chosen};
@@ -30,7 +31,7 @@ pub struct Start {
     // The projects stand open under their button, and what is typed over them.
     listing: bool,
     query: Entity<InputState>,
-    repos: Vec<Repo>,
+    places: Places,
     // By which the projects were used last.
     chats: Vec<SavedSession>,
     // Permission and how it writes.
@@ -65,7 +66,7 @@ impl Start {
             composer,
             listing: false,
             query,
-            repos: Vec::new(),
+            places: Places::default(),
             chats: Vec::new(),
             more: false,
             more_keys: cx.focus_handle(),

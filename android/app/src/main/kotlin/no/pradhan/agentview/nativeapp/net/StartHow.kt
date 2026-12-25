@@ -28,3 +28,7 @@ data class StartHow(
 // GET /api/new-chat: `how` is as in the last chat of the folder, and `copies` whether chats there can have their own.
 @Serializable
 data class NewChatInfo(val provider: String? = null, val copies: Boolean = false, val how: StartHow = StartHow())
+
+// GET /api/folders: the names of the folders in one, without `parent` in the home folder.
+@Serializable
+data class FolderList(val path: String, val parent: String? = null, val folders: List<String> = emptyList())

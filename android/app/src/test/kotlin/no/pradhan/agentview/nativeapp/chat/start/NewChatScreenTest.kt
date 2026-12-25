@@ -32,6 +32,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val WAIT_MS = 15_000L
+private const val FOLDERS = """{"path":"/home","folders":["work"]}"""
 private const val INFO = """{"provider":"claude","copies":true,"how":{"place":"project","start":"plan"}}"""
 
 @OptIn(ExperimentalTestApi::class)
@@ -40,7 +41,10 @@ private const val INFO = """{"provider":"claude","copies":true,"how":{"place":"p
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
 class NewChatScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
-    private val fx = ChatFixture(mapOf("/api/new-chat" to INFO), readOnly = false)
+    private val fx = ChatFixture(
+        mapOf("/api/new-chat" to INFO, "/api/folders" to FOLDERS),
+        readOnly = false
+    )
 
     @After fun close() = fx.close()
 
@@ -82,6 +86,16 @@ class NewChatScreenTest {
         rule.waitUntil(WAIT_MS) { fx.hub.history.value.top.route == CHAT_ROUTE }
         assertTrue(fx.hub.history.value.places.none { it.route == NEW_ROUTE })
         rule.waitUntilAtLeastOneExists(hasText("And test it"), WAIT_MS)
+    }
+
+    @Test fun anotherFolderCanBeAnyOnTheMac() {
+        open()
+        rule.onNode(hasText("Project")).performClick()
+        rule.waitUntilAtLeastOneExists(hasText("Another folder"), WAIT_MS)
+        rule.onNode(hasText("Another folder")).performClick()
+        rule.waitUntilAtLeastOneExists(hasText("work"), WAIT_MS)
+        rule.onNode(hasText("Use this")).performClick()
+        rule.waitUntil(WAIT_MS) { fx.hub.fresh.state.value.cwd == "/home" }
     }
 
     @Test fun aStartThatFailsKeepsTheWords() {

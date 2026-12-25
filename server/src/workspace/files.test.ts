@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { listFiles, readFileWithOriginal, safeResolve, writeFileText } from './files.js';
+import { listFiles, listFolders, readFileWithOriginal, safeResolve, writeFileText } from './files.js';
 import { git } from './git.js';
 
 describe('readFileWithOriginal access', () => {
@@ -71,4 +71,21 @@ describe('safeResolve', () => {
     expect(() => safeResolve('/repo', 'a/../../x')).toThrow('path outside project');
     expect(() => safeResolve('/repo', '/repo2/x')).toThrow('path outside project');
   });
+});
+
+it('listFolders gives the folders by name without hidden ones and files, and stops at the home folder', async () => {
+  const home = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-home-')));
+  const before = process.env.HOME;
+  process.env.HOME = home;
+  try {
+    for (const f of ['work/b10', 'work/b2', 'work/.git']) mkdirSync(path.join(home, f), { recursive: true });
+    const work = path.join(home, 'work');
+    writeFileSync(path.join(work, 'a.txt'), '');
+    symlinkSync(path.join(work, 'b2'), path.join(work, 'link'));
+    expect(await listFolders('')).toEqual({ path: home, folders: ['work'] });
+    expect(await listFolders(work)).toEqual({ path: work, parent: home, folders: ['b2', 'b10', 'link'] });
+  } finally {
+    process.env.HOME = before;
+    rmSync(home, { recursive: true, force: true });
+  }
 });
