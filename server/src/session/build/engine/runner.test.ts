@@ -43,7 +43,9 @@ const deps: RunnerDeps = {
 };
 const given = (a: Agent, text: string) => {
   prompts.push({ session: a.session, text });
-  return () => (script.shift() ?? ((x) => x.doTask()))(a, text);
+  // Taken now: a test can end before the agent acts, and the next test's script is not for it.
+  const act = script.shift() ?? ((x: Agent) => x.doTask());
+  return () => act(a, text);
 };
 
 const start = (tasks = ['One', 'Two', 'Three'], state: Partial<Build> = {}) => {
