@@ -941,6 +941,10 @@ impl AskCard {
                 .danger()
                 .outline()
                 .disabled(waits)
+                // Plain grey, not a paler red.
+                .when(waits, |b| {
+                    b.bg(c.field).border_color(transparent_black()).text_color(c.fg_muted)
+                })
                 .on_click(press)
         } else {
             button(if plan { "Start" } else { "Allow" }, "⌘Y")

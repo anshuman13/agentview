@@ -43,6 +43,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.asksWhy
 import no.pradhan.agentview.nativeapp.chat.composer.blockedRule
 import no.pradhan.agentview.nativeapp.chat.composer.buildHistory
 import no.pradhan.agentview.nativeapp.chat.composer.canSwitchToAuto
+import no.pradhan.agentview.nativeapp.chat.composer.changeName
 import no.pradhan.agentview.nativeapp.chat.composer.editFiles
 import no.pradhan.agentview.nativeapp.chat.composer.ghostFor
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
@@ -377,6 +378,8 @@ class SharedCasesTest {
         for (c in cases("read-page")) {
             val p = parsePending(c.getValue("request")) as Pending.Permission
             assertEquals(c.str("name"), c.getValue("page").jsonPrimitive.boolean, ownPage(p))
+            val title = c["title"]?.jsonPrimitive?.content ?: continue
+            assertEquals(c.str("name"), title, changeName(p))
         }
     }
 

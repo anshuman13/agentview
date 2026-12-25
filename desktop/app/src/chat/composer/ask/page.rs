@@ -5,12 +5,12 @@ use gpui_kit::component::ElementExt;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::super::pending::plan_feedback;
+use super::super::pending::{change_name, plan_feedback};
 use super::{AskCard, KEPT, STEP, field, note};
 use crate::chat::head::title;
 use crate::chat::transcript::timeline::markdown;
 use crate::diff::Snippet;
-use crate::protocol::ClientMessage;
+use crate::protocol::{ClientMessage, PendingRequest};
 use crate::theme::{Colors, kit, tokens};
 
 const HEAD_H: Pixels = px(48.);
@@ -214,16 +214,9 @@ impl AskCard {
     }
 
     fn page_name(&self) -> String {
-        match &self.files[..] {
-            _ if self.is_plan() => "Plan".into(),
-            [] => "Change".into(),
-            [(first, _), rest @ ..] => {
-                let more = rest.iter().filter(|(path, _)| path != first).count();
-                if more > 0 {
-                    return format!("{} files", more + 1);
-                }
-                first.rsplit('/').next().unwrap_or(first).to_owned()
-            }
+        match &self.request {
+            PendingRequest::Permission { tool_name, input, .. } if !self.is_plan() => change_name(tool_name, input),
+            _ => "Plan".into(),
         }
     }
 
@@ -430,20 +423,34 @@ impl AskCard {
         )
     }
 
+    // In the place of a change that can't be read.
+    fn unread(c: &Colors, cx: &mut Context<Self>) -> Div {
+        let retry = kit::button("read-retry", "Retry", c)
+            .debug_selector(|| "read-retry".into())
+            .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)));
+        let line = "This change could not be loaded. Allow waits until you can read it.";
+        div()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_12)
+            .px(tokens::SPACE_12)
+            .py(tokens::SPACE_8)
+            .rounded(tokens::R_CARD)
+            .bg(c.field)
+            .child(div().flex_1().min_w_0().text_color(c.fg_muted).child(line))
+            .child(retry)
+    }
+
     pub(super) fn draw_page(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let body = if !self.store.read(cx).chats.settled {
             column(self.wide())
                 .pt(tokens::SPACE_16)
-                .child(kit::loading("read-loading", 5))
+                .child(kit::loading_text("read-loading"))
                 .into_any_element()
         } else if self.broken() {
-            let retry = kit::button("read-retry", "Retry", c)
-                .debug_selector(|| "read-retry".into())
-                .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)));
-            let line = "This change could not be loaded. Allow waits until you can read it.";
             column(self.wide())
                 .pt(tokens::SPACE_16)
-                .child(kit::failed(line, Some(retry), c))
+                .child(Self::unread(c, cx))
                 .into_any_element()
         } else {
             self.page_body(self.why(), c, cx)

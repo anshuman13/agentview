@@ -52,6 +52,10 @@ internal fun pageName(paths: List<String>): String = paths.distinct().let {
     }
 }
 
+// Desktop pending.rs change_name (shared/fixtures/read-page.json).
+internal fun changeName(p: Pending.Permission): String =
+    pageName(editFiles(p.toolName, p.input).map { it.path }.filter { it.isNotEmpty() })
+
 // The body and buttons of a request for a long change: its files, and the way to its page.
 @Composable
 internal fun ChangeAsk(p: Pending.Permission, hub: Hub) {
@@ -72,7 +76,7 @@ internal fun ChangeAsk(p: Pending.Permission, hub: Hub) {
     if (reading) {
         val close = { reading = false }
         ChangePage(
-            name = pageName(files.map { it.path }),
+            name = changeName(p),
             chat = chatName(hub),
             change = Change(p.input, { parts(p) }) { hub.open(hub.store.wanted) },
             onBack = close,

@@ -285,6 +285,30 @@ pub fn changes<'a>(tool: &str, input: &'a Value) -> Vec<Change<'a>> {
     read.unwrap_or_default()
 }
 
+// What the page of a change is called: its file, also when the change can't be read, or how many files it has
+// (`shared/fixtures/read-page.json`, phone `changeName`).
+pub fn change_name(tool: &str, input: &Value) -> String {
+    let path = |edit: &Value| -> Option<String> {
+        let path = edit.get("file_path").and_then(Value::as_str);
+        path.filter(|p| !p.is_empty()).map(str::to_owned)
+    };
+    let mut paths: Vec<String> = match tool {
+        "MultiEdit" => {
+            let edits = input.get("edits").and_then(Value::as_array);
+            let each = edits.into_iter().flatten().filter(|e| e.is_object());
+            each.filter_map(|e| path(e).or_else(|| path(input))).collect()
+        }
+        _ => path(input).into_iter().collect(),
+    };
+    paths.sort();
+    paths.dedup();
+    match &paths[..] {
+        [] => "Change".into(),
+        [one] => one.rsplit('/').next().unwrap_or(one).to_owned(),
+        more => format!("{} files", more.len()),
+    }
+}
+
 // The quiet line under a request: how many wait behind it. Empty when none does.
 pub fn more_after(more: usize) -> String {
     match more {
@@ -340,6 +364,11 @@ mod tests {
         for c in &cases {
             let request: PendingRequest = serde_json::from_value(c["request"].clone()).unwrap();
             assert_eq!(paged(&request), c["page"], "{}", c["name"]);
+            if let Some(title) = c.get("title") {
+                let input = &c["request"]["input"];
+                let tool = c["request"]["toolName"].as_str().unwrap();
+                assert_eq!(change_name(tool, input), *title, "{}", c["name"]);
+            }
         }
     }
 

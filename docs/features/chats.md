@@ -105,8 +105,8 @@ Redacted blocks arrive empty and Codex chats send none.
   in the place of Allow, in both apps. The whole change opens as a page, on the Mac at the left of the chat and on the
   phone over the whole screen. Go to the end jumps there, and Allow comes once the last line was on screen; Deny is always
   there. Back, or Escape, leaves the request open. What you write in the chat's box beside the page denies the change with
-  that as the reason. A change that can't be read says so with Retry and has no Allow. The phone's review of a turn has Read
-  the change in the place of Keep where a card would cut the change (`composer/ask/page.rs`, phone `ReadPage.kt` and
+  that as the reason. The page has the name of its file, also while it loads. A change that can't be read says so with
+  Retry and has no Allow. The phone's review of a turn has Read the change in the place of Keep where a card would cut the change (`composer/ask/page.rs`, phone `ReadPage.kt` and
   `ChangeAsk.kt` in `chat/composer/`, `read-page.json`)
 - **A request has the place of the box**: on the Mac, while a card shows over it the empty box is gone, and its keys go to the
   card. With words in it, or while you speak, the box stays (`put_away` in `composer/mod.rs`). The phone does the same, and

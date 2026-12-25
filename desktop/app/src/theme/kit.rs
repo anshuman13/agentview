@@ -659,8 +659,12 @@ const LOAD_WAIT: Duration = Duration::from_millis(300);
 #[derive(IntoElement)]
 struct Loading {
     id: ElementId,
-    rows: usize,
+    // None for a text.
+    rows: Option<usize>,
 }
+
+// How wide the lines of a text on its way are.
+const TEXT_BARS: [f32; 6] = [0.62, 0.48, 0.71, 0.55, 0.4, 0.66];
 
 impl RenderOnce for Loading {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
@@ -679,8 +683,13 @@ impl RenderOnce for Loading {
         if !*late.read(cx) {
             return div();
         }
+        let Some(rows) = self.rows else {
+            let bar = |w: f32| div().h(px(12.)).w(relative(w)).rounded(px(6.)).bg(c.field);
+            let line = |w: f32| div().flex().items_center().h(px(36.)).child(bar(w));
+            return div().flex().flex_col().children(TEXT_BARS.map(line));
+        };
         let bar = |w: f32| div().h(px(10.)).w(relative(w)).rounded(tokens::R_ROW).bg(c.card_hover);
-        let rows = (0..self.rows).map(|i| {
+        let rows = (0..rows).map(|i| {
             // Two widths, so that the bars read as rows of text.
             let w = if i % 2 == 0 { 0.45 } else { 0.32 };
             div()
@@ -699,7 +708,14 @@ impl RenderOnce for Loading {
 
 // A page or card on its way: nothing at first, then its rows as muted bars.
 pub fn loading(id: impl Into<ElementId>, rows: usize) -> Div {
-    div().w_full().child(Loading { id: id.into(), rows })
+    let (id, rows) = (id.into(), Some(rows));
+    div().w_full().child(Loading { id, rows })
+}
+
+// A text on its way: nothing at first, then loose bars like its lines.
+pub fn loading_text(id: impl Into<ElementId>) -> Div {
+    let id = id.into();
+    div().w_full().child(Loading { id, rows: None })
 }
 
 // Under a field that was typed in while another device changed the same text: what the other wrote, and the choice.
