@@ -113,7 +113,7 @@ impl WaitingPage {
         cx.notify();
     }
 
-    fn close(&mut self, cx: &mut Context<Self>) {
+    pub fn close(&mut self, cx: &mut Context<Self>) {
         (self.open, self.changing, self.note) = (false, None, None);
         cx.notify();
     }

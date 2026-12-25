@@ -176,12 +176,16 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   and closing the app. A send that fails says why over the card, and Send becomes Retry. The newest 30 requests are kept, on
   the Mac in `gpui-answers.json` beside the drafts (`store/drafts.rs`), on the phone in `chat/composer/KeptReplies.kt`. How
   picks and words make one answer is in `ask-replies.json`. This also holds for a child's card in the running line
-- **Running line** (`chat/running/`): above the box, what runs in this chat: agents, builds, side chats and commands. One
-  thing shows its name, latest step or output line, time and Stop. Several are counted ("2 agents, 1 command") and a click
-  lists them, what needs you first. A build has Build all, Resume or Pause and Open spec, and a child's permission or
-  question is answered in its row. The chat's own build has its line above this one, and its helpers show in the build's
-  list only ([runs.md](runs.md)). While the chat's own card shows, both lines are muted and leave out that it needs you.
-  A click on a command shows its output, on a build or side chat opens it. The rules are shared with the phone (`build-rows.json`, `build-card.json`, `agent-rows.json`)
+- **Running line** (`chat/running/`): above the box, the builds this chat started and its side chats that ask. One shows
+  its name and state. Several are counted ("2 builds, 1 side chat") and a click lists them, what needs you first. A build
+  has Build all, Resume or Pause and Open spec, and a child's permission or question is answered in its row. The chat's own
+  build has its line above this one. While the chat's own card shows, both lines are muted and leave out that it needs you.
+  A click on a row opens its chat. The rules are shared with the phone (`build-rows.json`, `build-card.json`)
+- **All work** (`chat/work/`, [below](#all-work)): the line All work over the box, or a click on the line that says what
+  runs now, opens the table in the place of the conversation, which stands at the right. Each row has its step, state and
+  time, and Stop when it can be stopped. A row opens its own page there, and a step of an agent the page of that step. A
+  command's page has Copy once all of its output is here. A side chat or build opens as a chat, and another chat closes
+  the page. The rows of a chat are kept while the app runs, so its page opens at once
 - **Design of a build in the old loop** (`desktop/app/src/design/step/`, [runs.md](runs.md#design-step)): right of the chat while its build waits for a choice, a
   design or the spec; Build closes it. In a narrow window it takes the chat's place, with a way back. Closed, a line above
   the box says what waits and opens it. It starts with the three paths, the picked one marked with its reason, Change, and

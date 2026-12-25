@@ -595,7 +595,7 @@ pub fn code_block(text: &str, color: Hsla, c: &Colors) -> AnyElement {
     code_box(color, c).child(text).into_any_element()
 }
 
-pub(super) fn code_box(color: Hsla, c: &Colors) -> Div {
+pub(in crate::chat) fn code_box(color: Hsla, c: &Colors) -> Div {
     div()
         .mt(tokens::SPACE_4)
         .p(tokens::SPACE_8)

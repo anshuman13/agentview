@@ -24,7 +24,7 @@ pub enum Whole {
 }
 
 impl Whole {
-    fn of(answer: NetResult<Option<String>>) -> Self {
+    pub fn of(answer: NetResult<Option<String>>) -> Self {
         match answer {
             Ok(Some(text)) => {
                 let parts = parts(&text);
@@ -50,6 +50,37 @@ fn parts(text: &str) -> Vec<SharedString> {
     lines.chunks(PART_LINES).map(|l| l.join("\n").into()).collect()
 }
 
+// The lines of a whole output, which draws only those in sight.
+pub fn whole_lines(parts: &[SharedString], state: &ListState) -> List {
+    let parts = parts.to_vec();
+    list(state.clone(), move |i, _, _| {
+        div().w_full().child(parts[i].clone()).into_any()
+    })
+}
+
+// Under a first part: that it is one, and how to load the rest.
+pub fn rest_line(whole: &Whole, step: &str, c: &Colors, load: impl Fn(&mut App) + 'static) -> Div {
+    let load = |label: &'static str| {
+        kit::button(ElementId::Name(format!("whole-{step}").into()), label, c)
+            .debug_selector(|| "whole-output".into())
+            .on_click(move |_, _, cx| load(cx))
+    };
+    let row = div()
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_8)
+        .pt(tokens::SPACE_8)
+        .text_color(c.fg_muted);
+    match whole {
+        Whole::Loading => row
+            .child(icon("loading", px(14.), c.fg_muted))
+            .child("Loading the rest"),
+        Whole::Gone => row.child("Only the first part is shown. The rest is gone."),
+        Whole::Failed => row.child("The rest could not be loaded.").child(load("Retry")),
+        _ => row.child("Only the first part is shown.").child(load("Show all of it")),
+    }
+}
+
 impl RowView {
     fn load_whole(&mut self, step: String, cx: &mut Context<Self>) {
         let Some(list) = self.list.upgrade() else { return };
@@ -72,36 +103,16 @@ impl RowView {
     // `step` is the id of the tool call the output is of.
     pub(super) fn output(&self, step: &str, text: &str, cut: bool, c: &Colors, cx: &Context<Self>) -> Option<Div> {
         if let Whole::Here(parts, state) = &self.whole {
-            let parts = parts.clone();
-            let lines = list(state.clone(), move |i, _, _| {
-                div().w_full().child(parts[i].clone()).into_any()
-            });
-            return Some(code_box(c.fg, c).h(TALL).child(lines.size_full()));
+            return Some(code_box(c.fg, c).h(TALL).child(whole_lines(parts, state).size_full()));
         }
         let first = (!text.is_empty()).then(|| code_box(c.fg, c).child(text.to_owned()));
         if !cut {
             return first;
         }
-        let load = |label: &'static str| {
-            let step = step.to_owned();
-            kit::button(ElementId::Name(format!("whole-{step}").into()), label, c)
-                .debug_selector(|| "whole-output".into())
-                .on_click(cx.listener(move |r, _, _, cx| r.load_whole(step.clone(), cx)))
-        };
-        let row = div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .pt(tokens::SPACE_8)
-            .text_color(c.fg_muted);
-        let row = match self.whole {
-            Whole::Loading => row
-                .child(icon("loading", px(14.), c.fg_muted))
-                .child("Loading the rest"),
-            Whole::Gone => row.child("Only the first part is shown. The rest is gone."),
-            Whole::Failed => row.child("The rest could not be loaded.").child(load("Retry")),
-            _ => row.child("Only the first part is shown.").child(load("Show all of it")),
-        };
+        let (this, id) = (cx.weak_entity(), step.to_owned());
+        let row = rest_line(&self.whole, step, c, move |cx| {
+            let _ = this.update(cx, |r, cx| r.load_whole(id.clone(), cx));
+        });
         Some(div().children(first).child(row))
     }
 }

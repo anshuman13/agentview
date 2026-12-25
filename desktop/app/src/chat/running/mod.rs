@@ -1,5 +1,5 @@
-// The line above the box for what runs in this chat: agents, builds, side chats and commands. One thing shows as its row;
-// several are counted and open as a list, what needs you first. A child's request is answered in its row.
+// The line above the box for the builds of this chat and its side chats that ask. One shows as its row; several are
+// counted and open as a list, what needs you first. A child's request is answered in its row.
 pub(super) mod now;
 pub(super) mod rules;
 mod view;
@@ -13,9 +13,7 @@ use rules::{Act, Item};
 
 use super::composer::ask::Asks;
 use crate::protocol::{ClientMessage, SpawnedBuild};
-use crate::shell::wake::{self, Ticking};
 use crate::store::{Changed, Drafts, Store};
-use crate::time::now_ms;
 
 type Key = (String, usize, Vec<Value>);
 
@@ -29,20 +27,13 @@ pub struct Running {
     unread: bool,
     read: Option<Task<()>>,
     work: Vec<Item>,
-    // The agents the build's line stands for.
-    taken: HashSet<String>,
     open: bool,
     // The chat asks something itself: its card says so, and this is one muted line.
     quiet: bool,
-    // The commands whose output shows.
-    details: HashSet<String>,
     // The rows whose button was used, by `Item::state`.
     used: HashSet<String>,
     failed: Option<String>,
     asks: Asks,
-    // The times last drawn, and the clock that says when one changes.
-    times: Vec<String>,
-    tick: Option<Ticking>,
     _sub: Subscription,
 }
 
@@ -66,15 +57,11 @@ impl Running {
             unread: false,
             read: None,
             work: Vec::new(),
-            taken: HashSet::new(),
             open: false,
             quiet: false,
-            details: HashSet::new(),
             used: HashSet::new(),
             failed: None,
             asks: Asks::new(drafts),
-            times: Vec::new(),
-            tick: None,
             _sub: sub,
         }
     }
@@ -102,7 +89,6 @@ impl Running {
             self.key = None;
             self.open = false;
             self.failed = None;
-            self.details.clear();
             self.used.clear();
         }
         if self.quiet != quiet {
@@ -116,39 +102,15 @@ impl Running {
         self.gather(cx);
     }
 
-    pub fn leave_out(&mut self, taken: HashSet<String>, cx: &mut Context<Self>) {
-        if self.taken != taken {
-            self.taken = taken;
-            self.gather(cx);
-        }
-    }
-
     fn gather(&mut self, cx: &mut Context<Self>) {
-        let mut work = rules::work(&self.store.read(cx).chats, &self.builds);
-        work.retain(|i| !self.taken.contains(&i.id));
+        let work = rules::work(&self.store.read(cx).chats, &self.builds);
         if work == self.work {
             return;
         }
         self.work = work;
         self.open &= self.work.len() > 1;
         self.used.retain(|u| self.work.iter().any(|i| i.state() == *u));
-        let timed = self.work.iter().any(|i| i.started.is_some());
-        if timed != self.tick.is_some() {
-            self.tick = timed.then(|| wake::ticking(cx, |r, cx| r.ticked(cx)));
-        }
         cx.notify();
-    }
-
-    fn ticked(&self, cx: &mut Context<Self>) {
-        if self.listed() && self.clocks() != self.times {
-            cx.notify();
-        }
-    }
-
-    fn clocks(&self) -> Vec<String> {
-        let now = now_ms();
-        let time = |i: &Item| i.started.map_or_else(String::new, |at| rules::time(now - at));
-        self.work.iter().map(time).collect()
     }
 
     fn load(&mut self, cx: &mut Context<Self>) {
@@ -176,9 +138,6 @@ impl Running {
         let Some(item) = self.work.get(i) else { return };
         let child = item.chat.clone().unwrap_or_else(|| self.chat.clone());
         let msg = match act {
-            Act::StopTask => ClientMessage::StopTask {
-                tool_use_id: item.id.clone(),
-            },
             Act::StopTurn => ClientMessage::Interrupt,
             Act::Run { run, op, .. } => ClientMessage::Run { run: run.clone(), op },
             Act::OpenSpec(path) => {
@@ -202,15 +161,9 @@ impl Running {
         cx.notify();
     }
 
-    // A click on a row: a command shows its output, a build or side chat opens.
+    // A click on a row opens its chat.
     fn pick(&mut self, i: usize, cx: &mut Context<Self>) {
         let Some(item) = self.work.get(i) else { return };
-        if item.detail.is_some() {
-            if !self.details.remove(&item.id) {
-                self.details.insert(item.id.clone());
-            }
-            return cx.notify();
-        }
         let (chat, session) = (item.chat.clone(), item.id.clone());
         self.store.update(cx, |s, cx| match chat {
             Some(chat) => s.open(&chat, cx),

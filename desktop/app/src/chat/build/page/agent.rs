@@ -11,14 +11,10 @@ use gpui_kit::*;
 
 use super::plan::small;
 use super::{BuildPage, Log};
-use crate::chat::transcript::rows::{Row, rows, said, step_label};
-use crate::chat::transcript::timeline;
-use crate::protocol::{BuildAct, BuildNeeds, BuildState, BuildTask, BuildTry, ChatEvent, Sending, TaskState};
+use crate::chat::transcript::{self, timeline};
+use crate::protocol::{BuildAct, BuildNeeds, BuildState, BuildTask, BuildTry, TaskState};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, kit, tokens};
-
-// What shows of a message before Show all: the brief of a task is long.
-const SHORT: usize = 400;
 
 // What this body keeps for itself: its fields and folds.
 pub(super) struct State {
@@ -204,108 +200,29 @@ impl BuildPage {
                 .into_any_element()
         });
         let cwd = self.cwd(cx);
-        let rows = rows(&log.events, live, &self.agent_state.open);
-        let drawn = rows.iter().filter_map(|r| self.log_row(r, &log.events, &cwd, c, cx));
+        let page = cx.weak_entity();
+        let drawn = transcript::log::Log {
+            events: &log.events,
+            cwd: &cwd,
+            live,
+            open: &self.agent_state.open,
+            toggle: Rc::new(move |key, cx| {
+                let _ = page.update(cx, |p, cx| {
+                    if !p.agent_state.open.remove(key) {
+                        p.agent_state.open.insert(key.to_owned());
+                    }
+                    cx.notify();
+                });
+            }),
+            flat: false,
+            step: None,
+        };
+        let drawn = drawn.rows(c);
         let out: Vec<AnyElement> = earlier.into_iter().chain(drawn).collect();
         if out.is_empty() {
             return vec![small("Nothing to show yet", c.fg_muted).into_any_element()];
         }
         out
-    }
-
-    fn log_row(
-        &self,
-        row: &Row,
-        events: &[ChatEvent],
-        cwd: &str,
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Option<AnyElement> {
-        if let Some(fold) = &row.fold {
-            let failed = (fold.failed > 0).then(|| {
-                div()
-                    .flex_none()
-                    .text_color(c.err)
-                    .child(format!("· {} failed", fold.failed))
-            });
-            let head = self
-                .toggle(&row.key, c, cx)
-                .child(kit::icon(
-                    if fold.open { "chevron-down" } else { "chevron-right" },
-                    px(12.),
-                    c.fg_muted,
-                ))
-                .child(div().min_w_0().child(fold.words.clone()))
-                .children(failed);
-            return Some(head.into_any_element());
-        }
-        let line = |text: String| small(text, c.fg_muted).pl(tokens::SPACE_16).into_any_element();
-        Some(match events.get(row.event)? {
-            ChatEvent::User { text, .. } => self.your_words(&row.key, text, c, cx),
-            ChatEvent::Assistant { text, .. } => {
-                timeline::markdown(&format!("build-log-{}", row.key), &said(text)).into_any_element()
-            }
-            ChatEvent::ToolUse {
-                name, input, summary, ..
-            } => {
-                let (tool, object) = step_label(name, input, summary, cwd);
-                line(format!("{tool} {}", object.replace('\n', " ")))
-            }
-            ChatEvent::Blocked { reason, .. } => line(format!("Blocked: {reason}")),
-            ChatEvent::System { text, error, .. } => {
-                let tone = if *error { c.err } else { c.fg_muted };
-                small(text.clone(), tone).into_any_element()
-            }
-            ChatEvent::Result { text, stopped, .. } => {
-                let text = if *stopped { "Stopped".to_owned() } else { text.clone() };
-                small(text, c.fg_muted).into_any_element()
-            }
-            _ => return None,
-        })
-    }
-
-    // A message to the agent. Of a long one, such as the brief of the task, only the start shows.
-    fn your_words(&self, key: &str, text: &str, c: &Colors, cx: &Context<Self>) -> AnyElement {
-        let cut = text.char_indices().nth(SHORT).map(|(i, _)| i);
-        let Some(cut) = cut else {
-            return timeline::user(text, false, Sending::Taken, None, c);
-        };
-        let open = self.agent_state.open.contains(key);
-        let shown = if open {
-            text.to_owned()
-        } else {
-            format!("{}…", text[..cut].trim_end())
-        };
-        let more = self
-            .toggle(key, c, cx)
-            .justify_end()
-            .child(if open { "Show less" } else { "Show all" });
-        div()
-            .flex()
-            .flex_col()
-            .child(timeline::user(&shown, false, Sending::Taken, None, c))
-            .child(more)
-            .into_any_element()
-    }
-
-    // A muted line that opens and closes what `key` names.
-    fn toggle(&self, key: &str, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
-        let (id, hover) = (key.to_owned(), c.fg_strong);
-        div()
-            .id(ElementId::Name(format!("build-log-open-{key}").into()))
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_4)
-            .text_size(tokens::TEXT_SMALL)
-            .text_color(c.fg_muted)
-            .cursor_pointer()
-            .hover(move |d| d.text_color(hover))
-            .on_click(cx.listener(move |p, _, _, cx| {
-                if !p.agent_state.open.remove(&id) {
-                    p.agent_state.open.insert(id.clone());
-                }
-                cx.notify();
-            }))
     }
 
     // A task takes a message until it is done, a step only an answer.

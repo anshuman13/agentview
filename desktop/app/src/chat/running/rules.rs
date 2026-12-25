@@ -1,14 +1,12 @@
-// What runs in the open chat, from the live list, its loaded events and the builds it started. The phone's
-// `RunningLogic.kt` runs the same cases (`shell-rows.json`, `build-rows.json`, `build-card.json`, `agent-rows.json`).
+// What the line above the box says: the builds the open chat started and its side chats that ask. All else that runs is
+// in All work. The phone runs the same cases (`build-rows.json`, `build-card.json`).
 use serde::Deserialize;
 
-use crate::chat::{head, later, plain_name};
-use crate::protocol::{AgentEvent, ChatEvent, LiveChat, PendingRequest, SessionInfo, SpawnedBuild};
+use crate::chat::plain_name;
+use crate::protocol::{ChatEvent, LiveChat, PendingRequest, SessionInfo, SpawnedBuild};
 use crate::store::Chats;
-use crate::time::now_ms;
 
 const START_BUILD: &str = "mcp__agentview__start_build";
-const OUTPUT_MAX: usize = 160;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,12 +17,6 @@ pub struct Shell {
     pub started_at: i64,
     pub ended_at: Option<i64>,
     pub command: Option<String>,
-    pub output: Option<String>,
-    #[serde(default)]
-    pub failed: bool,
-    #[serde(default)]
-    pub stopped: bool,
-    pub exit_code: Option<i64>,
     // It runs until it is stopped, such as a dev server, so the chat does not wait for it.
     #[serde(default)]
     pub stays: bool,
@@ -41,27 +33,21 @@ pub struct LiveAgent {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    Agent,
     Build,
     Side,
-    Command,
 }
 
 impl Kind {
     fn noun(self) -> &'static str {
         match self {
-            Self::Agent => "agent",
             Self::Build => "build",
             Self::Side => "side chat",
-            Self::Command => "command",
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Act {
-    // An agent or a command, by its tool call.
-    StopTask,
     // A side chat's turn.
     StopTurn,
     // A build's run: what it does and the button's label.
@@ -76,18 +62,15 @@ pub enum Act {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     pub kind: Kind,
-    // The tool call of an agent or command, the session of a build or side chat.
+    // Its session.
     pub id: String,
-    // The live chat of a build or side chat.
+    // Its live chat.
     pub chat: Option<String>,
     pub title: String,
-    // Its latest step, state or output.
+    // Its state.
     pub line: String,
-    pub started: Option<i64>,
     pub needs: bool,
     pub acts: Vec<Act>,
-    // What a command ran and wrote.
-    pub detail: Option<String>,
     pub ask: Option<PendingRequest>,
 }
 
@@ -115,35 +98,6 @@ pub fn shell_label(s: &Shell) -> String {
         .find(|t| !t.is_empty())
         .unwrap_or("Shell command")
         .to_owned()
-}
-
-pub fn shell_detail(s: &Shell) -> String {
-    let output = s.output.as_deref().filter(|o| !o.is_empty());
-    let none = if s.ended_at.is_some() {
-        "No output"
-    } else {
-        "No output yet"
-    };
-    let command = s.command.as_ref().filter(|c| !c.is_empty()).map(|c| format!("$ {c}"));
-    let code = s.exit_code.filter(|_| s.failed);
-    [
-        command,
-        Some(output.unwrap_or(none).to_owned()),
-        code.map(|c| format!("[exited with code {c}]")),
-        s.stopped.then(|| "[killed]".to_owned()),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join("\n")
-}
-
-// The newest line a command wrote.
-fn last_output(s: &Shell) -> String {
-    let line = s.output.as_deref().unwrap_or_default().lines().rev();
-    line.map(str::trim)
-        .find(|l| !l.is_empty())
-        .map_or_else(|| "No output yet".to_owned(), |l| l.chars().take(OUTPUT_MAX).collect())
 }
 
 pub fn build_status(state: &str) -> &str {
@@ -236,18 +190,15 @@ fn build_item(b: &SpawnedBuild, chats: &Chats) -> Item {
             b.title.clone()
         },
         line: joined(&[status, &rest]),
-        started: None,
         needs,
         acts: act.into_iter().chain(b.spec.clone().map(Act::OpenSpec)).collect(),
-        detail: None,
         ask,
     }
 }
 
-// A side chat that works or asks; None for one that is at rest.
-fn side_item(c: &LiveChat) -> Option<Item> {
-    let needs = c.pending > 0;
-    (needs || c.running).then(|| Item {
+// A side chat that asks.
+fn side_item(c: &LiveChat) -> Item {
+    Item {
         kind: Kind::Side,
         id: c.session_id.clone().unwrap_or_else(|| c.id.clone()),
         chat: Some(c.id.clone()),
@@ -256,66 +207,10 @@ fn side_item(c: &LiveChat) -> Option<Item> {
         } else {
             c.title.clone()
         },
-        line: match (needs, c.later, c.stalled) {
-            (true, ..) => "Needs you".to_owned(),
-            (_, Some(at), _) => later::row(at, now_ms()),
-            (.., true) => "No activity for 10 min".to_owned(),
-            _ => "Working".to_owned(),
-        },
-        started: None,
-        needs,
+        line: "Needs you".to_owned(),
+        needs: true,
         acts: if c.running { vec![Act::StopTurn] } else { Vec::new() },
-        detail: None,
         ask: c.request.clone(),
-    })
-}
-
-// An agent's start and name. Its own event wins once loaded, but began no later than the live list says.
-pub fn agent_names(own: Option<(i64, &str)>, live: (i64, &str)) -> (i64, String) {
-    let (at, name) = own.map_or(live, |own| (own.0.min(live.0), own.1));
-    let name = if name.is_empty() { "Sub-agent" } else { name };
-    (at, name.to_owned())
-}
-
-fn agent_item(l: &LiveAgent, own: Option<&AgentEvent>, can_stop: bool) -> Item {
-    let (started, title) = agent_names(
-        own.map(|a| (a.started_at, a.description.as_str())),
-        (l.started_at, &l.description),
-    );
-    Item {
-        kind: Kind::Agent,
-        id: l.id.clone(),
-        chat: None,
-        title,
-        line: own
-            .and_then(|a| a.progress.clone())
-            .filter(|p| !p.is_empty())
-            .unwrap_or_else(|| "Working".to_owned()),
-        started: Some(started),
-        needs: false,
-        // An agent of a group stops with the group.
-        acts: if can_stop && l.group.is_none() {
-            vec![Act::StopTask]
-        } else {
-            Vec::new()
-        },
-        detail: None,
-        ask: None,
-    }
-}
-
-fn shell_item(s: &Shell, can_stop: bool) -> Item {
-    Item {
-        kind: Kind::Command,
-        id: s.tool_use_id.clone(),
-        chat: None,
-        title: shell_label(s),
-        line: last_output(s),
-        started: Some(s.started_at),
-        needs: false,
-        acts: if can_stop { vec![Act::StopTask] } else { Vec::new() },
-        detail: Some(shell_detail(s)),
-        ask: None,
     }
 }
 
@@ -337,7 +232,7 @@ pub fn command(session: &SessionInfo) -> Option<(String, i64)> {
 }
 
 // The sessions a chat goes by: a /clear gives it a new one.
-fn sessions(chats: &Chats) -> Vec<&str> {
+pub fn sessions(chats: &Chats) -> Vec<&str> {
     let live = chats.live.iter().find(|c| c.id == chats.session.id);
     [
         chats.session.session_id.as_deref(),
@@ -354,37 +249,24 @@ pub fn agents(chats: &Chats) -> Vec<LiveAgent> {
     read(live.and_then(|c| c.rest.get("agentList")))
 }
 
-// Everything that runs in the open chat, what needs you first.
+// The builds that are open and the side chats that ask, what needs you first.
 pub fn work(chats: &Chats, builds: &[SpawnedBuild]) -> Vec<Item> {
-    let session = &chats.session;
     let mine = sessions(chats);
-    let can_stop = head::can(session, "stopTask");
-    let own = |id: &str| {
-        chats.events.iter().rev().find_map(|e| match e {
-            ChatEvent::Agent(a) if a.tool_use_id == id => Some(a.as_ref()),
-            _ => None,
-        })
-    };
-    let agents = agents(chats);
-    let agents = agents.iter().map(|l| agent_item(l, own(&l.id), can_stop));
     let open = builds.iter().filter(|b| b.state != "done" && b.state != "stopped");
     let sides = chats.live.iter().filter(|c| {
         let of = c.rest.get("sideOf").and_then(serde_json::Value::as_str);
-        c.id != session.id && of.is_some_and(|s| mine.contains(&s))
+        c.pending > 0 && c.id != chats.session.id && of.is_some_and(|s| mine.contains(&s))
     });
-    let shells = running_shells(session);
-    let mut all: Vec<Item> = agents
-        .chain(open.map(|b| build_item(b, chats)))
-        .chain(sides.filter_map(side_item))
-        .chain(shells.iter().map(|s| shell_item(s, can_stop)))
+    let mut all: Vec<Item> = (open.map(|b| build_item(b, chats)))
+        .chain(sides.map(side_item))
         .collect();
     all.sort_by_key(|i| !i.needs);
     all
 }
 
-// "2 agents, 1 command".
+// "2 builds, 1 side chat".
 pub fn counts(work: &[Item]) -> String {
-    [Kind::Agent, Kind::Build, Kind::Side, Kind::Command]
+    [Kind::Build, Kind::Side]
         .into_iter()
         .filter_map(|k| match work.iter().filter(|i| i.kind == k).count() {
             0 => None,

@@ -157,20 +157,6 @@ impl Build {
         cx.notify();
     }
 
-    // Its helpers, which the line of running work leaves out. While the flow is read again a new one goes by its name.
-    pub fn helper_ids(&self, cx: &App) -> HashSet<String> {
-        if !self.shows() {
-            return HashSet::new();
-        }
-        let tasks = self.flow.iter().flat_map(|f| &f.lanes).flat_map(|l| &l.tasks);
-        let mut ids: HashSet<String> = tasks.filter_map(|t| t.agent_id.clone()).collect();
-        if self.read.is_some() {
-            let live = agents(&self.store.read(cx).chats).into_iter();
-            ids.extend(live.filter(|a| rules::names_task(&a.description, None)).map(|a| a.id));
-        }
-        ids
-    }
-
     fn asking(&self) -> bool {
         self.key.as_ref().is_some_and(|k| k.pending > 0)
     }
@@ -298,16 +284,10 @@ impl Build {
     }
 
     pub fn took(&mut self, got: Result<Option<BuildFlow>, String>, cx: &mut Context<Self>) {
-        let reading = self.read.take().is_some();
+        self.read = None;
         let got = got.map(|flow| flow.map(rules::plain_names));
         match got {
-            Ok(flow) if self.failed.is_none() && flow == self.flow => {
-                // The agents left out by name meanwhile are known now.
-                if reading {
-                    cx.emit(Read);
-                }
-                return;
-            }
+            Ok(flow) if self.failed.is_none() && flow == self.flow => return,
             Ok(flow) => (self.flow, self.failed) = (flow, None),
             Err(e) => self.failed = Some(format!("Build not loaded: {e}")),
         }
@@ -453,11 +433,6 @@ impl Build {
         })
     }
 }
-
-// The flow was read again and says the same.
-pub struct Read;
-
-impl EventEmitter<Read> for Build {}
 
 // The newest event of an agent that `is` picks.
 fn agent_event(chats: &Chats, is: impl Fn(&AgentEvent) -> bool) -> Option<&AgentEvent> {

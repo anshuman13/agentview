@@ -15,6 +15,7 @@ mod start;
 pub(crate) mod transcript;
 mod voice;
 mod waiting;
+mod work;
 
 pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::ask::{Allow, AlwaysAllow, Deny};
@@ -50,6 +51,7 @@ use transcript::place::{Place, Seek};
 use transcript::row::RowView;
 use waiting::page::WaitingPage;
 use waiting::{Ask, ShowAll, TakenBack, Waiting};
+use work::AllWork;
 
 use crate::design::step::DesignStep;
 use crate::design::step::cards::card;
@@ -94,6 +96,8 @@ pub struct Transcript {
     waiting: Fitted<Waiting>,
     // All that waits, in the place of the conversation.
     waiting_page: Entity<WaitingPage>,
+    // All its agents, commands and side chats, in the same place.
+    work: Entity<AllWork>,
     // What the newest turn taught Memory, once the hub is there.
     learned: Option<Fitted<LearnedLine>>,
     // The width the shell gives the chat and its build's list, and what of it the chat has: the heights of its rows and
@@ -154,6 +158,7 @@ impl Transcript {
         let running = cx.new(|cx| Running::new(store.clone(), drafts.clone(), cx));
         let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
         let waiting_page = cx.new(|cx| WaitingPage::new(store.clone(), window, cx));
+        let work = cx.new(|cx| AllWork::new(store.clone(), window, cx));
         let subs = vec![
             // They come and go with the build, the work and the messages.
             cx.observe(&build, |t, build, cx| {
@@ -163,7 +168,6 @@ impl Transcript {
                     t.design.update(cx, |d, cx| d.open(false, cx));
                 }
                 t.composer.update(cx, |b, cx| b.answers_aside(open, cx));
-                t.leave_out_helpers(cx);
                 cx.notify();
             }),
             cx.observe(&design, |t, design, cx| {
@@ -176,12 +180,19 @@ impl Transcript {
                 cx.notify();
             }),
             cx.observe(&page, |_, _, cx| cx.notify()),
-            cx.subscribe(&build, |t, _, _: &build::Read, cx| t.leave_out_helpers(cx)),
             cx.observe(&build_line, |_, _, cx| cx.notify()),
             cx.observe(&running, |_, _, cx| cx.notify()),
             cx.observe(&waiting, |_, _, cx| cx.notify()),
             cx.observe(&waiting_page, |_, _, cx| cx.notify()),
+            // One page has the place of the conversation.
+            cx.observe(&work, |t, work, cx| {
+                if work.read(cx).is_open() && t.waiting_page.read(cx).is_open() {
+                    t.waiting_page.update(cx, |p, cx| p.close(cx));
+                }
+                cx.notify();
+            }),
             cx.subscribe(&waiting, |t, _, _: &ShowAll, cx| {
+                t.work.update(cx, |w, cx| w.close(cx));
                 t.waiting_page.update(cx, |p, cx| p.show(cx))
             }),
             cx.subscribe_in(&waiting, window, |t, _, back: &TakenBack, window, cx| {
@@ -201,7 +212,7 @@ impl Transcript {
             }),
         ];
         let mut t = Self {
-            working: cx.new(|cx| Working::new(store.clone(), cx)),
+            working: cx.new(|cx| Working::new(store.clone(), work.clone(), cx)),
             build,
             build_line: Fitted::new(build_line, cx),
             page,
@@ -211,6 +222,7 @@ impl Transcript {
             running: Fitted::new(running, cx),
             waiting: Fitted::new(waiting, cx),
             waiting_page,
+            work,
             learned: None,
             store: store.clone(),
             scroller,
@@ -285,6 +297,7 @@ impl Transcript {
             "running": self.running.view.read(cx).bridge_state(),
             "waiting": self.waiting.view.read(cx).bridge_state(),
             "waitingPage": self.waiting_page.read(cx).bridge_state(cx),
+            "allWork": self.work.read(cx).bridge_state(cx),
             "reading": self.asks.cards().any(|card| card.read(cx).reading()),
             "next": next::next(self.store.read(cx)).map(next::title),
             "archived": self.archived_state(cx),
@@ -327,11 +340,6 @@ impl Transcript {
     // The cards of the open questions.
     fn cards(&self) -> Vec<Entity<AskCard>> {
         self.asks.cards().collect()
-    }
-
-    fn leave_out_helpers(&self, cx: &mut Context<Self>) {
-        let ids = self.build.read(cx).helper_ids(cx);
-        self.running.view.update(cx, |r, cx| r.leave_out(ids, cx));
     }
 
     // A new request takes the keys, unless you are typing somewhere. An answered one gives them back to the box.
@@ -651,14 +659,16 @@ fn note(text: String, color: Hsla) -> AnyElement {
 }
 
 // The line under a running turn, or while a command the chat waits for runs. Its clock ticks each second and redraws this line alone.
+// A click opens All work.
 struct Working {
     store: Entity<Store>,
+    work: Entity<AllWork>,
     tick: Option<Ticking>,
     _sub: Subscription,
 }
 
 impl Working {
-    fn new(store: Entity<Store>, cx: &mut Context<Self>) -> Self {
+    fn new(store: Entity<Store>, work: Entity<AllWork>, cx: &mut Context<Self>) -> Self {
         let sub = cx.subscribe(&store, |w: &mut Self, _, changed: &Changed, cx| {
             if changed.chat() {
                 w.follow(cx);
@@ -666,6 +676,7 @@ impl Working {
         });
         Self {
             store,
+            work,
             tick: None,
             _sub: sub,
         }
@@ -688,7 +699,11 @@ impl Render for Working {
         let line = running::now::now_line(&chats.session, &chats.events, now_ms());
         let c = &Theme::of(cx).c;
         div()
+            .id("working")
+            .debug_selector(|| "working".into())
             .px(tokens::SPACE_16)
+            .cursor_pointer()
+            .on_click(cx.listener(|w, _, window, cx| w.work.update(cx, |w, cx| w.show(window, cx))))
             .children(line.map(|l| transcript::timeline::working(l, c)))
     }
 }
@@ -740,7 +755,8 @@ impl Render for Transcript {
         let reads = self.asks.cards().find(|card| card.read(cx).reading());
         let waits = reads.is_none() && self.waiting_page.read(cx).is_open();
         // A page of this file's own is over that of a build.
-        let covers = waits || reads.is_some();
+        let works = reads.is_none() && !waits && self.work.read(cx).is_open();
+        let covers = waits || works || reads.is_some();
         let paged = match covers {
             true => Some(build::talk_width(f32::from(room)).map_or(Layout::Alone, Layout::Beside)),
             false => paged,
@@ -755,6 +771,12 @@ impl Render for Transcript {
                 .h_full()
                 .flex_none()
                 .child(self.waiting_page.clone())
+                .into_any_element(),
+            None if works => div()
+                .w(w)
+                .h_full()
+                .flex_none()
+                .child(self.work.clone())
                 .into_any_element(),
             None if page_picture::taking() => div()
                 .relative()
@@ -833,6 +855,7 @@ impl Render for Transcript {
         let running = running.then(|| self.running.element(self.wide));
         let waiting = self.waiting.view.read(cx).shows();
         let waiting = waiting.then(|| self.waiting.element(self.wide));
+        let way_in = (!self.work.read(cx).is_open() && !self.empty(cx)).then(|| work::way_in(&self.work, &c));
         let next = next::line(&self.store, &c, cx);
         let later = later::line(&self.store, &self.drafts, &c, cx);
         let full = full::line(&self.store, &c, cx).filter(|_| archived.is_none());
@@ -908,6 +931,7 @@ impl Render for Transcript {
             .children(asks)
             .children(later)
             .children(running)
+            .children(way_in)
             .children(waiting)
             .children(next)
             .children(full)

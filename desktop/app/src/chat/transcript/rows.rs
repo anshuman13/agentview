@@ -89,10 +89,9 @@ pub fn hidden_tool(name: &str) -> bool {
     name == "ToolSearch" || name == "TodoWrite" || name.ends_with("__set_status")
 }
 
-// The rows for the held events: subagent events, tool results, thinking, status lines and agent progress stay out (a result
-// joins its call's row), and steps fold. `live` says the last turn still runs, so its text is all notes; `open` holds the
-// keys of the open folds.
-pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row> {
+// Each event that shows as a row: subagent events, tool results, thinking, status lines and agent progress stay out (a
+// result joins its call's row).
+pub fn every(events: &[ChatEvent]) -> Vec<Row> {
     let mut results = HashMap::new();
     for (i, e) in events.iter().enumerate() {
         if let ChatEvent::ToolResult { tool_use_id, .. } = e {
@@ -166,7 +165,13 @@ pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row
             fold: None,
         });
     }
-    let mut out = folded(out, events, live, open);
+    out
+}
+
+// The rows for the held events, with the steps folded. `live` says the last turn still runs, so its text is all notes;
+// `open` holds the keys of the open folds.
+pub fn rows(events: &[ChatEvent], live: bool, open: &HashSet<String>) -> Vec<Row> {
+    let mut out = folded(every(events), events, live, open);
     let on: Vec<bool> = out.iter().map(|r| r.kind.timeline()).collect();
     for (i, r) in out.iter_mut().enumerate() {
         if on[i] {

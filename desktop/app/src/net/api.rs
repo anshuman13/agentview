@@ -1,6 +1,6 @@
 use crate::protocol::{
     BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, CardSketch, ClientMessage,
-    DesignAct, Earlier, LinkableSketch, PlanAct, SketchAct, SpawnedBuild,
+    DesignAct, Earlier, LinkableSketch, PlanAct, SketchAct, SpawnedBuild, WorkPage, WorkRow,
 };
 use std::error::Error;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -138,6 +138,18 @@ impl Api {
         }
         let url = self.url("/api/chat/output", &[("chat", chat), ("id", step)]);
         Ok(serde_json::from_str::<Output>(&self.get_text(&url)?)?.text)
+    }
+
+    // GET /api/chat/work: every agent, command and side chat of the chat.
+    pub fn work(&self, chat: &str) -> NetResult<Vec<WorkRow>> {
+        let url = self.url("/api/chat/work", &[("chat", chat)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/chat/work/page: one of them. `before` is the first step that is loaded, for the page before it.
+    pub fn work_page(&self, chat: &str, id: &str, before: &str) -> NetResult<WorkPage> {
+        let url = self.url("/api/chat/work/page", &[("chat", chat), ("id", id), ("before", before)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 
     // GET /api/chat/build-flow: the chat's newest build as lanes, None before it has a spec.

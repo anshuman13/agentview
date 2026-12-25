@@ -5,6 +5,7 @@ mod design;
 mod events;
 mod flow;
 mod session;
+mod work;
 
 pub use build::{
     BuildAct, BuildAnswer, BuildAsk, BuildDecision, BuildFix, BuildNeeds, BuildPart, BuildPlan, BuildProblem,
@@ -23,6 +24,7 @@ pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask, Spa
 pub use session::{
     DangerPart, LiveChat, PendingOption, PendingQuestion, PendingRequest, RestartWait, ServerState, SessionInfo,
 };
+pub use work::{WorkKind, WorkPage, WorkRow, WorkState};
 
 use serde::Deserialize;
 use serde_json::Value;

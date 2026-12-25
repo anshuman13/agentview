@@ -4,25 +4,17 @@ use gpui_kit::*;
 use super::Running;
 use super::rules::{self, Act, Item, Kind};
 use crate::chat::above;
-use crate::chat::transcript::timeline;
 use crate::protocol::PendingRequest;
 use crate::shell::frames;
 use crate::store::Chats;
 use crate::theme::{Colors, Theme, kit, tokens};
 
-fn dot(color: Hsla) -> Div {
-    let dot = div().size(px(7.)).rounded_full().bg(color);
-    div().flex().flex_none().w(px(14.)).justify_center().child(dot)
-}
-
-fn mark(i: &Item, needs: bool, c: &Colors) -> AnyElement {
-    let color = if needs { c.needs } else { c.fg_muted };
-    match i.kind {
-        Kind::Agent => dot(c.agent).into_any_element(),
-        Kind::Build => kit::icon("tasklist", px(14.), color).into_any_element(),
-        Kind::Side => kit::icon("comment-discussion", px(14.), color).into_any_element(),
-        Kind::Command => kit::icon("terminal", px(14.), color).into_any_element(),
-    }
+fn mark(kind: Kind, needs: bool, c: &Colors) -> Svg {
+    let icon = match kind {
+        Kind::Build => "tasklist",
+        Kind::Side => "comment-discussion",
+    };
+    kit::icon(icon, px(14.), if needs { c.needs } else { c.fg_muted })
 }
 
 // Whether a child's request can still be open, as the live list says. One you put off is not in it.
@@ -43,7 +35,7 @@ impl Running {
             return None;
         }
         let label = match act {
-            Act::StopTask | Act::StopTurn => "Stop",
+            Act::StopTurn => "Stop",
             Act::Run { label, .. } => label,
             Act::OpenSpec(_) => "Open spec",
         };
@@ -64,7 +56,6 @@ impl Running {
             .iter()
             .filter_map(|a| self.button(at, item, a, c, cx))
             .collect();
-        let clicks = item.kind != Kind::Agent;
         let quiet = self.quiet && !self.open;
         let needs = item.needs && !quiet;
         let text = div()
@@ -90,21 +81,12 @@ impl Running {
         let line = above::row()
             .id(("running-row", at))
             .debug_selector(|| format!("running-row-{at}"))
-            .when(clicks, |d| {
-                d.cursor_pointer()
-                    .on_click(cx.listener(move |r, _, _, cx| r.pick(at, cx)))
-            })
+            .cursor_pointer()
+            .on_click(cx.listener(move |r, _, _, cx| r.pick(at, cx)))
             .when(quiet, |d| d.text_color(c.fg_muted))
-            .child(mark(item, needs, c))
+            .child(mark(item.kind, needs, c))
             .child(text)
-            .children(
-                self.times
-                    .get(at)
-                    .filter(|t| !t.is_empty())
-                    .map(|t| div().flex_none().text_color(c.fg_muted).child(t.clone())),
-            )
             .children(buttons);
-        let detail = item.detail.as_ref().filter(|_| self.details.contains(&item.id));
         // One card at a time over the box.
         let ask = item.ask.as_ref().filter(|_| !quiet);
         let card = ask.and_then(|ask| self.asks.of(ask, cx));
@@ -113,14 +95,6 @@ impl Running {
             .flex_col()
             .flex_none()
             .child(line)
-            .children(detail.map(|d| {
-                div()
-                    .id(("running-output", at))
-                    .max_h(px(160.))
-                    .overflow_y_scroll()
-                    .pb(tokens::SPACE_4)
-                    .child(timeline::code_block(d, c.fg, c))
-            }))
             .children(card.map(|card| div().pb(tokens::SPACE_8).child(card)))
     }
 }
@@ -129,7 +103,6 @@ impl Render for Running {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("running", cx);
         let c = Theme::of(cx).c;
-        self.times = self.clocks();
         let asked: Vec<(String, PendingRequest)> = self
             .work
             .iter()
@@ -139,7 +112,7 @@ impl Render for Running {
         self.asks.keep(asked, still_open, &store, window, cx);
         let head = (self.work.len() > 1).then(|| {
             let needs = !self.quiet && self.work.iter().any(|i| i.needs);
-            above::head("running-head", dot(c.agent).into_any_element())
+            above::head("running-head", mark(Kind::Build, needs, &c).into_any_element())
                 .cursor_pointer()
                 .when(self.quiet, |d| d.text_color(c.fg_muted))
                 .on_click(cx.listener(|r, _, _, cx| {
