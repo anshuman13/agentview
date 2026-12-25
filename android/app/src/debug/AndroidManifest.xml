@@ -2,5 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <receiver android:name=".DebugNotify" android:exported="true" />
+        <!-- Starts the test connection on an emulator. -->
+        <provider
+            android:name=".bridge.BridgeStart"
+            android:authorities="${applicationId}.bridge"
+            android:exported="false" />
     </application>
 </manifest>

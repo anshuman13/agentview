@@ -128,6 +128,12 @@ and the outbox is sent on every connect.
   `a shell am start -n no.pradhan.agentview.native/no.pradhan.agentview.nativeapp.MainActivity --ez readonly true --es origin http://localhost:7777`.
   Screenshots: `a exec-out screencap -p > /tmp/x.png` (check the file is not empty). Reset any `wm size` or `wm density`
   change and stop it with `a emu kill` as soon as the check is done; never leave it running.
+- The debug build has a test connection on an emulator (`android/app/src/debug/kotlin/.../bridge/`), the phone's
+  counterpart of the Mac's bridge. It starts with the app and listens on the emulator's own localhost, port 7779. A
+  release build and a real phone have none. After `a forward tcp:<free port> tcp:7779`, `curl 127.0.0.1:<free port>/read`
+  lists each window from back to front (page, sheet, dialog), with a line for every text and content description that
+  shows: left, top, width and height in screen pixels, `tap` when it can be tapped, `text` or `description`, and the
+  words. System dialogs, web views and other apps cannot be read; it says so when the app is not in front.
 - To check pushes with Mekk closed: start `scripts/audit/sandbox.sh --hub --seed` and ntfy's container
   (`podman run -p 127.0.0.1:<port>:80 -e NTFY_BASE_URL=http://127.0.0.1:<port> docker.io/binwiederhier/ntfy serve`), put
   that address as `ntfyServer` in the sandbox's `.mekk/observe.json`, and `adb reverse` all three ports. Build with

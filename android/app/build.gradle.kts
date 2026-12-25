@@ -106,7 +106,7 @@ detekt {
     parallel = true
     config.setFrom(rootProject.file("detekt.yml"))
     baseline = rootProject.file("detekt-baseline.xml")
-    source.setFrom("src/main/kotlin", "src/test/kotlin", "../buildSrc/src/main/kotlin")
+    source.setFrom("src/main/kotlin", "src/debug/kotlin", "src/test/kotlin", "../buildSrc/src/main/kotlin")
     autoCorrect = providers.gradleProperty("format").isPresent
 }
 
