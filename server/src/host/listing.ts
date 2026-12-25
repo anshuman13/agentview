@@ -2,6 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ChatRun, LiveChat, ServerMessage } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
+import { wroteAt } from '../agent/steps.js';
 import { Runs, STOPPED_BY_YOU } from '../session/build/runs.js';
 import { errText } from '../../../shared/util.js';
 import { desktopActive } from '../presence.js';
@@ -117,4 +118,13 @@ export function broadcastLive() {
       sendRuns(runs.shown());
     }
   }, 100);
+}
+
+export function whoWrote(file: string, mtime: number): { title: string } | null {
+  let last: { chat: AgentSession; at: number } | undefined;
+  for (const { chat } of live.values()) {
+    const at = wroteAt(chat.state.events, chat.cwd, file, mtime);
+    if (at !== undefined && at > (last?.at ?? 0)) last = { chat, at };
+  }
+  return last ? { title: summaryOf(last.chat).title } : null;
 }

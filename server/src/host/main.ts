@@ -22,7 +22,7 @@ import {
   prompt,
   reviseRun,
 } from './chats.js';
-import { liveList, broadcastLive, runs } from './listing.js';
+import { liveList, broadcastLive, runs, whoWrote } from './listing.js';
 import { sketchDraws } from './cardSketches.js';
 import { buildOp, flow, stopBuild } from './builds.js';
 import { resumeEngineBuilds } from './engine.js';
@@ -177,6 +177,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id).mcp.login(req.name);
     case 'rewind_preview':
       return get(req.id).rewindPreview(req.prompt);
+    case 'wrote':
+      return whoWrote(req.file, req.mtime);
     case 'desktop':
       hub.desktopAt = req.at;
       return;

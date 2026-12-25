@@ -60,6 +60,8 @@ export type HostRequest =
   | { op: 'mcp_add'; id: string; name: string }
   | { op: 'mcp_login'; id: string; name: string }
   | { op: 'rewind_preview'; id: string; prompt: string }
+  // The title of the open chat whose tool wrote this file at this time.
+  | { op: 'wrote'; file: string; mtime: number }
   | { op: 'alarm_result'; id: string; ok: boolean; notified?: boolean; weekday?: string; error?: string }
   | { op: 'viewers'; counts: Record<string, number>; last: string }
   | { op: 'desktop'; at: number }

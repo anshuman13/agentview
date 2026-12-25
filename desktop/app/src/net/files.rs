@@ -149,14 +149,18 @@ impl Api {
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 
-    // PUT /api/file with the mtime of its read: a file changed on disk since answers 409, unless `force`.
-    pub fn write_file(&self, chat: &str, path: &str, text: &str, mtime: Option<f64>, force: bool) -> NetResult<Saved> {
+    // The title of the open chat whose tool wrote the file at `mtime`; none when a command or another program did.
+    pub fn writer(&self, chat: &str, path: &str, mtime: f64) -> NetResult<Option<String>> {
+        let mtime = mtime.to_string();
+        let url = self.url("/api/file/writer", &[("chat", chat), ("path", path), ("mtime", &mtime)]);
+        let r: Value = serde_json::from_str(&self.get_text(&url)?)?;
+        Ok(r["title"].as_str().map(str::to_owned))
+    }
+
+    // PUT /api/file with the mtime of its read: a file changed on disk since answers 409.
+    pub fn write_file(&self, chat: &str, path: &str, text: &str, mtime: Option<f64>) -> NetResult<Saved> {
         let mtime = mtime.map(|m| m.to_string()).unwrap_or_default();
-        let force = if force { "1" } else { "" };
-        let url = self.url(
-            "/api/file",
-            &[("chat", chat), ("path", path), ("mtime", &mtime), ("force", force)],
-        );
+        let url = self.url("/api/file", &[("chat", chat), ("path", path), ("mtime", &mtime)]);
         let r = self
             .agent
             .put(&url)

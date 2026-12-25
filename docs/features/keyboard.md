@@ -63,7 +63,7 @@ An opened chat takes the keys: type to answer. An open request takes them first,
 | --- | --- |
 | ⌘S | Save |
 | ⌘W | Close the tab. When it asks: Enter saves, ⌘D drops the text, Escape keeps the tab |
-| ⌥⌘R / ⌥⌘S | After "Changed on disk": read the file again, or overwrite it |
+| ⌥⌘S / ⌥⌘R / Esc | In What differs: keep your text, take the new one, or go back to your text |
 | ⌘\ | Split the editor |
 | ⌘F, ⌥⌘F | Find, replace |
 | ⌃G | Go to line |

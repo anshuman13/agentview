@@ -151,6 +151,14 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
       const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
       return d.host.req({ op: 'state', id: chat.id, ...(!Number.isNaN(limit) && { limit }) });
     }),
+    // Which chat wrote the file at the time it has now; null when none did.
+    'GET /api/file/writer': entry(({ url, chat }) =>
+      d.host.req({
+        op: 'wrote',
+        file: path.resolve(codeDir(chat), url.searchParams.get('path') ?? ''),
+        mtime: Number(url.searchParams.get('mtime')),
+      }),
+    ),
     'ANY /api/rewind/preview': entry(({ url, chat }) =>
       d.host.req({ op: 'rewind_preview', id: chat.id, prompt: url.searchParams.get('id') ?? '' }),
     ),

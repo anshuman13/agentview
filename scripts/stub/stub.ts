@@ -1357,6 +1357,7 @@ const GET: Record<string, (u: URL) => unknown> = {
     more: false,
   }),
   '/api/ts': () => ({ error: 'No tsserver in the stub' }),
+  '/api/file/writer': () => ({ title: sessions.chats[0].title }),
   '/api/git/compare': (u) => ({
     ...branchDiff,
     files: [...branchDiff.files, ...(u.searchParams.get('b') === 'WORKTREE' ? newFiles() : [])],

@@ -225,6 +225,34 @@ pub fn tab_folders(files: &[String]) -> Vec<String> {
     files.iter().map(folders).collect()
 }
 
+// The line over a file that changed on disk under unsaved text.
+pub fn meanwhile_text(who: Option<&str>) -> String {
+    match who {
+        Some(who) => format!("{who} changed this file while you were writing"),
+        None => "This file changed on disk while you were writing".into(),
+    }
+}
+
+// What the page with both texts says over them. Without a changed line only the line ends differ.
+pub fn differs_text(places: usize, who: Option<&str>, at: Option<&str>) -> String {
+    let count = match places {
+        0 => "Only the line ends differ".into(),
+        1 => "1 place differs".into(),
+        n => format!("{n} places differ"),
+    };
+    let new = who.map_or("the new text".into(), |who| format!("what {who} wrote"));
+    let at = at.map_or(String::new(), |at| format!(" at {at}"));
+    format!("{count}. Red is what you wrote. Green is {new}{at}.")
+}
+
+pub fn picked_text(kept_mine: bool) -> &'static str {
+    if kept_mine {
+        "Your text is in the file now"
+    } else {
+        "The new text took the place of yours"
+    }
+}
+
 // The one span where two texts differ: its bytes in `old`, and what replaces them.
 pub fn changed_span<'a>(old: &str, new: &'a str) -> (std::ops::Range<usize>, &'a str) {
     let same = |(a, b): &(char, char)| a == b;

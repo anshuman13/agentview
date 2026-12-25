@@ -37,9 +37,21 @@ page before the editor.
 ## Saving
 
 ⌘S writes through `PUT /api/file` with the `mtime` the text was read at. When the file changed on disk since, the server
-answers 409 and a "Changed on disk" banner offers Reload (⌥⌘R), which drops the edits, and Overwrite (⌥⌘S). Saving works for project
-files and for Markdown files in any work folder, never inside credential folders. A save keeps the file's encoding
-(UTF-8 with or without BOM, UTF-16, Windows 1252) and line endings.
+answers 409 and writes nothing. Saving works for project files and for Markdown files in any work folder, never inside
+credential folders. A save keeps the file's encoding (UTF-8 with or without BOM, UTF-16, Windows 1252) and line endings.
+
+### When the chat wrote in the same file
+
+A file without unsaved text takes a new text on disk by itself. With unsaved text both stay (`meanwhile.rs`):
+
+- A line over the file names the chat that wrote it, with **See what differs**. ⌘S opens the same page. The name comes from
+  `GET /api/file/writer`, which looks for a file tool of an open chat at the time of the write. A write by a command or
+  another program has no name
+- The page shows only the places that differ: yours in red, the new text in green. **Keep mine** (⌥⌘S) writes your text,
+  **Take the new one** (⌥⌘R) shows the one on disk, and Escape goes back to your text with nothing picked
+- When the file changed once more after what the page shows, Keep mine writes nothing and shows the newest text
+- **Undo** in the line after a pick brings both texts back. It stays until the next save, or until the file closes
+- Unsaved text that hot exit kept is compared with the disk when the file opens again
 
 ## Views
 

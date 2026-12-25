@@ -192,7 +192,7 @@ inline and split diff views), `workspace/files/`
 (the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with fuzzy match,
 ⇧⌘F search with replace using JS replacement rules), `workspace/editor/` (gpui-component's code editor with
 tree-sitter grammars per language, tabs, ⌘\ split sharing one buffer, ⌘S save with the read's mtime
-and a Changed on disk banner, ⌘F and ⌥⌘F find and replace, ⌃G go to line, hot exit of tabs and unsaved text in
+and What differs when a chat wrote in the same file, ⌘F and ⌥⌘F find and replace, ⌃G go to line, hot exit of tabs and unsaved text in
 `gpui-editor.json`, TypeScript and Python language features over `/api/ts` attached as gpui-component providers in
 `language.rs`, change markers and caret-line blame in `gutter.rs` and `marks.rs`, and the diff modes with block Stage,
 Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control page and the history graph with compare,

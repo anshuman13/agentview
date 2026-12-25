@@ -281,7 +281,7 @@ impl Search {
                     if after == f.content {
                         return Ok(None);
                     }
-                    match api.write_file(&chat, &path, &after, f.mtime, false)? {
+                    match api.write_file(&chat, &path, &after, f.mtime)? {
                         Saved::Done(_) => Ok(Some((f.content, after))),
                         Saved::Conflict => Err(CHANGED.into()),
                     }
@@ -317,7 +317,7 @@ impl Search {
                     if f.content != w.after {
                         return Ok(false);
                     }
-                    let saved = api.write_file(&chat, &w.path, &w.before, f.mtime, false)?;
+                    let saved = api.write_file(&chat, &w.path, &w.before, f.mtime)?;
                     Ok(saved != Saved::Conflict)
                 });
                 match put {
