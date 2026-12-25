@@ -661,14 +661,19 @@ impl Render for Transcript {
         // The page of a build shows some of them itself.
         let carded = self.page.read(cx).carded(cx);
         let chats = &self.store.read(cx).chats;
-        let asked = chats
+        // One at a time, the oldest first.
+        let mut asked = chats
             .pending
             .iter()
             .filter(|p| !carded.iter().any(|id| id == p.id()))
-            .map(|p| (chats.session.id.clone(), p.clone()))
-            .collect();
+            .map(|p| (chats.session.id.clone(), p.clone()));
+        let first = asked.next().into_iter().collect();
+        let behind = asked.count();
         let store = self.store.clone();
-        let went = self.asks.keep(asked, still_open, &store, window, cx);
+        let went = self.asks.keep(first, still_open, &store, window, cx);
+        for card in self.asks.cards() {
+            card.update(cx, |a, cx| a.stand_before(behind, cx));
+        }
         let choice = self.asks.first_choice(cx);
         if went || choice.is_some() {
             cx.defer_in(window, move |t, window, cx| t.hand_keys(went, choice, window, cx));

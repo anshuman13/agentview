@@ -73,6 +73,13 @@ fun planFeedback(paragraphs: List<String>, notes: Map<Int, String>, on: String =
     return if (parts.isEmpty()) "" else "Comments on $on:\n\n" + parts.joinToString("\n\n")
 }
 
+// The quiet line under a request: how many wait behind it.
+internal fun moreAfter(more: Int) = when {
+    more <= 0 -> null
+    more == 1 -> "One more after this"
+    else -> "$more more after this"
+}
+
 // The reason that goes with a refusal: the comments on a plan, then what was typed.
 fun refusal(comments: String, note: String): String =
     listOf(comments, note.trim()).filter(String::isNotEmpty).joinToString("\n\n")

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import no.pradhan.agentview.nativeapp.app.answerAct
 import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.permission
+import no.pradhan.agentview.nativeapp.chat.composer.moreAfter
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.NeedsAnswer
@@ -206,8 +207,6 @@ private fun Command(command: String?) {
         color = av.fg
     )
 }
-
-internal fun moreAfter(more: Int) = if (more > 0) "$more more after this" else null
 
 // The foot of the card: how many come after this one, and its buttons.
 @OptIn(ExperimentalLayoutApi::class)

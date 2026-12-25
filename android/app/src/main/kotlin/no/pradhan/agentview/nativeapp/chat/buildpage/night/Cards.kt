@@ -19,7 +19,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.CardFoot
 import no.pradhan.agentview.nativeapp.chat.buildpage.From
 import no.pradhan.agentview.nativeapp.chat.buildpage.ProblemPanel
 import no.pradhan.agentview.nativeapp.chat.buildpage.QuestionPanel
-import no.pradhan.agentview.nativeapp.chat.buildpage.moreAfter
+import no.pradhan.agentview.nativeapp.chat.composer.moreAfter
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.Button

@@ -110,6 +110,15 @@ pub fn changes<'a>(tool: &str, input: &'a Value) -> Vec<Change<'a>> {
     read.unwrap_or_default()
 }
 
+// The quiet line under a request: how many wait behind it. Empty when none does.
+pub fn more_after(more: usize) -> String {
+    match more {
+        0 => String::new(),
+        1 => "One more after this".into(),
+        n => format!("{n} more after this"),
+    }
+}
+
 // A single question with a single answer goes out on its first click.
 pub fn sends_on_click(questions: &[PendingQuestion]) -> bool {
     matches!(questions, [q] if !q.multi_select)

@@ -4,10 +4,11 @@ use gpui_kit::*;
 
 use super::super::BuildPage;
 use super::super::plan::small;
-use super::super::question::{card_title, more_after};
+use super::super::question::card_title;
 use super::night::Waiting;
 use super::review_rules::{problem_title, takes_work};
 use crate::chat::build::plain_name;
+use crate::chat::composer::pending::more_after;
 use crate::protocol::{BuildAct, BuildProblem, BuildView};
 use crate::theme::{Colors, kit, tokens};
 

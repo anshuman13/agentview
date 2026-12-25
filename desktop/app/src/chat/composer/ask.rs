@@ -7,12 +7,13 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{ElementExt, Sizable};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_kit::component::{ElementExt, Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
-use super::pending::{Picks, answers, asked, changes, pick, plan_room, sends_on_click};
+use super::pending::{Picks, answers, asked, changes, more_after, pick, plan_room, sends_on_click};
 use crate::chat::above::SHARE;
 use crate::chat::build::PANEL_W;
 use crate::chat::transcript::rows::step_label;
@@ -22,7 +23,7 @@ use crate::diff::{SNIPPET_H, Snippet};
 use crate::protocol::{ClientMessage, PendingOption, PendingQuestion, PendingRequest};
 use crate::store::{Chats, Store};
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, Theme, tokens};
+use crate::theme::{Colors, Theme, icons, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 
 actions!(ask, [Allow, AlwaysAllow, Deny]);
@@ -30,9 +31,9 @@ actions!(ask, [Allow, AlwaysAllow, Deny]);
 const LINE_H: Pixels = px(18.);
 // What shows of a command before Show all: 8 lines.
 const SHORT: Pixels = px(144.);
-// A key that allows does nothing on a card this new, and each such press starts the time again: one that is held, or
-// pressed twice, would allow the next request unread.
-const UNREAD: Duration = Duration::from_millis(400);
+// A click or a key that allows does nothing on a card this new, and each such press starts the time again: a double
+// click, or a key that is held, would answer the next request unread. The phone waits as long (`TAP_GUARD_MS`).
+const UNREAD: Duration = Duration::from_millis(500);
 // The most of a plan where its card has no room of its own: in a row of the running line or in the build's list.
 const PLAN_H: Pixels = px(240.);
 // The most of a choice's preview: 8 lines and the space around them.
@@ -75,8 +76,10 @@ pub struct AskCard {
     reader: FocusHandle,
     // The first choice, or what it asks to do, was not offered the keys yet.
     fresh: bool,
-    // When it came up, or a key was pressed too early to allow.
+    // When it came up, or was last pressed too early to answer.
     since: Instant,
+    // How many requests of the chat wait behind it.
+    behind: usize,
     // Deny was clicked, so the field for the reason shows.
     denying: bool,
     // It asks for more than 8 lines, and Show all was clicked.
@@ -175,6 +178,7 @@ impl AskCard {
             reader: cx.focus_handle().tab_index(0).tab_stop(true),
             fresh: true,
             since: Instant::now(),
+            behind: 0,
             denying: false,
             long,
             whole: false,
@@ -251,12 +255,30 @@ impl AskCard {
         if always && (!can_always_allow || self.is_plan()) {
             return false;
         }
-        if self.since.elapsed() < UNREAD {
-            self.since = Instant::now();
-        } else {
+        if !self.early() {
             self.decide(true, always, cx);
         }
         true
+    }
+
+    // It took the place of another so recently that a press may be meant for that one.
+    fn early(&mut self) -> bool {
+        let early = self.since.elapsed() < UNREAD;
+        if early {
+            self.since = Instant::now();
+        }
+        early
+    }
+
+    pub fn stand_before(&mut self, behind: usize, cx: &mut Context<Self>) {
+        if std::mem::replace(&mut self.behind, behind) != behind {
+            cx.notify();
+        }
+    }
+
+    #[cfg(test)]
+    pub fn behind(&self) -> usize {
+        self.behind
     }
 
     pub fn refuse(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -686,22 +708,49 @@ impl AskCard {
             .child(
                 button(if plan { "Approve" } else { "Allow" }, "⌘Y")
                     .primary()
-                    .on_click(cx.listener(|a, _, _, cx| a.decide(true, false, cx))),
+                    .on_click(cx.listener(|a, _, _, cx| {
+                        a.allow(false, cx);
+                    })),
             )
-            .when(*can_always_allow && !plan, |d| {
-                d.child(button("Always allow", "⇧⌘Y").on_click(cx.listener(|a, _, _, cx| a.decide(true, true, cx))))
-            })
             .child(
                 button(if plan { "Keep planning" } else { "Deny" }, "⌘D")
-                    .on_click(cx.listener(|a, _, window, cx| a.deny(window, cx))),
+                    .on_click(cx.listener(|a, _, window, cx| {
+                        if !a.early() {
+                            a.deny(window, cx);
+                        }
+                    })),
             );
         let reason = self.fields.first().filter(|_| self.denying);
-        let mut out = vec![head(title.clone(), c).into_any_element()];
+        let title = div()
+            .flex()
+            .items_start()
+            .justify_between()
+            .gap(tokens::SPACE_8)
+            .child(head(title.clone(), c).min_w_0())
+            .children((*can_always_allow && !plan).then(|| self.menu(id, cx)));
+        let mut out = vec![title.into_any_element()];
         out.extend(body.map(IntoElement::into_any_element));
         out.extend(detail.clone().map(|d| note(d, c.fg_muted)));
         out.push(buttons.into_any_element());
         out.extend(reason.map(|f| div().flex().child(field(f)).into_any_element()));
         out
+    }
+
+    // What else answers it.
+    fn menu(&self, id: &str, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let this = cx.entity().downgrade();
+        Button::new(ElementId::Name(format!("ask-more-{id}").into()))
+            .icon(Icon::empty().path(icons::path("ellipsis")))
+            .ghost()
+            .small()
+            .tooltip("More")
+            .debug_selector(|| "ask-more".into())
+            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
+                let this = this.clone();
+                m.item(PopupMenuItem::new("Always allow").on_click(move |_, _, cx| {
+                    let _ = this.update(cx, |a, cx| a.allow(true, cx));
+                }))
+            })
     }
 
     // One choice. With descriptions it is a row with its number, else as tall as the kit's button; long text wraps.
@@ -773,7 +822,11 @@ impl AskCard {
                     }
                 }))
             })
-            .on_click(cx.listener(move |a, _, _, cx| a.choose(q, o, cx)))
+            .on_click(cx.listener(move |a, _, _, cx| {
+                if !a.early() {
+                    a.choose(q, o, cx);
+                }
+            }))
     }
 
     // The preview of the choice under the pointer, else of the one with the keys. Where several choices have one it keeps
@@ -917,7 +970,7 @@ fn pass_unless(done: bool, cx: &mut App) {
     }
 }
 
-// The keys that answer, from anywhere on the chat's page: they take its first permission.
+// The keys that answer, from anywhere on the chat's page: they take the request that shows.
 impl Transcript {
     fn first_ask(&self, cx: &App) -> Option<Entity<AskCard>> {
         self.asks.cards().find(|c| c.read(cx).permission_asked())
@@ -970,7 +1023,7 @@ impl Render for AskCard {
             PendingRequest::Question { questions, .. } => self.questions(&questions, &c, cx),
             req @ PendingRequest::Permission { .. } => self.permission(&req, &c, cx),
         };
-        div()
+        let card = div()
             .track_focus(&self.keys)
             .on_key_down(cx.listener(Self::key))
             .on_action(cx.listener(|a, _: &Allow, _, cx| pass_unless(a.allow(false, cx), cx)))
@@ -995,7 +1048,15 @@ impl Render for AskCard {
                         let _ = this.update(cx, |a, cx| a.fit(b, window, cx));
                     });
                 })
-            })
+            });
+        let behind = (self.behind > 0).then(|| note(more_after(self.behind), c.fg_muted));
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .gap(tokens::SPACE_8)
+            .child(card)
+            .children(behind.map(|line| div().px(tokens::SPACE_4).child(line)))
     }
 }
 

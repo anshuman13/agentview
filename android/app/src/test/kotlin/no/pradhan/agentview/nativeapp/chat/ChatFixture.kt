@@ -103,6 +103,7 @@ class ChatFixture(
         models.clear()
         server.stop(0)
         AppState.readOnly = false
+        AppState.foreground = false
     }
 }
 

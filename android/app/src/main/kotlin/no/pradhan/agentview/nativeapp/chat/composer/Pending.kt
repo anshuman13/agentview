@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,7 @@ import no.pradhan.agentview.nativeapp.app.hub.allowBlocked
 import no.pradhan.agentview.nativeapp.app.hub.answer
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.app.hub.setMode
+import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
@@ -64,28 +66,35 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.lineDiff
+import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.well
 import no.pradhan.agentview.nativeapp.workspace.CommentSheet
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.Lang
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
+// The oldest open request, and a quiet line when more wait behind it. The next one takes no taps at first.
 @Composable
 fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String? = null) {
-    if (pending.isEmpty()) return
-    Column(
-        Modifier.heightIn(
-            max = Tokens.scrollMax
-        ).verticalScroll(rememberScrollState()).padding(horizontal = Tokens.sp4, vertical = Tokens.sp2),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        for (p in pending) PendingAsk(
-            p,
-            mode,
-            hub,
-            p is Pending.Permission && canSwitchToAuto(p.toolName, mode, provider),
-            provider
-        )
+    val p = pending.firstOrNull() ?: return
+    Column(Modifier.padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)) {
+        key(p.id) {
+            Box(
+                Modifier.heightIn(max = Tokens.scrollMax).noTaps(!rememberAskReady())
+                    .verticalScroll(rememberScrollState())
+            ) {
+                val auto = p is Pending.Permission && canSwitchToAuto(p.toolName, mode, provider)
+                PendingAsk(p, mode, hub, auto, provider)
+            }
+        }
+        moreAfter(pending.size - 1)?.let {
+            Text(
+                it,
+                Modifier.align(Alignment.CenterHorizontally).padding(vertical = Tokens.sp4),
+                style = Type.footnote,
+                color = av.fgMuted
+            )
+        }
     }
 }
 
@@ -99,17 +108,12 @@ fun PendingAsk(p: Pending, mode: String, hub: Hub, auto: Boolean = false, provid
     when {
         p is Pending.Question -> QuestionAsk(p, hub)
         p is Pending.Permission && p.toolName == "ExitPlanMode" -> PlanAsk(p, mode, hub, provider)
-        p is Pending.Permission -> PermissionAsk(p, mode, hub, auto)
+        p is Pending.Permission -> PermissionAsk(p, hub, auto)
     }
 }
 
 @Composable
 internal fun Desc(text: String) = Text(text, style = Type.subheadline, color = av.fgMuted)
-
-@Composable
-private fun Hint(mode: String) {
-    MODE_HINTS[mode]?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
-}
 
 @Composable
 internal fun Primary(text: String, onClick: () -> Unit) {
@@ -122,15 +126,24 @@ private fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Unit
 }
 
 @Composable
-fun PermissionAsk(p: Pending.Permission, mode: String, hub: Hub, auto: Boolean = false) {
-    val more: (@Composable () -> Unit)? = if (auto) {
+fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
+    val chat = LocalCardChat.current
+    val more: (@Composable () -> Unit)? = if (auto || p.canAlwaysAllow) {
         {
-            MoreButton("More ways to allow") { close ->
-                MenuItem("Allow and switch to Auto", "zap", {
-                    close()
-                    hub.setMode("auto")
-                    hub.permission(p.id, true)
-                })
+            MoreButton("More ways to allow", icon = "ellipsis") { close ->
+                if (p.canAlwaysAllow) {
+                    MenuItem("Always allow", "check-all", {
+                        close()
+                        hub.permission(p.id, true, true, chat)
+                    })
+                }
+                if (auto) {
+                    MenuItem("Allow and switch to Auto", "zap", {
+                        close()
+                        hub.setMode("auto")
+                        hub.permission(p.id, true)
+                    })
+                }
             }
         }
     } else {
@@ -139,7 +152,7 @@ fun PermissionAsk(p: Pending.Permission, mode: String, hub: Hub, auto: Boolean =
     AskCard(p.title, trailing = more) {
         PermissionBody(p)
         if (p.detail.isNotEmpty()) Desc(p.detail)
-        Decision(p, mode, hub, "Allow", "Deny", "Why not, or what to do instead")
+        Decision(p, hub, "Allow", "Deny", "Why not, or what to do instead")
     }
 }
 
@@ -188,7 +201,7 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
             }
         }
         if (p.detail.isNotEmpty()) Desc(p.detail)
-        Decision(p, mode, hub, "Approve", "Keep planning", "What to change") { planFeedback(paragraphs, notes) }
+        Decision(p, hub, "Approve", "Keep planning", "What to change") { planFeedback(paragraphs, notes) }
     }
     editing?.let { i ->
         CommentSheet(
@@ -210,7 +223,6 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
 @Composable
 private fun Decision(
     p: Pending.Permission,
-    mode: String,
     hub: Hub,
     yes: String,
     no: String,
@@ -218,16 +230,13 @@ private fun Decision(
     comments: () -> String = { "" }
 ) {
     var note by rememberSaveable(p.id) { mutableStateOf("") }
-    val always = p.canAlwaysAllow && p.toolName != "ExitPlanMode"
     val chat = LocalCardChat.current
     val refuse = { hub.permission(p.id, false, chat = chat, note = refusal(comments(), note)) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Primary(yes) { hub.permission(p.id, true, chat = chat) }
-        if (always) Secondary("Always allow") { hub.permission(p.id, true, true, chat) }
         AnswerField(note, { note = it }, hint) { if (note.isNotBlank()) refuse() }
         Secondary(no, onClick = refuse)
     }
-    Hint(mode)
 }
 
 // The one text field of a card: a reason or a typed answer. Send on the keyboard sends it.

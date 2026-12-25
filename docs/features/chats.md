@@ -66,14 +66,19 @@ Redacted blocks arrive empty and Codex chats send none.
   "Deleted", "Moved to ..." or "every match" (the text is replaced everywhere in the file) where that holds, on the
   phone too (`edit-files.json`). A plan,
   or a text that shows in full, takes the height the window has left and scrolls; the buttons and the box stay in view
-  (`plan_room` in `composer/pending.rs`). The buttons are Allow, Always allow and Deny, or Approve and Keep planning for a plan
+  (`plan_room` in `composer/pending.rs`). The buttons are Allow and Deny, with Always allow in the menu at the top, or
+  Approve and Keep planning for a plan
+- **One request at a time**: a chat shows only its oldest open request, and a quiet line under it says how many come
+  after it ("One more after this"). The next one takes its place after the answer and accepts no click or tap in its
+  first 0.5 s, so a double click never answers a request you have not read. The phone does the same (`PendingList` in
+  `chat/composer/Pending.kt`)
 - **What can't be undone**: the server reads the command of each permission, for every provider, and marks one that deletes
   files or data, or overwrites or deletes a branch on the server, whatever the agent said about it. The request carries the
   dangerous parts and one text that says what they do (`cantUndo` in `shared/protocol.ts`, examples in `cant-undo.json`). The
   phone's chat list has no Allow for it
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter opens the field for the reason, and
-  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the first one from anywhere on the chat's page. A key that allows does
-  nothing in the first 0.4 s of a card, so one that is held does not allow the next request too. Deny and Keep planning
+  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that allows does
+  nothing in the first 0.5 s of a card, so one that is held does not allow the next request too. Deny and Keep planning
   open a field for the reason; Enter in it or a second click sends the answer, with or without one
 - A step you denied is muted and says "Denied" with your reason; it does not count as failed (`DENIED` in `transcript/fold.rs`)
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays

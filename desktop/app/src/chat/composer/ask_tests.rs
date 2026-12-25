@@ -1,7 +1,7 @@
 // What was filled in on an open request while another chat shows.
 use std::time::Duration;
 
-use gpui_kit::{AppContext, Entity, TestAppContext, VisualTestContext, WindowAppearance};
+use gpui_kit::{AppContext, Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance};
 use serde_json::{Value, json};
 
 use super::ask::AskCard;
@@ -115,6 +115,33 @@ fn a_half_answer_is_there_after_a_look_at_another_chat(cx: &mut TestAppContext) 
 }
 
 #[gpui_kit::test]
+fn a_double_click_answers_one_of_six_requests(cx: &mut TestAppContext) {
+    let command = |n: u32| {
+        json!({ "kind": "permission", "id": format!("p{n}"), "toolName": "Bash", "title": "Run a command",
+            "input": { "command": format!("bun run step{n}") }, "canAlwaysAllow": true })
+    };
+    let mut page = Page::new(cx);
+    let click = |page: &mut Page| {
+        let at = page.cx.debug_bounds("ask-Allow").expect("Allow").center();
+        page.cx.simulate_click(at, Modifiers::default());
+    };
+    let behind = |page: &mut Page| {
+        let cards = page.chat.read_with(page.cx, |t, _| t.cards());
+        assert_eq!(cards.len(), 1);
+        cards[0].read_with(page.cx, |c, _| c.behind())
+    };
+    page.show("c1", &(1..=6).map(command).collect());
+    assert_eq!(behind(&mut page), 5);
+    std::thread::sleep(Duration::from_millis(550));
+    click(&mut page);
+    page.show("c1", &(2..=6).map(command).collect());
+    assert_eq!(behind(&mut page), 4);
+    click(&mut page);
+    let ids: Vec<_> = page.sent().into_iter().map(|m| serde_json::to_value(m).unwrap()["id"].clone()).collect();
+    assert_eq!(ids, ["p1"]);
+}
+
+#[gpui_kit::test]
 fn a_permission_of_another_chat_takes_no_keys(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     page.show("c1", &json!([plan("p1")]));
@@ -123,7 +150,7 @@ fn a_permission_of_another_chat_takes_no_keys(cx: &mut TestAppContext) {
     let gone = card.downgrade();
     drop(card);
     page.show("c2", &json!([]));
-    std::thread::sleep(Duration::from_millis(450));
+    std::thread::sleep(Duration::from_millis(550));
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
     assert_eq!(page.sent(), []);
     assert!(gone.upgrade().is_none());

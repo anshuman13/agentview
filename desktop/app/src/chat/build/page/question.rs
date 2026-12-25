@@ -11,6 +11,7 @@ use super::plan::{settle, small};
 use super::rules::{self, Layout};
 use super::{BuildPage, Shown};
 use crate::chat::build::plain_name;
+use crate::chat::composer::pending::more_after;
 use crate::protocol::{
     BuildAct, BuildAnswer, BuildAsk, BuildNeeds, BuildPart, BuildPlan, BuildView, ClientMessage, NightQuestion,
     PendingRequest, PlanAct,
@@ -476,14 +477,6 @@ pub(super) fn card_title(text: impl Into<SharedString>, c: &Colors) -> Div {
         .font_weight(FontWeight::MEDIUM)
         .text_color(c.fg_strong)
         .child(text.into())
-}
-
-pub(super) fn more_after(more: usize) -> String {
-    if more > 0 {
-        format!("{more} more after this")
-    } else {
-        String::new()
-    }
 }
 
 fn answer_row(i: usize, answer: &BuildAnswer, on: bool, c: &Colors) -> Stateful<Div> {

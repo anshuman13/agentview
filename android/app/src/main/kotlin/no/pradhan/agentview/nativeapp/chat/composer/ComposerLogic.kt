@@ -61,13 +61,6 @@ val EFFORT_LABEL = mapOf(
 
 const val EFFORT_NOTE = "Higher effort means more thorough answers, but takes longer and uses your limits faster."
 
-val MODE_HINTS = mapOf(
-    "auto" to "Auto mode asks only for risky actions",
-    "default" to "Default mode asks before edits and commands",
-    "acceptEdits" to "Accept edits mode asks before commands, not file edits",
-    "plan" to "Plan mode asks before it starts building",
-)
-
 class Suggestion(val label: String, val detail: String, val insert: String)
 
 data class Trigger(val start: Int, val query: String, val file: Boolean = false)
