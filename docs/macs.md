@@ -184,7 +184,8 @@ and the outbox is sent on every connect.
   of a word, and only in the window in front. A miss lists the texts it looked through. `keys` has a line for each key (`Enter`, `Backspace`) or `text <s>`,
   which goes to the field with the focus. `back` closes the keyboard, menu, dialog or page. `scroll` takes `dy`, or
   `x y dy [dx]`, and `swipe` takes `left`, `right`, `up` or `down`, then a text, `x y` or nothing. `settle` answers once
-  the server is linked, no request is on its way and no text moves, or after 5 s says what it still waits for. `theme` takes
+  the server is linked, no request is on its way and no text has moved for 0.6 s, since a tap's answer can come over the
+  stream after its request, or after 5 s says what it still waits for. `theme` takes
   `light`, `dark` or `system`, or nothing to say which is set, and is not saved.
 - To check pushes with Mekk closed: start `scripts/audit/sandbox.sh --hub --seed` and ntfy's container
   (`podman run -p 127.0.0.1:<port>:80 -e NTFY_BASE_URL=http://127.0.0.1:<port> docker.io/binwiederhier/ntfy serve`), put

@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.bridge
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// The cases of the Mac's desktop/app/src/shell/settle.rs.
+// The cases of the Mac's desktop/app/src/shell/settle.rs, with the phone's longer quiet time.
 class SettleTest {
     private val rest = Seen(linked = true, requests = emptyList(), frame = false, layout = 1L)
 
@@ -17,15 +17,29 @@ class SettleTest {
         }
     }
 
-    @Test fun aScreenAtRestSettlesAfterAFewLooks() = assertEquals("settled in 112 ms", run { rest })
+    @Test fun aScreenAtRestSettlesOnceItWasQuiet() = assertEquals("settled in 608 ms", run { rest })
 
     @Test fun itWaitsForRequestsAndThenForWhatTheyDraw() = assertEquals(
-        "settled in 368 ms, waited for requests, text that moved",
+        "settled in 848 ms, waited for requests, text that moved",
         run { ms ->
             val asked = if (ms < 200) listOf("/api/chats") else emptyList()
             rest.copy(requests = asked, layout = if (ms < 240) 1L else 2L)
         }
     )
+
+    @Test fun itWaitsForWhatTheStreamBringsAfterTheRequest() = assertEquals(
+        "settled in 1008 ms, waited for requests, text that moved",
+        run { ms ->
+            val asked = if (ms < 30) listOf("/api/cmd") else emptyList()
+            rest.copy(requests = asked, layout = if (ms < 400) 1L else 2L)
+        }
+    )
+
+    @Test fun aSlowLookIsNotEnough() {
+        val settle = Settle()
+        assertEquals(null, settle.look(0, rest))
+        assertEquals(null, settle.look(700, rest))
+    }
 
     @Test fun aSpinnerDoesNotHoldItButMovingTextDoes() {
         assertEquals("settled in 608 ms, an animation goes on", run { rest.copy(frame = true) })

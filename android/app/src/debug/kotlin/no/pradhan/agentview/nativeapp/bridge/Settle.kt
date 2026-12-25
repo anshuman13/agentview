@@ -13,17 +13,18 @@ const val TICK_MS = 16L
 private const val REQUESTS = "requests"
 private const val LIMIT_MS = 5000L
 
-// Text still for so many looks counts as at rest.
-private const val LOOKS = 8
+// At rest is this long without a request or moved text. What a tap changes comes over the event stream after its
+// request has ended, and a build card asks for more half a second later (BUILD_POLL_DELAY_MS).
+private const val QUIET_MS = 600L
 
-// An animation without end, such as a spinner, moves no text: after this long only it is left.
-private const val ANIMATED_MS = 600L
+// And at least so many looks: on a busy emulator one look can take most of that time.
+private const val LOOKS = 8
 
 // `frame` is whether Compose has more to draw, `layout` the texts and their places.
 data class Seen(val linked: Boolean, val requests: List<String>, val frame: Boolean, val layout: Any)
 
-// When the screen is at rest, by the rule of the Mac's desktop/app/src/shell/settle.rs: connected, no request on its
-// way and no text that moves.
+// When the screen is at rest: connected, no request on its way and no text that moves, as in the Mac's
+// desktop/app/src/shell/settle.rs, but for longer. An animation without end, such as a spinner, moves no text.
 class Settle {
     private var layout: Any? = null
     private var since = 0L
@@ -45,7 +46,7 @@ class Settle {
         }
         calm = if (seen.frame) 0 else calm + 1
         val animated = calm < LOOKS
-        if (still >= LOOKS && (!animated || ms - since >= ANIMATED_MS)) {
+        if (still >= LOOKS && ms - since >= QUIET_MS) {
             return "settled in $ms ms${after()}${if (animated) ", an animation goes on" else ""}"
         }
         if (ms >= LIMIT_MS) throw Refused(TIMED_OUT, "not settled in $ms ms, still waits for ${left(open, seen)}")
