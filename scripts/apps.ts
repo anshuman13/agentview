@@ -1,11 +1,14 @@
 // The review tools for agents: the Mac app and the phone app on one stub. The code is in scripts/apps/.
 //   bun scripts/apps.ts launch [page or chat id] [--mac] [--phone] [--state "<stub state>"]...
 //   bun scripts/apps.ts launch stop
+//   bun scripts/apps.ts drive ["<steps for both>"] [--mac "<steps>"] [--phone "<steps>"]
+import { USAGE as DRIVE, driveWord } from './apps/drive';
 import { USAGE as LAUNCH, launchWord } from './apps/launch';
 import { Usage } from './apps/usage';
 
 const WORDS: Record<string, { usage: string; run: (args: string[]) => Promise<string> }> = {
   launch: { usage: LAUNCH, run: launchWord },
+  drive: { usage: DRIVE, run: driveWord },
 };
 
 const [name = '', ...args] = process.argv.slice(2);

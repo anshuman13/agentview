@@ -12,9 +12,12 @@ const name = `${path.basename(REPO)}-${createHash('sha256').update(REPO).digest(
 export const DIR = path.join(CACHE, name);
 const FILE = path.join(DIR, 'state.json');
 
+export type Ports = { port: number; mac: number; phone: number };
+
 // `build` is the hash of the binary or APK that runs.
 export type Launched = {
-  stub?: Proc & { port: number };
+  // Its own port, for the states, and the one each app talks to.
+  stub?: Proc & Ports;
   mac?: Proc & { bridge: number; build: string };
   emulator?: Proc & { port: number };
   phone?: { bridge: number; build: string };

@@ -28,6 +28,15 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
   given more than once; `--state "fail off"` ends every refusal. Page names are the Mac's (`tasks`, `wiki`, `files`).
 - Run it again to open another page: it uses what still runs, installs a newer build and starts again what died. A stub
   that runs keeps its old code, so after a change in `scripts/stub/` stop first.
+- `bun scripts/apps.ts drive "<steps>"` runs steps in both apps at the same time, `--mac "<steps>"` and `--phone "<steps>"`
+  each app's own: `drive --mac 'click Allow' --phone 'click "Allow"; back'`. A `;` parts them, and `drive` alone lists the
+  steps (click, hold, type, key, scroll, swipe, back, state, lose, restore, restart).
+- After each step it waits until the screen is at rest and prints the text that appeared (`+`), went away (`-`) or changed
+  in its place (`~`), and the requests that app sent. An icon counts as text; a text that only moved does not. A step that
+  misses lists the texts that show and ends that app's steps, a crash comes with its message and stack, and both exit
+  with 1. A screen that never came to rest says what it waits for, and the steps go on.
+- Each app has its own address on the stub (`STUB_APPS`), so a write in `/stub/writes` has `app`, and `lose` cuts off one
+  app only, until `restore`. Both share the stub's one open chat, so open the same chat in both.
 - What it started is kept in `~/Library/Caches/agentview-launch/<worktree>/state.json`, with the logs beside it.
   `bun scripts/apps.ts launch stop` ends only those processes, by process id and start time, and removes the folder.
 - The phone is an emulator of this worktree's own, from port 5556 up, so it runs beside `avn` and other worktrees'. They

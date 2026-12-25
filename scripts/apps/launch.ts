@@ -12,7 +12,7 @@ import { Usage } from './usage';
 
 export const USAGE = `usage: apps.ts launch [page or chat id] [--mac] [--phone] [--state "<stub state>"]...
        apps.ts launch stop
-  a stub state is a path under /stub and its body: "build working", "fail?path=/api/cmd no", "fail off"`;
+  a stub state is a path under /stub and its body: "build working", "fail?path=/api/cmd no", "fail off", "lose phone"`;
 
 function options(args: string[]) {
   try {
@@ -62,22 +62,23 @@ export async function launchWord(args: string[]): Promise<string> {
   const at = page ? ` on ${page}` : '';
 
   const ready = (async () => {
-    const port = await openStub(launched);
+    const ports = await openStub(launched);
+    const { port } = ports;
     // The chats with a build on the engine are not in an idle stub's list.
     if (page && /^b\d$/.test(page)) await setState(port, 'builds');
     for (const state of states) await setState(port, state);
-    return port;
+    return ports;
   })();
   const onMac = async () => {
     const [stub, binary] = await Promise.all([ready, buildMac()]);
-    const bridge = await openMac(launched, binary, stub);
+    const bridge = await openMac(launched, binary, stub.mac);
     if (page) await macBridge(bridge, 'open', page);
     const rest = await unrest(macBridge(bridge, 'settle'));
     return `mac    pid ${launched.mac?.pid}, open${at}${rest}: AGENTVIEW_BRIDGE_PORT=${bridge} bun scripts/desktop.ts read`;
   };
   const onPhone = async () => {
     const [stub, apk, serial] = await Promise.all([ready, buildPhone(), openEmulator(launched)]);
-    const bridge = await openPhone(launched, serial, apk, stub, page);
+    const bridge = await openPhone(launched, serial, apk, stub.phone, page);
     const rest = await unrest(phoneBridge(bridge, 'settle'));
     return `phone  ${serial}, pid ${launched.emulator?.pid}, open${at}${rest}: curl ${local(bridge)}/read`;
   };
@@ -86,7 +87,7 @@ export async function launchWord(args: string[]): Promise<string> {
   const problems = opened.flatMap((o) => (o.status === 'rejected' ? [(o.reason as Error).message] : []));
   const lines = opened.flatMap((o) => (o.status === 'fulfilled' ? [o.value] : []));
   const said = lines.map((line) =>
-    typeof line === 'number' ? `stub   pid ${launched.stub?.pid}: ${local(line)}` : line,
+    typeof line === 'string' ? line : `stub   pid ${launched.stub?.pid}: ${local(line.port)}`,
   );
   // Both apps fail with the stub's own message.
   if (problems.length) throw new Error([...said, ...new Set(problems)].join('\n'));

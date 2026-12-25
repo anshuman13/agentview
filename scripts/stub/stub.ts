@@ -37,6 +37,8 @@
 // task of the running build ask, and `check` ends its feature with a check that waits for you.
 // Requests that are not a GET are recorded, a sync only when it sends an edit: GET /stub/writes lists them, with the status of
 // a refused one, and DELETE /stub/writes empties the list.
+// STUB_APPS="mac=50001,phone=50002" gives each app an address of its own: its writes then say which app sent them, POST
+// /stub/lose with `mac`, `phone` or both as the body cuts them off, and /stub/restore takes them back.
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
@@ -90,6 +92,10 @@ const PORT = Number(process.env.STUB_PORT ?? 7788);
 if (PORT === 7777 || PORT === 7790) throw new Error(`the stub must not take port ${PORT}, a live one`);
 const IDLE = process.env.STUB_IDLE === '1';
 const LARGE_ON = process.env.STUB_LARGE === '1';
+const APPS = (process.env.STUB_APPS ?? '')
+  .split(',')
+  .filter(Boolean)
+  .map((app) => ({ name: app.split('=')[0], port: Number(app.split('=')[1]) }));
 const enc = new TextEncoder();
 
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
@@ -1413,7 +1419,7 @@ function setFail(req: Request, u: URL, body: string) {
   failing.push({ path, method: u.searchParams.get('method') ?? '', status, error });
   return json(failing);
 }
-type Write = { method: string; path: string; body: string; refused?: number };
+type Write = { method: string; path: string; body: string; refused?: number; app?: string };
 const writes: Write[] = [];
 // The server answers `view` with that chat's init on the window's own stream.
 function view(body: string) {
@@ -1505,13 +1511,14 @@ function sendAll(messages: Parameters<typeof send>[0][]) {
   return json({ ok: true, watching: watching.size });
 }
 const SYNC = '/api/assistant/sync';
-function record(req: Request, u: URL, body: string, refused?: number) {
+function record(req: Request, u: URL, body: string, refused?: number, app?: string) {
   if (req.method === 'GET' || (u.pathname === SYNC && body.includes('"changes":[]'))) return;
   const row: Write = {
     method: req.method,
     path: u.pathname + u.search,
     body: body.slice(0, 4000),
     ...(refused && { refused }),
+    ...(app && { app }),
   };
   writes.push(row);
   return row;
@@ -1533,13 +1540,15 @@ function listBuilds() {
   return json({ ok: true });
 }
 
-const SCRIPTS: Record<string, (body: string, u: URL) => Response> = {
+const SCRIPTS: Record<string, (body: string, u: URL) => Response | Promise<Response>> = {
   hub: (body) => scriptHub(body.trim()),
   finance: (body) => scriptFinance(body.trim()),
   chat: scriptChat,
   pace: (body) => (setPace(Number(body)) ? json({ ok: true }) : json({ error: 'body: 10 to 600000 (ms)' }, 400)),
   build: (body) => scriptBuild(body.trim()),
   builds: listBuilds,
+  lose: (body) => connect(body, false),
+  restore: (body) => connect(body, true),
   engine: (body) => json({ ok: engine.play(body.trim()) }),
   sketch: (body) =>
     setSketch(body.trim(), send) ? json({ ok: true }) : json({ error: 'body: drawing, failed or done' }, 400),
@@ -1586,14 +1595,14 @@ function stubWord(req: Request, u: URL, body: string) {
   return json({ error: `no such state, use ${Object.keys(SCRIPTS).join(', ')}, fail or signin` }, 404);
 }
 
-async function recorded(req: Request) {
+async function recorded(req: Request, app?: string) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
   const body = await req.text();
   const said = u.pathname.startsWith('/stub/') && stubWord(req, u, body);
   if (said) return said;
   const fail = failFor(req.method, u.pathname);
-  const row = record(req, u, body, fail?.status);
+  const row = record(req, u, body, fail?.status, app);
   if (fail) return json({ error: fail.error }, fail.status);
   acted(u, body);
   if (canned.has(u.pathname)) return json(canned.get(u.pathname));
@@ -1614,22 +1623,40 @@ async function recorded(req: Request) {
   );
 }
 
-Bun.serve<TermSocket>({
-  port: PORT,
-  hostname: '127.0.0.1',
-  idleTimeout: 0,
-  fetch(req, server) {
-    const term = new URL(req.url).searchParams.get('term');
-    if (term !== null && server.upgrade(req, { data: { term: isLong(req) ? '' : term } })) return;
-    // Read the whole body first: answering a large POST before reading it breaks the proxied connection.
-    const res = isRealPy(req) ? realPy(req) : isRealTs(req) ? realTs(req) : recorded(req);
-    return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
-  },
-  websocket: {
-    ...termSocket,
-    open: (ws) => (ws.data.term ? termSocket.open(ws) : void ws.send(longScrollback())),
-  },
-});
+const serve = (port: number, app?: string) =>
+  Bun.serve<TermSocket>({
+    port,
+    hostname: '127.0.0.1',
+    idleTimeout: 0,
+    fetch(req, server) {
+      const term = new URL(req.url).searchParams.get('term');
+      if (term !== null && server.upgrade(req, { data: { term: isLong(req) ? '' : term } })) return;
+      // Read the whole body first: answering a large POST before reading it breaks the proxied connection.
+      const res = isRealPy(req) ? realPy(req) : isRealTs(req) ? realTs(req) : recorded(req, app);
+      return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
+    },
+    websocket: {
+      ...termSocket,
+      open: (ws) => (ws.data.term ? termSocket.open(ws) : void ws.send(longScrollback())),
+    },
+  });
+serve(PORT);
+const reached = new Map(APPS.map(({ name, port }) => [name, serve(port, name)]));
+
+// A lost app's address refuses, as that of a server that is gone. PORT stays, so a test can still take it back.
+async function connect(body: string, on: boolean) {
+  const names = body.trim().split(/\s+/).filter(Boolean);
+  const apps = APPS.filter((app) => !names.length || names.includes(app.name));
+  if (!apps.length || names.length > apps.length) return json({ error: `body: ${APPS.map((a) => a.name)}` }, 400);
+  for (const { name, port } of apps) {
+    const server = reached.get(name);
+    if (on && !server) reached.set(name, serve(port, name));
+    if (on) continue;
+    reached.delete(name);
+    await server?.stop(true);
+  }
+  return json({ ok: true });
+}
 
 const reply = (out: unknown) => (out instanceof Response ? out : json(out));
 

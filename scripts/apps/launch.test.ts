@@ -12,17 +12,19 @@ afterEach(() => {
   for (const proc of made.splice(0)) if (isAlive(proc)) process.kill(proc.pid);
 });
 
+const ports = { port: 50_123, mac: 50_125, phone: 50_126 };
+
 test('stop ends what this worktree started and nothing else', async () => {
   const [stub, mac, other, taken] = [sleeper(), sleeper(), sleeper(), sleeper()];
   const said = await stopAll({
-    stub: { ...stub, port: 50_123 },
+    stub: { ...stub, ...ports },
     mac: { ...mac, bridge: 50_124, build: 'a' },
     // Its emulator is gone, and another program has the process id now.
     emulator: { pid: taken.pid, started: 'Mon Jan 1 00:00:00 2024', port: 5556 },
   });
   expect(said).toBe(`stopped stub (pid ${stub.pid}), mac (pid ${mac.pid})`);
   expect([stub, mac, other, taken].map(isAlive)).toEqual([false, false, true, true]);
-  expect(await stopAll({ stub: { ...stub, port: 50_123 } })).toBe('nothing was running');
+  expect(await stopAll({ stub: { ...stub, ...ports } })).toBe('nothing was running');
 });
 
 test('a process that ended is not alive', () => {

@@ -58,6 +58,11 @@ export async function openPhone(launched: Launched, serial: string, apk: string,
     launched.phone = { bridge, build };
     save(launched);
   }
+  await startPhone(serial, bridge, stub, link);
+  return bridge;
+}
+
+export async function startPhone(serial: string, bridge: number, stub: number, link?: string) {
   await adb(serial, ['reverse', `tcp:${testPort(stub)}`, `tcp:${stub}`]);
   await adb(serial, ['forward', `tcp:${testPort(bridge)}`, `tcp:${ON_DEVICE}`]);
   const to = link ? ['-a', 'android.intent.action.VIEW', '-d', link] : [];
@@ -66,5 +71,18 @@ export async function openPhone(launched: Launched, serial: string, apk: string,
   // am says so and still ends well.
   if (/^Error/m.test(said)) throw new Error(`the phone app did not start: ${said.trim()}`);
   await until('the phone app', 30, () => answers(bridge));
-  return bridge;
+}
+
+export const killPhone = (serial: string) => adb(serial, ['shell', 'am', 'force-stop', PKG]);
+
+export const forgetCrashes = (serial: string) => adb(serial, ['logcat', '-b', 'crash', '-c']);
+
+// The app's first crash since then: its message and the calls that led to it.
+export const phoneCrash = async (serial: string) =>
+  crashIn(await adb(serial, ['logcat', '-b', 'crash', '-d', '-v', 'raw']));
+
+// Android's crash log holds every app's.
+export function crashIn(log: string): string {
+  const crashes = log.split(/^(?=FATAL EXCEPTION)/m);
+  return crashes.find((c) => c.includes(`Process: ${PKG},`))?.trim() ?? '';
 }
