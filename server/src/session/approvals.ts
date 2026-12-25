@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PendingRequest, ServerMessage, ServerState } from '../../../shared/protocol.js';
 import type { AskOptions, PermissionDecision } from '../agent/types.js';
+import { cantUndo } from './cantUndo.js';
 
 type QuestionList = Extract<PendingRequest, { kind: 'question' }>['questions'];
 type Waiting = {
@@ -56,6 +57,7 @@ export class Approvals {
     // A turn stopped just before this call never fires 'abort' again, so the card would stay up.
     if (opts.signal.aborted) return Promise.resolve({ behavior: 'deny', message: 'aborted' });
     const id = randomUUID();
+    const danger = typeof input.command === 'string' ? cantUndo(input.command) : undefined;
     const req: PendingRequest =
       toolName === 'AskUserQuestion'
         ? { id, kind: 'question', questions: (input as { questions?: QuestionList }).questions ?? [] }
@@ -67,7 +69,9 @@ export class Approvals {
             detail: opts.description || opts.decisionReason || undefined,
             input,
             canAlwaysAllow: Boolean(opts.suggestions?.length) && !opts.suppressAlwaysAllowRule,
-            confirmFirst: opts.defaultToNo || undefined,
+            // An app that does not know cantUndo yet leaves Allow out of its lists.
+            confirmFirst: opts.defaultToNo || Boolean(danger) || undefined,
+            cantUndo: danger,
           };
 
     this.state.pending.push(req);

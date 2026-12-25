@@ -81,7 +81,21 @@ pub enum PendingRequest {
         can_always_allow: bool,
         #[serde(default)]
         confirm_first: bool,
+        cant_undo: Option<CantUndo>,
     },
+}
+
+/// What can't be undone in the command of a permission. `at` counts UTF-16 units of the command.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CantUndo {
+    pub parts: Vec<DangerPart>,
+    pub says: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DangerPart {
+    pub at: usize,
+    pub text: String,
 }
 
 impl PendingRequest {

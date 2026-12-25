@@ -123,6 +123,24 @@ fn init_carries_session_tail_and_pending() {
 }
 
 #[test]
+fn a_permission_carries_what_cant_be_undone() {
+    let request: PendingRequest = serde_json::from_str(
+        r#"{"id":"p1","kind":"permission","toolName":"Bash","title":"List files","input":{"command":"ls; rm a"},
+        "cantUndo":{"parts":[{"at":4,"text":"rm a"}],"says":"This deletes files."}}"#,
+    )
+    .unwrap();
+    let PendingRequest::Permission {
+        cant_undo: Some(danger),
+        ..
+    } = request
+    else {
+        panic!("no mark")
+    };
+    assert_eq!((danger.parts[0].at, danger.parts[0].text.as_str()), (4, "rm a"));
+    assert_eq!(danger.says, "This deletes files.");
+}
+
+#[test]
 fn session_update_leaves_out_fields() {
     let ServerMessage::Session { session } = parse(include_str!("recorded/session.json")) else {
         panic!("not session")

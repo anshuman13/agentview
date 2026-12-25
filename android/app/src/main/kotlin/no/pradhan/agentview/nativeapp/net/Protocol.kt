@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -429,6 +430,10 @@ data class PlanUsage(val fiveHour: UsageWindow? = null, val week: UsageWindow? =
 data class AskOption(val label: String, val description: String = "", val preview: String? = null)
 data class Ask(val question: String, val header: String, val multiSelect: Boolean, val options: List<AskOption>)
 
+// shared/protocol.ts CantUndo: `at` is the place of a part in the command, in the units of a Kotlin string.
+data class DangerPart(val at: Int, val text: String)
+data class CantUndo(val parts: List<DangerPart>, val says: String)
+
 // shared/protocol.ts PendingRequest.
 sealed interface Pending {
     val id: String
@@ -442,11 +447,19 @@ sealed interface Pending {
         val input: JsonObject,
         val canAlwaysAllow: Boolean,
         val confirmFirst: Boolean,
+        val cantUndo: CantUndo? = null,
     ) : Pending
 }
 
 private fun JsonObject.str(k: String) = this[k]?.let { it as? JsonPrimitive }?.contentOrNull ?: ""
 private fun JsonObject.flag(k: String) = (this[k] as? JsonPrimitive)?.booleanOrNull ?: false
+
+private fun parseCantUndo(o: JsonObject) = CantUndo(
+    (o["parts"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { p ->
+        DangerPart((p["at"] as? JsonPrimitive)?.intOrNull ?: 0, p.str("text"))
+    },
+    o.str("says"),
+)
 
 fun parsePending(e: kotlinx.serialization.json.JsonElement): Pending? {
     val o = e as? JsonObject ?: return null
@@ -474,7 +487,8 @@ fun parsePending(e: kotlinx.serialization.json.JsonElement): Pending? {
             o.str("detail"),
             o["input"] as? JsonObject ?: JsonObject(emptyMap()),
             o.flag("canAlwaysAllow"),
-            o.flag("confirmFirst")
+            o.flag("confirmFirst"),
+            (o["cantUndo"] as? JsonObject)?.let(::parseCantUndo),
         )
         else -> null
     }

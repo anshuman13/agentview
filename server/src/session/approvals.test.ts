@@ -57,6 +57,15 @@ describe('Approvals', () => {
     expect(await answer('  ')).toEqual(plain);
   });
 
+  it('marks a command that can not be undone, whatever the agent says about it', () => {
+    const { ask, state } = setup();
+    ask('Bash', { command: 'ls; rm -r a', description: 'List files' }, { title: 'List files' });
+    ask('Bash', { command: 'ls', description: 'Deletes files: rm -r a' });
+    const cantUndo = { parts: [{ at: 4, text: 'rm -r a' }], says: "This deletes files. It can't be undone." };
+    expect(state.pending[0]).toMatchObject({ confirmFirst: true, cantUndo });
+    expect(state.pending[1]).toMatchObject({ confirmFirst: undefined, cantUndo: undefined });
+  });
+
   it('denyAll answers every open card', async () => {
     const { a, ask, state } = setup();
     const one = ask('Bash', { command: 'ls' });

@@ -99,6 +99,17 @@ class ProtocolTest {
     }
 
     @Test
+    fun parsesWhatCantBeUndone() {
+        val m = parseMessage(
+            """{"type":"pending","request":{"id":"p1","kind":"permission","toolName":"Bash","title":"List files",
+            "input":{"command":"ls; rm a"},"canAlwaysAllow":false,"confirmFirst":true,
+            "cantUndo":{"parts":[{"at":4,"text":"rm a"}],"says":"This deletes files."}}}""",
+        ) as ServerMessage.PendingAdded
+        val danger = (m.request as Pending.Permission).cantUndo
+        assertEquals(CantUndo(listOf(DangerPart(4, "rm a")), "This deletes files."), danger)
+    }
+
+    @Test
     fun commandsMatchTheWebProtocol() {
         assertEquals("""{"type":"steer","text":"go","id":"i"}""", steerCmd("go", "i"))
         assertEquals("""{"type":"permission","id":"p","allow":true,"always":true}""", permissionCmd("p", true, true))

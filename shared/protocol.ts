@@ -24,6 +24,10 @@ export type PendingQuestion = {
   }>;
 };
 
+// What the server found in a command that can't be undone (`server/src/session/cantUndo.ts`). parts: the dangerous parts
+// in order, each with its place in `input.command` in UTF-16 units. says: what they do, in words to show as they are.
+export type CantUndo = { parts: Array<{ at: number; text: string }>; says: string };
+
 export type PendingPermission = {
   id: string;
   kind: 'permission';
@@ -33,6 +37,7 @@ export type PendingPermission = {
   input: Record<string, unknown>;
   canAlwaysAllow: boolean;
   confirmFirst?: boolean;
+  cantUndo?: CantUndo;
 };
 
 export type PendingRequest = PendingQuestion | PendingPermission;
