@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.start
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.restoreUnsent
@@ -127,6 +128,12 @@ class NewChatDraft(private val kv: KeyValue) {
 
     // Typed for the chat that is starting.
     val typed = MutableStateFlow("")
+
+    // The marks of the files for it.
+    val added = MutableStateFlow(emptyList<String>())
+
+    // Something lies over the page of the starting chat, such as the picker of a file.
+    val covered = MutableStateFlow(false)
     private var stop = false
 
     // The text to begin with, which can depend on the project and follows it until you type.
@@ -178,6 +185,7 @@ class NewChatDraft(private val kv: KeyValue) {
         val out = f.copy(id = if (again) f.id else UUID.randomUUID().toString(), sent = f.words, failed = null)
         set(out)
         typed.value = ""
+        added.value = emptyList()
         stop = false
         starting.value = out.words
         return out
@@ -187,16 +195,23 @@ class NewChatDraft(private val kv: KeyValue) {
         stop = true
     }
 
+    // A file you are picking comes back to the page, so the page stays until then. Stop does not wait.
+    suspend fun uncovered() {
+        covered.first { !it || stop }
+    }
+
     // The page is as it was, with the reason.
     fun failed(why: String) {
         val f = state.value
         val text = if (typed.value.isBlank()) f.text else restoreUnsent(typed.value, f.text)
-        set(f.copy(text = text, failed = if (why == NOT_CONNECTED) "Mekk can’t be reached" else why.trimEnd('.')))
+        val marks = f.marks + added.value
+        val said = if (why == NOT_CONNECTED) "Mekk can’t be reached" else why.trimEnd('.')
+        set(f.copy(text = text, marks = marks, failed = said))
         starting.value = null
     }
 
     fun opened(): Meanwhile {
-        val out = Meanwhile(typed.value, stop)
+        val out = Meanwhile(joinMarks(typed.value, added.value), stop)
         begin = null
         info.value = null
         set(Fresh())

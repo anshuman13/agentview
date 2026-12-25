@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -46,7 +49,9 @@ import no.pradhan.agentview.nativeapp.chat.composer.Attach
 import no.pradhan.agentview.nativeapp.chat.composer.FileList
 import no.pradhan.agentview.nativeapp.chat.composer.KeyboardImages
 import no.pradhan.agentview.nativeapp.chat.composer.NEW_BOX
+import no.pradhan.agentview.nativeapp.chat.composer.NEXT_BOX
 import no.pradhan.agentview.nativeapp.chat.composer.SendCircle
+import no.pradhan.agentview.nativeapp.chat.composer.composerPlaceholder
 import no.pradhan.agentview.nativeapp.chat.composer.holds
 import no.pradhan.agentview.nativeapp.chat.composer.markLabel
 import no.pradhan.agentview.nativeapp.chat.composer.rememberPicker
@@ -62,6 +67,8 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.CloseHeader
+import no.pradhan.agentview.nativeapp.ui.Divider
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.LevelLine
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -76,6 +83,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
 private const val STOP_CORNER_PERCENT = 25
+private const val ADD = "Add files"
 
 internal enum class StartSheet { Project, Place, Way, More }
 
@@ -108,7 +116,7 @@ private fun StartForm(hub: Hub, onBack: () -> Unit) {
             f.failed?.let { NotStarted(it, hub::startNew) }
             FileList(hub.boxFiles, NEW_BOX, files, Modifier.padding(start = Tokens.listPad, end = Tokens.sp2))
             KeyboardImages(attach.image) {
-                Words(f.text, asked) {
+                Words(f.text, asked, calm = f.failed != null) {
                     dictation.typed(it, it.length)
                     hub.fresh.type(it)
                 }
@@ -142,12 +150,13 @@ private fun ProjectFacts(hub: Hub, cwd: String?) {
 }
 
 @Composable
-private fun Words(words: String, asked: Int, onChange: (String) -> Unit) {
+private fun Words(words: String, asked: Int, calm: Boolean, onChange: (String) -> Unit) {
     val focus = remember { FocusRequester() }
     val window = LocalWindowInfo.current
     val keyboard = LocalSoftwareKeyboardController.current
-    // The keyboard only comes for a window that has the focus.
+    // The keyboard only comes for a window that has the focus, and not over the choices after a start that failed.
     LaunchedEffect(asked) {
+        if (calm) return@LaunchedEffect
         snapshotFlow { window.isWindowFocused }.first { it }
         focus.requestFocus()
         keyboard?.show()
@@ -172,7 +181,7 @@ private fun NotStarted(why: String, onRetry: () -> Unit) = Row(
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
 ) {
     Text("Not started: $why. Your words are kept.", Modifier.weight(1f), style = Type.subheadline)
-    Button("Retry", onRetry, size = ButtonSize.Sm)
+    Button("Retry", onRetry, variant = ButtonVariant.Raised, size = ButtonSize.Sm)
 }
 
 @Composable
@@ -216,7 +225,7 @@ private fun StartBar(
         LevelLine({ voice.levels }, Modifier.weight(1f))
         PillIcon("debug-stop", "Stop dictation", voice::stop)
     } else {
-        AddFiles(attach)
+        AddFiles(attach) { PillIcon("add", ADD, it) }
         PillIcon("mic", "Dictate", onDictate)
     }
     val on = Modifier.weight(1f)
@@ -232,10 +241,10 @@ private fun StartBar(
 }
 
 @Composable
-private fun AddFiles(attach: Attach) {
+private fun AddFiles(attach: Attach, face: @Composable (onClick: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        PillIcon("add", "Add files", { open = true })
+        face { open = true }
         Menu(open, { open = false }, keepKeyboard = true) {
             MenuEntries(
                 listOf(
@@ -252,7 +261,8 @@ private fun AddFiles(attach: Attach) {
 private fun PillIcon(icon: String, label: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusPill)
     Box(
-        Modifier.size(Tokens.fab, Tokens.touch).clip(shape).border(BorderStroke(Tokens.hairline, av.borderCard), shape)
+        Modifier.size(Tokens.fab, Tokens.touch).clip(shape).background(av.raised)
+            .border(BorderStroke(Tokens.hairline, av.borderCard), shape)
             .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { AvIcon(icon, label, Tokens.icon, tint = av.fg) }
@@ -269,7 +279,8 @@ private fun StartingChat(hub: Hub, words: String, onBack: () -> Unit) {
             Text(listOfNotNull("Working", place).joinToString(" · "), style = Type.meta, color = av.fgMuted)
         })
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad),
+            Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp6),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
         ) {
             UserBubble {
@@ -282,30 +293,53 @@ private fun StartingChat(hub: Hub, words: String, onBack: () -> Unit) {
     }
 }
 
-// What you type here is in the chat's box once it is there.
+// What you write and add here is in the chat's box once it is there.
 @Composable
 private fun NextWords(hub: Hub) {
     val typed by hub.fresh.typed.collectAsStateWithLifecycle()
-    var stopped by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(Tokens.radiusLg)
-    Row(
+    val added by hub.fresh.added.collectAsStateWithLifecycle()
+    val held by hub.boxFiles.held.collectAsStateWithLifecycle()
+    val files = hub.boxFiles.rows(NEXT_BOX, added, held)
+    val attach = rememberPicker(hub) { hub.boxFiles.add(NEXT_BOX, it) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { hub.fresh.covered.value = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.fresh.covered.value = false }
+    DisposableEffect(Unit) { onDispose { hub.fresh.covered.value = false } }
+    // Round while it is one row, as the box of a chat.
+    val one = typed.isEmpty() && files.isEmpty()
+    val shape = RoundedCornerShape(if (one) Tokens.radiusPill else Tokens.radiusLg)
+    Column(
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).fillMaxWidth().clip(shape)
             .background(av.raised).border(BorderStroke(Tokens.hairline, av.border), shape)
-            .padding(start = Tokens.sp6),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        InlineField(
-            typed,
-            { hub.fresh.typed.value = it },
-            Modifier.weight(1f),
-            placeholder = "Message this chat",
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
-        )
-        SendCircle("Stop", !stopped, {
-            stopped = true
-            hub.fresh.stop()
-        }) {
-            Box(Modifier.size(Tokens.sp6).background(av.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
+        if (files.isNotEmpty()) {
+            FileList(hub.boxFiles, NEXT_BOX, files, Modifier.padding(start = Tokens.sp6))
+            Divider()
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AddFiles(attach) { IconBtn("add", ADD, it) }
+            Box(Modifier.weight(1f)) {
+                KeyboardImages(attach.image) {
+                    InlineField(
+                        typed,
+                        { hub.fresh.typed.value = it },
+                        Modifier.fillMaxWidth(),
+                        placeholder = composerPlaceholder("running"),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                    )
+                }
+            }
+            StopStart(hub)
+        }
+    }
+}
+
+@Composable
+private fun StopStart(hub: Hub) {
+    var stopped by remember { mutableStateOf(false) }
+    SendCircle("Stop", !stopped, {
+        stopped = true
+        hub.fresh.stop()
+    }) {
+        Box(Modifier.size(Tokens.sp6).background(av.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
     }
 }

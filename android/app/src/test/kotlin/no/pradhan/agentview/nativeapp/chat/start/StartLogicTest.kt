@@ -100,6 +100,21 @@ class StartLogicTest {
     }
 
     @Test
+    fun filesAddedWhileItStartsGoAlongOrStay() {
+        draft.open("/w/shop", null, null)
+        draft.type("Fix it")
+        draft.files(listOf("[File: /a.txt]"))
+        draft.start()
+        draft.added.value = listOf("[File: /b.txt]")
+        draft.failed(NOT_CONNECTED)
+        assertEquals(listOf("[File: /a.txt]", "[File: /b.txt]"), draft.state.value.marks)
+        draft.start()
+        assertEquals(emptyList<String>(), draft.added.value)
+        draft.added.value = listOf("[File: /c.txt]")
+        assertEquals("[File: /c.txt]", draft.opened().typed.trim())
+    }
+
+    @Test
     fun givenTextFollowsTheProjectUntilYouType() {
         val text = { cwd: String? -> "Task in $cwd" }
         draft.open("/a", null, text)

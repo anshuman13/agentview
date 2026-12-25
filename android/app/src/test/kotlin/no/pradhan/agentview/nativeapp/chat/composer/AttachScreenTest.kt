@@ -118,4 +118,19 @@ class AttachScreenTest {
         assertEquals("Use these [File: /up/1.txt] ", fx.hub.draft(OTHER))
         assertEquals(listOf("1.txt", "film.mov"), box.rows(OTHER).map { it.name })
     }
+
+    // Added while the chat starts, and still on its way when the chat opens.
+    @Test fun aLateFileForAStartingChatGoesToThatChat() {
+        val box = fx.hub.boxFiles
+        fx.hub.fresh.added.value = listOf("[File: /up/0.txt]")
+        box.add(NEXT_BOX, Picked("1.txt", "text/plain", 1) { "1".toByteArray() })
+        box.move(NEXT_BOX, OTHER)
+        fx.hub.setDraft(OTHER, "Use [File: /up/0.txt] ")
+        up.countDown()
+        rule.waitUntil(WAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            !holds(box.rows(OTHER))
+        }
+        assertEquals("Use [File: /up/0.txt] [File: /up/1.txt] ", fx.hub.draft(OTHER))
+    }
 }

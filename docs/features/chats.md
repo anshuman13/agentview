@@ -412,7 +412,7 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   are words. New chat on the app icon opens it too, with the keyboard up. The rows are filled in as in the last chat of
   the project (`GET /api/new-chat`). Words, files and choices are kept when you leave the page or the app stops, until
   the chat has started. No chat is made before Start. If the start fails, everything stays with the reason and Retry;
-  what you type while it starts is in the chat's box. The chat gets the model of the last chat in the project, else the
+  what you write or add while it starts is in the chat's box, and the chat opens after a file you are picking. The chat gets the model of the last chat in the project, else the
   one you picked last. The project sheet shows the five used last (a chat in its own copy counts for its project), a
   search over all of them by name and folder, and Another folder, which goes through the folders of the Mac from the
   home folder (`GET /api/folders`). The desktop app has its own page (New chat, under Desktop)

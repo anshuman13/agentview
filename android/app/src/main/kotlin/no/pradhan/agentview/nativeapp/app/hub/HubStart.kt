@@ -6,6 +6,7 @@ import no.pradhan.agentview.nativeapp.app.CHAT_ROUTE
 import no.pradhan.agentview.nativeapp.app.NEW_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.chat.composer.NEW_BOX
+import no.pradhan.agentview.nativeapp.chat.composer.NEXT_BOX
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.start.projectsByUse
 import no.pradhan.agentview.nativeapp.net.FolderList
@@ -58,11 +59,14 @@ fun Hub.startNew() {
     val how = f.picked.copy(model = f.picked.model ?: usualModel())
     viewModelScope.launch {
         val (id, why) = startChat(newSessionCmd(cwd = f.cwd, text = f.words, id = f.id, how = how))
+        fresh.uncovered()
         if (id == null) {
+            boxFiles.move(NEXT_BOX, NEW_BOX)
             fresh.failed(why)
             return@launch
         }
         savedPrompts.add(f.words)
+        boxFiles.move(NEXT_BOX, id)
         val since = fresh.opened()
         boxFiles.sent(NEW_BOX)
         if (since.typed.isNotBlank()) setDraft(id, since.typed)

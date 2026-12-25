@@ -2,11 +2,13 @@ package no.pradhan.agentview.nativeapp.chat.start
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.Lifecycle
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -23,6 +25,7 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -98,6 +101,18 @@ class NewChatScreenTest {
         rule.waitUntil(WAIT_MS) { fx.hub.fresh.state.value.cwd == "/home" }
     }
 
+    @Test fun theChatWaitsForAFileYouArePicking() {
+        open()
+        rule.onNode(hasSetTextAction()).performTextInput("Fix the late fees")
+        start()
+        rule.waitUntilAtLeastOneExists(hasText("Starting"), WAIT_MS)
+        rule.waitForIdle()
+        rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        assertTrue(fx.hub.fresh.covered.value)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        assertFalse(fx.hub.fresh.covered.value)
+    }
+
     @Test fun aStartThatFailsKeepsTheWords() {
         open()
         rule.onNode(hasSetTextAction()).performTextInput("Fix the late fees")
@@ -107,6 +122,7 @@ class NewChatScreenTest {
             hasText("Not started: Mekk can’t be reached. Your words are kept."),
             WAIT_MS
         )
-        rule.onNode(hasSetTextAction() and hasText("Fix the late fees")).assertExists()
+        // The keyboard would cover the choices.
+        rule.onNode(hasSetTextAction() and hasText("Fix the late fees")).assertIsNotFocused()
     }
 }

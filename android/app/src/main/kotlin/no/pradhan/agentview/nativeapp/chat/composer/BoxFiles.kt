@@ -14,6 +14,9 @@ import no.pradhan.agentview.nativeapp.app.hub.attach
 // The box of the new chat page.
 internal const val NEW_BOX = "new"
 
+// The box under a chat that is starting.
+internal const val NEXT_BOX = "next"
+
 // The files on their way into the message of a chat, kept with the Hub: leaving the chat neither stops an upload nor
 // frees Send. One that is there is a mark in the chat's draft.
 internal class BoxFiles(private val hub: Hub) {
@@ -53,6 +56,14 @@ internal class BoxFiles(private val hub: Hub) {
     fun removeAll(box: String) {
         held.update { all -> all.filter { it.box != box } }
         setMarks(box, emptyList())
+    }
+
+    // Files still on their way go into another box, behind the ones it has.
+    fun move(from: String, to: String) {
+        val there = marks(to).size
+        held.update { all ->
+            all.map { if (it.box == from) Held(to, it.picked, it.row.copy(before = it.row.before + there)) else it }
+        }
     }
 
     // The message is on its way, without the files that were too large.
@@ -106,6 +117,7 @@ internal class BoxFiles(private val hub: Hub) {
 
     private fun marks(box: String) = when (box) {
         NEW_BOX -> hub.fresh.state.value.marks
+        NEXT_BOX -> hub.fresh.added.value
         else -> open[box]?.marks ?: splitMarks(hub.draft(box)).marks
     }
 
@@ -113,6 +125,7 @@ internal class BoxFiles(private val hub: Hub) {
         val on = open[box]
         when {
             box == NEW_BOX -> hub.fresh.files(marks)
+            box == NEXT_BOX -> hub.fresh.added.value = marks
             on != null -> on.replaceMarks(marks)
             else -> hub.setDraft(box, joinMarks(splitMarks(hub.draft(box)).body, marks))
         }
