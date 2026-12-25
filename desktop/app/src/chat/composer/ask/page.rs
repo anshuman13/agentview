@@ -432,7 +432,7 @@ impl AskCard {
 
     pub(super) fn draw_page(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let body = if !self.store.read(cx).chats.settled {
-            column()
+            column(self.wide())
                 .pt(tokens::SPACE_16)
                 .child(kit::loading("read-loading", 5))
                 .into_any_element()
@@ -441,7 +441,7 @@ impl AskCard {
                 .debug_selector(|| "read-retry".into())
                 .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)));
             let line = "This change could not be loaded. Allow waits until you can read it.";
-            column()
+            column(self.wide())
                 .pt(tokens::SPACE_16)
                 .child(kit::failed(line, Some(retry), c))
                 .into_any_element()

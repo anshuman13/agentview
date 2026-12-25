@@ -60,6 +60,7 @@ const DETAIL_MAX: usize = 4000;
 
 pub struct Transcript {
     store: Entity<Store>,
+    drafts: Entity<Drafts>,
     scroller: Entity<MessageScrollerState>,
     pub composer: Entity<Composer>,
     box_: Fitted<Composer>,
@@ -203,7 +204,8 @@ impl Transcript {
             seek: None,
             retry: None,
             retried: None,
-            asks: Asks::new(drafts),
+            asks: Asks::new(drafts.clone()),
+            drafts,
             unpaged: None,
             find: None,
             marked: Marked::new(cx),

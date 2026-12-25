@@ -103,6 +103,8 @@ pub fn line(store: &Entity<Store>, drafts: &Entity<Drafts>, c: &Colors, cx: &App
 
 #[cfg(test)]
 mod tests {
+    use core::prelude::v1::test;
+
     use serde_json::Value;
 
     use super::*;
