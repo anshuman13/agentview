@@ -75,6 +75,32 @@ describe('addReceipt', () => {
   });
 });
 
+describe('a receipt edited while it is read', () => {
+  const edited = async (found: () => Promise<ReceiptFields>) => {
+    const trip = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
+    const gate = Promise.withResolvers<void>();
+    reading = () => gate.promise.then(found);
+    const { id } = await upload(trip.id);
+    await travel.updateReceipt({ id, merchant: 'Taxi', amount: '12' });
+    gate.resolve();
+    for (;;) {
+      const r = (await travel.travelData()).receipts.find((x) => x.id === id);
+      if (r?.read !== 'pending') return r;
+      await Bun.sleep(1);
+    }
+  };
+
+  it('keeps what was typed and fills in the rest', async () => {
+    const r = await edited(async () => ({ merchant: 'Taxi Lyon AS', amount: 40, currency: 'EUR', date: '2026-03-10' }));
+    expect(r).toMatchObject({ merchant: 'Taxi', amount: 12, currency: 'EUR', date: '2026-03-10', read: 'done' });
+  });
+
+  it('gives an amount without a currency the usual one when the file cannot be read', async () => {
+    const r = await edited(() => Promise.reject(new Error('no')));
+    expect(r).toMatchObject({ merchant: 'Taxi', amount: 12, currency: 'NOK', read: 'failed' });
+  });
+});
+
 describe('two devices save one trip', () => {
   const now = async (id: string) => {
     const trip = (await travel.travelData()).trips.find((t) => t.id === id);

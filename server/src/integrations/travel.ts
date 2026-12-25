@@ -229,15 +229,16 @@ async function fillIn(r: Receipt) {
   await store.update((d) => ({
     ...d,
     receipts: d.receipts.map((x) =>
-      x.id !== r.id ? x : found ? { ...x, ...fill(x, found), read: 'done' } : { ...x, read: 'failed' },
+      x.id !== r.id ? x : { ...x, ...fill(x, found ?? {}), read: found ? 'done' : 'failed' },
     ),
   }));
 }
 
+// A field that was typed in stays.
 const fill = (x: Receipt, f: Partial<Receipt>) => ({
   merchant: x.merchant || f.merchant || '',
   amount: x.amount ?? f.amount ?? null,
-  currency: x.currency || f.currency || '',
+  currency: x.currency || f.currency || (x.amount !== null ? DEFAULT_CURRENCY : ''),
   date: x.date || f.date || '',
   category: x.category !== 'Other' ? x.category : (f.category ?? 'Other'),
 });
@@ -255,7 +256,8 @@ function editedReceipt(old: Receipt, body: Record<string, unknown>, trips: Trip[
     amount: 'amount' in body ? amount : old.amount,
     currency:
       ('currency' in body ? text(body.currency, 3).toUpperCase() : old.currency) ||
-      (amount !== null ? DEFAULT_CURRENCY : ''),
+      // While the file is read, the currency can still come from it.
+      (amount !== null && old.read !== 'pending' ? DEFAULT_CURRENCY : ''),
     date: 'date' in body ? day(body.date) : old.date,
     category: CATEGORIES.find((c) => c === body.category) ?? old.category,
     note: 'note' in body ? text(body.note, 500) : old.note,

@@ -17,7 +17,8 @@ in `~/.mekk/travel` (`travel.json` and `files/`); a deleted trip's or receipt's 
 - **Ask the agent** sends a pre-trip brief to a new chat: getting to the airport, packing and weather, open items. It uses the
   Home address, and what is settled is written back with `mcp__agentview__travel`
 - **Receipts** are read by Claude (Haiku, work account, no tools, up to 90 s) for merchant, amount, currency, date and
-  category; a field you typed meanwhile wins, and an amount without a currency is NOK. A receipt added from the list is
+  category; a field you typed meanwhile wins, and an amount without a currency is NOK. On the phone a line
+  under such a field says what was read, with Use this. A receipt added from the list is
   filed under the trip whose dates include it, else the current one, else the nearest. A read still pending after 5
   minutes shows as failed
 
