@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::{Changed, Store};
+use crate::chat::permission;
 use crate::net::NOT_CONNECTED;
 use crate::protocol::{ClientMessage, SessionInfo};
 
@@ -116,6 +117,20 @@ fn reason(e: &str) -> String {
     why.trim_end_matches('.').to_owned()
 }
 
+// The cases are in `shared/fixtures/mode-steps.json`, for Android's `modeSteps` too.
+fn steps(now: &How, how: How) -> Vec<ClientMessage> {
+    let may = |h: &How| permission(h.mode.as_deref(), h.review == Some(true)).to_owned();
+    // The one that is checked already sends nothing.
+    let new = now.mode.is_none() || may(now) != may(&how);
+    let review = how.review.filter(|_| new && how.review != now.review);
+    let mode = how.mode.filter(|m| new && now.mode.as_ref() != Some(m));
+    let style = how.style.filter(|s| now.style.as_ref() != Some(s));
+    let review = review.map(|on| ClientMessage::SetReview { on });
+    let mode = mode.map(|mode| ClientMessage::SetPermissionMode { mode });
+    let style = style.map(|style| ClientMessage::SetOutputStyle { style });
+    [review, mode, style].into_iter().flatten().collect()
+}
+
 impl Store {
     pub fn fresh(&self) -> Option<&Fresh> {
         self.fresh.as_ref()
@@ -189,6 +204,32 @@ impl Store {
         }
     }
 
+    // What the box's chat may do and how it writes, a new one's or an open one's.
+    pub fn box_how(&self) -> How {
+        if let Some(f) = &self.fresh {
+            let mut how = f.how();
+            how.mode.get_or_insert_with(|| "auto".into());
+            return how;
+        }
+        let s = &self.chats.session;
+        How {
+            mode: s.permission_mode.clone(),
+            review: Some(s.rest.get("review").is_some_and(|v| v == true)),
+            style: s.rest.get("outputStyle").and_then(|v| v.as_str()).map(str::to_owned),
+            ..How::default()
+        }
+    }
+
+    // Sets the permission and how it writes, where they change. The review goes first, so nothing changes without it.
+    pub fn settle(&mut self, how: How, cx: &mut Context<Self>) {
+        if self.fresh.is_some() {
+            return self.choose(how, cx);
+        }
+        for msg in steps(&self.box_how(), how) {
+            self.send(msg, cx);
+        }
+    }
+
     // What the menus of the box say goes to the page while there is no chat yet. False for any other message.
     pub(super) fn chosen(&mut self, msg: &ClientMessage, cx: &mut Context<Self>) -> bool {
         if self.fresh.is_none() {
@@ -259,6 +300,40 @@ impl Store {
             }
         } else if !f.taken {
             self.fresh = Some(f);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::chat::permitted;
+
+    #[test]
+    fn a_picked_permission_sends_what_the_shared_cases_say() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/mode-steps.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for case in cases {
+            let now = How {
+                mode: case["mode"].as_str().map(str::to_owned),
+                review: case["review"].as_bool(),
+                ..How::default()
+            };
+            let (mut mode, mut review) = (Value::Null, Value::Null);
+            let picked = case["picked"].as_str().unwrap();
+            for msg in steps(&now, permitted(picked)) {
+                match msg {
+                    ClientMessage::SetPermissionMode { mode: m } => mode = json!(m),
+                    ClientMessage::SetReview { on } => review = json!(on),
+                    other => panic!("{other:?}"),
+                }
+            }
+            assert_eq!(
+                json!({ "mode": mode, "review": review }),
+                case["send"],
+                "{}",
+                case["name"]
+            );
         }
     }
 }

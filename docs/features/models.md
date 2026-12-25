@@ -46,8 +46,8 @@ was lost also has its row on Home (see [hub.md](hub.md)). Start one by making Co
 "New chats" choice in Settings > Models sets the provider a chat starts on
 (`defaultProvider` in settings.json); Fork chat keeps the parent's provider. The
 model menu lists Codex's models and the effort menu only the levels the chosen model lists. The permission menu
-offers the provider's own modes: Default (asks before every edit and command, network off), Auto (never asks, network on) and
-Read only (only reads), with no Plan; Plan first for a new chat starts in Read only. Default and Auto can also write the
+offers the provider's own modes: Ask me (asks before every edit and command, network off), Auto (never asks, network on) and
+Read only (only reads), with no Plan; Plan first for a new chat starts in Read only. Ask me and Auto can also write the
 repo's git folder, so commits work. Approval cards work as for Claude (Always allow lasts for the session). Commands, file changes
 (shown as edits with diffs) and MCP calls appear as steps; Codex's plan fills the checklist and its reasoning summaries
 show as thinking rows. /clear starts a new Codex thread and links the old one as a sub-chat, so /build runs task by task.

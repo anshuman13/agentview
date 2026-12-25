@@ -87,6 +87,13 @@ pub enum ClientMessage {
     SetPermissionMode {
         mode: String,
     },
+    // Shows what each turn changed, to keep or undo.
+    SetReview {
+        on: bool,
+    },
+    SetOutputStyle {
+        style: String,
+    },
     View {
         id: String,
     },

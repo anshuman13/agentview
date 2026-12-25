@@ -38,17 +38,6 @@ fun reviewLabel(running: Boolean, hasChanges: Boolean) =
         else -> "Review changes · No changes"
     }
 
-// shared/chat/chatMenu.ts OUTPUT_STYLES: Claude's output styles as Claude.app lists them; Default is the CLI's
-// "default".
-val OUTPUT_STYLES = listOf("Default", "Proactive", "Concise", "Explanatory", "Learning")
-fun outputStyleValue(label: String) = if (label == "Default") "default" else label
-const val DEFAULT_OUTPUT_STYLE = "Concise"
-
-fun outputStyleLabel(value: String?): String {
-    val v = value ?: DEFAULT_OUTPUT_STYLE
-    return OUTPUT_STYLES.find { outputStyleValue(it) == v } ?: "Default"
-}
-
 fun usageHigh(u: PlanUsage?) = maxOf(u?.week?.pct ?: 0.0, u?.fiveHour?.pct ?: 0.0) >= USAGE_HIGH_PCT
 
 val EFFORT_LABEL = mapOf(

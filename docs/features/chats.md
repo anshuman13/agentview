@@ -184,7 +184,11 @@ Redacted blocks arrive empty and Codex chats send none.
   an empty box ↑ takes the last one back and ⌘Enter sends the first one now; the box's hint says so while one waits. One
   the agent had read by then stays in the chat and says "Already read"
 - **Review card**: Keep and Undo per hunk and file, and Keep all
-- **Composer**: Attach, the mic and the permission mode on the left; the model button on the right ("Opus 5.6 Medium"),
+- **More**, in the permission menu of an open chat and on the page of a new one (`start/more.rs`): the permission (Ask me, Auto or
+  I check after each answer) and how the chat writes (Short or With reasons), which Codex does not have. A change counts
+  from the next message at the latest; the permission also counts for what the agent asks to do from then on. The menu
+  has the other permissions too, such as Plan. The phone has the same sheet
+- **Composer**: Attach, the mic and the permission on the left; the model button on the right ("Opus 5.6 Medium"),
   whose menu lists the newest models with what each is for, then Effort, More models and, with two or more Claude accounts signed in, Account. Enter queues while the agent
   works, ⌘Enter stops and sends; the end button is Stop while the box is empty and Send once it has text. Attach, the mic
   and the end button have a tooltip, for Send and Stop with the key. Tab goes from
@@ -330,12 +334,13 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - **Permission card on the phone**: a command stands alone in a grey block, and a long press selects it. The ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
   then allows the request
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
-- **Review each turn** (Claude chats; Supervised in the phone's Chat settings) lets Claude edit freely, and after a turn that changed
+- **Review each turn** (I check after each answer, under Permission) lets Claude edit freely, and after a turn that changed
   files adds a Review card with each file's hunks. The server reads a file's text in a PreToolUse hook before the first
   edit of the turn, and Undo puts the hunk back in the file's current text. A hunk edited since says so. Undo file on a
   new file deletes it; binary files and files over 1 MB can only be kept. The setting, the last five
   cards and their before-texts are saved with the chat in `~/.mekk/reviews/`, so all three are there again after a
-  restart, and a turn the restart cut off gets its card then (`server/src/session/build/reviewStore.ts`)
+  restart, and a turn the restart cut off gets its card then (`server/src/session/build/reviewStore.ts`). Turned off while
+  a turn runs, that turn still gets its card
 - `@chat:<session id>` in a prompt adds that chat's transcript path, so Claude can read it. The phone composer lists the
   chats after `@chat:`
 - An upload is marked `[Image: path]` or `[File: path]` by its type; the server refuses files over 50 MB
@@ -390,7 +395,7 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
 - `/subtask <task>` (Claude chats, either client) copies the chat into a new one titled from the task and sends the task
   there; you stay on the parent. The server handles it however it is sent, and records the parent in `spawned.json` with
   kind `side`, which lists of builds leave out (`sideOf` on live and saved chats)
-- **Chat settings**: the models, permission modes, Account, Effort, Claude's Output style and this chat's Transcript
+- **Chat settings**: More (the permission and how it writes), the models, Account, Effort and this chat's Transcript
   view. The model you pick becomes the default for new chats. The Tools sheet has Memory and Continue in terminal, which
   copies the `claude --resume` line; stop the chat first so two processes do not write to it
 - **Notifications**: one switch per kind in Settings, and quiet hours ([workspace.md](workspace.md))

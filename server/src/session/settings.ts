@@ -40,6 +40,7 @@ export class SessionSettings {
     if (!OUTPUT_STYLES.some((l) => outputStyleValue(l) === style)) return;
     await driver.setOutputStyle(style);
     this.s.setSession({ outputStyle: style });
+    this.s.mode.writes(style);
     this.s.system(`Output style set to ${outputStyleLabel(style)}`);
   }
 
@@ -87,8 +88,7 @@ export class SessionSettings {
   }
 
   setReview(on: boolean) {
-    this.s.setSession({ review: on });
-    this.s.review.save();
+    this.s.review.choose(on);
     this.s.system(`Review changes after each turn: ${on ? 'on' : 'off'}`);
   }
 }

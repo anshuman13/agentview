@@ -89,6 +89,8 @@ export class Review {
   private before = new Map<string, Before>();
   // The code folder the texts in before were read from.
   private dir = '';
+  // The turn that runs still gets its card when you turn the review off: that counts from the next message.
+  private reviewing = false;
   private saved = new Map<string, Reviewed>();
   // The session all this is saved under. A fork has none until it gets its own, so it never writes its parent's.
   private session: string | null = null;
@@ -125,6 +127,13 @@ export class Review {
     if (this.before.size) this.saveTurn();
   }
 
+  choose(on: boolean) {
+    const { running, review } = this.s.state.session;
+    this.reviewing = Boolean(running && (this.reviewing || review));
+    this.s.setSession({ review: on });
+    this.save();
+  }
+
   save() {
     const on = Boolean(this.s.state.session.review);
     if (this.session) reviewStore.keep(this.session, { on, reviews: [...this.saved.values()] });
@@ -140,17 +149,19 @@ export class Review {
   capture(file: string) {
     const rel = this.rel(file);
     const { codeDir } = this.s;
-    if (!this.s.state.session.review || !rel || (this.before.has(rel) && this.dir === codeDir)) return;
+    if (!(this.s.state.session.review || this.reviewing) || !rel || (this.before.has(rel) && this.dir === codeDir))
+      return;
     if (!this.before.has(rel)) this.before.set(rel, readText(path.resolve(codeDir, rel)));
     this.dir = codeDir;
     this.saveTurn();
   }
 
   finish(dir = this.s.codeDir) {
+    this.reviewing = false;
     if (!this.before.size) return;
     const before = this.before;
     this.before = new Map();
-    if (this.s.state.session.review) this.card(before, dir);
+    this.card(before, dir);
     this.saveTurn();
   }
 

@@ -5,8 +5,8 @@ import { STATE_DIR } from '../config.js';
 import { log } from '../log.js';
 import type { AgentSession } from './session.js';
 
-// before: the mode the chat had when it went to Plan.
-type Saved = { mode: string; before: string };
+// before: the mode the chat had when it went to Plan. style: how it writes. Each only where you chose it.
+type Saved = { mode?: string; before: string; style?: string };
 
 const FILE = path.join(STATE_DIR, 'chat-modes.json');
 const read = () => readJsonSync<Record<string, Saved>>(FILE, {});
@@ -24,10 +24,12 @@ export function forgetModes(sessions: string[]) {
   if (sessions.some((s) => s in all)) write(withoutKeys(all, sessions));
 }
 
-// The permission mode you chose for a chat, saved by session so the chat goes on in it. Without one it goes on in Auto.
+// The permission mode you chose for a chat and how it writes, saved by session so the chat goes on in them. Without a mode
+// it goes on in Auto.
 export class Mode {
   chosen: string | null = null;
   private before = 'auto';
+  private style: string | undefined;
   // A fork has none until it gets its own, so it never writes its parent's.
   private session: string | null = null;
 
@@ -49,6 +51,11 @@ export class Mode {
     this.save();
   }
 
+  writes(style: string) {
+    this.style = style;
+    this.save();
+  }
+
   // The agent starts its plan without a new choice, so the one from before Plan counts again.
   planDone() {
     if (this.chosen === 'plan') this.choose(this.before);
@@ -59,8 +66,12 @@ export class Mode {
     this.session = session;
     const saved = read()[session];
     if (!saved) return;
+    this.style = saved.style;
+    if (saved.style) this.s.setSession({ outputStyle: saved.style });
+    if (!saved.mode) return;
     this.chosen = saved.mode;
     this.s.setSession({ permissionMode: saved.mode });
+    // After it, as going to Plan sets it.
     this.before = saved.before;
   }
 
@@ -72,6 +83,8 @@ export class Mode {
   }
 
   private save() {
-    if (this.session && this.chosen) write({ ...read(), [this.session]: { mode: this.chosen, before: this.before } });
+    const { session, chosen, before, style } = this;
+    if (session && (chosen || style))
+      write({ ...read(), [session]: { ...(chosen && { mode: chosen }), before, ...(style && { style }) } });
   }
 }

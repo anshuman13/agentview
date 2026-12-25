@@ -58,7 +58,10 @@ export async function newChatInfo(cwd: string): Promise<NewChatInfo> {
 export function setHow(chat: AgentSession, how: StartHow) {
   const { session } = chat.state;
   if (how.effort && chat.driver.capabilities.effort !== false) session.effort = how.effort as typeof session.effort;
-  if (how.style && chat.driver.setOutputStyle) session.outputStyle = how.style;
+  if (how.style && chat.driver.setOutputStyle) {
+    session.outputStyle = how.style;
+    chat.mode.writes(how.style);
+  }
   if (how.review !== undefined) session.review = how.review;
   for (const asked of [how.mode, how.start === 'plan' ? 'plan' : undefined]) {
     const mode = asked && startModeFor(asked, chat.driver.provider);

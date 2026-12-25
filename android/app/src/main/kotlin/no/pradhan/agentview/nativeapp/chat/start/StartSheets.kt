@@ -29,7 +29,7 @@ internal fun StartSheets(hub: Hub, f: Fresh, sheet: StartSheet, onDismiss: () ->
         StartSheet.Way -> ChoiceSheet("How it starts", WAYS, wayOf(how), {
             hub.fresh.choose(StartHow(start = it.value))
         }, onDismiss)
-        StartSheet.More -> MoreSheet(how, info?.provider == "codex", hub.fresh::choose, onDismiss)
+        StartSheet.More -> MoreSheet(how, info?.provider != "codex", hub.fresh::choose, onDismiss)
     }
 }
 
@@ -49,12 +49,12 @@ private fun ChoiceSheet(
     }
 }
 
-// Codex has no writing styles.
+// Of a new chat and of one that runs. Without `styles` for a provider that has none, such as Codex.
 @Composable
-private fun MoreSheet(how: StartHow, codex: Boolean, onPick: (StartHow) -> Unit, onDismiss: () -> Unit) =
+internal fun MoreSheet(how: StartHow, styles: Boolean, onPick: (StartHow) -> Unit, onDismiss: () -> Unit) =
     Sheet(onDismiss, "How it works for you") {
         Cards("Permission", PERMISSIONS, permissionOf(how)) { onPick(permitted(it)) }
-        if (!codex) Cards("How it writes", STYLES, styleOf(how)) { onPick(StartHow(style = it.value)) }
+        if (styles) Cards("How it writes", STYLES, styleOf(how)) { onPick(StartHow(style = it.value)) }
         Button("Done", onDismiss, Modifier.padding(top = Tokens.sp8), ButtonVariant.Filled, fill = true)
     }
 

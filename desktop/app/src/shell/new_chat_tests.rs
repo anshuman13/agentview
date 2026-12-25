@@ -91,6 +91,30 @@ fn closing_more_gives_the_words_the_keys_back(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn an_open_chat_has_more_until_another_one_shows(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    let composer = shell.read_with(cx, |s, cx| s.transcript.read(cx).composer.clone());
+    composer.update(cx, |_, cx| cx.emit(OpenMore));
+    cx.run_until_parked();
+    say(
+        &shell,
+        &json!({ "type": "session", "session": { "permissionMode": "auto", "review": true } }),
+        cx,
+    );
+    let s = state(&shell, cx);
+    assert_eq!(
+        (&s["more"], &s["box"]["mode"]),
+        (&json!(true), &json!("I check after each answer"))
+    );
+    let other = json!({ "session": { "id": "c9", "cwd": "/tmp/repo" }, "events": [], "earlier": 0 });
+    say(&shell, &json!({ "type": "init", "state": other }), cx);
+    // What follows shortly on another message is said a moment later.
+    cx.executor().advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert_eq!(state(&shell, cx)["more"], false);
+}
+
+#[gpui_kit::test]
 fn back_leaves_the_page_for_the_chat_before(cx: &mut TestAppContext) {
     let (shell, cx) = page(cx);
     // Back opens only a chat that is still among the open ones.

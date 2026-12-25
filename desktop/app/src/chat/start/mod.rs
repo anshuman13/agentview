@@ -17,7 +17,7 @@ use super::{Composer, Transcript};
 use crate::net::SavedSession;
 use crate::protocol::Sending;
 use crate::sidebar::Places;
-use crate::store::{Changed, Fresh, How, Store};
+use crate::store::{Changed, How, NEW, Store};
 use crate::theme::{Colors, Theme, kit, tokens};
 use rules::{Choice, PLACES, WAYS, chosen};
 
@@ -34,8 +34,8 @@ pub struct Start {
     places: Places,
     // By which the projects were used last.
     chats: Vec<SavedSession>,
-    // Permission and how it writes.
-    more: bool,
+    // Permission and how it writes, of the chat it stands open for. A chat that runs has it too.
+    more: Option<String>,
     more_keys: FocusHandle,
     _subs: Vec<Subscription>,
 }
@@ -45,10 +45,14 @@ impl Start {
         let query = cx.new(|cx| InputState::new(window, cx).placeholder("Search projects"));
         let subs = vec![
             cx.subscribe(&store, |s, store, changed: &Changed, cx| {
-                if store.read(cx).fresh().is_none_or(|f| f.starting.is_some()) {
-                    (s.listing, s.more) = (false, false);
+                let fresh = store.read(cx).fresh();
+                if fresh.is_none_or(|f| f.starting.is_some()) {
+                    s.listing = false;
                 }
-                if changed.all {
+                if s.more.is_some() && s.more != key(store.read(cx)) {
+                    s.more = None;
+                }
+                if changed.all || s.more.is_some() {
                     cx.notify();
                 }
             }),
@@ -68,27 +72,27 @@ impl Start {
             query,
             places: Places::default(),
             chats: Vec::new(),
-            more: false,
+            more: None,
             more_keys: cx.focus_handle(),
             _subs: subs,
         }
     }
 
     fn open_more(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        (self.more, self.listing) = (true, false);
+        (self.more, self.listing) = (key(self.store.read(cx)), false);
         self.more_keys.focus(window, cx);
         cx.notify();
     }
 
     // Closes what is open; the words have the keys again.
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        (self.more, self.listing) = (false, false);
+        (self.more, self.listing) = (None, false);
         self.composer.update(cx, |c, cx| c.focus(window, cx));
         cx.notify();
     }
 
-    fn how(&self, cx: &App) -> How {
-        self.store.read(cx).fresh().map(Fresh::how).unwrap_or_default()
+    pub fn more_open(&self) -> bool {
+        self.more.is_some()
     }
 
     pub fn bridge_state(&self, cx: &App) -> serde_json::Value {
@@ -102,7 +106,7 @@ impl Start {
             "starting": f.starting,
             "failed": f.failed,
             "projects": self.listing.then(|| self.shown(cx).into_iter().map(|r| r.name.clone()).collect::<Vec<_>>()),
-            "more": self.more,
+            "more": self.more_open(),
         })
     }
 
@@ -131,6 +135,15 @@ impl Start {
                 )
             })
         })
+    }
+}
+
+// The chat More is about, None for one that only starts.
+fn key(store: &Store) -> Option<String> {
+    match store.fresh() {
+        Some(f) if f.starting.is_some() => None,
+        Some(_) => Some(NEW.to_owned()),
+        None => Some(store.chat_id().to_owned()),
     }
 }
 
@@ -163,7 +176,9 @@ impl Render for Start {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let store = self.store.read(cx);
-        let Some(f) = store.fresh() else { return div() };
+        let Some(f) = store.fresh() else {
+            return div().children(self.more_open().then(|| self.sheet(&c, window, cx)));
+        };
         let (copies, place) = (f.info.copies, if f.copy() { "copy" } else { "project" });
         let way = chosen(WAYS, f.how().start.as_deref().unwrap_or("now")).value;
         let name = rules::name(&f.cwd).to_owned();
@@ -235,7 +250,7 @@ impl Render for Start {
             .px(tokens::SPACE_16)
             .children(failed)
             .child(row)
-            .children(self.more.then(|| self.sheet(&c, window, cx)))
+            .children(self.more_open().then(|| self.sheet(&c, window, cx)))
     }
 }
 

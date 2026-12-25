@@ -1428,7 +1428,9 @@ impl Shell {
             "settings": self.settings.read(cx).bridge_state(cx),
             "ask": self.ask.read(cx).bridge_state(cx),
         });
-        state["newChat"] = self.transcript.read(cx).start.read(cx).bridge_state(cx);
+        let start = self.transcript.read(cx).start.read(cx);
+        state["newChat"] = start.bridge_state(cx);
+        state["more"] = start.more_open().into();
         state["build"] = self.transcript.read(cx).build_state(cx);
         state["buildPage"] = self.transcript.read(cx).page_state(cx);
         state["buildDesign"] = self.transcript.read(cx).design.read(cx).bridge_state(cx);

@@ -4,15 +4,15 @@ package no.pradhan.agentview.nativeapp.net
 class ModeOption(val value: String, val label: String, val detail: String)
 
 private val CLAUDE_MODES = listOf(
-    ModeOption("default", "Default", "Ask before edits and risky commands"),
+    ModeOption("default", "Ask me", "Before it changes a file or runs a command"),
     ModeOption("acceptEdits", "Accept edits", "Edit files without asking, ask for the rest"),
     ModeOption("plan", "Plan", "Read and plan, no edits"),
-    ModeOption("auto", "Auto", "The agent runs what is safe and asks only for risky actions"),
+    ModeOption("auto", "Auto", "It asks only for what can’t be undone"),
     ModeOption("dontAsk", "Don't ask", "Deny anything not pre-approved"),
 )
 
 private val CODEX_MODES = listOf(
-    ModeOption("default", "Default", "Ask before edits and commands that write, network off"),
+    ModeOption("default", "Ask me", "Before it changes a file or runs a command that writes, network off"),
     ModeOption("auto", "Auto", "Edit and run commands, network on"),
     ModeOption("readOnly", "Read only", "Read files, no edits"),
 )
@@ -38,25 +38,28 @@ fun providerMark(p: String?) = if (p == null || p == "claude") null else provide
 
 fun providerModes(p: String?) = if (p == "codex") CODEX_MODES else CLAUDE_MODES
 
-private val SUPERVISED = ModeOption("supervised", "Supervised", "Auto, and review each turn")
+// Auto with a review of each turn.
+const val CHECK_MODE = "check"
+private val CHECK =
+    ModeOption(CHECK_MODE, "I check after each answer", "It changes files freely, and you keep or undo")
 
 class MenuModes(val list: List<ModeOption>, val checked: String, val label: String)
 
 fun menuModes(p: String?, mode: String, review: Boolean): MenuModes {
     val modes = providerModes(p)
     val at = modes.indexOfFirst { it.value == "auto" } + 1
-    val supervised = mode == "auto" && review
+    val checks = mode == "auto" && review
     val name = modes.firstOrNull { it.value == mode }?.label ?: mode
     return MenuModes(
-        modes.take(at) + SUPERVISED + modes.drop(at),
-        if (supervised) SUPERVISED.value else mode,
-        if (supervised) SUPERVISED.label else if (review) "$name · Review" else name
+        modes.take(at) + CHECK + modes.drop(at),
+        if (checks) CHECK.value else mode,
+        if (checks) CHECK.label else if (review) "$name · Review" else name
     )
 }
 
 fun modeSteps(mode: String, review: Boolean, picked: String): Pair<String?, Boolean?> = when {
     picked == menuModes(null, mode, review).checked -> null to null
-    picked == SUPERVISED.value -> (if (mode == "auto") null else "auto") to (if (review) null else true)
+    picked == CHECK.value -> (if (mode == "auto") null else "auto") to (if (review) null else true)
     else -> (if (picked == mode) null else picked) to (if (review) false else null)
 }
 

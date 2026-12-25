@@ -1,5 +1,6 @@
 [
-  { "name": "supervised from plan", "mode": "plan", "review": false, "picked": "supervised", "send": { "mode": "auto", "review": true } },
-  { "name": "supervised from plan with review", "mode": "plan", "review": true, "picked": "supervised", "send": { "mode": "auto", "review": null } },
+  { "name": "auto from check", "mode": "auto", "review": true, "picked": "auto", "send": { "mode": null, "review": false } },
+  { "name": "check from plan", "mode": "plan", "review": false, "picked": "check", "send": { "mode": "auto", "review": true } },
+  { "name": "check from plan with review", "mode": "plan", "review": true, "picked": "check", "send": { "mode": "auto", "review": null } },
   { "name": "checked row sends nothing", "mode": "plan", "review": true, "picked": "plan", "send": { "mode": null, "review": null } }
 ]

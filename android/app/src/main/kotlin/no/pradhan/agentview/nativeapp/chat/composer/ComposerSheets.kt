@@ -26,11 +26,14 @@ import no.pradhan.agentview.nativeapp.chat.effortChoices
 import no.pradhan.agentview.nativeapp.chat.router.RouterPicker
 import no.pradhan.agentview.nativeapp.chat.router.idOf
 import no.pradhan.agentview.nativeapp.chat.router.modelName
+import no.pradhan.agentview.nativeapp.chat.start.MoreSheet
 import no.pradhan.agentview.nativeapp.chat.start.ProjectSheet
+import no.pradhan.agentview.nativeapp.chat.start.permissionOf
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.chat.transcript.VIEW_NOTE
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.SessionInfo
+import no.pradhan.agentview.nativeapp.net.StartHow
 import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.net.newestModels
 import no.pradhan.agentview.nativeapp.ops.mcpToggleCmd
@@ -55,7 +58,7 @@ private const val ROUTER_RUNTIME = "openrouter-native"
 
 internal class Choice(val value: String, val label: String, val detail: String = "")
 
-internal enum class Picker { Settings, Effort, Account, Style, View, Model, Context, Connectors, Folders }
+internal enum class Picker { Settings, More, Effort, Account, View, Model, Context, Connectors, Folders }
 
 // The rows of Chat settings that are about the chat itself.
 internal class ChatActions(
@@ -82,6 +85,7 @@ internal fun ComposerSheets(
         Picker.Connectors -> ConnectorsSheet(hub, session, onSheet)
         Picker.Folders -> FoldersSheet(hub, session, onSheet)
         Picker.Settings -> ChatSettingsSheet(hub, session, chat, onSheet)
+        Picker.More -> ChatMore(hub, session) { onSheet(null) }
         Picker.Effort -> PickerSheet(
             "Select effort",
             effortChoices(
@@ -93,12 +97,6 @@ internal fun ComposerSheets(
                 hub.setEffort(it)
             },
             EFFORT_NOTE
-        ) { onSheet(null) }
-        Picker.Style -> PickerSheet(
-            "Output style",
-            OUTPUT_STYLES.map { Choice(outputStyleValue(it), it) },
-            outputStyleValue(outputStyleLabel(session?.outputStyle)),
-            { hub.setOutputStyle(it) }
         ) { onSheet(null) }
         Picker.View -> PickerSheet(
             "Transcript view",
@@ -116,6 +114,18 @@ internal fun ComposerSheets(
         null -> {}
     }
 }
+
+// The permission and how it writes, as on the page of a new chat.
+@Composable
+private fun ChatMore(hub: Hub, session: SessionInfo?, onDismiss: () -> Unit) = MoreSheet(
+    StartHow(mode = session?.permissionMode ?: "default", review = session?.review, style = session?.outputStyle),
+    session?.provider != "codex" && session?.runtime != ROUTER_RUNTIME,
+    { how ->
+        how.style?.let { hub.setOutputStyle(it) }
+        how.mode?.let { hub.pickMode(session, permissionOf(how)?.value ?: it) }
+    },
+    onDismiss
+)
 
 @Composable
 private fun ConnectorsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
@@ -219,7 +229,7 @@ private fun ChatSettingsSheet(hub: Hub, session: SessionInfo?, chat: ChatActions
             RouterRow(session) { onSheet(Picker.Model) }
             RunSettings(hub, session, onSheet)
         }
-        ReadingRows(hub, session, onSheet)
+        ReadingRows(hub, onSheet)
         if (session?.readOnly != true) FolderRow(session) { onSheet(Picker.Folders) }
         ChatRows(chat) { onSheet(null) }
     }
@@ -278,16 +288,13 @@ private fun ColumnScope.RunSettings(hub: Hub, session: SessionInfo?, onSheet: (P
     val models = session?.models.orEmpty()
     val effort = session?.effort?.takeIf { caps.effort }
     SectionHeader("Run")
-    val review = session?.review == true
-    val modes = menuModes(session?.provider, session?.permissionMode ?: "default", review)
     Group {
-        modes.list.forEachIndexed { i, m ->
-            if (i > 0) Hairline()
-            ChoiceRow(m.label, m.detail, checked = m.value == modes.checked, onClick = {
-                hub.pickMode(session?.permissionMode ?: "default", review, m.value)
-                onSheet(null)
-            })
-        }
+        ListRow(
+            "More",
+            menuModes(session?.provider, session?.permissionMode ?: "default", session?.review == true).label,
+            onClick = { onSheet(Picker.More) },
+            trailing = { Chevron() }
+        )
     }
     if (models.isNotEmpty()) {
         val current = modelRow(models, session?.model)
@@ -372,20 +379,11 @@ private fun FolderRow(session: SessionInfo?, onClick: () -> Unit) {
     }
 }
 
-// How this chat writes and shows its replies: Claude's output style, and the view that wins over the one in Settings.
+// How this chat shows its replies, which wins over the view in Settings.
 @Composable
-private fun ReadingRows(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
+private fun ReadingRows(hub: Hub, onSheet: (Picker?) -> Unit) {
     val view = hub.chatView()
     Group {
-        if (session?.provider != "codex") {
-            ListRow(
-                "Output style",
-                outputStyleLabel(session?.outputStyle),
-                onClick = { onSheet(Picker.Style) },
-                trailing = { Chevron() }
-            )
-            Hairline()
-        }
         ListRow(
             "Transcript view",
             TRANSCRIPT_VIEWS.first { it.first == view }.second,

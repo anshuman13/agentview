@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.restoreUnsent
 import no.pradhan.agentview.nativeapp.net.AskOption
+import no.pradhan.agentview.nativeapp.net.CHECK_MODE
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.NOT_CONNECTED
@@ -58,14 +59,13 @@ val WAYS = listOf(
     StartChoice("build", "Build", "For something large, task by task")
 )
 
-private const val CHECK = "check"
 private const val ASK = "default"
 
-// CHECK is Auto with a review of each turn.
+// CHECK_MODE is Auto with a review of each turn.
 val PERMISSIONS = listOf(
     StartChoice(ASK, "Ask me", "Before it changes a file or runs a command"),
     StartChoice("auto", "Auto", "It asks only for what can’t be undone"),
-    StartChoice(CHECK, "I check after each answer", "It changes files freely, and you keep or undo")
+    StartChoice(CHECK_MODE, "I check after each answer", "It changes files freely, and you keep or undo")
 )
 
 val STYLES = listOf(
@@ -80,7 +80,7 @@ fun wayOf(how: StartHow) = WAYS.firstOrNull { it.value == how.start } ?: WAYS.fi
 // Null for a mode only a running chat's menu has.
 fun permissionOf(how: StartHow): StartChoice? {
     val mode = how.mode ?: "auto"
-    val value = if (mode == "auto" && how.review == true) CHECK else mode
+    val value = if (mode == "auto" && how.review == true) CHECK_MODE else mode
     return PERMISSIONS.firstOrNull { it.value == value }
 }
 
@@ -90,7 +90,7 @@ fun styleOf(how: StartHow) = STYLES.firstOrNull { it.value == (how.style ?: STYL
 fun moreValue(how: StartHow) = permissionOf(how)?.takeIf { it.value != ASK }?.label.orEmpty()
 
 fun permitted(c: StartChoice) =
-    StartHow(mode = if (c.value == CHECK) "auto" else c.value, review = c.value == CHECK)
+    StartHow(mode = if (c.value == CHECK_MODE) "auto" else c.value, review = c.value == CHECK_MODE)
 
 // The new chat as it is filled in, kept until it has started.
 @Serializable

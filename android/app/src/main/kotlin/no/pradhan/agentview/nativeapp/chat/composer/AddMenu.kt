@@ -39,7 +39,7 @@ internal fun AddMenu(
     session: SessionInfo?,
     attach: Attach,
     onTalk: (() -> Unit)?,
-    onConnectors: () -> Unit
+    onSheet: (Picker) -> Unit
 ) {
     var page by remember { mutableStateOf<AddPage?>(null) }
     var closedAt by remember { mutableLongStateOf(0L) }
@@ -55,14 +55,14 @@ internal fun AddMenu(
         IconBtn("add", "Add", { if (SystemClock.uptimeMillis() - closedAt > SAME_TAP_MS) page = AddPage.Add })
         Menu(page != null, close, keepKeyboard = true) {
             if (page == AddPage.Permission) {
-                PermissionItems(hub, session, close)
+                PermissionItems(hub, session, { onSheet(Picker.More) }, close)
             } else {
                 AddItems(
                     session,
                     attach,
                     onTalk,
                     { hub.askSide.value = chat },
-                    onConnectors,
+                    { onSheet(Picker.Connectors) },
                     { page = AddPage.Permission },
                     close
                 )
@@ -100,23 +100,26 @@ private fun ColumnScope.AddItems(
 }
 
 @Composable
-private fun PermissionItems(hub: Hub, session: SessionInfo?, close: () -> Unit) {
-    val now = session?.permissionMode ?: "default"
-    val review = session?.review == true
-    val modes = menuModes(session?.provider, now, review)
+private fun PermissionItems(hub: Hub, session: SessionInfo?, onMore: () -> Unit, close: () -> Unit) {
+    val modes = menuModes(session?.provider, session?.permissionMode ?: "default", session?.review == true)
     MenuLabel("Permission")
     modes.list.forEach { m ->
         MenuItem(m.label, "", {
             close()
-            hub.pickMode(now, review, m.value)
+            hub.pickMode(session, m.value)
         }, checked = m.value == modes.checked)
     }
+    MenuItem("More", "settings-gear", {
+        close()
+        onMore()
+    })
 }
 
-internal fun Hub.pickMode(now: String, review: Boolean, picked: String) {
-    val (mode, reviewOn) = modeSteps(now, review, picked)
+// The review first, so nothing changes without it.
+internal fun Hub.pickMode(session: SessionInfo?, picked: String) {
+    val (mode, review) = modeSteps(session?.permissionMode ?: "default", session?.review == true, picked)
+    review?.let { setReview(it) }
     mode?.let { setMode(it) }
-    reviewOn?.let { setReview(it) }
 }
 
 private const val SAME_TAP_MS = 300L

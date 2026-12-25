@@ -1,6 +1,8 @@
 // What can be chosen for a new chat, and which projects its list shows.
+use crate::chat::head::CHECK;
 use crate::net::{Repo, SavedSession};
 use crate::sidebar::Places;
+use crate::store::How;
 
 #[derive(Debug, PartialEq)]
 pub struct Choice {
@@ -25,12 +27,12 @@ pub static WAYS: &[Choice] = &[
     choice("build", "Build", "For something large, task by task"),
 ];
 
-// "check" is Auto with a review of each turn.
+// CHECK is Auto with a review of each turn.
 pub static PERMISSIONS: &[Choice] = &[
     choice("default", "Ask me", "Before it changes a file or runs a command"),
     choice("auto", "Auto", "It asks only for what can’t be undone"),
     choice(
-        "check",
+        CHECK,
         "I check after each answer",
         "It changes files freely, and you keep or undo",
     ),
@@ -47,13 +49,13 @@ pub fn chosen(choices: &'static [Choice], value: &str) -> &'static Choice {
     choices.iter().find(|c| c.value == value).unwrap_or(&choices[0])
 }
 
-// The permission a mode stands for, None for one that only the menu of a running chat has.
-pub fn permission(mode: Option<&str>, review: bool) -> Option<&'static Choice> {
-    let value = match mode.unwrap_or("auto") {
-        "auto" if review => "check",
-        mode => mode,
-    };
-    PERMISSIONS.iter().find(|c| c.value == value)
+// What a permission sets.
+pub fn permitted(value: &str) -> How {
+    How {
+        mode: Some(if value == CHECK { "auto" } else { value }.into()),
+        review: Some(value == CHECK),
+        ..How::default()
+    }
 }
 
 pub fn name(cwd: &str) -> &str {

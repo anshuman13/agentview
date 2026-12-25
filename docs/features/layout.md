@@ -113,14 +113,14 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
   the composer there. Empty and without the keyboard the composer is one row: +, the text and the mic, with Stop while running. While you type the text has the full
   width and grows to 6 lines, with +, the mic and Send (or Stop) under it; without the keyboard a draft shows 2 lines
 - **The + menu** (`AddMenu.kt`) opens over the box and leaves the keyboard open: Camera, Photos, Files, Talk, Ask on the
-  side, Connectors and Permission with its current value, which is picked in the menu. Connectors lists the chat's MCP
+  side, Connectors and Permission with its current value, which is picked in the menu or under More at its end. Connectors lists the chat's MCP
   servers with a switch that turns one off for this chat, and Manage opens the MCP page
 - **Dictation** (`ComposerDictation.kt`): the mic turns the row under the text into Cancel, a level line, Stop and Send. The
   words appear in the text while you speak, and it listens through pauses until Stop or Send, a minute without a word or
   10 minutes. Cancel takes out only what was dictated, not what you typed meanwhile. Talk in the + menu is the same
   without Stop: Send ends it and marks the prompt as spoken
 - **Chat settings**, from the chat's menu or the ring in the header: the name (a tap renames), Context with its ring, the
-  plan's usage when it runs high, permission mode, model, effort, account, output style, transcript view, Add folder, the
+  plan's usage when it runs high, More (the permission and how it writes), model, effort, account, transcript view, Add folder, the
   Running sheet ("Agents · 3" or "Run"), Tools and Close chat, which stops the agent and keeps the chat in Sessions.
   Add folder (Claude and Codex chats) shows the project list of a new chat and lets the agent use a second folder,
   kept per session in `~/.mekk/added-dirs.json`; each shows as a chip above the field with a close mark

@@ -8,15 +8,15 @@ const LABEL: Record<Provider, string> = { claude: 'Claude', openrouter: 'OpenRou
 const BILLING: Record<Provider, Billing> = { claude: 'usd', openrouter: 'none', codex: 'plan' };
 
 const CLAUDE_MODES: Record<(typeof PERMISSION_MODES)[number], Omit<ModeOption, 'value'>> = {
-  default: { label: 'Default', detail: 'Ask before edits and risky commands' },
+  default: { label: 'Ask me', detail: 'Before it changes a file or runs a command' },
   acceptEdits: { label: 'Accept edits', detail: 'Edit files without asking, ask for the rest' },
   plan: { label: 'Plan', detail: 'Read and plan, no edits' },
-  auto: { label: 'Auto', detail: 'The agent runs what is safe and asks only for risky actions' },
+  auto: { label: 'Auto', detail: 'It asks only for what can’t be undone' },
   dontAsk: { label: "Don't ask", detail: 'Deny anything not pre-approved' },
 };
 
 const CODEX_MODES: ModeOption[] = [
-  { value: 'default', label: 'Default', detail: 'Ask before edits and commands that write, network off' },
+  { value: 'default', label: 'Ask me', detail: 'Before it changes a file or runs a command that writes, network off' },
   { value: 'auto', label: 'Auto', detail: 'Edit and run commands, network on' },
   { value: 'readOnly', label: 'Read only', detail: 'Read files, no edits' },
 ];

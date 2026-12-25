@@ -226,7 +226,7 @@ internal fun Composer(
                             contentAlignment = Alignment.Center
                         ) { Spinner() }
                         else -> AddMenu(hub, chatId, session, attach, if (canTalk) dictation::talk else null) {
-                            panels.composerSheet = Picker.Connectors
+                            panels.composerSheet = it
                         }
                     }
                 },

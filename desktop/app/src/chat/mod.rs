@@ -38,8 +38,10 @@ use build::{BuildLine, BuildPage, Layout, Room, lines};
 use composer::ask::{AskCard, Asks};
 use find::Find;
 use fitted::Fitted;
+pub use head::permission;
 use running::Running;
 use start::Start;
+pub use start::rules::permitted;
 use transcript::found::Lit;
 use transcript::learned::LearnedLine;
 use transcript::marked::Marked;
@@ -879,7 +881,9 @@ impl Render for Transcript {
             .children(waiting)
             .children(next)
             .children(archived)
-            .child(self.box_.element(self.wide));
+            .child(self.box_.element(self.wide))
+            // Shows only its More, over the window.
+            .child(self.start.clone());
         let chat = self.paged(div().flex().flex_col().flex_1().min_w_0().h_full(), cx);
         let chat = self.with_lines(chat, cx);
         let tall = self.tall.clone();

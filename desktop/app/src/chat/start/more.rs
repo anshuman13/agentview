@@ -3,7 +3,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::Start;
-use super::rules::{Choice, PERMISSIONS, STYLES, permission};
+use super::rules::{Choice, PERMISSIONS, STYLES, permitted};
+use crate::chat::head::permission;
 use crate::store::How;
 use crate::theme::dialog::{Answer, CONTEXT, Dismiss};
 use crate::theme::{Colors, kit, tokens};
@@ -41,7 +42,7 @@ impl Start {
                         .child(div().text_color(c.fg_muted).child(choice.about)),
                 )
                 .on_click(cx.listener(move |s, _, _, cx| {
-                    s.store.update(cx, |s, cx| s.choose(pick(choice.value), cx));
+                    s.store.update(cx, |s, cx| s.settle(pick(choice.value), cx));
                 }))
         });
         div()
@@ -59,24 +60,17 @@ impl Start {
     }
 
     pub(super) fn sheet(&self, c: &Colors, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let how = self.how(cx);
-        let may = permission(how.mode.as_deref(), how.review == Some(true)).map(|p| p.value);
-        let codex = self.store.read(cx).box_session().provider.as_deref() == Some("codex");
+        let store = self.store.read(cx);
+        let (how, session) = (store.box_how(), store.box_session());
+        let may = permission(how.mode.as_deref(), how.review == Some(true));
+        let may = PERMISSIONS.iter().find(|p| p.value == may).map(|p| p.value);
+        // Codex and OpenRouter's own agent have no writing styles.
+        let plain = session.provider.as_deref() == Some("codex")
+            || session.rest.get("runtime").is_some_and(|r| r == "openrouter-native");
         let style = how.style.as_deref().unwrap_or(STYLES[0].value);
         let style = STYLES.iter().find(|s| s.value == style).map(|s| s.value);
-        let permissions = self.group(
-            "Permission",
-            PERMISSIONS,
-            may,
-            |v| How {
-                mode: Some(if v == "check" { "auto" } else { v }.into()),
-                review: Some(v == "check"),
-                ..How::default()
-            },
-            c,
-            cx,
-        );
-        let styles = (!codex).then(|| {
+        let permissions = self.group("Permission", PERMISSIONS, may, permitted, c, cx);
+        let styles = (!plain).then(|| {
             let pick = |v: &'static str| How {
                 style: Some(v.into()),
                 ..How::default()

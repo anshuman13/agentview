@@ -188,9 +188,8 @@ export function nativeDriver(
       return { model: selected.id };
     },
     setEffort: unsupported,
-    async setPermissionMode() {
-      if (active) throw new Error('Wait for the current turn to finish');
-    },
+    // The tools read it from the session.
+    setPermissionMode: async () => undefined,
     allow: async () => false,
     rewind: unsupported,
     forkAt: unsupported,

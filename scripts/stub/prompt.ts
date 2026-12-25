@@ -257,6 +257,12 @@ export class Talk {
       case 'set_permission_mode':
         this.session({ permissionMode: msg.mode });
         return true;
+      case 'set_review':
+        this.session({ review: msg.on });
+        return true;
+      case 'set_output_style':
+        this.session({ outputStyle: msg.style });
+        return true;
       default:
         return false;
     }

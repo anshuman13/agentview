@@ -1,5 +1,6 @@
 [
-  { "name": "claude auto off", "provider": "claude", "mode": "auto", "review": false, "list": ["default", "acceptEdits", "plan", "auto", "supervised", "dontAsk"], "checked": "auto", "label": "Auto" },
-  { "name": "claude auto on", "provider": "claude", "mode": "auto", "review": true, "list": ["default", "acceptEdits", "plan", "auto", "supervised", "dontAsk"], "checked": "supervised", "label": "Supervised" },
-  { "name": "codex auto on", "provider": "codex", "mode": "auto", "review": true, "list": ["default", "auto", "supervised", "readOnly"], "checked": "supervised", "label": "Supervised" }
+  { "name": "claude default", "provider": "claude", "mode": "default", "review": false, "list": ["default", "acceptEdits", "plan", "auto", "check", "dontAsk"], "checked": "default", "label": "Ask me" },
+  { "name": "claude auto off", "provider": "claude", "mode": "auto", "review": false, "list": ["default", "acceptEdits", "plan", "auto", "check", "dontAsk"], "checked": "auto", "label": "Auto" },
+  { "name": "claude auto on", "provider": "claude", "mode": "auto", "review": true, "list": ["default", "acceptEdits", "plan", "auto", "check", "dontAsk"], "checked": "check", "label": "I check after each answer" },
+  { "name": "codex auto on", "provider": "codex", "mode": "auto", "review": true, "list": ["default", "auto", "check", "readOnly"], "checked": "check", "label": "I check after each answer" }
 ]

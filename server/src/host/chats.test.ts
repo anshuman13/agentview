@@ -176,6 +176,26 @@ describe('reviewing each turn', () => {
     ]);
   });
 
+  it('counts from the next message, so the turn that runs still gets its card', async () => {
+    const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
+    const file = path.join(cwd, 'a.txt');
+    const chat = await createChat(cwd);
+    const edit = (text: string) => {
+      chat.captureEdit(file);
+      writeFileSync(file, text);
+    };
+    const cards = () => chat.state.events.filter((e) => e.kind === 'review').length;
+    chat.setReview(true);
+    chat.setSession({ running: true });
+    chat.setReview(false);
+    edit('one\n');
+    chat.review.finish();
+    expect(cards()).toBe(1);
+    edit('two\n');
+    chat.review.finish();
+    expect(cards()).toBe(1);
+  });
+
   it('of a copy leaves what is saved for the chat it was copied from', async () => {
     const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
     const sessionId = randomUUID();
@@ -187,6 +207,17 @@ describe('reviewing each turn', () => {
     copy.setReview(false);
     expect((await createChat(cwd, sessionId)).state.session.review).toBe(true);
   });
+});
+
+it('a chat that goes on writes as you chose', async () => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), 'style-'));
+  const sessionId = randomUUID();
+  const chat = await createChat(cwd);
+  chat.setSession({ sessionId });
+  chat.mode.writes('Explanatory');
+  const again = await createChat(cwd, sessionId);
+  expect(again.state.session).toMatchObject({ outputStyle: 'Explanatory', permissionMode: 'auto' });
+  expect(again.mode.chosen).toBeNull();
 });
 
 describe('the permission mode of a chat that goes on', () => {

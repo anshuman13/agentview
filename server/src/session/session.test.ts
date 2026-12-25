@@ -883,6 +883,27 @@ describe('Fable approval', () => {
   });
 });
 
+describe('how it answers, changed while it works', () => {
+  it('has reached the agent before the next message', async () => {
+    const { s, result } = fakeSession();
+    const { q } = s.driver as unknown as { q: object };
+    const told: unknown[] = [];
+    Object.assign(q, {
+      setPermissionMode: async (mode: string) => void told.push(mode),
+      applyFlagSettings: async (flags: object) => void told.push(flags),
+    });
+    s.sendPrompt('first');
+    await s.setPermissionMode('default');
+    await s.setOutputStyle('Explanatory');
+    s.setReview(true);
+    result('r1');
+    s.sendPrompt('second', 'm2');
+    expect(told).toEqual(['default', { outputStyle: 'Explanatory' }]);
+    const session = { permissionMode: 'default', outputStyle: 'Explanatory', review: true, running: true };
+    expect(s.state.session).toMatchObject(session);
+  });
+});
+
 describe('sub-chat links', () => {
   const init = (handle: (m: unknown) => void, id: string) =>
     handle({

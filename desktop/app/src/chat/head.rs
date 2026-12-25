@@ -60,9 +60,21 @@ pub fn short_model(name: &str) -> String {
     }
 }
 
+// Auto with a review of each turn, which is a permission of its own to you.
+pub const CHECK: &str = "check";
+
+// The permission you chose, as the menu lists it.
+pub fn permission(mode: Option<&str>, review: bool) -> &str {
+    match mode.unwrap_or("default") {
+        "auto" if review => CHECK,
+        mode => mode,
+    }
+}
+
 pub fn mode_label(mode: Option<&str>) -> &str {
     match mode.unwrap_or("default") {
-        "default" => "Default",
+        "default" => "Ask me",
+        CHECK => "I check after each answer",
         "acceptEdits" => "Accept edits",
         "plan" => "Plan",
         "auto" => "Auto",
@@ -77,17 +89,17 @@ pub fn mode_icon(mode: Option<&str>) -> &'static str {
     match mode.unwrap_or("default") {
         "acceptEdits" => "edit",
         "plan" | "readOnly" => "eye",
-        "auto" => "zap",
+        "auto" | CHECK => "zap",
         "dontAsk" => "circle-slash",
         _ => "shield",
     }
 }
 
-// The permission modes the provider offers, as shared `providerModes`.
+// The permissions the provider offers, as Android's `menuModes`. The cases are in `shared/fixtures/menu-modes.json`.
 pub fn mode_choices(provider: Option<&str>) -> &'static [&'static str] {
     match provider {
-        Some("codex") => &["default", "auto", "readOnly"],
-        _ => &["default", "acceptEdits", "plan", "auto", "dontAsk"],
+        Some("codex") => &["default", "auto", CHECK, "readOnly"],
+        _ => &["default", "acceptEdits", "plan", "auto", CHECK, "dontAsk"],
     }
 }
 
@@ -391,7 +403,7 @@ pub fn header(store: &Entity<Store>, saved: &[SavedSession], c: &Colors, cx: &Ap
 
 #[cfg(test)]
 mod tests {
-    use super::{SessionInfo, branch_text};
+    use super::{SessionInfo, branch_text, mode_choices, mode_label, permission};
     use serde_json::Value;
 
     #[test]
@@ -404,5 +416,22 @@ mod tests {
             assert_eq!(branch_text(&s).as_deref(), case["text"].as_str(), "{}", case["name"]);
         }
         assert_eq!(branch_text(&SessionInfo::default()), None);
+    }
+
+    #[test]
+    fn the_permission_menu_follows_the_shared_cases() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/menu-modes.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for case in cases {
+            let name = &case["name"];
+            let now = permission(case["mode"].as_str(), case["review"] == true);
+            assert_eq!(
+                serde_json::json!(mode_choices(case["provider"].as_str())),
+                case["list"],
+                "{name}"
+            );
+            assert_eq!(now, case["checked"], "{name}");
+            assert_eq!(mode_label(Some(now)), case["label"], "{name}");
+        }
     }
 }

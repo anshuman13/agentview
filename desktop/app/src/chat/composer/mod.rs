@@ -22,9 +22,9 @@ use gpui_kit::*;
 
 use crate::chat::head::{
     Model, account_choices, can, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
-    model_label, model_row, newest_models, next_mode,
+    model_label, model_row, newest_models, next_mode, permission,
 };
-use crate::chat::start::rules::permission;
+use crate::chat::start::rules::permitted;
 use crate::chat::transcript::timeline::icon;
 use crate::chat::voice::{self, Heard, Listening, Restarts, Words};
 use crate::chat::waiting::{self, Ask};
@@ -32,7 +32,7 @@ use crate::design::step::{DesignStep, rules::asks_for_version};
 use crate::net::by_reason;
 use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::{RunInTerminal, frames};
-use crate::store::{Changed, Drafts, Fresh, NEW, Store, restore_unsent};
+use crate::store::{Changed, Drafts, NEW, Store, restore_unsent};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
@@ -442,14 +442,13 @@ impl Composer {
 
     fn cycle_mode(&mut self, cx: &mut Context<Self>) {
         let store = self.store.read(cx);
-        let session = store.box_session();
-        let mode = match session.permission_mode.as_deref() {
-            Some("default") if store.fresh().is_some() => "auto",
+        let how = store.box_how();
+        let mode = match permission(how.mode.as_deref(), how.review == Some(true)) {
+            "default" if store.fresh().is_some() => "auto",
             _ if store.fresh().is_some() => "default",
-            mode => next_mode(session.provider.as_deref(), mode),
+            mode => next_mode(store.box_session().provider.as_deref(), Some(mode)),
         };
-        let msg = ClientMessage::SetPermissionMode { mode: mode.into() };
-        self.store.update(cx, |s, cx| s.send(msg, cx));
+        self.store.update(cx, |s, cx| s.settle(permitted(mode), cx));
     }
 
     // It has the keys and nothing is typed or said yet.
@@ -606,7 +605,7 @@ impl Composer {
             (CONTROLS.iter().zip(&self.keys)).find_map(|(name, h)| h.is_focused(window).then_some(*name))
         };
         serde_json::json!({
-            "mode": mode_label(session.permission_mode.as_deref()),
+            "mode": mode_label(Some(&self.permission(cx))),
             "model": model,
             "effort": effort,
             "action": if stops(self.running(cx), &self.text(cx)) { "stop" } else { "send" },
@@ -879,11 +878,10 @@ impl Composer {
     }
 
     // A new chat has its permission in More.
-    fn more_button(&self, fresh: &Fresh, cx: &Context<Self>) -> AnyElement {
+    fn more_button(&self, cx: &Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
-        let how = fresh.how();
-        let mode = how.mode.as_deref().or(Some("auto"));
-        let label = permission(mode, how.review == Some(true)).map_or(mode_label(mode), |p| p.label);
+        let mode = self.permission(cx);
+        let label = mode_label(Some(&mode));
         Button::new("chat-mode")
             .track_focus(&self.keys[Control::Mode as usize])
             .ghost()
@@ -896,12 +894,19 @@ impl Composer {
             .into_any_element()
     }
 
-    // The permission mode button and its menu.
-    fn mode_menu(&self, cx: &App) -> impl IntoElement + use<> {
+    // As the menu lists it.
+    fn permission(&self, cx: &App) -> String {
+        let how = self.store.read(cx).box_how();
+        permission(how.mode.as_deref(), how.review == Some(true)).to_owned()
+    }
+
+    // The permission button and its menu, with More for how the chat writes.
+    fn mode_menu(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let c = Theme::of(cx).c;
         let session = self.store.read(cx).box_session();
         let provider = session.provider.clone();
-        let mode = session.permission_mode.clone().unwrap_or_else(|| "default".into());
+        let mode = self.permission(cx);
+        let this = cx.entity().downgrade();
         let store = self.store.clone();
         let field = self.input.focus_handle(cx);
         Button::new("chat-mode")
@@ -919,15 +924,24 @@ impl Composer {
             .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, _, _| {
                 // A closed menu gives the keys back to the text.
                 let m = m.action_context(field.clone());
-                let m = m.min_w(px(180.)).check_side(Side::Right).label("Permission mode");
-                mode_choices(provider.as_deref()).iter().fold(m, |m, v| {
-                    let msg = ClientMessage::SetPermissionMode { mode: (*v).into() };
+                let m = m.min_w(px(180.)).check_side(Side::Right).label("Permission");
+                let m = mode_choices(provider.as_deref()).iter().fold(m, |m, v| {
+                    let store = store.clone();
                     m.item(
                         PopupMenuItem::new(mode_label(Some(v)))
                             .checked(mode == *v)
-                            .on_click(sends(&store, msg)),
+                            .on_click(move |_, _, cx| store.update(cx, |s, cx| s.settle(permitted(v), cx))),
                     )
-                })
+                });
+                let this = this.clone();
+                m.separator()
+                    .item(PopupMenuItem::new("More").on_click(move |_, window, cx| {
+                        // After the menu gave its keys back, so More has them.
+                        let this = this.clone();
+                        window.defer(cx, move |_, cx| {
+                            let _ = this.update(cx, |_, cx| cx.emit(OpenMore));
+                        });
+                    }))
             })
     }
 
@@ -1075,7 +1089,7 @@ impl Render for Composer {
         };
         let attachments = can(session, "attachments");
         let mode = match page {
-            Some(f) => self.more_button(f, cx),
+            Some(_) => self.more_button(cx),
             None => self.mode_menu(cx).into_any_element(),
         };
         let page = page.is_some();
