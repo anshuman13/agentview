@@ -353,7 +353,7 @@ impl BuildPage {
                 .filter(|d| app.is_none_or(|phone| d.shot.phone == phone))
                 .collect();
             let tabs = app.map(|phone| Self::app_tabs(phone, c, cx));
-            section("How it looks", tabs, c).child(self.looks_of(&shown, &tasks, c, cx))
+            section("How it looks", tabs, c).child(self.looks_of(&shown, c, cx))
         });
         div()
             .flex()
@@ -385,11 +385,10 @@ impl BuildPage {
         )
     }
 
-    // A picture opens the first task that changes the screen.
-    fn looks_of(&self, shown: &[&Drawn<'_>], tasks: &[&PlanTask], c: &Colors, cx: &Context<Self>) -> Div {
+    // A picture opens large.
+    fn looks_of(&self, shown: &[&Drawn<'_>], c: &Colors, cx: &Context<Self>) -> Div {
         let pictures = shown.iter().map(|d| {
-            let task = tasks.iter().find(|t| t.screens.contains(&d.screen.id));
-            let to = task.map_or_else(|| Opened::Picture(d.screen.id.clone()), |t| Opened::Task(t.n));
+            let to = Opened::Picture(d.screen.id.clone());
             self.figure(d, d.name(), self.look_fit(&d.shot), to, c, cx)
         });
         looks(pictures)

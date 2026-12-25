@@ -190,7 +190,7 @@ impl BuildPage {
             .into_any_element()
     }
 
-    // The real screens in place of the drawings as they come. One opens the first task that changes it.
+    // The real screens in place of the drawings as they come. One opens large.
     fn built_looks(&self, view: &BuildView, part: &BuildPart, c: &Colors, cx: &Context<Self>) -> Option<Div> {
         let dark = Theme::of(cx).dark;
         let own = view.screens.iter().filter(|s| part.screens.contains(&s.id));
@@ -206,11 +206,9 @@ impl BuildPage {
         let shown = all.iter().filter(|(_, p)| app.is_none_or(|phone| p.phone == phone));
         let shown = shown.map(|(s, p)| {
             let fit = self.look_fit(p);
-            let picture = self.framed(&s.id, p, or_today(s, &s.name), fit, c, cx);
-            match s.tasks.first().copied() {
-                Some(n) => picture.on_click(cx.listener(move |p, _, _, cx| p.open_task(n, cx))),
-                None => picture.cursor_default(),
-            }
+            let id = s.id.clone();
+            self.framed(&s.id, p, or_today(s, &s.name), fit, c, cx)
+                .on_click(cx.listener(move |p, _, _, cx| p.open_large(id.clone(), cx)))
         });
         let tabs = app.map(|phone| Self::app_tabs(phone, c, cx));
         Some(section("How it looks", tabs, c).child(looks(shown)))
