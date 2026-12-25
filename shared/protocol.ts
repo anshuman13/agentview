@@ -1122,8 +1122,6 @@ export const COMPACT_AT = 200_000;
 export const compactAt = (contextWindow?: number | null) =>
   contextWindow ? Math.round(contextWindow * 0.8) : COMPACT_AT;
 
-export const STALE_MS = 12 * 60 * 60 * 1000;
-
 export const BIN_MS = 7 * 24 * 60 * 60 * 1000;
 
 // An unpinned chat idle this long moves to the bin on its own; each repo keeps its latest row.
@@ -1144,6 +1142,17 @@ export type Repo = {
   paseo: boolean;
 };
 
+// What a worktree still holds that is nowhere else, each left out when there is none. settings names files like .env that
+// differ from the main folder's.
+export type WorktreeHolds = {
+  inUse?: true;
+  files?: number;
+  // Commits only on this Mac, and those that are on no branch at all.
+  commits?: number;
+  noBranch?: number;
+  settings?: string[];
+};
+
 export type Worktree = {
   id: string;
   project: string;
@@ -1152,8 +1161,10 @@ export type Worktree = {
   cwd: string;
   dirty: number;
   lastActive: number;
-  // The number of the merged pull request from this worktree's branch, if any.
+  // The number of the merged pull request that has this worktree's last commit, if any.
   merged?: number;
+  // Not set when git could not say, and the worktree then stays.
+  holds?: WorktreeHolds;
   removable: boolean;
 };
 

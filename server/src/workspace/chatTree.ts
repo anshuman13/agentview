@@ -3,12 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ChatTreeInfo } from '../../../shared/protocol.js';
 import { jsonFile, readJsonSync } from '../../../shared/node/json.js';
-import { errText, inside } from '../../../shared/util.js';
+import { plural, errText, inside } from '../../../shared/util.js';
 import { log } from '../log.js';
 import { defaultBase, git, mainCheckout, safeGit } from './git.js';
 import { branchSlug, makeWorktree } from './makeWorktree.js';
 import { readyTree } from './readyTree.js';
-import { onDefault, removeDeletedTree, removeMergedTree } from './worktrees.js';
+import { onDefault } from './holds.js';
+import { removeDeletedTree, removeMergedTree } from './worktrees.js';
 
 // Every chat started in a git project works in a worktree of its own. This holds which one, by session id.
 export type SavedTree = {
@@ -21,6 +22,8 @@ export type SavedTree = {
   from?: string;
   // The chat runs in the worktree itself, as a build does.
   own?: true;
+  // The last commit the chat has said its worktree stays for.
+  told?: string;
 };
 type Saved = Record<string, SavedTree>;
 
@@ -89,6 +92,8 @@ type Hooks = {
   sessionId(): string | null;
   changed(): void;
   failed(text: string): void;
+  // The worktree stays, and why.
+  kept(text: string): void;
 };
 
 export class ChatTree {
@@ -165,11 +170,19 @@ export class ChatTree {
     }
   }
 
-  // Removes the worktree when its work is merged.
+  // Removes the worktree when its work is merged. Commits made after the merge keep it, which the chat says once.
   async tidy() {
     const { dir } = this;
-    if (!dir || !(await removeMergedTree(this.repo, dir))) return;
-    this.hooks.changed();
+    if (!dir) return;
+    const { gone, late } = await removeMergedTree(this.repo, dir);
+    if (gone) this.hooks.changed();
+    if (!late || late.head === this.saved.told) return;
+    this.saved = { ...this.saved, told: late.head };
+    this.save();
+    const were = late.commits === 1 ? 'was' : 'were';
+    this.hooks.kept(
+      `Pull request #${late.pr} is merged. This chat has ${plural(late.commits, 'commit')} that ${were} made after it, so its worktree stays. Ask here to open a pull request for ${late.commits === 1 ? 'it' : 'them'}.`,
+    );
   }
 
   // Whether file is in a checkout this chat must not write to.
@@ -227,13 +240,14 @@ export async function sweepTrees(busy: (dir: string) => boolean) {
 }
 
 // The user deleted these chats: their worktrees go, and what was not merged stays on its branch. A chat taken back from the
-// bin goes on from that branch.
+// bin goes on from that branch. A folder with a changed .env stays, and stays the chat's.
 export async function deleteTrees(sessionIds: string[]) {
   const all = await store.read();
   const mine = sessionIds.flatMap((id) => (all[id]?.dir ? [all[id]] : []));
   for (const [dir, { repo, own }] of new Map(mine.map((t) => [t.dir as string, t]))) {
     if (!existsSync(dir)) continue;
     const from = await removeDeletedTree(repo, dir, `chat/kept-${path.basename(dir)}`);
+    if (from === null) continue;
     await store.update((now) =>
       Object.fromEntries(
         Object.entries(now).map(([id, t]) => {

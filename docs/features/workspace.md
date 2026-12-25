@@ -11,8 +11,9 @@ Chats start only inside these folders or Paseo worktrees.
   limits that to the listed repo names, `false` or no key leaves it off. The commit to chat map is kept in
   `~/.mekk/autofix.json`, so a restart does not start a second fix chat for a commit
 - A chat closes after 10 idle minutes with no one viewing it. Reopen it from Recent
-- Chats and Paseo worktrees idle for 12 hours can be deleted (worktree branches are kept)
-- A Paseo worktree whose branch has a merged PR and nothing uncommitted shows Merged and can be removed at once
+- `GET /api/worktrees` says what each worktree still `holds`: files not committed, commits only on this Mac, commits on no branch, a changed
+  `.env` or that it is in use. It can be removed only when it holds nothing, however long it was idle (`server/src/workspace/holds.ts`)
+- A worktree shows Merged when its last commit is in a merged pull request and nothing is uncommitted. The branch name alone does not count
 
 ## Source Control
 

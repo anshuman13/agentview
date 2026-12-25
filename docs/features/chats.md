@@ -297,8 +297,9 @@ compiles Rust. Chats from before this, folders outside git and chats started in 
 - **Uncommitted changes in the shared checkout** stay there; the chat is told how many files there are
 - **When the work is done** the chat commits, rebases onto the default branch, runs the checks and pushes the way the project's
   rules say. A finished build is asked to do the same
-- **Removed** once its work is on the default branch or its pull request has merged, nothing is uncommitted and the chat has been quiet for 30
-  minutes. The next edit makes a new one. Deleting the chat removes it at once: uncommitted files are
+- **Removed** once all its commits are on the default branch or in its merged pull request, nothing is uncommitted and the chat has been quiet for 30
+  minutes. The next edit makes a new one. With commits made after the merge it stays, and the chat says so once. It also stays while an untracked
+  setting such as `.env` differs from the main folder's, even when the chat is deleted (`holds.ts`). Deleting the chat removes it at once: uncommitted files are
   committed to its branch first, and a branch that is not merged is kept, so a chat taken back from the Bin goes on from it
 - **Forks and /subtask copies** get their own, from their parent's last commit
 - **What shows**: the header has the branch with "3 uncommitted" or "2 not merged", or "main, shared folder" (`chat-tree.json`). Explorer, Source

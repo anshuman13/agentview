@@ -13,6 +13,7 @@ import { linkBuild } from '../board/link.js';
 import { UNATTENDED_INSTRUCTION } from '../session/prompts.js';
 import { hasWork, safeGit } from '../workspace/git.js';
 import { runWorktree } from '../workspace/review.js';
+import { changedSettings } from '../workspace/holds.js';
 import { removeRunWorktree } from '../workspace/worktrees.js';
 import {
   ChatTree,
@@ -107,6 +108,7 @@ async function giveTree(chat: AgentSession, resume: string | undefined, fork: bo
         watchTree(chat);
       },
       failed: (text) => chat.system(text, true),
+      kept: (text) => chat.system(text),
     });
   if (chat.tree?.folder && !chat.tree.own) chat.state.session.workDir = chat.tree.folder;
 }
@@ -548,6 +550,8 @@ export async function reviewJob(_chat: AgentSession, id: string, failed: boolean
     const { cwd, env } = await runWorktree(run);
     if (await hasWork(cwd, env)) return runs.update(id, { state: 'paused', why: READY, review: 'pending' });
     if (failed) return runs.end(id, 'Failed', true);
+    const settings = run.repo ? await changedSettings(run.repo, cwd, env) : [];
+    if (settings.length) return runs.end(id, `No changes. The worktree stays: it has a changed ${settings.join(', ')}`);
     await dropJobRun(id, 'No changes');
   } catch (err) {
     console.error(`could not review job run ${id}: ${errText(err)}`);

@@ -371,12 +371,17 @@ function review(cwd: string, n: string, body: Record<string, unknown>) {
   return act(cwd, n, 'review', flag, ...(text ? ['--body', text] : []));
 }
 
-export async function mergedPrNumber(cwd: string, branch: string) {
-  return (
-    JSON.parse(
-      await gh(cwd, 'pr', 'list', '--head', branch, '--state', 'merged', '--json', 'number', '--limit', '1'),
-    ) as Array<{ number: number }>
-  )[0]?.number;
+export type MergedPr = { number: number; head: string; commits: string[] };
+
+// The last merged pull requests from a branch of this name, with the commits each one had.
+export async function mergedPrs(cwd: string, branch: string): Promise<MergedPr[]> {
+  const fields = 'number,headRefOid,commits';
+  const out = await gh(cwd, 'pr', 'list', '--head', branch, '--state', 'merged', '--json', fields, '--limit', '5');
+  return (JSON.parse(out) as Array<{ number: number; headRefOid: string; commits: { oid: string }[] }>).map((p) => ({
+    number: p.number,
+    head: p.headRefOid,
+    commits: p.commits.map((c) => c.oid),
+  }));
 }
 
 export async function prForBranch(cwd: string, branch: string): Promise<string | undefined> {

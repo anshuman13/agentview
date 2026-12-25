@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import type { HookInput } from '@anthropic-ai/claude-agent-sdk';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -7,7 +7,12 @@ import { treeBash, treeEdit, treeSearch } from '../agent/claude/mcp/treeHooks.js
 import { ChatTree, deleteTrees, ownTree, reviveTree, savedTree, saveTree, treeInfo, treeRepo } from './chatTree.js';
 import { sh, withoutPaseo } from './testRepo.js';
 
-withoutPaseo();
+// What GitHub has as merged pull requests from the asked branch.
+let merged: { number: number; headRefOid: string; commits: { oid: string }[] }[] = [];
+withoutPaseo(() => JSON.stringify(merged));
+afterEach(() => {
+  merged = [];
+});
 
 function setup() {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'tree-')));
@@ -23,6 +28,7 @@ function setup() {
   writeFileSync(path.join(repo, '.env'), 'KEY=1');
   mkdirSync(path.join(repo, '.mekk/specs'), { recursive: true });
   const errors: string[] = [];
+  const said: string[] = [];
   const id = `s-${path.basename(root)}`;
   const make = (saved = { repo }) =>
     new ChatTree(saved, repo, {
@@ -30,8 +36,9 @@ function setup() {
       sessionId: () => id,
       changed: () => undefined,
       failed: (t) => void errors.push(t),
+      kept: (t) => void said.push(t),
     });
-  return { root, repo, tree: make(), errors, id };
+  return { root, repo, tree: make(), errors, said, id };
 }
 
 const pre = (cwd: string, tool_name: string, tool_input: unknown) =>
@@ -123,6 +130,39 @@ describe('a chat in a git project', () => {
     const next = (await tree.ensure()) as string;
     expect(existsSync(next)).toBe(true);
     if (next !== dir) expect(tree.shared(path.join(dir, 'x'))).toBe(true);
+  });
+
+  it('stays when commits were made after its pull request merged, and says so once', async () => {
+    const { tree, said } = setup();
+    const dir = (await tree.ensure()) as string;
+    const commit = (subject: string) => {
+      sh(dir, 'commit', '-q', '--allow-empty', '-m', subject);
+      return sh(dir, 'rev-parse', 'HEAD').trim();
+    };
+    const oid = commit('In the pull request');
+    merged = [{ number: 7, headRefOid: oid, commits: [{ oid }] }];
+    const late = commit('Late');
+    commit('Later');
+    await tree.tidy();
+    await tree.tidy();
+    expect(existsSync(dir)).toBe(true);
+    expect(sh(dir, 'log', '-2', '--format=%s').trim()).toBe('Later\nLate');
+    expect(said).toEqual([expect.stringContaining('2 commits that were made after it, so its worktree stays')]);
+    sh(dir, 'reset', '-q', '--hard', `${late}^`);
+    await tree.tidy();
+    expect(existsSync(dir)).toBe(false);
+  });
+
+  it('stays with a changed .env, also when its chat is deleted', async () => {
+    const { tree, id } = setup();
+    const dir = (await tree.ensure()) as string;
+    writeFileSync(path.join(dir, '.env'), 'KEY=2');
+    await tree.tidy();
+    expect(existsSync(dir)).toBe(true);
+    await Bun.sleep(50);
+    await deleteTrees([id]);
+    expect(readFileSync(path.join(dir, '.env'), 'utf8')).toBe('KEY=2');
+    expect(savedTree(id)?.dir).toBe(dir);
   });
 
   it('goes with a deleted chat, and what was not merged stays on its branch', async () => {

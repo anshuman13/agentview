@@ -2,6 +2,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { git } from '../git.js';
 import { execText } from '../../execText.js';
+import { changedSettings, holdsText, looseCommits } from '../holds.js';
 import { safeResolve } from '../paths.js';
 import { arg, type Body, commitHashes, exists, isAncestor, newRefName, pushed, text } from './actionArgs.js';
 import { CONFLICT_ACTIONS } from './conflicts.js';
@@ -261,7 +262,8 @@ async function worktreeAdd(cwd: string, body: Body) {
   return dir;
 }
 
-// Remove a linked worktree; never the main or current one, never forced, so a dirty one keeps git's error.
+// Remove a linked worktree; never the main or current one, never forced, so a dirty one keeps git's error. git
+// itself says nothing of commits on no branch or a changed .env.
 async function worktreeRemove(cwd: string, body: Body) {
   const dir = path.resolve(arg(body, 'path', 'worktree'));
   const [main, ...linked] = await worktreePaths(cwd);
@@ -269,6 +271,13 @@ async function worktreeRemove(cwd: string, body: Body) {
   if (dir === main) throw new Error('The main worktree cannot be removed');
   if (dir === top) throw new Error('The current worktree cannot be removed');
   if (!linked.includes(dir)) throw new Error(`No worktree at ${dir}`);
+  if (existsSync(dir)) {
+    const [loose, settings] = await Promise.all([looseCommits(dir), changedSettings(main, dir)]);
+    if (loose.length || settings.length)
+      throw new Error(
+        holdsText({ ...(loose.length && { noBranch: loose.length }), ...(settings.length && { settings }) }),
+      );
+  }
   return guardedGit(cwd, ['worktree', 'remove', dir]);
 }
 

@@ -174,7 +174,7 @@ The rules both clients or the server apply:
   (`server/src/agent/claude/sessions/bin.ts`). Hours left follow `shared/fixtures/bin-left.json`
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats,
   open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`)
-- **Worktrees**: deleting a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's
+- **Worktrees**: deleting a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all, but one with a changed `.env` stays; a helper's
   branch goes too unless it has commits the checkout lacks
 - **Pins** are kept in `~/.mekk/pins.json`, so every device sees them. A binned chat keeps its pin until it is
   deleted for good
