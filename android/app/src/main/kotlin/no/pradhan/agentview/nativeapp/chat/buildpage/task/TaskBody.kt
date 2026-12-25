@@ -101,7 +101,7 @@ internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Mod
         item(key = "back") { SendBack(page, build, returnable(build, n)) }
         items(back, key = { "back-${it.id}" }) { SentBack(page, build, it) }
         if (screens.isNotEmpty() && back.isEmpty()) item(key = "screens") { Screens(page, screens) }
-        item(key = "subtasks") { Subtasks(task?.subtasks.orEmpty(), row.mark == Mark.Working) }
+        item(key = "subtasks") { Subtasks(page, n, task?.subtasks.orEmpty(), row.mark == Mark.Working) }
         if (checks.isNotEmpty()) item(key = "done") { Checks(checks, row.mark == Mark.Done) }
         if (before.isNotEmpty()) item(key = "after") { SectionHeader("Starts after") }
         items(before, key = { "row-${it.n}" }) { TaskLine(page, it) }

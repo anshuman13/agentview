@@ -22,6 +22,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanTaskBody
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfScreen
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTask
 import no.pradhan.agentview.nativeapp.chat.buildpage.task.BuildPictureBody
+import no.pradhan.agentview.nativeapp.chat.buildpage.task.SubtaskBody
 import no.pradhan.agentview.nativeapp.chat.buildpage.task.TaskBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.task.TaskBody
 import no.pradhan.agentview.nativeapp.net.BuildPlan
@@ -66,7 +67,9 @@ private fun planParts(page: BuildPage, plan: BuildPlan, shown: Opened): PagePart
     val task = if (shown.body == Body.Task) planTask(plan, shown.id) else null
     val part = if (shown.body == Body.Picture) partOfScreen(plan, shown.id) else null
     val feature = if (shown.body == Body.Part) plan.parts.firstOrNull { it.id == shown.id } else null
+    val subtask = if (shown.body == Body.Subtask) planSubtask(plan, shown.id) else null
     return when {
+        subtask != null -> PageParts({ SubtaskBody(subtask, it) }) { TalkBar(page, "") }
         feature != null ->
             PageParts({ PlanPartBody(page, plan, feature, it) }) { PlanPartBar(page, plan, feature) }
         task != null -> PageParts({ PlanTaskBody(page, plan, task, it) }) { PlanTaskBar(page, plan, task) }
@@ -85,6 +88,7 @@ private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): Page
         }
     }
     Body.Task -> shown.id.toIntOrNull()?.let { n -> workParts(page, build, n) }
+    Body.Subtask -> builtSubtask(build, shown.id)?.let { s -> PageParts({ SubtaskBody(s, it) }) { TalkBar(page, "") } }
     Body.Picture -> PageParts({ BuildPictureBody(page, build, shown.id, it) }) { TalkBar(page, "") }
     Body.Agent -> shown.id.toIntOrNull()?.let { n ->
         PageParts({ AgentChat(page, build, n, it) }) { AgentBar(page, build, n) }

@@ -36,7 +36,7 @@ internal fun PlanTaskBody(page: BuildPage, plan: BuildPlan, task: PlanTask, modi
             Markdown(task.what, inset.padding(vertical = Tokens.sp2))
         }
         if (own.isNotEmpty()) item(key = "drawings") { Drawings(page, own) }
-        item(key = "subtasks") { Subtasks(task.subtasks) }
+        item(key = "subtasks") { Subtasks(page, task.n, task.subtasks) }
         if (task.done.isNotBlank()) {
             item(key = "done") {
                 SectionHeader("Done when")

@@ -8,6 +8,7 @@ import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.SessionPlan
+import no.pradhan.agentview.nativeapp.net.Subtask
 
 // Which chats have the build page, what it shows and what its header says.
 
@@ -20,11 +21,23 @@ fun hasBuildPage(plan: SessionPlan?, run: ChatRun?): Boolean = when {
 
 // What fills the page. Each has its own file.
 // Agent: the chat of a task's agent.
-enum class Body { Plan, Picture, Part, Task, Agent, Running }
+enum class Body { Plan, Picture, Part, Task, Subtask, Agent, Running }
 
 // id: the part, the screen of a picture, or the place of the task that is open.
 @Serializable
 data class Opened(val body: Body, val id: String = "")
+
+// A subtask has the place of its task and its own in that task's list.
+fun subtaskId(task: Int, at: Int) = "$task/$at"
+
+private fun taskOf(id: String) = id.substringBefore('/')
+
+private fun <T> List<T>.at(id: String): T? = id.substringAfter('/').toIntOrNull()?.let(::getOrNull)
+
+fun planSubtask(plan: BuildPlan, id: String): Subtask? = planTask(plan, taskOf(id))?.subtasks?.at(id)
+
+fun builtSubtask(b: EngineBuild, id: String): Subtask? =
+    b.tasks.firstOrNull { it.n.toString() == taskOf(id) }?.subtasks?.at(id)
 
 // What you picked and opened on the page. pick: a build's id, PICK_PLAN, or nothing for what needs you or goes on now.
 // note: what you write to send the open task's screen back, null while you don't. night: you pressed Build overnight.
@@ -53,6 +66,7 @@ fun baseOf(plan: BuildPlan?, build: EngineBuild?, pick: String): Opened? {
 private fun isOnPlan(o: Opened, plan: BuildPlan) = when (o.body) {
     Body.Part -> plan.parts.any { it.id == o.id }
     Body.Task -> planTask(plan, o.id) != null
+    Body.Subtask -> planSubtask(plan, o.id) != null
     Body.Picture -> partOfScreen(plan, o.id) != null
     else -> false
 }
@@ -68,6 +82,7 @@ private fun isThere(o: Opened, base: Opened, plan: BuildPlan?, build: EngineBuil
         Body.Task -> workAt(build, o.id) != null
         Body.Agent -> workAt(build, o.id)?.hasAgent == true
         Body.Running -> true
+        Body.Subtask -> builtSubtask(build, o.id) != null
         Body.Picture -> build.screens.any { it.id == o.id }
         Body.Plan -> false
     }
@@ -99,7 +114,7 @@ fun taskWord(state: String) = TASK_WORDS[state] ?: "Waiting"
 private fun planTitle(plan: BuildPlan, shown: Opened) = when (shown.body) {
     Body.Picture -> partOfScreen(plan, shown.id)
     Body.Part -> plan.parts.firstOrNull { it.id == shown.id }
-    Body.Task -> partOfTask(plan, shown.id).takeIf { plan.parts.size > 1 }
+    Body.Task, Body.Subtask -> partOfTask(plan, taskOf(shown.id)).takeIf { plan.parts.size > 1 }
     else -> null
 }?.name ?: plan.title
 
@@ -115,7 +130,7 @@ fun pageTitle(plan: BuildPlan?, build: EngineBuild?, place: PagePlace): String? 
 
 private fun openTitle(b: EngineBuild, shown: Opened): String? = when (shown.body) {
     Body.Part -> b.parts.firstOrNull { it.id == shown.id }?.name?.ifEmpty { null }
-    Body.Task -> featureTitle(b, shown.id)
+    Body.Task, Body.Subtask -> featureTitle(b, taskOf(shown.id))
     Body.Picture -> {
         val part = b.screens.firstOrNull { it.id == shown.id }?.part
         b.parts.firstOrNull { it.id == part }?.name
