@@ -565,6 +565,7 @@ impl Sidebar {
                 .py(tokens::SPACE_12);
         }
         let new = kit::primary("sessions-first", "New chat", "", c)
+            .font_weight(FontWeight::NORMAL)
             .debug_selector(|| "sessions-first".into())
             .on_click(cx.listener(|s, _, _, cx| s.new_here(cx)));
         parts::nothing("No chats yet", new, c)

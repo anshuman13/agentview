@@ -198,9 +198,11 @@ pub fn choice(id: &'static str, entries: Vec<Entry>, cx: &App) -> impl IntoEleme
     let label = entries.iter().find(|e| e.on).map(|e| e.label.clone());
     Button::new(id)
         .outline()
+        .bg(c.surf_bg)
+        .border_color(c.border_card)
         .rounded(ButtonRounded::Size(tokens::R_CONTROL))
         .h(px(32.))
-        .px(tokens::SPACE_12)
+        .px(px(10.))
         .child(
             div()
                 .flex()
@@ -209,7 +211,7 @@ pub fn choice(id: &'static str, entries: Vec<Entry>, cx: &App) -> impl IntoEleme
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_strong)
                 .children(label)
-                .child(kit::icon("chevron-down", px(14.), c.fg_muted)),
+                .child(kit::icon("chevron-down", px(14.), c.fg_strong)),
         )
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(ticked(m, px(160.)), &entries))
 }

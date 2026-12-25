@@ -97,6 +97,7 @@ impl Transcript {
         let label = if failed.is_some() { "Retry" } else { "Restore" };
         let button = (failed != Some(false)).then(|| {
             kit::primary("chat-restore", label, "", c)
+                .font_weight(FontWeight::NORMAL)
                 .debug_selector(|| "chat-restore".into())
                 .on_click(cx.listener(|t, _, _, cx| t.restore(cx)))
         });

@@ -1031,6 +1031,7 @@ pub fn list_search(input: &Entity<InputState>, c: &Colors) -> Div {
         .px(px(10.))
         .gap(tokens::SPACE_8)
         .rounded(tokens::R_CONTROL)
+        .border_color(c.border_card)
         .child(typed_in(input, c.focus))
         .child(icon("search", px(14.), c.fg_muted))
         .child(div().flex_1().min_w_0().child(text))

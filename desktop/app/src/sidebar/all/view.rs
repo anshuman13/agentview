@@ -252,6 +252,7 @@ impl AllChats {
         if chats.is_empty() {
             let new = whole.then(|| {
                 kit::primary("all-first", "New chat", "", c)
+                    .font_weight(FontWeight::NORMAL)
                     .on_click(cx.listener(|p, _, _, cx| p.sidebar.update(cx, |s, cx| s.new_here(cx))))
             });
             let tooled = !whole || has_bin;
@@ -285,6 +286,7 @@ impl AllChats {
             return None;
         }
         let restore = kit::primary("all-restore", "Restore", "", c)
+            .font_weight(FontWeight::NORMAL)
             .debug_selector(|| "all-restore".into())
             .on_click(cx.listener(|p, _, _, cx| p.run(Deed::Restore(p.picked.clone()), cx)));
         let delete = kit::button("all-delete-picked", "Delete for good", c)
