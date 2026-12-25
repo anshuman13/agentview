@@ -114,7 +114,8 @@ internal fun FollowNewest(
         snapshotFlow { listState.isScrollInProgress to bottom }.collect { (moving, at) -> if (moving) stick.value = at }
     }
     val newest = rows.firstOrNull()?.id
-    LaunchedEffect(newest, rows.size) { if (stick.value && newest != null) listState.scrollToItem(0) }
+    // The Working or failed line comes under the newest row, and the list would stay at that row.
+    LaunchedEffect(newest, rows.size, lead) { if (stick.value && newest != null) listState.scrollToItem(0) }
     // Your own message comes into view, also when you had scrolled up.
     val said = (rows.firstOrNull() as? Item.User)?.takeIf { it.sending }?.id
     LaunchedEffect(said) {

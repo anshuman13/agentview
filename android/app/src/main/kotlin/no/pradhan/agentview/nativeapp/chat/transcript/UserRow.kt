@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.chat.transcript
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -102,17 +103,24 @@ internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = 
             if (it.voice) {
                 AvIcon("mic", "Spoken", Tokens.iconSm, Modifier.padding(top = Tokens.gapXs), tint = av.fgMuted)
             }
-            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                val sent = remember(it.text) { sentFiles(it.text) }
-                Parts(hub, chat, it, userParts(sent.words))
-                if (sent.line != null) {
-                    var open by rememberSaveable(it.id) { mutableStateOf(false) }
-                    MoreRow(sent.line, { open = !open }, start = 0.dp, wide = false)
-                    if (open) Parts(hub, chat, it, sent.files)
-                }
-            }
+            Said(hub, chat, it, Modifier.weight(1f, fill = false))
         }
         SendState(it)
+    }
+}
+
+// The words, and right under them the line of the files, which a tap unfolds.
+@Composable
+private fun Said(hub: Hub, chat: String, it: Item.User, modifier: Modifier = Modifier) = Column(modifier) {
+    val sent = remember(it.text) { sentFiles(it.text) }
+    val gap = Arrangement.spacedBy(Tokens.sp4)
+    Column(verticalArrangement = gap) { Parts(hub, chat, it, userParts(sent.words)) }
+    if (sent.line != null) {
+        var open by rememberSaveable(it.id) { mutableStateOf(false) }
+        Text(sent.line, Modifier.clickable { open = !open }, style = Type.body, color = av.fgMuted)
+        if (open) {
+            Column(Modifier.padding(top = Tokens.sp4), verticalArrangement = gap) { Parts(hub, chat, it, sent.files) }
+        }
     }
 }
 
