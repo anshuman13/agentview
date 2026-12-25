@@ -89,13 +89,13 @@
     "whole": null
   },
   {
-    "name": "what could not be fixed stands on the page of its task, which has no Send back",
+    "name": "what is not fixed stands on the page of its task, which has no Send back",
     "build": {"id": "b", "state": "running", "check": "test", "parts": [{"id": "a", "name": "A", "state": "done", "tasks": [1, 2], "screens": ["s"]}, {"id": "c", "name": "C"}], "tasks": [{"n": 1, "text": "One", "state": "done"}, {"n": 2, "text": "Fix", "state": "done", "fix": {"task": 1}}], "screens": [{"id": "s", "name": "S", "app": "desktop", "tasks": [1], "compared": {"differences": [{"state": "filled", "text": "Lower"}]}, "real": {"at": 1, "pictures": []}}], "steps": [{"n": 1001, "kind": "check", "feature": "a", "state": "done", "result": "passed"}, {"n": 1002, "kind": "review", "feature": "a", "state": "done"}], "problems": [{"id": "screen-s", "texts": ["Lower"], "serious": true, "feature": "a", "task": 1}, {"id": "1002-0", "texts": ["Lower"], "serious": false, "feature": "a"}, {"id": "1002-1", "texts": ["One", "Two"], "serious": true, "feature": "a"}, {"id": "1003-0", "texts": ["Lower"], "serious": true, "feature": "c"}]},
     "text": "All tasks are built and merged. The full app is compiled once and the integration tests run. Then an agent that didn’t build this uses the app on the Mac, in light and dark, and compares each screen with its drawing.",
     "tests": ["done", null],
     "screens": [["waiting", "Not fixed"]],
     "returns": [],
-    "problems": ["One thing could not be fixed", "One small thing is not fixed", "2 things could not be fixed"],
+    "problems": ["One thing is not fixed", "One thing is not fixed", "2 things are not fixed"],
     "tried": null,
     "whole": null
   },

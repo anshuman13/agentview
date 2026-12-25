@@ -1,5 +1,5 @@
 import type { BuildAct, BuildProblem } from '../../../../../shared/protocol.js';
-import { featureOfScreen, isRemoved, stateOf } from './features.js';
+import { featureOfScreen, isRemoved } from './features.js';
 import type { Build, BuildEvent, EngineScreen, EngineTask } from './types.js';
 
 // What the review could not get fixed, and which task a fix is about.
@@ -22,46 +22,55 @@ export function changedNothing(b: Build, fix: string) {
   return last?.step === 'done' && !last.commits.length;
 }
 
-const SCREEN = 'screen-';
-
-// Those of the features that are done, or of all once the build has ended, without what you removed. A review's finding that has a task is mended
-// there unless that changed nothing, or stands under what is not built.
-export function problemsOf(b: Build): BuildProblem[] {
-  const over = b.status === 'done' || b.status === 'stopped';
-  const isOpen = (id?: string) => {
-    const f = b.features.find((x) => x.id === id);
-    return !isRemoved(f) && (over || (f !== undefined && stateOf(b, f) === 'done'));
-  };
-  const screens = (b.screens ?? []).flatMap((s): BuildProblem[] => {
-    const feature = featureOfScreen(b, s)?.id;
-    if (s.accepted || s.back || !s.compared?.differences.length || !isOpen(feature)) return [];
-    const task = madeBy(b, s, feature);
-    const texts = s.compared.differences.map((d) => d.text);
-    return [{ id: `${SCREEN}${s.id}`, texts, serious: true, ...(feature && { feature }), ...(task && { task }) }];
-  });
-  const found = (b.steps ?? []).flatMap(({ n, feature, out }) =>
-    (out?.findings ?? []).flatMap((f, i): BuildProblem[] =>
-      (f.task && !changedNothing(b, f.task)) || f.left || !isOpen(feature)
-        ? []
-        : [{ id: `${n}-${i}`, texts: [f.text], serious: f.serious, ...(feature && { feature }) }],
-    ),
-  );
-  return [...screens, ...found].sort((x, y) => Number(y.serious) - Number(x.serious));
-}
-
-// What your answer to one of them does.
-export function answerProblem(b: Build, { id, again }: Extract<BuildAct, { op: 'problem' }>): Answered {
-  if (!problemsOf(b).some((p) => p.id === id)) throw new Error('That problem is no longer open');
-  if (again && b.status === 'stopped') throw new Error('The build was stopped');
-  if (id.startsWith(SCREEN)) {
-    const screen = id.slice(SCREEN.length);
-    return again ? { kind: 'send_back', screen, note: '' } : { kind: 'accept', screen };
-  }
-  const [task = 0, place = 0] = id.split('-').map(Number);
-  return { kind: 'finding', task, place, again };
-}
-
-type Answered =
+type Fix =
   | Pick<Extract<BuildEvent, { kind: 'send_back' }>, 'kind' | 'screen' | 'note'>
   | Pick<Extract<BuildEvent, { kind: 'accept' }>, 'kind' | 'screen'>
   | Pick<Extract<BuildEvent, { kind: 'finding' }>, 'kind' | 'task' | 'place' | 'again'>;
+type Open = { feature?: string; texts: string[]; serious: boolean; answer: (again: boolean) => Fix };
+
+// Each screen that differs and each finding that has no fix, without those of what you removed.
+function openOnes(b: Build): Open[] {
+  const removed = (id?: string) => isRemoved(b.features.find((f) => f.id === id));
+  const screens = (b.screens ?? []).flatMap((s): Open[] => {
+    const feature = featureOfScreen(b, s)?.id;
+    if (s.accepted || s.back || !s.compared?.differences.length || removed(feature)) return [];
+    const answer = (again: boolean): Fix =>
+      again ? { kind: 'send_back', screen: s.id, note: '' } : { kind: 'accept', screen: s.id };
+    return [{ feature, texts: s.compared.differences.map((d) => d.text), serious: true, answer }];
+  });
+  const found = (b.steps ?? []).flatMap(({ n, feature, out }) =>
+    (out?.findings ?? []).flatMap((f, place): Open[] => {
+      if ((f.task && !changedNothing(b, f.task)) || f.left || removed(feature)) return [];
+      const answer = (again: boolean): Fix => ({ kind: 'finding', task: n, place, again });
+      return [{ feature, texts: [f.text], serious: f.serious, answer }];
+    }),
+  );
+  return [...screens, ...found];
+}
+
+const idOf = (feature = '') => `feature-${feature}`;
+
+// One per feature with all that is wrong there, once the build is over. While it goes on, its agents fix what they find
+// and you are not asked.
+export function problemsOf(b: Build): BuildProblem[] {
+  if (b.status !== 'done' && b.status !== 'stopped') return [];
+  const open = openOnes(b);
+  return [...new Set(open.map((o) => o.feature))].map((feature) => {
+    const all = open.filter((o) => o.feature === feature);
+    return {
+      id: idOf(feature),
+      texts: all.flatMap((o) => o.texts),
+      serious: all.some((o) => o.serious),
+      ...(feature && { feature }),
+    };
+  });
+}
+
+// What your answer to one of them does.
+export function answerProblem(b: Build, { id, again }: Extract<BuildAct, { op: 'problem' }>): Fix[] {
+  if (!problemsOf(b).some((p) => p.id === id)) throw new Error('That problem is no longer open');
+  if (again && b.status === 'stopped') throw new Error('The build was stopped');
+  return openOnes(b)
+    .filter((o) => idOf(o.feature) === id)
+    .map((o) => o.answer(again));
+}

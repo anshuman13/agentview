@@ -149,7 +149,7 @@ A chat with a plan or a build on the engine shows one page with the conversation
 - A permission shows its whole command with Deny and Allow, and is answered in the chat's `pending`. It leaves the conversation while the page shows it, and the keys that answer a permission do not reach it there. Several questions at once, or one with several answers, stay in the conversation's own card.
 - Review opens its own page (`feature/review.rs`): what it does, the integration tests, then each screen with how it stands. A screen opens its task. The rules are those of the phone (`shared/fixtures/build-review.json`), and so is what goes back and what Open it tells.
 - The page of a task that is fixed says what the review found or what you sent back, with the drawing beside the built screen.
-- A finished feature and a finished build keep their page. What could not be fixed stands in the card after the questions, with Leave it and Try again (`feature/problem.rs`), also on the page of its task.
+- A finished feature and a finished build keep their page. While the build goes on its agents fix what they find, and nothing asks you about it. What is still wrong at the end stands in one line per feature after the questions, with Show, Leave it and Fix it (`feature/problem.rs`).
 - Open it is the main button of a finished feature and a finished build (`feature/open_it.rs`). A build knows no address of the built app, so it says in the place of the conversation what you can do now and how to try it, and for a whole build what is left for you and what was not checked.
 - A finished task with a built screen has Send back in the header (`feature/send_back.rs`). It asks what is wrong, and with which screen when it has several. At the weekly limit and in a stopped build there is no Send back or Try again.
 - Review changes in the menu of a build that ended shows everything since the commit before the first task.
@@ -206,7 +206,7 @@ A build with a stop time has the same page, with what is in `chat/buildpage/nigh
 
 - Review opens its own page (`ReviewBody.kt`): what it does, the integration tests, then each screen: ticked, Sent back, Looking or not started. The review hands in all screens at its end, so while it runs every screen it has not seen says Looking. It takes no messages, and its chat is in the page's menu.
 - The page of a task that is fixed says what the review found or what you sent back, with the drawing beside the built screen. A fix has no page of its own, and its box writes to the agent of the fix.
-- A finished feature and a finished build keep their page. What could not be fixed stands first in a card with Leave it and Try again (`ProblemPanel.kt`), also on the page of its task. A small problem that nobody tried to fix says so.
+- A finished feature and a finished build keep their page. What is still wrong at the end of the build stands in one line per feature, with Show, Leave it and Fix it (`ProblemPanel.kt`).
 - Open it tells what you can do now and how to try it, since a build knows no address of the built app. For a whole build it also has what is left for you and what was not checked (`OpenIt.kt`).
 - A finished task with a built screen has Send back (`SendBack.kt`), which asks what is wrong, and with which screen when it has several. At the weekly limit and in a stopped build there is no Send back or Try again.
 

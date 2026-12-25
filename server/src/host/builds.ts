@@ -328,7 +328,8 @@ function apply(runner: BuildRunner, a: BuildAct): unknown {
     case 'send_back':
       return sendBack(runner, a);
     case 'problem':
-      return runner.send(answerProblem(runner.state, a));
+      for (const e of answerProblem(runner.state, a)) runner.send(e);
+      return;
     case 'set_aside':
       return setAside(runner, a);
     case 'remove':

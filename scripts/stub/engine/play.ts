@@ -190,9 +190,8 @@ export class PlayedBuild {
   }
 
   // What an agent reports.
-  done(task: number) {
+  done(task: number, commits = [Bun.hash(`task ${task}`).toString(16).padStart(7, '0').slice(0, 7)]) {
     const { summary = '', works } = this.did[task] ?? {};
-    const commits = [Bun.hash(`task ${task}`).toString(16).padStart(7, '0').slice(0, 7)];
     this.send({ kind: 'task_done', ...this.live(task), summary, works, commits });
   }
   blocked(task: number, needs: Needs) {

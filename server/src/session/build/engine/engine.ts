@@ -21,6 +21,7 @@ import {
 import { block, endStep, fixAgain, goBack, leavePlan, pushTask, screensChanged } from './end.js';
 import { freeId, hasStarted, isDone, LATER, turnOf } from './features.js';
 import { noteNight } from './night.js';
+import { changedNothing } from './problems.js';
 import { schedule } from './schedule.js';
 import {
   ASKS,
@@ -538,7 +539,7 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   finding(d, e) {
     const t = d.b.steps?.find((s) => s.n === e.task);
     const f = t?.out?.findings?.[e.place];
-    if (!t || !f || f.task || f.left || (e.again && d.b.status === 'stopped')) return;
+    if (!t || !f || (f.task && !changedNothing(d.b, f.task)) || f.left || (e.again && d.b.status === 'stopped')) return;
     if (!e.again) {
       f.left = true;
       return note(d, 'A problem stays as it is', f.text);

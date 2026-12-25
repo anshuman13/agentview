@@ -96,9 +96,8 @@ pub fn problems_of<'a>(view: &'a BuildView, part: &BuildPart) -> Vec<&'a BuildPr
 
 pub fn problem_title(p: &BuildProblem) -> String {
     match p.texts.len() {
-        _ if !p.serious => "One small thing is not fixed".into(),
-        1 => "One thing could not be fixed".into(),
-        n => format!("{n} things could not be fixed"),
+        1 => "One thing is not fixed".into(),
+        n => format!("{n} things are not fixed"),
     }
 }
 
