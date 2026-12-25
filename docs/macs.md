@@ -38,7 +38,7 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
   with 1. A screen that never came to rest says what it waits for, and the steps go on.
 - `drive --save <name> "<steps>"` keeps the steps and their answers in `.retest/` of this worktree, and
   `bun scripts/apps.ts retest <name>` runs them again, after a fix for example, and names each step that answers
-  differently, or says that nothing changed. Both open the apps anew from what `launch` was given (page and states), with
+  differently and exits with 1, or says that nothing changed. A run with a step that missed is not saved. Both open the apps anew from what `launch` was given (page and states), with
   a new stub and empty data, so give all steps from there, a state set by an earlier `drive` too. An app without steps is
   closed.
 - A saved run does one app after the other, Mac first, each on a new stub of its own, so no app sees what the other did.
@@ -49,7 +49,7 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
   overlaps, and what is partly outside the screen. Text shortened with an ellipsis comes apart, since it can be meant.
   An app without mistakes says so in one line. Mistakes exit with 0, an app that gives no answer with 1.
 - `bun scripts/apps.ts compare .mekk/designs/<spec>/<screen>.v2.html` puts the drawing beside the screen each running app
-  shows, light above dark, and prints the path of the sheet and of each picture. `--mac <file>` and `--phone <file>` give
+  shows, light above dark, on a sheet for each app, and prints the path of the sheets and of each picture. `--mac <file>` and `--phone <file>` give
   each app its own drawing, and `--state empty` picks the drawing's state: bring the app to the same one with `drive` first.
   Both apps get their theme back. Drawings are kept in `~/Library/Caches/agentview-launch/drawings` by their content,
   state, theme and size, so one that did not change is not rendered again.

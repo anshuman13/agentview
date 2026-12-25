@@ -201,12 +201,14 @@ type Plan = { app: App; steps: Step[] }[];
 // One app after the other, each on a new stub: on a shared one, an app would start from what the other's steps left.
 export async function runAfresh(launched: Launched, start: Start, plan: Plan) {
   const ran: { app: App; results: Result[] }[] = [];
+  const hadMac = isAlive(launched.mac);
   for (const { app, steps } of plan) {
     await openAfresh(launched, start, [app]);
     ran.push({ app, results: await runSaved(steps, driven(launched, app)) });
   }
-  // The phone ran last and closed the Mac app. The answers count also when that does not open again.
-  if (plan.length > 1) await reopenMac(launched, start.page).catch((e) => console.error(message(e)));
+  // The phone's start closed the Mac app. The answers count also when that does not open again.
+  if (plan.length > 1 || (hadMac && plan[0]?.app === 'phone'))
+    await reopenMac(launched, start.page).catch((e) => console.error(message(e)));
   return ran;
 }
 
@@ -246,8 +248,10 @@ async function driveAndSave(launched: Launched, plan: Plan, name: string): Promi
     steps: plan[i].steps.map((s) => s.text),
     answers: results.map(answerOf),
   }));
-  writeSaved(name, { start, apps });
   const lines = ran.flatMap(({ app, results }, i) => toldAll(app, plan[i].steps, results.slice(1)));
+  // Retest would find the same miss and call it unchanged.
+  if (ran.some(({ results }) => results.at(-1)?.problem)) return [...lines, 'not saved: a step missed'].join('\n');
+  writeSaved(name, { start, apps });
   return [...lines, `saved, run them again with: bun scripts/apps.ts retest ${name}`].join('\n');
 }
 

@@ -28,7 +28,8 @@ export async function retestWord(args: string[]): Promise<string> {
   const changed = apps.flatMap(({ app, steps, answers }, i) =>
     differences(app, steps, answers, ran[i].results.map(answerOf)),
   );
-  // Steps that were saved with a miss are not fine because they miss again.
+  // A script sees by the exit code that something answers differently.
+  if (changed.length || ran.some(({ results }) => results.at(-1)?.problem)) process.exitCode = 1;
   const stops = ran.flatMap(({ app, results }) => {
     const problem = results.at(-1)?.problem;
     return problem ? [`${app} stops at step ${results.length - 1}: ${problem.split('\n')[0]}`] : [];

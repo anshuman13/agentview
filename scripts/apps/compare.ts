@@ -1,4 +1,4 @@
-// Compare: puts the drawing of a screen beside what each app shows now, in light and dark, on one sheet.
+// Compare: puts the drawing of a screen beside what each app shows now, in light and dark, on a sheet for each app.
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -120,9 +120,10 @@ async function webSheet(cells: Cell[], columns: number, width: number, out: stri
   await webPicture(`<!doctype html><meta charset="utf-8"><style>${css}</style>${figures.join('')}`, size, out);
 }
 
-async function sheet(launched: Launched, cells: Cell[], columns: number, out: string) {
+async function sheet(launched: Launched, app: App, cells: Cell[], out: string) {
+  const columns = cells.length / DESIGN_THEMES.length;
   // A phone's picture is more than twice as high as wide.
-  const width = cells.some((c) => c.label.startsWith('phone')) ? 700 : 1400;
+  const width = app === 'phone' ? 700 : 1400;
   const { mac } = launched;
   if (!mac || !isAlive(mac)) return webSheet(cells, columns, width, out);
   const lines = cells.map((c) => `${c.label}\t${c.file}`);
@@ -149,16 +150,17 @@ export async function compareWord(args: string[]): Promise<string> {
     Promise.all(all.map((d) => pictures(d, asked.state))),
     Promise.all(apps.map(async (on) => ({ app: on.app, ...(await shots(on, launched, dir)) }))),
   ]);
-  // A row for each theme: a drawing, then the apps it is compared with.
-  const cells = DESIGN_THEMES.flatMap((theme, i) =>
-    all.flatMap((d, n) => [
-      drawnOnes[n][i],
-      ...taken
-        .filter((t) => d.apps.includes(t.app))
-        .map((t) => ({ label: `${t.app} app, ${theme}`, file: t.files[theme] })),
-    ]),
-  );
-  const out = path.join(dir, 'sheet.png');
-  await sheet(launched, cells, cells.length / DESIGN_THEMES.length, out);
-  return [`sheet ${out}`, ...cells.map((c) => `${c.label}: ${c.file}`), ...taken.flatMap((t) => t.unrest)].join('\n');
+  const lines: string[] = [];
+  for (const { app, files, unrest } of taken) {
+    const drawing = drawnOnes[all.findIndex((d) => d.apps.includes(app))];
+    // A row for each theme: the drawing, then the app.
+    const cells = DESIGN_THEMES.flatMap((theme, i) => [
+      drawing[i],
+      { label: `${app} app, ${theme}`, file: files[theme] },
+    ]);
+    const out = path.join(dir, `${app}-sheet.png`);
+    await sheet(launched, app, cells, out);
+    lines.push(`${app} sheet ${out}`, ...cells.map((c) => `${c.label}: ${c.file}`), ...unrest);
+  }
+  return lines.join('\n');
 }

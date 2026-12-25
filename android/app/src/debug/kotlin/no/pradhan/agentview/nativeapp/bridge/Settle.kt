@@ -26,14 +26,16 @@ private const val LOOKS = 8
 private const val WORK_MS = 2000L
 
 // `frame` is whether Compose has more to draw, `layout` the texts and their places, `behind` whether the app has not
-// handled all the server sent, and `working` whether a coroutine runs or waits for a thread.
+// handled all the server sent, `working` whether a coroutine runs or waits for a thread, and `loading` whether Mordin's
+// first rows failed to come and are asked for again after a pause, in which nothing else shows that they are missing.
 data class Seen(
     val linked: Boolean,
     val requests: List<String>,
     val frame: Boolean,
     val layout: Any,
     val behind: Boolean = false,
-    val working: Boolean = false
+    val working: Boolean = false,
+    val loading: Boolean = false
 )
 
 // When the screen is at rest: connected, no request on its way and no text that moves, as in the Mac's
@@ -80,6 +82,7 @@ class Settle(private val drawn: Boolean = true) {
         "the server".takeIf { !seen.linked },
         REQUESTS.takeIf { seen.requests.isNotEmpty() },
         "news on the stream".takeIf { seen.behind },
+        "Mordin's first rows".takeIf { drawn && seen.loading },
         "text that moved".takeIf { moved }
     )
 
@@ -115,7 +118,8 @@ private fun look(mark: Long?): Seen {
         // An icon can turn without end.
         layout = windows.map { w -> w.marks.filter { it.kind != Kind.Icon } },
         behind = mark != null && hub != null && (hub.stream.lastId.toLongOrNull() ?: 0) < mark,
-        working = working(scheduler(), hub?.stream?.waiting ?: 0)
+        working = working(scheduler(), hub?.stream?.waiting ?: 0),
+        loading = hub?.codex?.state?.value?.run { !loaded && reconnecting } ?: false
     )
 }
 

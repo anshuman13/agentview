@@ -50,6 +50,11 @@ class SettleTest {
         run { ms -> rest.copy(behind = ms < 1500, working = ms in 1500..1799, layout = if (ms < 1810) 1L else 2L) }
     )
 
+    @Test fun itWaitsWhileTheFirstRowsAreAskedForAgain() = assertEquals(
+        "settled in 2608 ms, waited for Mordin's first rows, text that moved",
+        run { ms -> rest.copy(loading = ms < 2000, layout = if (ms < 2000) 1L else 2L) }
+    )
+
     @Test fun workWithoutEndHoldsItForAWhileOnly() =
         assertEquals("settled in 2000 ms", run { rest.copy(working = true) })
 
