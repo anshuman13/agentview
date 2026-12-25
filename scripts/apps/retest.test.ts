@@ -54,6 +54,12 @@ test('a new layout mistake is said once, with the step that brings it', async ()
   ]);
 });
 
+test('an overlap that only moved is the same', () => {
+  const same = 'layout: overlap "Row 1 2" with "3 of 4"';
+  expect(steady('layout: overlap 1 2 3 4 "Row 1 2" with 5 6 7 8 "3 of 4"')).toBe(same);
+  expect(steady('layout: overlap 9 2 3 4 "Row 1 2" with 13 -6 7 8 "3 of 4"')).toBe(same);
+});
+
 test('a step that is no longer reached is said', async () => {
   const saved = await run(first);
   expect(compare(saved, saved.slice(0, 2))).toEqual([

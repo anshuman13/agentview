@@ -41,8 +41,10 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
   differently, or says that nothing changed. Both open the apps anew from what `launch` was given (page and states), with
   a new stub and empty data, so give all steps from there, a state set by an earlier `drive` too. An app without steps is
   closed.
-- A saved run does one app after the other, Mac first, and also keeps the screen before the first step and the layout
-  mistakes each step brings. Ids, times and places are no difference, so a changed duration is not found either.
+- A saved run does one app after the other, Mac first, each on a new stub of its own, so no app sees what the other did.
+  The Mac app then opens again on the start's page, beside the phone. The run also keeps the screen before the first
+  step and the layout mistakes each step brings. Ids, times and places are no difference, so a changed duration is not
+  found either.
 - `bun scripts/apps.ts inspect` lists the layout mistakes on the screen each running app shows: text that is cut or
   overlaps, and what is partly outside the screen. Text shortened with an ellipsis comes apart, since it can be meant.
   An app without mistakes says so in one line. Mistakes exit with 0, an app that gives no answer with 1.

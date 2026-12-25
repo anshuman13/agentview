@@ -65,6 +65,12 @@ export async function openAfresh(launched: Launched, start: Start, apps: App[]):
   return openApps(launched, start, apps);
 }
 
+// The Mac app again after another app's fresh start closed it, on the stub as it is now.
+export async function reopenMac(launched: Launched, page?: string) {
+  await openApps(launched, { states: [] }, ['mac']);
+  if (page && launched.mac) await macBridge(launched.mac.bridge, 'open', page);
+}
+
 async function openApps(launched: Launched, { page, states: asked }: Start, apps: App[]): Promise<string> {
   const [mac, phone] = [apps.includes('mac'), apps.includes('phone')];
   // The chats with a build on the engine are not in an idle stub's list.

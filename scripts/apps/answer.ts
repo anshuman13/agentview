@@ -47,9 +47,11 @@ const AGO = /<time> ago\b|\bjust now\b|(?<=["·] ?)now(?="| ·)/g;
 // Where a click landed or a mistake is. As in Drive's answer, a text that only moved is the same.
 const PLACED = /^(?:clicked|held|scrolled|swiped|layout:) /;
 const PLACE = / (?:at )?-?\d[\d.]*(?: -?\d[\d.]*)+/;
+// The place of the other text in an overlap.
+const OTHER_PLACE = /(?<=^layout: overlap .*" with)(?: -?\d+){4}(?= ")/;
 
 export function steady(line: string): string {
-  const said = PLACED.test(line) ? line.replace(PLACE, '') : line;
+  const said = PLACED.test(line) ? line.replace(PLACE, '').replace(OTHER_PLACE, '') : line;
   return said
     .replace(ID, '<id>')
     .replace(PROCESS, '<id>')

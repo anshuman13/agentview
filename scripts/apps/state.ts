@@ -17,12 +17,14 @@ export type Ports = { port: number; mac: number; phone: number };
 // What launch was asked to open: a page or chat, and the stub's states in their order.
 export type Start = { page?: string; states: string[] };
 
-// `build` is the hash of the Mac app's source, or of the APK that is installed.
 export type Launched = {
   // Its own port, for the states, and the one each app talks to.
   stub?: Proc & Ports;
-  mac?: Proc & { bridge: number; build: string };
+  mac?: Proc & { bridge: number };
+  // The hash of the source the Mac app's copy is from, kept while the app is closed.
+  copy?: string;
   emulator?: Proc & { port: number };
+  // `build` is the hash of the APK that is installed.
   phone?: { bridge: number; build: string };
   // Of the stub that runs, all launches together.
   start?: Start;

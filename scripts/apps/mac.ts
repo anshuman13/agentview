@@ -33,7 +33,7 @@ function isOurs(): boolean {
 export async function buildMac(launched: Launched): Promise<string> {
   const build = await source();
   rmSync(NEWER, { force: true });
-  if (launched.mac?.build === build && existsSync(COPY)) return build;
+  if (launched.copy === build && existsSync(COPY)) return build;
   for (let i = 0; i < 3; i++) {
     await run(['./env.sh', 'cargo', 'build'], 1200, DESKTOP);
     // Its own copy, so that a rebuild does not replace the one that runs. -c shares the data on disk.
@@ -60,7 +60,7 @@ function settings(data: string, server: string) {
 }
 
 // Starts the copy with the data it had. The one before it must be gone.
-export async function startMac(launched: Launched, build: string, stub: number): Promise<number> {
+export async function startMac(launched: Launched, stub: number): Promise<number> {
   const bridge = launched.mac?.bridge ?? (await freePort());
   settings(DATA, local(stub));
   const env = {
@@ -73,7 +73,7 @@ export async function startMac(launched: Launched, build: string, stub: number):
     // A crash prints its stack into the log.
     RUST_BACKTRACE: '1',
   };
-  launched.mac = { ...start([COPY], LOG, env), bridge, build };
+  launched.mac = { ...start([COPY], LOG, env), bridge };
   save(launched);
   await until('the Mac app', 30, () => answers(bridge), [launched.mac, LOG]);
   return bridge;
@@ -82,19 +82,24 @@ export async function startMac(launched: Launched, build: string, stub: number):
 // Uses the copy that runs, unless it is an older build. `build` is what buildMac answered.
 export async function openMac(launched: Launched, build: string, stub: number): Promise<number> {
   const { mac } = launched;
-  if (mac && isAlive(mac) && mac.build === build) {
+  if (mac && isAlive(mac) && launched.copy === build) {
     await until('the Mac app', 30, () => answers(mac.bridge), [mac, LOG]);
     return mac.bridge;
   }
   await stop(mac);
   // Moved into place: macOS can stop a program whose file was written over.
   if (existsSync(NEWER)) renameSync(NEWER, COPY);
-  return startMac(launched, build, stub);
+  launched.copy = build;
+  save(launched);
+  return startMac(launched, stub);
 }
 
-// Ends the copy and removes its data.
+// Ends the copy and removes its data. It no longer counts as launched.
 export async function clearMac(launched: Launched) {
   await stop(launched.mac);
+  delete launched.mac;
+  save(launched);
+  rmSync(LOG, { force: true });
   rmSync(DATA, { recursive: true, force: true });
 }
 

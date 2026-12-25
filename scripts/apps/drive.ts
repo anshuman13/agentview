@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { answerOf, newMistakes, type Result, told } from './answer';
 import { changes, timeless } from './changes';
 import { serialOf } from './emulator';
-import { openAfresh } from './launch';
+import { openAfresh, reopenMac } from './launch';
 import { macBridge, macCrash, macLog, startMac } from './mac';
 import { killPhone, phoneBridge, phoneCrash, startPhone } from './phone';
 import { isAlive, stop } from './processes';
@@ -44,7 +44,7 @@ export function driven(launched: Launched, app: App): Driven {
       restart: async () => {
         await stop(launched.mac);
         known = 0;
-        await startMac(launched, mac.build, stub.mac);
+        await startMac(launched, stub.mac);
       },
       crash: async () => macCrash(macLog().slice(known)),
       connected: () => answers(stub.mac),
@@ -182,12 +182,15 @@ export async function runSaved(steps: Step[], on: Driven): Promise<Result[]> {
 
 type Plan = { app: App; steps: Step[] }[];
 
-// One app after the other: at the same time, which one the stub hears first would change the answers.
+// One app after the other, each on a new stub: on a shared one, an app would start from what the other's steps left.
 export async function runAfresh(launched: Launched, start: Start, plan: Plan) {
-  const apps = plan.map(({ app }) => app);
-  await openAfresh(launched, start, apps);
   const ran: { app: App; results: Result[] }[] = [];
-  for (const { app, steps } of plan) ran.push({ app, results: await runSaved(steps, driven(launched, app)) });
+  for (const { app, steps } of plan) {
+    await openAfresh(launched, start, [app]);
+    ran.push({ app, results: await runSaved(steps, driven(launched, app)) });
+  }
+  // The phone ran last and closed the Mac app. The answers count also when that does not open again.
+  if (plan.length > 1) await reopenMac(launched, start.page).catch((e) => console.error(message(e)));
   return ran;
 }
 
