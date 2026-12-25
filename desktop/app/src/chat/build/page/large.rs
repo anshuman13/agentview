@@ -242,7 +242,8 @@ impl BuildPage {
                 }));
                 kit::failed(why, Some(retry), c)
             }
-            None => div().size_full().children(self.large.preview.clone()),
+            // A share of a height that is itself a share comes out as nothing.
+            None => div().absolute().inset_0().children(self.large.preview.clone()),
         };
         let under = match self.shown() {
             Some(Shown::Plan(plan)) => self.picture_foot(plan, c, cx),
@@ -260,6 +261,7 @@ impl BuildPage {
             .child(
                 div()
                     .debug_selector(|| "build-large".into())
+                    .relative()
                     .flex_1()
                     .min_h_0()
                     .child(stage),
