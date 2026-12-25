@@ -37,6 +37,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.workspace.asSketch
+import no.pradhan.agentview.nativeapp.workspace.fillFrame
 import kotlin.math.roundToInt
 
 // A design as a frame shows it. name is the version's file; html already has the policy and the state.
@@ -126,6 +127,7 @@ private class DesignWeb(context: Context) : WebView(context) {
 private const val AS_DRAWN = 100
 
 private fun DesignWeb.guard() {
+    fillFrame()
     lockDesign(settings.asSketch())
     settings.useWideViewPort = true
     settings.loadWithOverviewMode = true
