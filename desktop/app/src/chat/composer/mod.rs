@@ -540,6 +540,11 @@ impl Composer {
             .is_some_and(Listening::on)
     }
 
+    // The message can go: there is one, and every file of it is there. Send is dark then.
+    fn ready(&self, cx: &App) -> bool {
+        !self.files.hold(&self.key) && !self.text(cx).trim().is_empty()
+    }
+
     // The settings shown, what the end button does and which control has the keys.
     pub fn box_state(&self, window: &Window, cx: &App) -> serde_json::Value {
         let session = self.store.read(cx).box_session();
@@ -554,6 +559,7 @@ impl Composer {
             "model": model,
             "effort": effort,
             "action": if stops(self.running(cx), &self.text(cx)) { "stop" } else { "send" },
+            "ready": self.ready(cx),
             "focus": focus,
             "shown": !self.away,
             "files": self.files.state(&self.key),
@@ -1040,7 +1046,7 @@ impl Render for Composer {
         };
         let page = page.is_some();
         let held = self.files.hold(&self.key);
-        let ready = page && !held && !self.text(cx).trim().is_empty();
+        let ready = self.ready(cx);
         let stops = stops(running, &self.text(cx));
         if self.hint != hint {
             self.hint = hint.clone();
@@ -1082,7 +1088,7 @@ impl Render for Composer {
             .size(px(26.))
             .ml(px(2.))
             .rounded_full()
-            .when(stops || !held, Styled::cursor_pointer)
+            .when(stops || ready, Styled::cursor_pointer)
             .map(|d| match stops {
                 _ if ready => d.bg(c.primary).hover(|d| d.bg(c.primary.opacity(0.85))).child(icon(
                     "arrow-up",
@@ -1093,11 +1099,7 @@ impl Render for Composer {
                     .bg(c.primary)
                     .hover(|d| d.bg(c.primary.opacity(0.85)))
                     .child(div().size(px(10.)).rounded(px(2.)).bg(c.on_primary)),
-                false if held => d.bg(c.border).child(icon("arrow-up", px(14.), c.fg_muted)),
-                false => d
-                    .bg(c.border)
-                    .hover(|d| d.bg(c.border_strong))
-                    .child(icon("arrow-up", px(14.), c.fg)),
+                false => d.bg(c.border).child(icon("arrow-up", px(14.), c.fg_muted)),
             })
             .tip(match (stops, running) {
                 (false, _) if held => "Sends once every file is uploaded",

@@ -1,0 +1,8 @@
+[
+  { "name": "eight photos", "text": "Use these. [Image: /u/1.jpg] [Image: /u/2.jpg] [Image: /u/3.jpg] [Image: /u/4.jpg] [Image: /u/5.jpg] [Image: /u/6.jpg] [Image: /u/7.jpg] [Image: /u/8.jpg]", "words": "Use these.", "line": "8 photos" },
+  { "name": "a photo and a file", "text": "See [Image: /u/a.jpg] [File: /u/notes.txt] ", "words": "See", "line": "2 files" },
+  { "name": "two photos without words", "text": "[Image: /u/a.jpg] [Image: /u/b.jpg]", "words": "", "line": "2 photos" },
+  { "name": "one photo shows itself", "text": "Look [Image: /u/a.jpg]", "words": "Look [Image: /u/a.jpg]", "line": null },
+  { "name": "a file named in the words stays there", "text": "Put [Image: /u/a.jpg] on top\nof these [Image: /u/b.jpg] [Image: /u/c.jpg]", "words": "Put [Image: /u/a.jpg] on top\nof these", "line": "2 photos" },
+  { "name": "plain words", "text": "Fix the test", "words": "Fix the test", "line": null }
+]

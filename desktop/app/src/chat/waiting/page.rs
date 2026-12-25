@@ -311,15 +311,16 @@ impl WaitingPage {
                     .on_click(cx.listener(|p, _, _, cx| p.close(cx))),
             )
             .child(kit::icon("chevron-right", px(12.), c.fg_muted))
+            // A long title of the chat is cut, never the page's name.
             .child(
                 div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
+                    .debug_selector(|| "waiting-name".into())
+                    .flex_none()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child("Waiting messages"),
             )
+            .child(div().flex_1())
             .children(all)
     }
 

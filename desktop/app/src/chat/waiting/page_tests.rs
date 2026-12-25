@@ -88,6 +88,19 @@ fn a_changed_message_keeps_its_files(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_long_title_leaves_the_page_its_name(cx: &mut TestAppContext) {
+    let mut page = page(cx);
+    show(&mut page, &[user("a", "one", true)]);
+    page.follow("waiting-next");
+    let mut name = |title: &str| {
+        page.say(&json!({ "type": "live", "chats": [{ "id": "c1", "title": title, "running": true }] }));
+        page.cx.debug_bounds("waiting-name").unwrap().size.width
+    };
+    let short = name("Shop");
+    assert_eq!(name(&"Photos on the repair page ".repeat(20)), short);
+}
+
+#[gpui_kit::test]
 fn a_message_read_while_it_is_changed_says_so_and_keeps_the_new_words(cx: &mut TestAppContext) {
     let mut page = page(cx);
     show(&mut page, &[user("a", "one", true)]);

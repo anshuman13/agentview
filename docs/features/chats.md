@@ -65,8 +65,9 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   has Run, which types it into the terminal, as `!command` in the composer does
 - A turn you stopped ends with "Stopped" in one muted line, not one that Send now or ⌘Enter ended. The server says it with
   `stopped` on the turn's `result` event. A chat read back from its transcript after a server restart does not have it
-- An attached file in a sent message shows as its icon and name, with the whole path in its tooltip; the text that was
-  sent keeps the path. A picture keeps its `[Image: path]` mark (`blocks` in `transcript/timeline.rs`)
+- Two or more files at the end of a sent message are one muted line under the words, "8 photos" or "2 files" (`sent-files.json`). On the
+  Mac its tooltip has their names, on the phone a tap shows them. Any other file shows as its icon and name, with the whole path in its
+  tooltip, and a photo on the phone as itself. The text that was sent keeps the paths
 - **By keyboard** (`transcript/marked.rs`): ⌥↑ marks the nearest line that opens and ⌥↑ and ⌥↓ go from one to the next, Enter or Space opens
   and closes it, and Escape or typing goes back to the box without stopping the turn, also when Escape is held. An open
   request gets the keys on Escape while the box is empty. The mark stays on its line while an

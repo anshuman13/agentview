@@ -34,6 +34,8 @@ import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.LATE_AFTER_MS
 import no.pradhan.agentview.nativeapp.chat.composer.Part
+import no.pradhan.agentview.nativeapp.chat.composer.markName
+import no.pradhan.agentview.nativeapp.chat.composer.sentFiles
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.FoundText
@@ -101,15 +103,25 @@ internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = 
                 AvIcon("mic", "Spoken", Tokens.iconSm, Modifier.padding(top = Tokens.gapXs), tint = av.fgMuted)
             }
             Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                userParts(it.text).forEachIndexed { i, p ->
-                    when (p) {
-                        is Part.Text -> FoldText("${it.id}:$i", p.text, if (it.sending) av.fgMuted else av.fg)
-                        is Part.Image -> ChatImage(hub, chat, p.path)
-                    }
+                val sent = remember(it.text) { sentFiles(it.text) }
+                Parts(hub, chat, it, userParts(sent.words))
+                if (sent.line != null) {
+                    var open by rememberSaveable(it.id) { mutableStateOf(false) }
+                    MoreRow(sent.line, { open = !open }, start = 0.dp, wide = false)
+                    if (open) Parts(hub, chat, it, sent.files)
                 }
             }
         }
         SendState(it)
+    }
+}
+
+@Composable
+private fun Parts(hub: Hub, chat: String, it: Item.User, parts: List<Part>) = parts.forEachIndexed { i, p ->
+    when (p) {
+        is Part.Text -> FoldText("${it.id}:$i", p.text, if (it.sending) av.fgMuted else av.fg)
+        is Part.Image -> ChatImage(hub, chat, p.path)
+        is Part.File -> Text(markName(p.path), style = Type.footnote, color = av.fgMuted)
     }
 }
 

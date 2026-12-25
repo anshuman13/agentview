@@ -60,6 +60,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.planLine
 import no.pradhan.agentview.nativeapp.chat.composer.planParagraphs
 import no.pradhan.agentview.nativeapp.chat.composer.rememberPrompt
 import no.pradhan.agentview.nativeapp.chat.composer.says
+import no.pradhan.agentview.nativeapp.chat.composer.sentFiles
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
 import no.pradhan.agentview.nativeapp.chat.composer.stateOf
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
@@ -1031,11 +1032,20 @@ class SharedCasesTest {
         }
     }
 
+    @Test fun sentFiles() {
+        for (c in cases("sent-files")) {
+            val s = sentFiles(c.str("text"))
+            assertEquals(c.str("name"), c.str("words"), s.words)
+            assertEquals(c.str("name"), c.getValue("line").jsonPrimitive.contentOrNull, s.line)
+        }
+    }
+
     @Test fun userParts() {
         for (c in cases("user-parts")) {
             val expected = c.getValue("parts").jsonArray.map {
                 val p = it.jsonObject
-                p["image"]?.let { i -> Part.Image(i.jsonPrimitive.content) } ?: Part.Text(p.str("text"))
+                p["image"]?.let { i -> Part.Image(i.jsonPrimitive.content) }
+                    ?: p["file"]?.let { f -> Part.File(f.jsonPrimitive.content) } ?: Part.Text(p.str("text"))
             }
             assertEquals(c.str("name"), expected, userParts(c.str("text")))
         }

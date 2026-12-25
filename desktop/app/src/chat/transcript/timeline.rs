@@ -13,6 +13,7 @@ use super::fold::{Fold, denied, duration};
 use super::found::Reveal;
 use super::marked::behind;
 use super::rows::{PlanStep, reason};
+use crate::chat::composer::file_rules::{mark_name, sent_files};
 use crate::chat::{Row, Transcript};
 use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
@@ -395,7 +396,7 @@ pub fn reply(
         .into_any_element()
 }
 
-static FILE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[File: ([^\]\n]+)\]").expect("pattern"));
+static FILE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[(?:Image|File): ([^\]\n]+)\]").expect("pattern"));
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Piece<'a> {
@@ -404,7 +405,7 @@ pub enum Piece<'a> {
     File(&'a str),
 }
 
-// A prompt cut at its "[File: path]" marks: each line with one is a block of pieces, the lines between stay one text.
+// A prompt cut at its "[File: path]" and "[Image: path]" marks: each line with one is a block of pieces, the lines between stay one text.
 pub fn blocks(text: &str) -> Vec<Vec<Piece<'_>>> {
     let plain = |t| vec![Piece::Text(t)];
     let mut out = Vec::new();
@@ -443,7 +444,7 @@ pub fn blocks(text: &str) -> Vec<Vec<Piece<'_>>> {
 
 // An attached file in a prompt: its icon and name, the whole path in the tooltip.
 fn attached(id: String, path: &str) -> Stateful<Div> {
-    let name = path.rsplit('/').next().unwrap_or(path);
+    let name = mark_name(path);
     div()
         .id(ElementId::Name(id.into()))
         .flex()
@@ -451,8 +452,8 @@ fn attached(id: String, path: &str) -> Stateful<Div> {
         .gap(tokens::SPACE_4)
         .min_w_0()
         .max_w_full()
-        .child(file_icon::icon(name, false, false))
-        .child(div().min_w_0().truncate().child(name.to_owned()))
+        .child(file_icon::icon(&name, false, false))
+        .child(div().min_w_0().truncate().child(name))
         .tip(path.to_owned())
 }
 
@@ -511,6 +512,23 @@ pub fn user(text: &str, already_read: bool, sending: Sending, line: Option<(&str
         Sending::Late => Some("Sending…"),
         _ => already_read.then_some("Already read"),
     };
+    let (words, files) = sent_files(text);
+    // The found line ends with the marks when it is the last one.
+    let line = line
+        .map(|(l, reveal)| (sent_files(l).0, reveal))
+        .filter(|(l, _)| !l.is_empty());
+    let words = if words.is_empty() && files.is_some() {
+        Vec::new()
+    } else {
+        blocks(words)
+    };
+    let files = files.map(|(said, names)| {
+        div()
+            .id("sent-files")
+            .text_color(c.fg_muted)
+            .child(said)
+            .tip(names.join("\n"))
+    });
     let bubble = div()
         .flex()
         .flex_col()
@@ -522,7 +540,8 @@ pub fn user(text: &str, already_read: bool, sending: Sending, line: Option<(&str
         .text_size(tokens::TEXT_READING)
         .line_height(px(22.))
         .when(sending != Sending::Taken, |d| d.text_color(c.fg_muted))
-        .children(blocks(text).iter().enumerate().map(|(i, b)| block(i, b, line, c)))
+        .children(words.iter().enumerate().map(|(i, b)| block(i, b, line, c)))
+        .children(files)
         .children(said.map(|s| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(s)));
     div()
         .flex()

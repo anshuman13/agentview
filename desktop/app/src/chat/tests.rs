@@ -346,7 +346,8 @@ fn a_sent_message_is_cut_at_its_attached_files() {
         [
             vec![Text("one\ntwo")],
             vec![File("/p/a.txt"), Text("or"), File("/p/b.txt")],
-            vec![Text("  three\n[Image: /p/c.png]")],
+            vec![Text("  three")],
+            vec![File("/p/c.png")],
         ]
     );
 }

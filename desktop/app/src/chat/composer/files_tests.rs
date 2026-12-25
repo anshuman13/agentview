@@ -90,9 +90,16 @@ fn send(page: &mut Page, composer: &Entity<Composer>) -> Vec<String> {
 #[gpui_kit::test]
 fn a_message_waits_for_a_slow_upload_and_has_its_files(cx: &mut TestAppContext) {
     let (mut page, composer) = page(0, cx);
+    let ready = |page: &mut Page| {
+        page.cx
+            .update(|window, cx| composer.read(cx).box_state(window, cx)["ready"].clone())
+    };
+    assert_eq!(ready(&mut page), false);
     add(&mut page, &composer, "Use", &["a.png", "b.txt"]);
+    assert_eq!(ready(&mut page), false);
     assert_eq!(send(&mut page, &composer), [""; 0]);
     page.cx.run_until_parked();
+    assert_eq!(ready(&mut page), true);
     assert_eq!(send(&mut page, &composer), ["Use [Image: /up/a.png] [File: /up/b.txt]"]);
 }
 

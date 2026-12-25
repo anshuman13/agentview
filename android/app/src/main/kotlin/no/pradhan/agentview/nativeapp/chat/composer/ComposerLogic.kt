@@ -204,19 +204,22 @@ fun modelRow(shown: List<ModelInfo>, model: String?): String? {
 }
 
 val IMAGE_MARK = Regex("\\[Image: ([^\\]]+)]")
+private val FILE_MARK = Regex("\\[(Image|File): ([^\\]]+)]")
 
-// A user message split into text and the pasted images it names.
+// A user message split into text and the files it names.
 sealed interface Part {
     data class Text(val text: String) : Part
     data class Image(val path: String) : Part
+    data class File(val path: String) : Part
 }
 
 fun userParts(text: String): List<Part> {
     val out = mutableListOf<Part>()
     var at = 0
-    for (m in IMAGE_MARK.findAll(text)) {
+    for (m in FILE_MARK.findAll(text)) {
         if (m.range.first > at) out += Part.Text(text.substring(at, m.range.first).trim())
-        out += Part.Image(m.groupValues[1].trim())
+        val path = m.groupValues[2].trim()
+        out += if (m.groupValues[1] == "Image") Part.Image(path) else Part.File(path)
         at = m.range.last + 1
     }
     if (at < text.length) out += Part.Text(text.substring(at).trim())
@@ -226,6 +229,18 @@ fun userParts(text: String): List<Part> {
 private const val MARK = "\\[(?:Image|File): [^\\]]+]"
 private val ANY_MARK = Regex(" ?$MARK ?")
 private val TRAILING_MARKS = Regex(" ?(?:$MARK ?)+$")
+
+// A sent message: its words, and the files after them as one line, "8 photos". One file alone stays in the words and
+// shows itself. The Mac has the same (`composer/file_rules.rs`, `sent-files.json`).
+internal class SentFiles(val words: String, val line: String?, val files: List<Part>)
+
+internal fun sentFiles(text: String): SentFiles {
+    val last = TRAILING_MARKS.find(text)
+    val files = last?.let { userParts(it.value) }.orEmpty()
+    if (last == null || files.size < 2) return SentFiles(text, null, emptyList())
+    val kind = if (files.all { it is Part.Image }) "photos" else "files"
+    return SentFiles(text.substring(0, last.range.first).trimEnd(), "${files.size} $kind", files)
+}
 
 // An attachment is the "[Image: path]" or "[File: path]" marker in the prompt text. The composer edits the body and
 // shows the markers as chips (web splitMarks).

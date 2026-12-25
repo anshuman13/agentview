@@ -106,12 +106,29 @@ pub fn more(files: &[File]) -> Option<(String, &'static str)> {
     (files.len() > ROWS).then(|| (format!("All {} files", files.len()), says(state, false)))
 }
 
+const MARK: &str = r"\[(?:Image|File): [^\]]+\]";
+static ANY: LazyLock<Regex> = LazyLock::new(|| Regex::new(MARK).unwrap());
+static LAST: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(" ?(?:{MARK} ?)+$")).unwrap());
+
+// A sent message: its words, and the files after them as one line, "8 photos", with their names. One file alone stays in
+// the words and shows itself.
+pub fn sent_files(text: &str) -> (&str, Option<(String, Vec<String>)>) {
+    let Some(last) = LAST.find(text) else {
+        return (text, None);
+    };
+    let marks: Vec<&str> = ANY.find_iter(last.as_str()).map(|m| m.as_str()).collect();
+    if marks.len() < 2 {
+        return (text, None);
+    }
+    let photos = marks.iter().all(|m| m.starts_with("[Image"));
+    let line = format!("{} {}", marks.len(), if photos { "photos" } else { "files" });
+    let names = marks.into_iter().map(mark_name).collect();
+    (text[..last.start()].trim_end(), Some((line, names)))
+}
+
 // A message as the box keeps it: its words, and the marks of its files after them.
 pub fn split_marks(text: &str) -> (String, Vec<String>) {
-    const MARK: &str = r"\[(?:Image|File): [^\]]+\]";
-    static ANY: LazyLock<Regex> = LazyLock::new(|| Regex::new(MARK).unwrap());
     static AMID: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(" ?{MARK} ?")).unwrap());
-    static LAST: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(" ?(?:{MARK} ?)+$")).unwrap());
     let body = LAST.replace(text, "");
     let marks = ANY.find_iter(text).map(|m| m.as_str().to_owned()).collect();
     (AMID.replace_all(&body, " ").into_owned(), marks)
@@ -165,6 +182,15 @@ mod tests {
             assert_eq!(json!(more), c["more"], "{}", c["name"]);
             assert_eq!(state.unwrap_or_default(), c["moreState"], "{}", c["name"]);
             assert_eq!(holds, c["holds"], "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn the_files_of_a_sent_message_are_one_line() {
+        for c in cases("sent-files") {
+            let (words, files) = sent_files(c["text"].as_str().unwrap());
+            assert_eq!(json!(words), c["words"], "{}", c["name"]);
+            assert_eq!(json!(files.map(|(line, _)| line)), c["line"], "{}", c["name"]);
         }
     }
 
