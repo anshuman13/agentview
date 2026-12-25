@@ -1,8 +1,10 @@
 package no.pradhan.agentview.nativeapp.workspace
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -29,6 +31,24 @@ class GitLogicTest {
             val marks = marksIn(text)
             assertEquals(text, c.getValue("file").jsonPrimitive.contentOrNull, marks?.file)
             assertEquals(text, c.getValue("line").jsonPrimitive.intOrNull, marks?.line)
+        }
+    }
+
+    @Test fun undoTextFixture() {
+        val list = Json.parseToJsonElement(File("../../shared/fixtures/undo-text.json").readText()).jsonObject
+        val files = { c: JsonObject -> c.getValue("files").jsonArray.map { it.jsonPrimitive.content } }
+        val pair = { c: JsonObject, a: String, b: String ->
+            c.getValue(a).jsonPrimitive.content to c.getValue(b).jsonPrimitive.content
+        }
+        for (c in list.getValue("line").jsonArray.map { it.jsonObject }) {
+            assertEquals(pair(c, "text", "action"), undoneLine(files(c), c.getValue("back").jsonPrimitive.boolean))
+        }
+        for (c in list.getValue("all").jsonArray.map { it.jsonObject }) {
+            val asked = undoAllAsk(c.getValue("files").jsonPrimitive.int, c.getValue("new").jsonPrimitive.boolean)
+            assertEquals(pair(c, "title", "detail"), asked)
+        }
+        for (c in list.getValue("changed").jsonArray.map { it.jsonObject }) {
+            assertEquals(pair(c, "title", "detail"), changedAsk(files(c)))
         }
     }
 

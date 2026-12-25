@@ -208,7 +208,7 @@ new kit piece goes on a page in `components.rs` with a demo in `demos.rs`; a tes
 
 The page is the reference for the workbench look: a 35px header with the branch and actions, the commit box, then Staged
 Changes and Changes as section labels over 22px rows. A row shows the name, the folder dimmed after it and its status letter;
-Stage, Unstage and Discard show on hover in the same place, so nothing moves.
+Stage, Unstage and Undo show on hover in the same place, so nothing moves.
 
 ## Charts
 

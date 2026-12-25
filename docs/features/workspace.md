@@ -23,8 +23,13 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **Lists**: a changed file opens as an inline diff with Stage, Unstage and Revert per block ([editor.md](editor.md)). The page
   opens with the keys on the list: ↑ and ↓ move, Enter shows the diff, Space stages, `c` goes to the commit message, `g` has
   it written and `p` pushes ([keyboard.md](keyboard.md)). A row
-  and its group have Stage, Unstage and Discard, which asks first, and the row menu has Open Changes, Open File, the copy
+  and its group have Stage, Unstage and Undo, and the row menu has Open Changes, Open File, the copy
   items and, for untracked files, Add to .gitignore
+- **Undo** puts files back to what is staged or committed and removes new ones. The server keeps a copy first
+  (`server/src/workspace/undone.ts`), and without one nothing is undone and the page says why, with Retry. A line under the files then
+  offers to bring them back until the next write, and that can be undone too. Undo All asks first, one file does not. A file that
+  changed since is named before its text is replaced, and that text is kept as well (`shared/fixtures/undo-text.json`). Copies are in
+  `~/.mekk/undone/` for 7 days, also after a restart, but no page lists them yet. An undo of one block in the editor is an edit there, and ⌘Z takes it back
 - **A row** has the file's icon, name, folder and state letter. The folder is short, as in `src/…/session`; files of one
   name show where their paths part, as in `…/web/…/session`. The tip has the whole path, and the row's buttons lie over
   the folder while the pointer is on it
@@ -86,7 +91,9 @@ no client. The phone can check out and merge a pull request. Use git in the term
 it". The routes clients use:
 
 - `status` (`outside` has the files outside the chat's folder that are `staged` or in `conflicts`, named as `../a.ts`),
-  `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
+  `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text),
+  `discard` (back to the staged text) and `revert` (back to the last commit), which answer with the copy's `id` and `files` in `undone`,
+  `bring-back` (`id`; answers with `changed` and writes nothing when files changed since, until `force: true`),
   `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains; a new
   mark of a conflict in the staged text is refused with its file and line until `force: true`, here and in `<operation>-continue`),
   `commit-message`, `fetch`, `pull`, `pull-merge` and `push`. The two pulls answer with the number of

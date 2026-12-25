@@ -130,7 +130,7 @@ All other keys go to the shell.
 | ↑ / ↓, Enter | Source control | Move over the changed files, show the diff; the list keeps the keys |
 | Space | Source control | Stage or unstage the file and go on to the next |
 | ← / → | Source control | Fold the list the file is in, open a folded list; Enter opens it too |
-| Delete | Source control | Discard the file's changes (asks first) |
+| Delete | Source control | Undo the file's changes; a line offers to bring them back |
 | c / g | Source control | Write the commit message, or have it written and then change it; Escape goes back to the same file |
 | ⌘Enter / ⇧⌘Enter | Source control, the message | Commit, or commit and push; then the list has the keys |
 | p / u | Source control | Push, pull; u again when your changes are in the way sets them aside for the pull |

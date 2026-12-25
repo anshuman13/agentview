@@ -116,7 +116,7 @@ private const val LIVE_WAIT_MS = 10_000L
 private const val SWITCH_WAIT_MS = 15_000L
 private const val STALE_STREAM_MS = 25_000L
 
-class Undoable(val text: String, val ms: Long, val undo: (() -> Unit)?) {
+class Undoable(val text: String, val ms: Long, val undo: (() -> Unit)?, val action: String = "Undo") {
     constructor(text: String, undo: (() -> Unit)?) : this(text, SNACK_MS, undo)
 }
 
@@ -277,6 +277,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val shared = MutableStateFlow<SharedItem?>(null)
 
     val undoable = MutableSharedFlow<Undoable>(extraBufferCapacity = 1)
+    val undoAsk = MutableStateFlow<UndoAsk?>(null)
 
     val showTurn = MutableStateFlow<String?>(null)
 

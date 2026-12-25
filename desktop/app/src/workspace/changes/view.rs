@@ -427,13 +427,16 @@ impl Changes {
             (e.line.clone(), c.err, e.next)
         } else if let Some(doing) = doing {
             (doing.to_owned(), c.fg_muted, None)
+        } else if let Some((copy, back)) = self.undone.get(&self.chat) {
+            let (line, _) = rules::undone_text(&copy.files, *back);
+            (line, c.fg, Some(Next::BringBack))
         } else {
             let (line, push) = rules::done_text(self.done?, self.unpushed());
             (line, c.fg, push.then_some(Next::Push))
         };
         // A label this long would leave the line a narrow column, so it goes under the file names.
         let below = next == Some(Next::PullKeeping);
-        let next = next.map(|next| {
+        let next = next.and_then(|next| {
             let (label, tip) = match next {
                 Next::Pull => ("Pull & Merge", "Merge their commits with yours (U)"),
                 Next::PullKeeping => (
@@ -441,13 +444,27 @@ impl Changes {
                     "Set your changes aside, pull and put them back (U)",
                 ),
                 Next::Push => ("Push", "Push (P)"),
+                Next::Undo => ("Retry", "Try to undo the changes again"),
+                Next::BringBack => {
+                    let (copy, back) = self.undone.get(&self.chat)?;
+                    let tip = if *back {
+                        "Undo the changes again"
+                    } else {
+                        "Bring the changes back"
+                    };
+                    (rules::undone_text(&copy.files, *back).1, tip)
+                }
             };
-            kit::button("scm-next", label, c)
-                .tip(tip)
-                .on_click(cx.listener(move |ch, _, _, cx| match next {
-                    Next::Pull | Next::PullKeeping => ch.pull(cx),
-                    Next::Push => ch.push(cx),
-                }))
+            Some(
+                kit::button("scm-next", label, c)
+                    .tip(tip)
+                    .on_click(cx.listener(move |ch, _, _, cx| match next {
+                        Next::Pull | Next::PullKeeping => ch.pull(cx),
+                        Next::Push => ch.push(cx),
+                        Next::Undo => ch.undo(ch.undoing.get(&ch.chat).cloned().unwrap_or_default(), cx),
+                        Next::BringBack => ch.bring_back(false, cx),
+                    })),
+            )
         });
         let (beside, under) = if below { (None, next) } else { (next, None) };
         let raw = self.error.as_ref().and_then(|e| e.raw.clone());
@@ -522,10 +539,7 @@ impl Changes {
 
     fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
         let ask = self.ask.as_ref()?;
-        let discards = matches!(
-            ask.run,
-            AskRun::Discard(_) | AskRun::Take(..) | AskRun::Abort | AskRun::RemoveKept(_)
-        );
+        let discards = matches!(ask.run, AskRun::Take(..) | AskRun::Abort | AskRun::RemoveKept(_));
         let dialog = kit::dialog(
             "scm-ask",
             ask.title.clone(),
@@ -583,14 +597,13 @@ impl Changes {
                     })),
             )
         } else {
-            let discard_all = all.clone();
             acts.when(files.iter().any(|f| !f.conflict), |d| {
                 d.child(
-                    act("scm-discard-all", "discard", idle, c)
-                        .tip("Discard All Changes")
-                        .on_click(cx.listener(move |ch, _, _, cx| {
+                    act("scm-undo-all", "discard", idle, c)
+                        .tip("Undo All Changes")
+                        .on_click(cx.listener(|ch, _, _, cx| {
                             cx.stop_propagation();
-                            ch.ask_discard(discard_all.clone(), cx)
+                            ch.ask_undo_all(cx)
                         })),
                 )
             })
@@ -703,10 +716,10 @@ impl Changes {
                 .when(!staged && !torn, |d| {
                     d.child(
                         act((key, n * 3 + 1), "discard", idle, c)
-                            .tip("Discard Changes (Delete)")
+                            .tip("Undo Changes (Delete)")
                             .on_click(cx.listener(move |ch, _, _, cx| {
                                 cx.stop_propagation();
-                                ch.ask_discard(vec![gone.clone()], cx)
+                                ch.undo(vec![gone.clone()], cx)
                             })),
                     )
                 })
@@ -845,7 +858,7 @@ impl Changes {
                     return m;
                 }
                 m.separator()
-                    .item(item("Discard Changes...", |ch, _, p, cx| ch.ask_discard(vec![p], cx)).danger())
+                    .item(item("Undo Changes", |ch, _, p, cx| ch.undo(vec![p], cx)))
             })
     }
 }
@@ -904,7 +917,7 @@ impl Render for Changes {
             .on_action(cx.listener(Self::open_list))
             .on_action(cx.listener(Self::show_diff))
             .on_action(cx.listener(Self::stage_file))
-            .on_action(cx.listener(Self::discard_file))
+            .on_action(cx.listener(Self::undo_file))
             .on_action(cx.listener(Self::write_message))
             .on_action(cx.listener(|ch, _: &super::GenerateMessage, _, cx| ch.generate(cx)))
             .on_action(cx.listener(|ch, _: &super::CommitAndPush, _, cx| ch.commit_then(Some(false), cx)))

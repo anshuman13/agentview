@@ -208,6 +208,9 @@ pub enum Next {
     // With the changes that are in the way set aside and put back.
     PullKeeping,
     Push,
+    // The undo that was refused, once more.
+    Undo,
+    BringBack,
 }
 
 // Where the server found a mark of a conflict in what is staged.
@@ -254,7 +257,15 @@ pub fn refused(what: &str, e: &str) -> Refusal {
     if let Some(r) = (what == "pull").then(|| in_the_way(e)).flatten() {
         return r;
     }
+    if what == "undo" && e.starts_with("Nothing was undone") {
+        return note(e, Some(Next::Undo));
+    }
+    if what == "bring back" {
+        let next = (!e.contains("That copy is gone")).then_some(Next::BringBack);
+        return note(&format!("Not brought back: {e}"), next);
+    }
     let line = match what {
+        "undo" => "Not undone".to_owned(),
         "commit" => "Not committed".to_owned(),
         "push" => "Not pushed".to_owned(),
         "pull" => "Not pulled".to_owned(),
@@ -471,14 +482,46 @@ pub fn subject_len(message: &str) -> usize {
     message.lines().next().unwrap_or("").trim_end().chars().count()
 }
 
-// The confirm title and action for discarding these files.
-pub fn discard_ask(files: &[GitFile]) -> (String, &'static str) {
-    let removes = files.iter().any(|f| f.status == "?");
-    let title = match files {
-        [one] => format!("Discard changes in {}?", one.path),
-        _ => format!("Discard changes in {} files?", files.len()),
+// What the page says after an undo, or after it was brought back, and the button that takes that back.
+// shared: undo-text.json, Android's `undoneLine`.
+pub fn undone_text(files: &[String], back: bool) -> (String, &'static str) {
+    let what = match files {
+        [one] => format!("{} is", name_of(one)),
+        _ => format!("{} files are", files.len()),
     };
-    (title, if removes { "Discard and Delete" } else { "Discard" })
+    match (back, files.len()) {
+        (true, _) => (format!("{what} back"), "Undo"),
+        (false, 1) => (format!("{what} as it was"), "Bring it back"),
+        (false, _) => (format!("{what} undone"), "Bring them back"),
+    }
+}
+
+// The question before all changes are undone. shared: undo-text.json, Android's `undoAllAsk`.
+pub fn undo_all_ask(files: usize, new: bool) -> (String, String) {
+    let removes = if new { ", and new files are removed" } else { "" };
+    (
+        format!("Undo the changes in {files} file{}?", if files == 1 { "" } else { "s" }),
+        format!("They go back to what is staged or committed{removes}. A copy is kept for 7 days."),
+    )
+}
+
+// The question when files changed after the undo that is to be brought back. shared: undo-text.json, Android's `changedAsk`.
+pub fn changed_ask(files: &[String]) -> (String, String) {
+    let (title, whose) = match files {
+        [one] => (format!("{} has changed since", name_of(one)), "it has"),
+        _ => (format!("{} files have changed since", files.len()), "they have"),
+    };
+    let more = match files.len() {
+        n if n > 3 => format!(" and {} more", n - 3),
+        _ => String::new(),
+    };
+    let names = files.iter().take(3).map(String::as_str).collect::<Vec<_>>().join(", ");
+    let text = format!("This replaces the text in {names}{more}. A copy of the text {whose} now is kept for 7 days.");
+    (title, text)
+}
+
+fn name_of(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
 }
 
 // The row the arrows lead to from `at`: the first one without a row, and never past the ends.
@@ -733,14 +776,30 @@ mod tests {
     }
 
     #[test]
-    fn discard_text() {
-        assert_eq!(
-            discard_ask(&[f("a.rs", "M")]),
-            ("Discard changes in a.rs?".into(), "Discard")
-        );
-        assert_eq!(
-            discard_ask(&[f("a", "M"), f("b", "?")]),
-            ("Discard changes in 2 files?".into(), "Discard and Delete")
-        );
+    fn undo_texts_follow_the_shared_list() {
+        let list: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../../shared/fixtures/undo-text.json")).unwrap();
+        let files = |c: &serde_json::Value| serde_json::from_value::<Vec<String>>(c["files"].clone()).unwrap();
+        for c in list["line"].as_array().unwrap() {
+            let (text, action) = undone_text(&files(c), c["back"].as_bool().unwrap());
+            assert_eq!(json!([text, action]), json!([c["text"], c["action"]]));
+        }
+        for c in list["all"].as_array().unwrap() {
+            let asked = undo_all_ask(c["files"].as_u64().unwrap() as usize, c["new"].as_bool().unwrap());
+            assert_eq!(json!(asked), json!([c["title"], c["detail"]]));
+        }
+        for c in list["changed"].as_array().unwrap() {
+            assert_eq!(json!(changed_ask(&files(c))), json!([c["title"], c["detail"]]));
+        }
+    }
+
+    #[test]
+    fn an_undo_without_a_copy_can_be_tried_again() {
+        let e = "Nothing was undone. Mekk could not keep a copy, because the disk has no space left";
+        let r = refused("undo", e);
+        assert_eq!((r.line.as_str(), r.next), (e, Some(Next::Undo)));
+        assert_eq!(refused("undo", "index.lock exists").next, None);
+        assert_eq!(refused("bring back", "a").next, Some(Next::BringBack));
+        assert_eq!(refused("bring back", "That copy is gone").next, None);
     }
 }

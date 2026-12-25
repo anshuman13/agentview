@@ -66,7 +66,7 @@ Mordin pages carry the Ask bar under them only where the chat has no room ([Mord
 A menu has its keys at the right and its destructive entry last, in red under a line (`kit::menu_item` is an entry with a
 key). A dialog (`desktop/app/src/theme/dialog.rs`, drawn with `kit::dialog`) has a question as its title, one sentence,
 Cancel and one filled button named for the act. Enter answers it, but not when it deletes: there Tab goes to the button
-first. Escape or a click beside it cancels, and the focus returns to where it was. Delete in the Explorer, Discard and
+first. Escape or a click beside it cancels, and the focus returns to where it was. Delete in the Explorer, Undo All and
 Stage All & Commit ask this way; a chat goes to the Bin at once, with Undo.
 
 ### Back and Forward
@@ -295,13 +295,15 @@ the only one.
 
 - **A file** shows its folder and the lines it gained and lost; a file with staged and unstaged changes shows the same total
   in both groups. A swipe right stages or unstages it and a swipe left marks it as viewed. A long press has both, Attach as
-  context, the copy items and Discard changes, which asks first. Viewed files are kept per folder by path and blob, so a
+  context, the copy items and Undo changes. Viewed files are kept per folder by path and blob, so a
   later edit clears the mark (`GitLogic.kt`, `shared/fixtures/viewed.json`)
-- **The page's menu** has Stage all, Write the message, Review the changes, Refresh, Unstage all and Discard all, which asks
+- **The page's menu** has Stage all, Write the message, Review the changes, Refresh, Unstage all and Undo all, which asks
   first
-- **The diff** opens with a tap and swipes between the changed files, with Keep and Discard below. Discard asks first and puts
-  the whole file back to the last commit. A long press on a line opens a comment for the composer, and Revert there puts back
-  only that change, after it asks
+- **The diff** opens with a tap and swipes between the changed files, with Keep and Undo below. Undo puts
+  the whole file back to the last commit. A long press on a line opens a comment for the composer, and Undo there puts back
+  only that change
+- **After an undo** a line offers to bring the changes back for 10 seconds, from the copy the server kept ([workspace.md](workspace.md#source-control)).
+  Without a copy nothing is undone, and a dialog says why with Retry (`app/hub/HubUndo.kt`)
 - **Committed since** ("Not pushed" on the default branch) lists what the branch committed (`/api/git/branch`), per commit
   when there are several. A tap on a commit shows only its files. Its menu picks the base, opens all files, and shows
   uncommitted changes or hides whitespace changes

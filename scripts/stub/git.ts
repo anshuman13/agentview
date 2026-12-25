@@ -430,6 +430,7 @@ export const gitGet: Record<string, (u: URL) => unknown> = {
 };
 
 interface Sent {
+  id?: string;
   paths?: string[];
   message?: string;
   amend?: boolean;
@@ -453,8 +454,39 @@ function stage(paths: string[], staged: boolean) {
 function discard(paths: string[]) {
   const torn = repo.changed.find((f) => f.conflict && paths.includes(f.path));
   if (torn) throw new Error(`error: path '${torn.path}' is unmerged`);
-  repo.changed = allChanged().filter((f) => f.staged || !paths.includes(f.path));
-  discardFiles(paths);
+  return keepCopy(paths, () => {
+    repo.changed = allChanged().filter((f) => f.staged || !paths.includes(f.path));
+    discardFiles(paths);
+  });
+}
+
+// The copies kept before an undo: the texts of its files and their rows, and the texts right after it.
+interface Copy {
+  files: string[];
+  texts: (string | undefined)[];
+  rows: Change[];
+  after: (string | undefined)[];
+}
+const copies = new Map<string, Copy>();
+
+function keepCopy(files: string[], undo: () => void) {
+  const texts = files.map(textOf);
+  const rows = allChanged().filter((f) => files.includes(f.path));
+  undo();
+  const id = `copy-${copies.size + 1}`;
+  copies.set(id, { files, texts, rows, after: files.map(textOf) });
+  return { undone: { id, files } };
+}
+
+function bringBack({ id = '', force }: Sent) {
+  const copy = copies.get(id);
+  if (!copy) throw new Error('That copy is gone. Mekk keeps copies for 7 days');
+  const changed = copy.files.filter((p, i) => ![copy.after[i], copy.texts[i]].includes(textOf(p)));
+  if (changed.length && !force) return { changed };
+  return keepCopy(copy.files, () => {
+    for (const [i, p] of copy.files.entries()) setText(p, copy.texts[i]);
+    repo.changed = [...repo.changed.filter((f) => !copy.files.includes(f.path)), ...copy.rows];
+  });
 }
 
 let made = 0;
@@ -698,6 +730,12 @@ const ACTIONS: Record<string, (sent: Sent) => unknown> = {
   },
   unstage: ({ paths = [] }) => stage(paths, false),
   discard: ({ paths = [] }) => discard(paths),
+  revert: ({ paths = [] }) =>
+    keepCopy(paths, () => {
+      repo.changed = allChanged().filter((f) => !paths.includes(f.path));
+      discardFiles(paths);
+    }),
+  'bring-back': bringBack,
   commit: makeCommit,
   'commit-message': (sent) => slow(() => describe(sent)),
   fetch: () => slow(fetchRemote),

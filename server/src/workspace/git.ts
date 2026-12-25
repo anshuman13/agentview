@@ -7,6 +7,7 @@ import { exec } from '../../../shared/node/exec.js';
 import { NotFound } from '../../../shared/node/http.js';
 import { guardedGit } from './history/guard.js';
 import { refuseMarks } from './history/marks.js';
+import { bringBack, keepingCopy } from './undone.js';
 
 export { git } from './history/gitExec.js';
 import { git, LITERAL } from './history/gitExec.js';
@@ -134,27 +135,36 @@ async function diff(cwd: string, file: string, staged: boolean) {
 
 const guardedFiles = (cwd: string, args: string[]) => guardedGit(cwd, args, undefined, LITERAL);
 
+const NAMES = ['--name-only', '-z', '--relative', '--no-renames'];
+const names = async (cwd: string, args: string[], ok = [0]) =>
+  (await git(cwd, args, ok, LITERAL)).split('\0').filter(Boolean);
+
+// The files go back to their staged text, and new ones are removed.
 async function discard(cwd: string, paths: string[]) {
   const loose = await untracked(cwd, paths);
   const tracked = paths.filter((p) => !loose.has(p));
-  if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
-  if (tracked.length) await guardedFiles(cwd, ['checkout', '-q', '--', ...tracked]);
+  const changed = tracked.length ? await names(cwd, ['diff', ...NAMES, '--', ...tracked]) : [];
+  return keepingCopy(cwd, [...loose, ...changed], async () => {
+    if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
+    if (tracked.length) await guardedFiles(cwd, ['checkout', '-q', '--', ...tracked]);
+  });
 }
 
+// The files go back to the last commit, and those it does not have are removed.
 async function revert(cwd: string, paths: string[]) {
   const loose = await untracked(cwd, paths);
-  const inHead = new Set(
-    (await git(cwd, ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], [0, 128], LITERAL))
-      .split('\0')
-      .filter(Boolean),
-  );
+  const inHead = new Set(await names(cwd, ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], [0, 128]));
   const tracked = paths.filter((p) => !loose.has(p) && inHead.has(p));
   const added = paths.filter((p) => !loose.has(p) && !inHead.has(p));
-  if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
   // A staged rename's new path counts as added; its old path comes back with it.
   const olds = added.length ? await renamedFrom(cwd, added) : [];
-  if (added.length) await guardedFiles(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
-  if (tracked.length || olds.length) await guardedFiles(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
+  const changed = tracked.length ? await names(cwd, ['diff', ...NAMES, 'HEAD', '--', ...tracked]) : [];
+  const made = added.length ? await names(cwd, ['ls-files', '-z', '--', ...added]) : [];
+  return keepingCopy(cwd, [...loose, ...changed, ...made, ...olds], async () => {
+    if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
+    if (added.length) await guardedFiles(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
+    if (tracked.length || olds.length) await guardedFiles(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
+  });
 }
 
 // The old paths of staged renames to `paths`, from cwd; one outside it starts with `../`.
@@ -378,11 +388,13 @@ async function gitWrite(cwd: string, route: string, body: Record<string, unknown
     await guardedGit(cwd, ['commit', '-q', '-m', message]);
     return { ok: true };
   }
+  if (route === 'bring-back')
+    return { ok: true, ...(await bringBack(cwd, String(body.id ?? ''), body.force === true)) };
   const paths = relPaths(cwd, body.paths);
+  if (route === 'discard') return { ok: true, ...(await discard(cwd, paths)) };
+  if (route === 'revert') return { ok: true, ...(await revert(cwd, paths)) };
   if (route === 'stage') await guardedFiles(cwd, ['add', '-A', '--', ...paths]);
   else if (route === 'unstage') await guardedFiles(cwd, ['reset', '-q', '--', ...paths]);
-  else if (route === 'revert') await revert(cwd, paths);
-  else if (route === 'discard') await discard(cwd, paths);
   else throw new NotFound(`Unknown git action: ${route}`);
   return { ok: true };
 }

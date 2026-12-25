@@ -97,6 +97,7 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.BadgedIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.ContentColor
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
@@ -174,7 +175,7 @@ private fun AppEffects(hub: Hub, snack: ToastState) {
     }
     LaunchedEffect(Unit) {
         hub.undoable.collectLatest { u ->
-            val action = if (u.undo != null) "Undo" else null
+            val action = if (u.undo != null) u.action else null
             if (show(u.text, action, u.ms) == ToastResult.ActionPerformed) u.undo?.invoke()
         }
     }
@@ -184,7 +185,18 @@ private fun AppEffects(hub: Hub, snack: ToastState) {
             hub.shell.spec.value = null
         }
     }
+    UndoQuestion(hub)
     FollowLinks(hub)
+}
+
+@Composable
+private fun UndoQuestion(hub: Hub) {
+    val ask by hub.undoAsk.collectAsStateWithLifecycle()
+    ask?.let {
+        // Closed first, as what runs may ask again.
+        val close = { hub.undoAsk.compareAndSet(it, null) }
+        ConfirmDialog(it.title, it.detail, it.action, it.run, danger = false) { close() }
+    }
 }
 
 @Composable

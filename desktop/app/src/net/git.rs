@@ -165,6 +165,22 @@ pub struct Clash {
     pub kept: Option<String>,
 }
 
+// A copy the server kept before an undo, and the files in it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Undone {
+    pub id: String,
+    pub files: Vec<String>,
+}
+
+// What an undo, or bringing one back, answers. `undone` is missing when no file changed. `changed` names the files that
+// have other text by now, and then nothing was written.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct UndoReply {
+    pub undone: Option<Undone>,
+    pub changed: Vec<String>,
+}
+
 impl Api {
     fn git_get<T: for<'de> Deserialize<'de>>(&self, chat: &str, route: &str, query: &[(&str, &str)]) -> NetResult<T> {
         let mut q = vec![("chat", chat)];
@@ -202,6 +218,17 @@ impl Api {
             .send(body.to_string());
         let text = reply_text(wrote(sent)?)?;
         Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+    }
+
+    // Undoes the changes of these files. The server keeps a copy first.
+    pub fn undo_changes(&self, chat: &str, paths: &[String]) -> NetResult<UndoReply> {
+        let said = self.git_post_value(chat, "discard", json!({ "paths": paths }))?;
+        Ok(serde_json::from_value(said)?)
+    }
+
+    pub fn bring_back(&self, chat: &str, id: &str, force: bool) -> NetResult<UndoReply> {
+        let said = self.git_post_value(chat, "bring-back", json!({ "id": id, "force": force }))?;
+        Ok(serde_json::from_value(said)?)
     }
 
     pub fn git_status(&self, chat: &str) -> NetResult<GitStatus> {

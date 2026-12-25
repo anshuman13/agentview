@@ -1282,6 +1282,9 @@ export type GitRevTree = { paths: string[]; truncated: boolean };
 // One `git reflog` line of HEAD: its commit, selector (`HEAD@{3}`), action (`reset: moving to ...`) and commit time.
 export type GitReflogEntry = { hash: string; selector: string; action: string; at: number };
 export type GitReflog = { entries: GitReflogEntry[]; more: boolean };
+// A copy the server kept before an undo, for 7 days, and the files in it. `/api/git/bring-back` takes its id.
+export type Undone = { id: string; files: string[] };
+
 // One git run in a repo, kept in memory by the server; output is the last 4 KB. `write` marks a command that changes the repo.
 export type GitRun = {
   id: number;

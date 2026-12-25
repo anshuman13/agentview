@@ -53,7 +53,7 @@ A spinner with no words, over the data already on screen
 ## Confirmations and undo
 - Reversible actions (done, snooze, move, archive) act at once and never ask first. They offer Undo: a toast for 5 s on
   the phone, a note at the foot of the page on the desktop (`hub/undo.rs`). Only the latest action can be undone.
-- Only actions that cannot be undone (delete for good, send, discard changes) ask. The question is a
+- Only actions that cannot be undone (delete for good, send) ask, and Undo All in Source control. The question is a
   dialog (`kit::dialog` on the desktop); it states the consequence, and its button repeats the verb ("Delete").
 
 ```do

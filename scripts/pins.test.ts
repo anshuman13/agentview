@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,6 +8,8 @@ import cases from '../shared/fixtures/sketch-doc.json';
 // before every design. The Rust test of sketch-doc.json holds that head to the fixture.
 const HEAD = /^.*?<\/head>/.exec(cases[0].doc)?.[0] ?? '';
 const SCRIPT = path.join(import.meta.dir, '../desktop/app/src/design/pins.js');
+// Each click starts a web view, which is slow on a busy Mac.
+setDefaultTimeout(30_000);
 const dir = mkdtempSync(path.join(os.tmpdir(), 'pins-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

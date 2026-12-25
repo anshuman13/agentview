@@ -13,7 +13,12 @@ import no.pradhan.agentview.nativeapp.ui.lineDiff
 
 // shared/protocol.ts GitStatus.
 @Serializable
-data class GitFile(val path: String, val status: String = "M", val staged: Boolean = false)
+data class GitFile(
+    val path: String,
+    val status: String = "M",
+    val staged: Boolean = false,
+    val conflict: Boolean = false
+)
 
 // Files outside the chat's folder, named from it (`../a.ts`).
 @Serializable
@@ -75,12 +80,45 @@ fun marksIn(error: String) = MARKS.find(error)?.let {
     ConflictMarks(it.groupValues[1], it.groupValues[2].toInt(), error)
 }
 
-fun discardTitle(files: List<GitFile>) =
-    if (files.size == 1) "Discard changes in ${files[0].path}?" else "Discard changes in ${files.size} files?"
-fun discardDetail(files: List<GitFile>) = if (files.any { it.status == "?" }) {
-    "Untracked files are deleted, other files go back to their last staged or committed version. This cannot be undone."
-} else {
-    "The files go back to their last staged or committed version. This cannot be undone."
+// A copy the server kept before an undo, and the files in it.
+@Serializable
+data class Undone(val id: String, val files: List<String>)
+
+// `undone` is missing when no file changed. `changed` names files with other text by now; then nothing was written.
+@Serializable
+data class UndoReply(val undone: Undone? = null, val changed: List<String> = emptyList())
+
+private const val NAMED = 3
+
+private fun nameOf(path: String) = path.substringAfterLast('/')
+
+// What a page says after an undo, or after it was brought back, and the button that takes that back.
+// shared: undo-text.json, the desktop's `undone_text`.
+fun undoneLine(files: List<String>, back: Boolean): Pair<String, String> {
+    val one = files.singleOrNull()
+    val what = if (one != null) "${nameOf(one)} is" else "${files.size} files are"
+    return when {
+        back -> "$what back" to "Undo"
+        one != null -> "$what as it was" to "Bring it back"
+        else -> "$what undone" to "Bring them back"
+    }
+}
+
+// shared: undo-text.json, the desktop's `undo_all_ask`.
+fun undoAllAsk(files: Int, new: Boolean): Pair<String, String> {
+    val removes = if (new) ", and new files are removed" else ""
+    return "Undo the changes in $files ${if (files == 1) "file" else "files"}?" to
+        "They go back to what is staged or committed$removes. A copy is kept for 7 days."
+}
+
+// shared: undo-text.json, the desktop's `changed_ask`.
+fun changedAsk(files: List<String>): Pair<String, String> {
+    val one = files.singleOrNull()
+    val title = if (one != null) "${nameOf(one)} has changed since" else "${files.size} files have changed since"
+    val more = if (files.size > NAMED) " and ${files.size - NAMED} more" else ""
+    val whose = if (one != null) "it has" else "they have"
+    return title to "This replaces the text in ${files.take(NAMED).joinToString()}$more. " +
+        "A copy of the text $whose now is kept for 7 days."
 }
 
 fun fileDiff(original: String, content: String): List<DiffLine> {
@@ -217,9 +255,6 @@ fun revertBlock(lines: List<DiffLine>, k: Int): String {
     }
     return out.joinToString("\n")
 }
-
-fun revertTitle(path: String) = "Discard the changes in ${path.substringAfterLast('/')}?"
-const val REVERT_DETAIL = "The file goes back to its last commit, or is deleted when it is new. This cannot be undone."
 
 fun commentPrompt(path: String, row: DiffRow, comment: String): String {
     val where = if (row.line.mark == '-') "$path:${row.no} (removed line)" else "$path:${row.no}"

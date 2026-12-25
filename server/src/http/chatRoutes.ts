@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { errText } from '../../../shared/util.js';
 import { z } from 'zod';
 import { closeTerminal, createTerminal, listTerminals } from '../workspace/terminal.js';
@@ -21,6 +22,8 @@ import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
 import { formatFile, listFormatters } from '../workspace/language/format.js';
+import { safeResolve } from '../workspace/paths.js';
+import { keepingCopy } from '../workspace/undone.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/language/tsserver.js';
 import { PY_FILE, pyRequest } from '../workspace/language/pyright.js';
@@ -191,11 +194,15 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     ),
     'PUT /api/file': entry(async ({ req, url, chat }) => {
       const q = url.searchParams;
-      const r = await writeFileText(codeDir(chat), q.get('path') ?? '', await readBody(req, MAX_FILE_BODY), {
-        mtime: Number(q.get('mtime')) || undefined,
-        force: q.has('force'),
-        encoding: q.get('encoding'),
-      });
+      const [dir, file, text] = [codeDir(chat), q.get('path') ?? '', await readBody(req, MAX_FILE_BODY)];
+      const opts = { mtime: Number(q.get('mtime')) || undefined, force: q.has('force'), encoding: q.get('encoding') };
+      const save = () => writeFileText(dir, file, text, opts);
+      // The save takes a change back, so what it takes away is kept.
+      if (q.has('undo'))
+        return keepingCopy(dir, [path.relative(dir, safeResolve(dir, file))], async () => {
+          if ('conflict' in (await save())) throw new Error('Changed on disk');
+        });
+      const r = await save();
       return 'conflict' in r ? failed(409, 'Changed on disk') : r;
     }),
     'POST /api/format': entry(

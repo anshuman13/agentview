@@ -9,6 +9,7 @@ import { ownProfile } from './chrome/launch.js';
 import { errText } from '../../shared/util.js';
 import { pushStatus } from '../../shared/node/ntfy.js';
 import { askFolder } from './workspace/files.js';
+import { startDroppingCopies } from './workspace/undone.js';
 import { onPrsChanged } from './integrations/github.js';
 import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
@@ -484,4 +485,5 @@ if (PORT === 7777 && askPort > 0) {
   }
 }
 void pushStatus().then((line) => console.log(line));
+startDroppingCopies();
 void migrateSettings().then(applyAccountLabels);

@@ -276,7 +276,7 @@ impl Editor {
                         .child(block(
                             "revert-block",
                             "discard",
-                            "Revert this change block in the editor",
+                            "Undo this change block in the editor",
                             BlockAction::Revert,
                         ))
                     })

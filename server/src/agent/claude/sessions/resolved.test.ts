@@ -31,10 +31,13 @@ describe('resolved questions route', () => {
   });
 
   it('keeps the newest 500', async () => {
-    for (let i = 0; i < 510; i++) await resolved.resolvedRoute('POST', `k${i}`);
+    const full = Array.from({ length: 500 }, (_, i) => `k${499 - i}`);
+    fs.writeFileSync(path.join(home, '.mekk', 'questions-resolved.json'), JSON.stringify(full));
+    await resolved.resolvedRoute('POST', 'k500');
+    await resolved.resolvedRoute('POST', 'k501');
     const list = (await resolved.resolvedRoute('GET', null)).body as string[];
     expect(list).toHaveLength(500);
-    expect(list[0]).toBe('k509');
-    expect(list[499]).toBe('k10');
+    expect(list[0]).toBe('k501');
+    expect(list[499]).toBe('k2');
   });
 });

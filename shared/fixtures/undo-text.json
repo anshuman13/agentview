@@ -1,0 +1,17 @@
+{
+  "line": [
+    {"files": ["src/login.ts"], "back": false, "text": "login.ts is as it was", "action": "Bring it back"},
+    {"files": ["a.ts", "b.ts"], "back": false, "text": "2 files are undone", "action": "Bring them back"},
+    {"files": ["src/login.ts"], "back": true, "text": "login.ts is back", "action": "Undo"},
+    {"files": ["a.ts", "b.ts"], "back": true, "text": "2 files are back", "action": "Undo"}
+  ],
+  "all": [
+    {"files": 6, "new": false, "title": "Undo the changes in 6 files?", "detail": "They go back to what is staged or committed. A copy is kept for 7 days."},
+    {"files": 1, "new": true, "title": "Undo the changes in 1 file?", "detail": "They go back to what is staged or committed, and new files are removed. A copy is kept for 7 days."}
+  ],
+  "changed": [
+    {"files": ["src/login.ts"], "title": "login.ts has changed since", "detail": "This replaces the text in src/login.ts. A copy of the text it has now is kept for 7 days."},
+    {"files": ["a", "b"], "title": "2 files have changed since", "detail": "This replaces the text in a, b. A copy of the text they have now is kept for 7 days."},
+    {"files": ["a", "b", "c", "d", "e"], "title": "5 files have changed since", "detail": "This replaces the text in a, b, c and 2 more. A copy of the text they have now is kept for 7 days."}
+  ]
+}
