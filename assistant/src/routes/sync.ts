@@ -3,7 +3,7 @@ import { pausedScans } from '../core/claude.js';
 import { currentVersion, getMeta } from '../core/db.js';
 import { scanHealth } from '../core/scan.js';
 import { SCANNERS } from './scan.js';
-import { exchange, type Change } from '../core/sync.js';
+import { exchange, isApp, type App, type Change } from '../core/sync.js';
 import { threadPushed } from '../thread/thread.js';
 import { fail, readJson, send, type HubCtx, type Routes } from './http.js';
 
@@ -21,8 +21,8 @@ export function unconfiguredScanners(now = Date.now(), scanners = SCANNERS) {
   return unconfigured.names;
 }
 
-function sendPulled({ res, device, getDb }: HubCtx, since: number, changes: Change[] = [], full = false) {
-  const pulled = exchange(getDb(), since, changes);
+function sendPulled({ res, device, getDb }: HubCtx, since: number, changes: Change[] = [], full = false, app?: App) {
+  const pulled = exchange(getDb(), since, changes, app);
   const idle = pulled.version === since && changes.length === 0 && !full;
   const health = idle ? {} : { paused: pausedScans(getDb()), scans: scanHealth(getDb(), unconfiguredScanners()) };
   send(res, 200, {
@@ -47,14 +47,19 @@ export const syncRoutes: Routes = {
 
   'POST /sync': async (c) => {
     try {
-      const data = (await readJson(c.req, 5_000_000)) as { since: number; changes: Change[]; full?: unknown };
+      const data = (await readJson(c.req, 5_000_000)) as {
+        since: number;
+        changes: Change[];
+        full?: unknown;
+        app?: unknown;
+      };
       if (!Number.isInteger(data.since) || data.since < 0) {
         throw new BadRequest('Missing or invalid since field');
       }
       if (!Array.isArray(data.changes)) {
         throw new BadRequest('Invalid changes field');
       }
-      sendPulled(c, data.since, data.changes, data.full === true);
+      sendPulled(c, data.since, data.changes, data.full === true, isApp(data.app) ? data.app : undefined);
       threadPushed(data.changes);
     } catch (err) {
       fail(c.res, err);

@@ -21,10 +21,10 @@ use super::rules::{add_check, check_items, late_days, next_nine, toggle_check};
 use super::when::due_when;
 use super::{EditTitle, NextField, PrevField, SHEET, pickable};
 use crate::format::capital;
-use crate::held::Field;
+use crate::held::{Field, Pick};
 use crate::hub::Hub;
 use crate::hub::plan::{estimate_min, minutes_text};
-use crate::hub::rows::key;
+use crate::hub::rows::{key, written};
 use crate::hub::undo::obj;
 use crate::theme::kit::Tip;
 use crate::theme::{Theme, icons, kit, tokens};
@@ -81,7 +81,7 @@ fn tidy(
         return;
     }
     if row == now {
-        field.settle(row, false, window, cx);
+        field.reset(row, window, cx);
     } else {
         field.put(now, row, window, cx);
     }
@@ -333,14 +333,14 @@ impl Sheet {
         cx.notify();
     }
 
-    fn settle(&mut self, notes: bool, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn settle(&mut self, notes: bool, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         let Some(row) = self.row(cx) else {
             return;
         };
         if notes {
-            self.notes.settle(&note_of(text(&row, "text")), mine, window, cx);
+            self.notes.settle(&note_of(text(&row, "text")), pick, window, cx);
         } else {
-            self.title.settle(&plain_title(text(&row, "title")), mine, window, cx);
+            self.title.settle(&plain_title(text(&row, "title")), pick, window, cx);
         }
         self.save(cx);
         self.tidy(window, cx);
@@ -556,7 +556,8 @@ impl Render for Sheet {
         let title_line = self.title.line(
             "sheet-title-line",
             &plain_title(text(&row, "title")),
-            cx.listener(|s, mine, window, cx| s.settle(false, *mine, window, cx)),
+            &written(&row, "title", now),
+            cx.listener(|s, pick, window, cx| s.settle(false, *pick, window, cx)),
             &c,
             cx,
         );
@@ -578,7 +579,8 @@ impl Render for Sheet {
         let notes_line = self.notes.line(
             "sheet-notes-line",
             &note_of(text(&row, "text")),
-            cx.listener(|s, mine, window, cx| s.settle(true, *mine, window, cx)),
+            &written(&row, "text", now),
+            cx.listener(|s, pick, window, cx| s.settle(true, *pick, window, cx)),
             &c,
             cx,
         );

@@ -4,13 +4,21 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.tasks.editedText
 import no.pradhan.agentview.nativeapp.codex.tasks.titleEdit
 import no.pradhan.agentview.nativeapp.net.FakeKv
+import no.pradhan.agentview.nativeapp.ui.wordMarks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.time.LocalDateTime
 import kotlin.coroutines.EmptyCoroutineContext
 
 // A task or a meeting's notes open here while another device writes the same row.
@@ -56,6 +64,62 @@ class HeldTextTest {
         clock += 1000
         s.sync()
         fields.forEach { it.follow() }
+    }
+
+    private val twoTexts =
+        Json.parseToJsonElement(File("../../shared/fixtures/two-texts.json").readText()).jsonObject
+
+    @Test fun theDifferenceIsMarkedInBothTexts() {
+        fun marked(text: String, marks: List<IntRange>) = marks.foldRight(text) { r, s ->
+            s.replaceRange(r, "[" + s.substring(r) + "]")
+        }
+        for (c in twoTexts.getValue("words").jsonArray.map { it.jsonObject }) {
+            val (mine, other) = listOf("mine", "other").map { c.getValue(it).jsonPrimitive.content }
+            val plain = listOf(mine, other).map { it.replace(Regex("[\\[\\]]"), "") }
+            val (a, b) = wordMarks(plain[0], plain[1])
+            assertEquals(mine to other, marked(plain[0], a) to marked(plain[1], b))
+        }
+    }
+
+    @Test fun theOtherTextSaysWhereAndWhenItWasWritten() {
+        fun local(s: String) = LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
+        val from = twoTexts.getValue("from").jsonObject
+        val now = local(from.getValue("now").jsonPrimitive.content)
+        for (c in from.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val at = local(c.getValue("at").jsonPrimitive.content)
+            val app = c.getValue("app").jsonPrimitive.contentOrNull
+            val signed = app?.let { mapOf("text@$it" to if ("old" in c) at - 1 else at) }.orEmpty()
+            val row = Row("items", "a", WORK, updatedAt = at, f = emptyMap(), times = mapOf("text" to at) + signed)
+            assertEquals(c.getValue("phone").jsonPrimitive.content, writtenWhere(row, "text", now))
+        }
+    }
+
+    @Test fun undoBringsBackTheTextThatWasNotKept() = runTest {
+        for (mine in listOf(true, false)) {
+            remote = task("Call Ada", "old", 100)
+            val s = open()
+            val f = field(s)
+            f.type("mine")
+            arrives(s, task("Call Ada", "theirs", 2000), f)
+            f.settle(mine)
+            f.undo()
+            assertEquals(if (mine) "theirs" else "mine", s.text())
+            assertEquals(!mine, f.keptMine)
+            f.undo()
+            assertEquals(if (mine) "mine" else "theirs", s.text())
+        }
+    }
+
+    @Test fun undoIsGoneOnceAnotherDeviceChangedTheTextAgain() = runTest {
+        val s = open()
+        val f = field(s)
+        f.type("mine")
+        arrives(s, task("Call Ada", "theirs", 2000), f)
+        f.settle(mine = false)
+        arrives(s, task("Call Ada", "newer", 3000), f)
+        assertEquals(null, f.keptMine)
+        f.undo()
+        assertEquals("newer", s.text())
     }
 
     private fun CodexStore.text() = state.value.items[0].text

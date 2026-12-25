@@ -121,7 +121,7 @@ impl Wiki {
         let k = key(f);
         let on = self.cursor.as_ref() == Some(&k);
         let open = self.desk.editing.as_ref() == Some(&k) || self.desk.contesting.as_ref() == Some(&k);
-        let settle = cx.listener(|w, mine, window, cx| w.act(cx, |d, cx| d.settle(*mine, window, cx)));
+        let settle = cx.listener(|w, pick, window, cx| w.act(cx, |d, cx| d.settle(*pick, window, cx)));
         let old: Vec<&Row> = claim.old.iter().collect();
         let mut under = self.desk.under(f, &old, settle, &c, cx);
         if on && state(f) != Some("proposed") {

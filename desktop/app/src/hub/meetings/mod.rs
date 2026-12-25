@@ -39,7 +39,7 @@ use super::rows::{key, live};
 use super::search::Open;
 use super::tasks::search::parse_query;
 use super::undo::Note;
-use crate::held::Field;
+use crate::held::{Field, Pick};
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
@@ -711,9 +711,9 @@ impl Meetings {
         self.find(self.notes_for.as_ref()?, cx)
     }
 
-    fn settle_notes(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn settle_notes(&mut self, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(m) = self.noted(cx) {
-            self.notes.settle(text(&m, "notes"), mine, window, cx);
+            self.notes.settle(text(&m, "notes"), pick, window, cx);
             self.save_notes(cx);
             cx.notify();
         }

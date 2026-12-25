@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::groups::name_of;
 use super::marks::{Mark, is_index, mark_line, mark_of, where_of};
 use crate::chat::markdown;
-use crate::held::Field;
+use crate::held::{ELSEWHERE, Field, Pick};
 use crate::hub::Hub;
 use crate::hub::meetings::list::muted;
 use crate::hub::wiki::index::ago;
@@ -401,8 +401,8 @@ impl FolderPage {
                 kit::primary_off("memory-file-save", "Save", "check", &c)
             };
             let row = f.text.clone();
-            let settle = cx.listener(move |p, mine: &bool, window, cx| {
-                p.text.settle(&row, *mine, window, cx);
+            let settle = cx.listener(move |p, pick: &Pick, window, cx| {
+                p.text.settle(&row, *pick, window, cx);
                 p.note = None;
                 cx.notify();
             });
@@ -411,7 +411,7 @@ impl FolderPage {
                 .flex_col()
                 .gap(tokens::SPACE_12)
                 .child(Textarea::new(&self.text.input))
-                .children(self.text.line("memory-file-line", &f.text, settle, &c, cx))
+                .children(self.text.line("memory-file-line", &f.text, ELSEWHERE, settle, &c, cx))
                 .child(
                     div().flex().gap(tokens::SPACE_8).child(save).child(
                         kit::button("memory-file-cancel", "Cancel", &c)

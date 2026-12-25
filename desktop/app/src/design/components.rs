@@ -95,7 +95,7 @@ pub const COMPONENTS: [Component; 18] = [
     Component {
         slug: "changed",
         name: "Changed twice",
-        summary: "Under a field typed in while another device changed it: the other text, Keep mine and Use the other",
+        summary: "Under a field typed in while another device changed it: both texts with the difference marked, Keep the other and Keep this one",
         pieces: &["kit::changed"],
         demo: demos::changed,
     },

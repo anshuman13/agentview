@@ -360,8 +360,10 @@ impl Settings {
         let c = Theme::of(cx).c;
         let version = option_env!("AGENTVIEW_VERSION").unwrap_or("Development build");
         let saved = self.saved_label().unwrap_or_default();
-        let pick = cx.listener(|s, mine, window, cx| s.settle_label(*mine, window, cx));
-        let line = self.mac_label.line("mac-name-line", &saved, pick, &c, cx);
+        let pick = cx.listener(|s, pick, window, cx| s.settle_label(*pick, window, cx));
+        let line = self
+            .mac_label
+            .line("mac-name-line", &saved, crate::held::ELSEWHERE, pick, &c, cx);
         let mut rows = vec![
             setting("version", "App version", version, div().into_any_element(), &c),
             setting(

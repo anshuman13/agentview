@@ -1,5 +1,6 @@
 // Diff rules: line diffs, reverting a block, telling a unified diff apart, the +/- counts, and the rows of the inline and split diff views.
 use std::collections::HashMap;
+use std::ops::Range;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Mark {
@@ -45,6 +46,51 @@ fn line_diff<'a>(x: &[&'a str], y: &[&'a str]) -> Vec<(Mark, &'a str)> {
         }
     }
     out
+}
+
+fn tokens(s: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut last = None;
+    for (i, c) in s.char_indices() {
+        let space = c.is_whitespace();
+        if last.is_some_and(|l| l != space) {
+            out.push(&s[start..i]);
+            start = i;
+        }
+        last = Some(space);
+    }
+    if start < s.len() {
+        out.push(&s[start..]);
+    }
+    out
+}
+
+// The words of each text that the other does not have, as byte ranges. Marked words next to each other are one range.
+// Cases in shared/fixtures/two-texts.json.
+pub fn word_marks(a: &str, b: &str) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
+    let diff = line_diff(&tokens(a), &tokens(b));
+    let side = |mark: Mark| {
+        let mut out: Vec<Range<usize>> = Vec::new();
+        let (mut at, mut next) = (0, false);
+        for (m, t) in &diff {
+            if *m != Mark::Same && *m != mark {
+                continue;
+            }
+            let end = at + t.len();
+            if !t.trim().is_empty() {
+                match out.last_mut() {
+                    Some(r) if next && *m == mark => r.end = end,
+                    _ if *m == mark => out.push(at..end),
+                    _ => {}
+                }
+                next = *m == mark;
+            }
+            at = end;
+        }
+        out
+    };
+    (side(Mark::Del), side(Mark::Add))
 }
 
 // Each line that is there once, with its place.

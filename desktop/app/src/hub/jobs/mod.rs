@@ -20,7 +20,7 @@ use super::Hub;
 use super::long::LongList;
 use super::memo::Memo;
 use super::rows::{deleted, key};
-use crate::held::Field;
+use crate::held::{Field, Pick};
 use crate::shell::history::{PageScroll, Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
@@ -233,7 +233,7 @@ impl Jobs {
         if let Some(d) = self.draft.as_ref().filter(|d| !d.sent)
             && self.name.text(cx).trim().is_empty()
         {
-            self.name.settle(text(&d.row, "name"), false, window, cx);
+            self.name.reset(text(&d.row, "name"), window, cx);
         }
     }
 
@@ -372,14 +372,14 @@ impl Jobs {
         cx.notify();
     }
 
-    fn settle(&mut self, part: Part, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn settle(&mut self, part: Part, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         let Some(j) = self.job(cx) else { return };
         let schedule = text(&j, "schedule");
         match part {
-            Part::Name => self.name.settle(text(&j, "name"), mine, window, cx),
-            Part::Prompt => self.prompt.settle(text(&j, "prompt"), mine, window, cx),
-            Part::Time => self.time.settle(&time_of(schedule), mine, window, cx),
-            Part::Custom => self.custom.settle(schedule, mine, window, cx),
+            Part::Name => self.name.settle(text(&j, "name"), pick, window, cx),
+            Part::Prompt => self.prompt.settle(text(&j, "prompt"), pick, window, cx),
+            Part::Time => self.time.settle(&time_of(schedule), pick, window, cx),
+            Part::Custom => self.custom.settle(schedule, pick, window, cx),
         }
         self.save(cx);
         cx.notify();

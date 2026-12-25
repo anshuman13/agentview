@@ -238,7 +238,7 @@ export async function hubPush(changes: HubChange[]) {
   const resp = await hubFetch('/sync', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ since: asked, changes }),
+    body: JSON.stringify({ since: asked, changes, app: 'chat' }),
   });
   if (!resp.ok) throw new Error(`Mordin returned HTTP ${resp.status}: ${await resp.text()}`);
   // The reply holds the hub's changes since the mirror's version, so the mirror keeps them.

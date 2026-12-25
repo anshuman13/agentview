@@ -13,7 +13,7 @@ const SYNC_TIMEOUT: Duration = Duration::from_secs(30);
 impl Api {
     // POST /api/assistant/sync: pushes `changes` and pulls the page after `since`; a failure carries the hub's error.
     pub fn hub_sync(&self, since: i64, changes: &[Change], full: bool) -> Result<Reply, String> {
-        let mut body = json!({ "since": since, "changes": changes });
+        let mut body = json!({ "since": since, "changes": changes, "app": "mac" });
         if full {
             body["full"] = json!(true);
         }

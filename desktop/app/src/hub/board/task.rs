@@ -22,7 +22,7 @@ use super::rules::Card;
 use super::sketch::{DrawnScreen, PartKind, image_line, sketch_line};
 use crate::chat::{Picked, not_attached, pasted, read_picked};
 use crate::design::preview::Preview;
-use crate::held::Field;
+use crate::held::{Field, Pick};
 use crate::hub::Hub;
 use crate::protocol::{CardSketch, DesignVersion, LinkableSketch};
 use crate::shell::wake::{self, Every, Scope};
@@ -380,12 +380,12 @@ impl TaskPage {
     }
 
     // One of the lines under a field that another device changed too.
-    pub(super) fn settle(&mut self, title: bool, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn settle(&mut self, title: bool, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         let Some(card) = &self.seen.card else { return };
         if title {
-            self.title.settle(&card.title, mine, window, cx);
+            self.title.settle(&card.title, pick, window, cx);
         } else {
-            self.body.settle(text(&card.row, "text"), mine, window, cx);
+            self.body.settle(text(&card.row, "text"), pick, window, cx);
         }
         self.look(window, cx);
         self.save(cx);

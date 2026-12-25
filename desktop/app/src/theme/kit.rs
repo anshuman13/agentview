@@ -1,6 +1,7 @@
 // The hub pages' shared pieces: a centred page column, large titles, section labels, grouped cards with hairline
 // separators, pills and round checks. See .mekk/specs/gpui-codex-design.md.
 use std::cell::Cell;
+use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -15,6 +16,7 @@ pub use super::dialog::dialog;
 pub use super::keys::{at, picked, stop};
 use super::tokens::{self, Colors};
 use super::{Theme, icons};
+use crate::diff::word_marks;
 use crate::shell::swipe::Swipe;
 use crate::shell::{system, words};
 
@@ -683,23 +685,72 @@ pub fn loading(id: impl Into<ElementId>, rows: usize) -> Div {
     div().w_full().child(Loading { id: id.into(), rows })
 }
 
-// Under a field that was typed in while another device changed the same text: what the other wrote, and the choice.
-pub fn changed(other: &str, mine: Stateful<Div>, theirs: Stateful<Div>, c: &Colors) -> Div {
-    let line = other.lines().find(|l| !l.trim().is_empty()).map_or_else(
-        || "Cleared elsewhere".to_string(),
-        |l| format!("Changed elsewhere: {}", l.trim()),
-    );
+// Under a field that was typed in while another device changed the same text: both texts with their difference marked,
+// and the choice. `from` says where and when the other was written.
+pub fn changed(mine: &str, other: &str, from: &str, buttons: [Stateful<Div>; 2], c: &Colors) -> Div {
+    let (in_mine, in_other) = word_marks(mine, other);
+    let side = |head: &str, text: &str, marks: Vec<Range<usize>>| {
+        let mark = HighlightStyle {
+            background_color: Some(c.selection),
+            ..Default::default()
+        };
+        let body = if text.trim().is_empty() {
+            div().text_color(c.fg_muted).child("No text")
+        } else {
+            let marks = marks.into_iter().map(|r| (r, mark));
+            div().child(StyledText::new(text.to_owned()).with_highlights(marks))
+        };
+        div()
+            .flex_1()
+            .min_w(px(200.))
+            .p(tokens::SPACE_12)
+            .border_1()
+            .border_color(c.border)
+            .rounded(tokens::R_ROW)
+            .child(
+                div()
+                    .mb(tokens::SPACE_4)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .child(head.to_owned()),
+            )
+            .child(body)
+    };
     div()
         .flex()
-        .flex_wrap()
+        .flex_col()
+        .gap(tokens::SPACE_8)
+        .py(tokens::SPACE_8)
+        .text_size(tokens::TEXT_BODY)
+        .font_weight(FontWeight::NORMAL)
+        .child(
+            div()
+                .text_color(c.fg_muted)
+                .child("This text was changed in two places."),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(tokens::SPACE_12)
+                .child(side("Here, now", mine, in_mine))
+                .child(side(from, other, in_other)),
+        )
+        .child(div().flex().justify_end().gap(tokens::SPACE_8).children(buttons))
+}
+
+// After that choice, until the page is left: which text stayed, and Undo.
+pub fn chosen(said: &'static str, undo: Stateful<Div>, c: &Colors) -> Div {
+    div()
+        .flex()
         .items_center()
         .gap(tokens::SPACE_8)
-        .px(tokens::SPACE_8)
         .py(tokens::SPACE_4)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::NORMAL)
-        .child(div().flex_1().min_w(px(240.)).text_color(c.warn).truncate().child(line))
-        .child(div().flex().flex_none().gap(tokens::SPACE_8).child(mine).child(theirs))
+        .text_color(c.fg_muted)
+        .child(said)
+        .child(undo)
 }
 
 // A muted line in a card or under a header. What an action did goes in `note`.

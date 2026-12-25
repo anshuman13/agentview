@@ -231,3 +231,29 @@ fn a_patch_keeps_the_numbers_of_its_lines() {
     ];
     assert_eq!(rows, expected);
 }
+
+#[test]
+fn the_words_that_differ_are_marked_in_both_texts() {
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        mine: String,
+        other: String,
+    }
+    #[derive(Deserialize)]
+    struct Cases {
+        words: Vec<Case>,
+    }
+    fn marked(text: &str, marks: &[std::ops::Range<usize>]) -> String {
+        marks.iter().rev().fold(text.to_owned(), |mut s, r| {
+            s.insert(r.end, ']');
+            s.insert(r.start, '[');
+            s
+        })
+    }
+    for c in fixture::<Cases>("two-texts").words {
+        let (mine, other) = (c.mine.replace(['[', ']'], ""), c.other.replace(['[', ']'], ""));
+        let (a, b) = super::word_marks(&mine, &other);
+        assert_eq!((marked(&mine, &a), marked(&other, &b)), (c.mine, c.other), "{}", c.name);
+    }
+}

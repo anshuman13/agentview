@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
 import no.pradhan.agentview.nativeapp.codex.overview.isAsk
 import no.pradhan.agentview.nativeapp.codex.search.checkLabel
@@ -59,7 +62,6 @@ import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
 import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -69,6 +71,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 import no.pradhan.agentview.nativeapp.ui.laterSwipe
 import no.pradhan.agentview.nativeapp.ui.stateLine
+import no.pradhan.agentview.nativeapp.ui.wordMarks
 
 // The task row: check circle, meta line, swipes and the long-press menu.
 
@@ -284,23 +287,48 @@ private fun whenEntry(key: String, row: Row, actions: TaskActions) = when (key) 
 // A row's due day is before today (web isLateRow).
 fun isLateRow(row: Row, now: Long) = row.at?.let { daysFrom(it, now) < 0 } == true
 
-// Under a field that was typed in while another device changed the same text.
+// Under a field that was typed in while another device changed the same text: both texts with their difference marked
+// and the choice, and after it Undo.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChangedElsewhere(field: HeldField, modifier: Modifier = Modifier) {
-    if (!field.clash) return
-    Column(modifier) {
-        val cleared = field.other.isBlank()
-        Text(if (cleared) "Cleared elsewhere" else "Changed elsewhere", style = Type.label, color = av.warn)
-        if (!cleared) OneLine(field.other.trim(), style = Type.callout, lines = OTHER_LINES)
+    if (!field.clash) {
+        val mine = field.keptMine ?: return
+        Row(modifier, Arrangement.spacedBy(Tokens.sp8), Alignment.CenterVertically) {
+            Text(if (mine) "Kept this text" else "Kept the other text", style = Type.label, color = av.fgMuted)
+            Button("Undo", field::undo, size = ButtonSize.Sm)
+        }
+        return
+    }
+    val (inMine, inOther) = remember(field.typed, field.other) { wordMarks(field.typed, field.other) }
+    Column(modifier, Arrangement.spacedBy(Tokens.sp8)) {
+        Text("This text was changed in two places.", style = Type.label, color = av.fgMuted)
+        OneOfTwo("Here, now", field.typed, inMine)
+        OneOfTwo(field.otherFrom(System.currentTimeMillis()), field.other, inOther)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            Button("Keep mine", { field.settle(mine = true) }, size = ButtonSize.Sm)
-            Button("Use the other", { field.settle(mine = false) }, size = ButtonSize.Sm)
+            Button("Keep the other", { field.settle(mine = false) }, size = ButtonSize.Sm)
+            Button("Keep this one", { field.settle(mine = true) }, size = ButtonSize.Sm)
         }
     }
 }
 
-private const val OTHER_LINES = 4
+@Composable
+private fun OneOfTwo(head: String, text: String, marks: List<IntRange>) {
+    val shape = RoundedCornerShape(Tokens.sp12)
+    Column(Modifier.fillMaxWidth().border(1.dp, av.border, shape).padding(Tokens.sp12)) {
+        Text(head, style = Type.label, color = av.fgMuted)
+        if (text.isBlank()) {
+            Text("No text", style = Type.callout, color = av.fgMuted)
+        } else {
+            val mark = SpanStyle(background = av.accentSoft)
+            Text(
+                AnnotatedString(text, marks.map { AnnotatedString.Range(mark, it.first, it.last + 1) }),
+                style = Type.callout,
+                color = av.fg
+            )
+        }
+    }
+}
 
 @Composable
 fun SelectionBar(

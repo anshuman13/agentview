@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use super::claims::{edited_claim_text, state};
 use super::never_store::never_store;
 use super::rules;
-use crate::held::Field;
+use crate::held::{Field, Pick};
 use crate::hub::Hub;
 use crate::hub::memo::Memo;
-use crate::hub::rows::key;
+use crate::hub::rows::{key, written};
 use crate::hub::undo::{Change, Note, obj};
 use crate::theme::tokens;
 use crate::theme::tokens::Colors;
@@ -226,9 +226,9 @@ impl Desk {
     }
 
     // The text wins or gives way in the open field; saving stays with Enter.
-    pub fn settle(&mut self, mine: bool, window: &mut Window, cx: &mut App) {
+    pub fn settle(&mut self, pick: Pick, window: &mut Window, cx: &mut App) {
         if let Some((_, row)) = self.edited(cx) {
-            self.edit.settle(&row, mine, window, cx);
+            self.edit.settle(&row, pick, window, cx);
         }
         self.edit.input.update(cx, |i, cx| i.focus(window, cx));
     }
@@ -297,7 +297,7 @@ impl Desk {
         &self,
         f: &Row,
         old: &[&Row],
-        settle: impl Fn(&bool, &mut Window, &mut App) + 'static,
+        settle: impl Fn(&Pick, &mut Window, &mut App) + 'static,
         c: &Colors,
         cx: &App,
     ) -> Vec<Div> {
@@ -309,7 +309,9 @@ impl Desk {
         if (self.editing == k || self.contesting == k)
             && let Some((_, row)) = self.edited(cx)
         {
-            let line = self.edit.line("claim-line", &row, settle, c, cx);
+            let field = if self.contesting == k { "contested" } else { "text" };
+            let from = written(f, field, now_ms());
+            let line = self.edit.line("claim-line", &row, &from, settle, c, cx);
             out.extend(line.map(|l| l.px(px(14.))));
         }
         out.extend(old.iter().map(|o| struck(text(o, "text"), "Replaces", c)));

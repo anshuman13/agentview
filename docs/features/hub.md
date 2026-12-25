@@ -22,12 +22,15 @@ app was closed.
 
 On the desktop a task's title and description, a meeting's notes, a card's title and a routine's fields save when they
 lose the focus and when the app quits (`desktop/app/src/held.rs`). An open field that was not typed in follows a change
-from another device and is never written. When both changed, the typed text stays in the field unsaved, over a line
-"Changed elsewhere: ..." with Keep mine and Use the other; until one is clicked it is kept in `gpui-unsaved.json` in the
-data folder, also over a restart. Travel's notes and the Mac name in Settings follow the same rule.
+from another device and is never written. When both changed, the typed text stays in the field unsaved, over both texts next
+to each other with the words that differ marked (`two-texts.json`), Keep the other and Keep this one; until one is clicked it
+is kept in `gpui-unsaved.json` in the data folder, also over a restart. The other text says where and when it was written,
+"On the phone, 09:38", or "Elsewhere" when the app that wrote it does not say (the hub keeps the app beside the text's time, as
+`text@phone` in `field_times`). After the choice "Kept the other text" has Undo, which swaps the two, until the page is left
+or another device changes the text again. Travel's notes and the Mac name in Settings follow the same rule.
 
 The phone has the same rule for a task's title and notes and for a meeting's notes (`codex/HeldText.kt`). A task saves when
-its sheet closes, meeting notes 0.8 s after typing and on leaving the page. While "Changed elsewhere" waits under a field
+its sheet closes, meeting notes 0.8 s after typing and on leaving the page. While the two texts wait under a field
 nothing is written: closing the task or leaving the meeting keeps the typed text on the phone, also over a restart, and the
 choice is there when it opens again.
 
@@ -35,8 +38,8 @@ A field with its own Save or Enter is never written by itself. What was typed in
 field is left and when the app quits, and is back when the same field of the same row opens again; Save, an emptied field,
 and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each
 page has its own), for Memory's new memory, edit and file edit, and for a new task, a task's new step
-and a new card's title (one per column). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
-Keep mine, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
+and a new card's title (one per column). Enter on a claim that another device changed meanwhile shows the same choice instead of saving; after
+Keep this one, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
 its newer value for a field that was not typed in, and shows the line under a field that changed on both sides.
 
 ### Home

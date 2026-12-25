@@ -23,7 +23,7 @@ use super::text::{NOTES_TEMPLATES, agenda_markdown, notes_template_chips, to_mar
 use super::{ACTIONS, Meetings, NOTES, Transcript, View};
 use crate::format::plural;
 use crate::hub::long::{card_row, in_column};
-use crate::hub::rows::{key, meeting_title};
+use crate::hub::rows::{key, meeting_title, written};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::search::match_hits;
 use crate::theme::kit::Tip as _;
@@ -163,7 +163,8 @@ impl Meetings {
         let clash = self.notes.line(
             "meeting-notes-line",
             text(m, "notes"),
-            cx.listener(|p, mine, window, cx| p.settle_notes(*mine, window, cx)),
+            &written(m, "notes", now_ms()),
+            cx.listener(|p, pick, window, cx| p.settle_notes(*pick, window, cx)),
             &c,
             cx,
         );

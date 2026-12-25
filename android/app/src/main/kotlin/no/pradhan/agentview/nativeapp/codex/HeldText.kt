@@ -80,15 +80,24 @@ class HeldField(
     var other by mutableStateOf(now())
         private set
     private var held by mutableStateOf(unsaved.open(key, other))
+
+    // The text that was not kept in the last clash, for Undo until the row is left, and whether mine was kept.
+    private var passed by mutableStateOf<Pair<String, Boolean>?>(null)
+    val keptMine get() = passed?.second
     val typed get() = held.typed
     val clash get() = held.step(other) == HeldStep.Clash
 
     private fun now() = store.current(row).str(column) ?: ""
 
+    // "On the Mac, 09:38" for what the row holds now.
+    fun otherFrom(at: Long) = writtenWhere(store.current(row), column, at)
+
     fun type(text: String) { held = held.copy(typed = text) }
 
     fun follow() {
         other = now()
+        // Undo never runs over a newer change.
+        if (held.step(other) == HeldStep.Follow) passed = null
         held = held.seen(other, !store.current(row).dirty)
         unsaved.keep(key, held, other)
     }
@@ -105,7 +114,16 @@ class HeldField(
     }
 
     fun settle(mine: Boolean) {
+        passed = (if (mine) other else typed) to mine
         held = if (mine) held.copy(own = listOf(other)) else Held(other)
+        save()
+    }
+
+    // Puts back the text that was not kept, and holds on to the one it replaces.
+    fun undo() {
+        val (text, mine) = passed ?: return
+        passed = typed to !mine
+        type(text)
         save()
     }
 
@@ -115,6 +133,20 @@ class HeldField(
         other = now()
         held = (if (asked) held else held.wrote(other)).copy(typed = edit(typed))
     }
+}
+
+// Where and when the text in a column was written.
+internal fun writtenWhere(row: Row, column: String, now: Long): String {
+    val at = row.times[column]
+    val app = row.times.entries.find { (k, t) -> k.startsWith("$column@") && t == at }?.key?.substringAfter('@')
+    val place = when (app) {
+        "mac" -> "On the Mac"
+        "phone" -> "On a phone"
+        "chat" -> "In a chat"
+        else -> "Elsewhere"
+    }
+    if (at == null) return place
+    return "$place, " + if (daysFrom(at, now) == 0L) clock(at) else "${dayIn(at, now)} ${clock(at)}"
 }
 
 @Composable

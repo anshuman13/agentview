@@ -156,6 +156,9 @@ fun mergeIncoming(local: Row?, inc: Row): Row {
         if (local == null || it > lt || (it == lt && inc.times.containsKey(k))) {
             merged[k] = inc.f[k] ?: JsonNull
             times[k] = it
+            // Which app wrote a text ("text@phone", assistant/src/core/sync.ts).
+            times.keys.removeAll { t -> t.startsWith("$k@") }
+            times += inc.times.filterKeys { t -> t.startsWith("$k@") }
         } else {
             merged[k] = local.f[k] ?: JsonNull
             if (lt > it) localNewer = true

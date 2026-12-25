@@ -1,9 +1,10 @@
 // Row helpers every hub page uses: keys, shown titles, and which rows count as live.
 use std::collections::HashSet;
 
-use hubstore::sync::{AUTO_DONE, Row, WAS_UNASSIGNED, num, parse_times, text};
+use hubstore::sync::{AUTO_DONE, Row, WAS_UNASSIGNED, num, parse_times, text, wrote};
 
-use crate::time::at_time;
+use crate::held::ELSEWHERE;
+use crate::time::{at_time, stamp};
 
 pub fn key(r: &Row) -> String {
     format!("{}:{}", text(r, "profile"), text(r, "id"))
@@ -40,6 +41,21 @@ pub fn live(rows: &[Row]) -> impl Iterator<Item = &Row> {
 
 pub fn is_block(id: &str) -> bool {
     id.starts_with("block:")
+}
+
+// Where and when the text in a field was written: "On the phone, 09:38".
+pub fn written(r: &Row, field: &str, now: i64) -> String {
+    let (app, at) = wrote(r, field);
+    let place = match app.as_deref() {
+        Some("phone") => "On the phone",
+        Some("mac") => "On a Mac",
+        Some("chat") => "In a chat",
+        _ => ELSEWHERE,
+    };
+    if at == 0 {
+        return place.into();
+    }
+    format!("{place}, {}", stamp(at, now))
 }
 
 pub fn status_time(r: &Row) -> i64 {
@@ -82,4 +98,37 @@ pub fn same_event(a: &Row, b: &Row) -> bool {
     let (x, y) = (words(text(a, "title")), words(text(b, "title")));
     let shared = x.intersection(&y).count();
     shared > 0 && shared as f64 >= 0.6 * x.len().min(y.len()) as f64
+}
+
+#[cfg(test)]
+mod tests {
+    use hubstore::sync::{PulledChange, merge_incoming};
+    use serde_json::{Value, json};
+
+    use super::*;
+
+    #[test]
+    fn a_text_says_where_and_when_it_was_written() {
+        let all: Value = serde_json::from_str(include_str!("../../../../shared/fixtures/two-texts.json")).unwrap();
+        let time = |v: &Value| crate::time::parse(v.as_str().unwrap()).unwrap();
+        let from = &all["from"];
+        for c in from["cases"].as_array().unwrap() {
+            let at = time(&c["at"]);
+            let mut times = json!({ "text": at });
+            if let Some(app) = c["app"].as_str() {
+                times[format!("text@{app}")] = json!(if c["old"] == true { at - 1 } else { at });
+            }
+            // As it comes from the hub, over an older text of this Mac.
+            let change = |text: &str, times: Value| {
+                PulledChange::parse(&json!({
+                    "table": "items", "id": "a", "profile": "work", "version": 1, "updated_at": at,
+                    "fields": { "text": text }, "field_times": times,
+                }))
+                .unwrap()
+            };
+            let mine = merge_incoming(None, &change("mine", json!({ "text": 5, "text@chat": 5 })));
+            let row = merge_incoming(Some(&mine), &change("theirs", times));
+            assert_eq!(written(&row, "text", time(&from["now"])), c["mac"], "{}", c["name"]);
+        }
+    }
 }

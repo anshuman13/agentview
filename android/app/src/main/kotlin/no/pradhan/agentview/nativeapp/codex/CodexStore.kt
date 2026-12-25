@@ -462,6 +462,7 @@ class CodexStore(
             "since" to JsonPrimitive(since),
             "changes" to JsonArray(batch.map(::rowToChange)),
             "full" to JsonPrimitive(since == 0L),
+            "app" to JsonPrimitive("phone"),
         )
     ).toString()
 

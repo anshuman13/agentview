@@ -385,7 +385,7 @@ impl Memory {
         let editing = self.desk.editing.as_deref() == Some(k.as_str());
         let on = self.cursor.as_deref() == Some(k.as_str()) && !editing;
         let at = k.clone();
-        let settle = cx.listener(|m, mine, window, cx| m.act(cx, |d, cx| d.settle(*mine, window, cx)));
+        let settle = cx.listener(|m, pick, window, cx| m.act(cx, |d, cx| d.settle(*pick, window, cx)));
         let old = replaced_claim(f, self.facts(cx)).filter(|_| state(f) == Some("proposed"));
         let old: Vec<&Row> = old.into_iter().collect();
         let mut under = self.desk.under(f, &old, settle, &c, cx);

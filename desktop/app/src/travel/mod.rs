@@ -14,7 +14,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use crate::held::{Field, Unsaved};
+use crate::held::{Field, Pick, Unsaved};
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
 use crate::shell::history::{PageScroll, Spot};
@@ -328,10 +328,10 @@ impl Travel {
     }
 
     // Settles one field of the form; saving stays with Save.
-    pub fn settle_sheet(&mut self, i: usize, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn settle_sheet(&mut self, i: usize, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         let rows = self.sheet_rows();
         if let (Some(field), Some(row)) = (self.sheet_fields().into_iter().nth(i), rows.get(i)) {
-            field.settle(row, mine, window, cx);
+            field.settle(row, pick, window, cx);
             field.input.focus_handle(cx).focus(window, cx);
         }
         cx.notify();
@@ -462,9 +462,9 @@ impl Travel {
         self.trip().filter(|t| self.notes.key() == notes_key(&t.id))
     }
 
-    pub fn settle_notes(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn settle_notes(&mut self, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(notes) = self.noted().map(|t| t.notes.clone()) {
-            self.notes.settle(&notes, mine, window, cx);
+            self.notes.settle(&notes, pick, window, cx);
             self.save_notes(cx);
             cx.notify();
         }
