@@ -221,6 +221,9 @@ or a message from you in that chat (the server decides this, so both clients agr
 a run shows in its chat, and a Mordin job's failed runs on its job page. On the phone a coding job's run that waits for review
 shows a review card above the composer: the last round, branch, size and age, the first 3 changed files with Show all, and
 Commit, push and open a PR with Approve (behind a confirm) and a menu with Revise… and Discard.
+Nothing is pushed that could not be read. The server names the changes it can't show in `hidden` (`reviewDiff` in
+`server/src/workspace/git.ts`): new files after the first 200, files that are not text, and the largest files of a patch over
+2 million characters. Those stand first in the card, Approve is not offered, and the server refuses it too.
 
 ## The old loop
 

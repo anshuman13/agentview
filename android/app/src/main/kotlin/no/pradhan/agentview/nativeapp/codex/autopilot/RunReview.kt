@@ -41,8 +41,8 @@ import no.pradhan.agentview.nativeapp.workspace.DiffFiles
 
 private const val SHOWN_FILES = 3
 
-// A paused job run waiting for review, above the composer of its chat (web ReviewCard): the summary, its changed files,
-// then Approve and a menu with Revise and Discard.
+// A paused job run waiting for review, above the composer of its chat: the summary, its changed files, then Approve and
+// a menu with Revise and Discard. Approve comes only once the changes are here and every one of them can be read.
 @Composable
 fun RunReview(hub: Hub, run: ChatRun) {
     val now = System.currentTimeMillis()
@@ -65,7 +65,9 @@ fun RunReview(hub: Hub, run: ChatRun) {
         Hairline()
         when {
             diff != null -> {
-                DiffFiles(if (all) diff.files else diff.files.take(SHOWN_FILES), diff.diff, openFile) { openFile = it }
+                val files = remember(diff) { filesToRead(diff) }
+                val hidden = remember(diff) { diff.hidden.toSet() }
+                DiffFiles(if (all) files else files.take(SHOWN_FILES), diff.diff, openFile, hidden) { openFile = it }
                 if (!all && diff.files.size > SHOWN_FILES) {
                     MoreRow("Show ${diff.files.size - SHOWN_FILES} more", { all = true }, start = Tokens.listPad)
                 }
@@ -79,17 +81,21 @@ fun RunReview(hub: Hub, run: ChatRun) {
         }
         if (!hub.readOnly) {
             Hairline()
+            val unread = diff?.let(::unreadable)
             ListRow(
-                "Commit, push and open a PR",
+                unread ?: "Commit, push and open a PR",
+                if (unread != null) "So it can\u2019t be approved here" else null,
                 stateSlot = false,
                 trailing = {
-                    Button(
-                        if (approving) "Approving…" else "Approve",
-                        { asking = "approve" },
-                        variant = ButtonVariant.Filled,
-                        size = ButtonSize.Sm,
-                        enabled = !approving
-                    )
+                    if (unread == null) {
+                        Button(
+                            if (approving) "Approving…" else "Approve",
+                            { asking = "approve" },
+                            variant = ButtonVariant.Filled,
+                            size = ButtonSize.Sm,
+                            enabled = diff != null && !approving
+                        )
+                    }
                     MoreButton(expanded = menu) { dismiss ->
                         MenuItem("Revise…", "comment", {
                             dismiss()

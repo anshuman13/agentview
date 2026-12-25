@@ -231,22 +231,18 @@ const PLAIN_DIFF = ['--no-ext-diff', '--no-textconv', '--relative'];
 // The files and patch from `since` to the working tree, or to the commits in `to`. A patch over MAX_BRANCH_DIFF is left out.
 // Names start at cwd, and files outside it are left out, as in the status.
 // With ws false, whitespace-only changes are left out (git diff -w).
-export async function diffSince(
-  cwd: string,
-  since: string,
-  to: string[] = [],
-  env?: Record<string, string>,
-  ws = true,
-) {
+export async function diffSince(...args: Parameters<typeof wholeDiff>) {
+  const { files, diff } = await wholeDiff(...args);
+  return { files, diff: diff.length > MAX_BRANCH_DIFF ? '' : diff };
+}
+
+async function wholeDiff(cwd: string, since: string, to: string[] = [], env?: Record<string, string>, ws = true) {
   const flags = ws ? PLAIN_DIFF : [...PLAIN_DIFF, '-w'];
   const [numstat, diff] = await Promise.all([
     safeGit(cwd, ['diff', '--numstat', '-z', ...flags, since, ...to], undefined, env),
     safeGit(cwd, ['-c', 'core.quotePath=false', 'diff', ...flags, since, ...to], undefined, env),
   ]);
-  return {
-    files: parseNumstat(numstat),
-    diff: diff.length > MAX_BRANCH_DIFF ? '' : diff,
-  };
+  return { files: parseNumstat(numstat), diff };
 }
 
 // The files that differ, without their patch. `new` marks one that `since` does not have.
@@ -337,10 +333,47 @@ async function withLoose<T>(
   }
 }
 
+// hidden: the files whose changes are not in the patch, so nobody can read them: new ones past MAX_LOOSE, files that are
+// not text, and the largest ones once the patch is over MAX_BRANCH_DIFF.
 export async function reviewDiff(cwd: string, env?: Record<string, string>) {
   const base = await defaultBase(cwd, env);
   const since = (await mergeBase(cwd, base, env)) || 'HEAD';
-  return { base: base.replace(/^origin\//, ''), ...(await workingDiff(cwd, since, env)) };
+  const loose = await looseFiles(cwd, env);
+  const whole = await withLoose(cwd, loose.slice(0, MAX_LOOSE), env, (e) => wholeDiff(cwd, since, [], e));
+  const left = loose.slice(MAX_LOOSE);
+  const { diff, hidden } = readable(whole.files, whole.diff);
+  return {
+    base: base.replace(/^origin\//, ''),
+    files: [...whole.files, ...left.map((p) => ({ path: p, additions: 0, deletions: 0 }))],
+    diff,
+    hidden: [...hidden, ...left],
+  };
+}
+
+function readable(files: { path: string }[], diff: string) {
+  const parts: string[] = [];
+  let name = '';
+  for (const part of diff.split(/^(?=diff --git )/m).filter(Boolean)) {
+    const head = part.split('\n', 1)[0];
+    // A file that became a link has two patches: the old one gone and the new one made.
+    if (head === name) parts.push(parts.pop() + part);
+    else parts.push(part);
+    name = head;
+  }
+  // git lists the files in the same order in both. Without a patch for each, none can be told apart.
+  if (parts.length !== files.length) return { diff: '', hidden: files.map((f) => f.path) };
+  const shown = new Set<number>();
+  let size = 0;
+  for (const i of parts.map((_, n) => n).sort((a, b) => parts[a].length - parts[b].length)) {
+    if (/^Binary files /m.test(parts[i])) continue;
+    size += parts[i].length;
+    if (size > MAX_BRANCH_DIFF) break;
+    shown.add(i);
+  }
+  return {
+    diff: parts.filter((_, i) => shown.has(i)).join(''),
+    hidden: files.filter((_, i) => !shown.has(i)).map((f) => f.path),
+  };
 }
 
 async function looseFiles(cwd: string, env?: Record<string, string>) {

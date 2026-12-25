@@ -14,8 +14,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -29,7 +31,9 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Mono
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -150,9 +154,19 @@ fun DiffCodeLine(
 private const val PATCH_LINES = 400
 
 @Composable
-fun DiffFiles(files: List<PrFile>, diff: String, openFile: String?, onOpenFile: (String?) -> Unit) {
+fun DiffFiles(
+    files: List<PrFile>,
+    diff: String,
+    openFile: String?,
+    hidden: Set<String>,
+    onOpenFile: (String?) -> Unit
+) {
     val diffs = rememberDiffs(diff)
     files.forEach { f ->
+        if (f.path in hidden) {
+            HiddenFileRow(f)
+            return@forEach
+        }
         val shown = openFile == f.path
         DiffFileRow(f) { onOpenFile(if (shown) null else f.path) }
         if (shown) diffs?.let { PatchView(it[f.path] ?: "No diff", f.path) }
@@ -174,6 +188,13 @@ fun DiffFileRow(f: PrFile, onClick: () -> Unit) = ItemRow(
     RowLead.None,
     line = parentOf(f.path),
     time = lineCounts(f.additions, f.deletions)
+)
+
+@Composable
+private fun HiddenFileRow(f: PrFile) = ListRow(
+    f.path.substringAfterLast('/'),
+    listOfNotNull(parentOf(f.path).ifEmpty { null }, "Can\u2019t be shown").joinToString(" \u00b7 "),
+    stateSlot = false
 )
 
 // The rows of a lazy DiffFiles: each file, with the open file's patch lines under it.
@@ -215,8 +236,10 @@ fun PatchView(patch: String, path: String) {
     val lines = remember(patch) { patchLines(patch) }
     val lang = langOf(path)
     val scroll = rememberScrollState()
+    var shown by remember(patch) { mutableIntStateOf(PATCH_LINES) }
     Column(Modifier.padding(bottom = Tokens.sp4)) {
-        lines.take(PATCH_LINES).forEach { l -> DiffCodeLine(l, lang, wrap = codeWrap, scroll = scroll) }
-        if (lines.size > PATCH_LINES) Hint("${lines.size - PATCH_LINES} more lines")
+        lines.take(shown).forEach { l -> DiffCodeLine(l, lang, wrap = codeWrap, scroll = scroll) }
+        val more = minOf(lines.size - shown, PATCH_LINES)
+        if (more > 0) MoreRow("Show $more more lines", { shown += PATCH_LINES }, start = Tokens.listPad)
     }
 }

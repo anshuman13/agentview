@@ -108,9 +108,27 @@ fun outcomeDot(outcome: String) = when (outcome) {
     else -> DotState.Faint
 }
 
-// The diff of a job run for review (web sessionApi RunDiff), from /api/runs/diff.
+// The diff of a job run for review, from /api/runs/diff. hidden: the files whose changes the server could not show.
 @Serializable
-data class RunDiff(val branch: String = "", val files: List<PrFile> = emptyList(), val diff: String = "")
+data class RunDiff(
+    val branch: String = "",
+    val files: List<PrFile> = emptyList(),
+    val diff: String = "",
+    val hidden: List<String> = emptyList()
+)
+
+// The files that can't be shown stand first, so they are named before "Show more".
+fun filesToRead(diff: RunDiff): List<PrFile> {
+    val hidden = diff.hidden.toSet()
+    return diff.files.sortedBy { it.path !in hidden }
+}
+
+// Why Approve is not offered; null when every change can be read.
+fun unreadable(diff: RunDiff): String? = when (diff.hidden.size) {
+    0 -> null
+    1 -> "The phone can\u2019t show ${diff.hidden[0].substringAfterLast('/')}"
+    else -> "The phone can\u2019t show ${diff.hidden.size} files"
+}
 
 fun parseRunDiff(body: String): RunDiff = protocolJson.decodeFromString(RunDiff.serializer(), body)
 
