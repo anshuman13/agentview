@@ -389,7 +389,8 @@ impl AskCard {
     // that go down show all of it first.
     fn read_key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let m = stroke.modifiers;
-        if m.platform || m.control || !self.keys.contains_focused(window, cx) {
+        // ⌥↑ marks a line of the chat.
+        if m.platform || m.control || m.alt || !self.keys.contains_focused(window, cx) {
             return false;
         }
         if self.reading {

@@ -11,7 +11,7 @@ use crate::net::{Api, StreamEvent};
 use crate::protocol::{ClientMessage, parse_message};
 use crate::shell::wake;
 use crate::store::{Drafts, Store};
-use crate::theme::Theme;
+use crate::theme::{Theme, tokens};
 
 struct Page<'a> {
     chat: Entity<Transcript>,
@@ -41,6 +41,8 @@ impl Page<'_> {
         });
         let held = (store.clone(), drafts.clone());
         let (chat, cx) = cx.add_window_view(|window, cx| Transcript::new(held.0, held.1, window, cx));
+        // As the shell does.
+        chat.update(cx, |t, _| t.room = tokens::CHAT_W);
         Page {
             chat,
             store,
