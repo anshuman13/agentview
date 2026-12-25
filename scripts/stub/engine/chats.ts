@@ -81,31 +81,25 @@ function untilEight(p: PlayedBuild, at: (ago: number) => void, late: number, bac
   then(48);
   p.send({ kind: 'begin' });
   then(43);
-  p.shot(1, 'order');
   p.done(1);
   then(38);
   p.done(2);
   then(33);
-  p.shot(3, 'order');
   p.done(3);
   then(31);
   p.ends(REVIEW);
   then(30);
   p.lost(4);
   then(25);
-  p.shot(4, 'form', true);
   p.done(4);
   then(22);
-  p.shot(5, 'form', true);
   p.done(5);
   then(19);
-  p.shot(6, 'form');
   p.done(6);
   then(17);
   p.ends(REVIEW, back ? { form: DIFFERENCES } : {});
   if (back) {
     then(16);
-    p.shot(13, 'form');
     p.done(13);
     p.ends(REVIEW, { form: DIFFERENCES.slice(1, 2) });
   }
@@ -128,10 +122,8 @@ function untilDone(p: PlayedBuild, at: (ago: number) => void) {
   at(112);
   p.blocked(12, PASSWORD);
   at(96);
-  p.shot(9, 'list');
   p.done(9);
   at(60);
-  p.shot(10, 'list');
   p.done(10);
   at(52);
   p.ends(REVIEW);
@@ -148,10 +140,8 @@ function untilFound(p: PlayedBuild, at: (ago: number) => void, late: number, ask
   const then = (ago: number) => at(ago + late);
   untilEight(p, at, late + 72, true);
   then(62);
-  p.shot(9, 'list');
   p.done(9);
   then(50);
-  p.shot(10, 'list');
   p.done(10);
   then(42);
   p.ends(REVIEW);

@@ -4,7 +4,7 @@ import { hhmm, notesPath } from '../../../../../shared/build/build.js';
 import { APP_VIEW, DIFFERENCE_RULE, designDir, versionFile } from '../../../../../shared/build/design.js';
 import { REVIEW_RULE } from '../fixes.js';
 import { onDisk } from '../../../workspace/mekk.js';
-import { specFile, TAKE_PICTURES } from './brief.js';
+import { specFile } from './brief.js';
 import { factsOf, leftTasks } from './result.js';
 import { featuresOf, stepsOf } from './features.js';
 import type { EngineBuild } from './runner.js';
@@ -53,7 +53,7 @@ async function screenPart(b: EngineBuild, t: EngineTask) {
   const design = onDisk(path.join(b.home, designDir(b.design ?? '')));
   return [
     '',
-    'Open the built app, use each of these screens as a user would, and compare it with its approved design. Trust only what you see.',
+    'This is the one test of the feature in the real apps. Start what it needs once, such as the app, the test server and the emulator. Go through the whole feature as a user would, take all pictures in that one run, and stop what you started. Compare each of these screens with its approved design. Trust only what you see.',
     ...screens.map(
       (s) =>
         `- ${s.name} (id ${s.id}, ${APP_VIEW[s.app]}): ${s.version ? path.join(design, versionFile(s.id, s.version)) : 'no design'}, states ${s.states.join(', ')}`,
@@ -61,7 +61,7 @@ async function screenPart(b: EngineBuild, t: EngineTask) {
     ...(screens.some((s) => !s.version)
       ? ['A screen with "no design" only gets its pictures: compare it with nothing and give it no differences.']
       : []),
-    `Take a picture of the real, built screen for every state above, in light and in dark, ${TAKE_PICTURES} Save each as a PNG in ${dir}.`,
+    `Take a picture of the real, built screen for every state above, in light and in dark, in the way this project's AGENTS.md says pictures are taken. Never use a picture of the drawing. Do not end your turn while a command still takes pictures. Save each as a PNG in ${dir}.`,
     `${DIFFERENCE_RULE} What does not work when you use it is a finding. If a picture cannot be taken, say why in "problem" and go on with the others.`,
   ];
 }

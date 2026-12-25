@@ -108,8 +108,8 @@ What is still wrong then goes in the result, and the build goes on. A screen you
 At the end of the build a recap says per feature what works now and how to try it, what is left for you and what was not checked. A step that gives no result does not hold the build: the result says so. Only a check that you have to clear, such as a
 folder on another branch, waits for you. "Final check: skip" leaves out all but the review of the drawn screens. After the stop time the steps still run, and add no tasks.
 
-A task that changes a screen hands in real pictures with `screen_done` when the screen works. The server copies them to `built/` in the design's folder, and they take the place of the drawing.
-A task that hands in none is asked for them once. No screen waits for you to say Good. Send back works once a screen is built, also after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
+A task takes no pictures and starts no app, emulator or test server (`TEST_RULE` in `shared/build/build.ts`, which `AGENTS.md` repeats). The review tests the finished feature once and takes all pictures in that run. The server copies them to `built/` in the design's folder, and they take the place of the drawing.
+No screen waits for you to say Good. Send back works once a screen is built, also after the stop time and after the end, but not in a stopped build or at 95% weekly usage. It adds a task with your note and the differences in the screen's part, and the build
 goes on.
 
 The routes take `chat` and, for another build than the one that goes on, `run`. The types are in `shared/protocol.ts`.

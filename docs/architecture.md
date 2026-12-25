@@ -55,7 +55,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   session of its own. `engine.ts` decides, `runner.ts` carries it out and `taskAgent.ts` turns what one session does into events.
   `host/engine.ts` opens the sessions and keeps each build in `~/.mekk/builds/<id>.json`, written before a command runs. After a restart
   the open builds go on from there. Task sessions are in `tasks` (`host/state.ts`), not in `live`, and `~/.mekk/task-sessions.json`
-  keeps them out of the chat list. Only they have the tools `task_done`, `task_blocked` and `screen_done`, and a review and a recap one of their own each, such as `review_done` (`agent/tools/task.ts`).
+  keeps them out of the chat list. Only they have the tools `task_done` and `task_blocked`, and a review and a recap one of their own each, such as `review_done` (`agent/tools/task.ts`).
 - Codex and OpenRouter builds, and Claude builds from before the engine that are still open, run on the old loop in `session/build/loop/`. That folder goes once those two providers build on the engine.
 - A build on the engine belongs to the chat that started it ([features/runs.md](features/runs.md#how-a-build-runs)). `host/builds.ts` starts, reads and steers it for the routes, the commands
   and the chat's own agent. `host/buildChats.ts` shows it in the chat: the run record made from its state (`engine/view.ts`), a line, a push, and the permission requests of its

@@ -63,15 +63,6 @@ const NO_PICTURE = (files: string[]) =>
   `Not taken: ${files.join(', ')} is no PNG inside the project, or it does not exist. Save it in the folder you were given and call this again.`;
 
 // What the agent is told when the pictures cannot be used, or the pictures.
-export function takeShot(b: EngineBuild, n: number, r: { screen: string; pictures: ComparePicture[] }) {
-  const screens = b.build.screens ?? [];
-  const said = r.screen.trim().toLowerCase();
-  const s = screens.find((x) => x.id === said || x.name.toLowerCase() === said);
-  if (!s) return `This build has no screen "${r.screen}". It has: ${screens.map((x) => x.name).join(', ') || 'none'}.`;
-  const { kept, bad } = keep(b, n, s.id, r.pictures);
-  return bad.length ? NO_PICTURE(bad) : { screen: s.id, pictures: kept };
-}
-
 export function takeCompared(b: EngineBuild, n: number, r: Extract<StepReport, { kind: 'review' }>) {
   const due = b.build.steps?.find((t) => t.n === n)?.due ?? [];
   const wrong: string[] = [];

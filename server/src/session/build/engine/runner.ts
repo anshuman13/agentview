@@ -14,7 +14,7 @@ import { step } from './engine.js';
 import { stepBrief } from './stepBrief.js';
 import { LaneWork } from './lane.js';
 import { addItems, addToSpec, joinSpec, saveAside, saveTask, unknownTasks } from './record.js';
-import { dropShots, screensOf, takeCompared, takeShot } from './screens.js';
+import { dropShots, takeCompared } from './screens.js';
 import { settledAnswer, type Settled } from './settled.js';
 import { TaskAgent, type Sent } from './taskAgent.js';
 import { commitsOf, folderOf, needsTree, newTree, setUp, treeOf, type Tree } from './trees.js';
@@ -294,8 +294,6 @@ export class BuildRunner {
       report: (e) => this.report(agent, e),
       commits: () => commitsOf(this.saved, c.task),
       loose: () => this.loose(c.task),
-      unseen: () => this.unseen(c.task),
-      shot: (r) => takeShot(this.saved, c.task, r),
       compared: (r) => takeCompared(this.saved, c.task, r),
       plan: (input) => writeFound(this.saved, this.chat, input),
       found: (r) => takeFound(this.saved, this.chat, r),
@@ -312,12 +310,6 @@ export class BuildRunner {
 
   private kindOf(task: number) {
     return everyTask(this.state).find((t) => t.n === task)?.kind;
-  }
-
-  private unseen(task: number) {
-    return screensOf(this.saved, task)
-      .filter((s) => s.shot?.task !== task)
-      .map((s) => s.name);
   }
 
   private report(agent: TaskAgent, e: Sent) {

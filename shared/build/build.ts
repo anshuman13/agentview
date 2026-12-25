@@ -189,12 +189,12 @@ function setHelpers(u: BuildUsage) {
 export const buildHelpers = (u: BuildUsage | null | undefined, now = Date.now()) =>
   u && !u.solo ? (setHelpers(u) ?? Math.min(BUILD_HELPERS, helperCount({ ...u, mins: minsTo(u, now) }))) : 0;
 
-// AGENTS.md says this in the same words; build.test.ts compares them.
+// The testing rules of a build, in one place. AGENTS.md says them in the same words; build.test.ts compares them.
 export const TEST_RULE =
-  'When a change is done, run `bun run verify` once, and again only after a fix. Take one contact sheet if a screen changed. After a merge, run `bun run verify` on the merged result. The full check runs once at the end of a build and before a push.';
+  'A task writes its code, runs `bun run verify` once, and again only after a fix, and commits. It starts no app, emulator or test server and takes no pictures. A finished feature is tested once in the real apps, and that one run takes all its pictures.';
 
 // Builds also run in repos that have no verify script.
-export const TESTING = `${TEST_RULE} So do not run the full check in this task. In a repo without a verify script, run the checks its AGENTS.md or CLAUDE.md names for the files you changed instead.`;
+export const TESTING = `${TEST_RULE} This also holds when the spec or the task asks for more. Without a verify script, run the quick checks AGENTS.md names for the files you changed, never the full check.`;
 
 export const PAUSED_BY_YOU = 'Paused by you';
 export const BLOCKED = 'Needs you: a task is blocked';

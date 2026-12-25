@@ -30,7 +30,7 @@ export type Next = Pick<EngineTask, 'seen' | 'due' | 'feature'> & { kind: StepKi
 function dueScreens(b: Build, f: EngineFeature, end: boolean) {
   const ended = (t: EngineTask) => t.tries.at(-1)?.end ?? 0;
   return (b.screens ?? []).filter((s) => {
-    if (s.compared || s.accepted || s.back || !(s.version || (b.final && !s.shot))) return false;
+    if (s.compared || s.accepted || s.back || !(s.version || !s.shot)) return false;
     const on = b.tasks.filter((t) => s.tasks.includes(t.n));
     if (!end && on.some((t) => t.step !== 'done' && !stuck(b, t))) return false;
     const [last] = b.features

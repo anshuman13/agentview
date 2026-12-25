@@ -18,7 +18,7 @@ import {
   titleOf,
   type Draft,
 } from './draft.js';
-import { block, endStep, fixAgain, goBack, leavePlan, lookAgain, pushTask, screensChanged } from './end.js';
+import { block, endStep, fixAgain, goBack, leavePlan, pushTask, screensChanged } from './end.js';
 import { freeId, hasStarted, isDone, LATER, turnOf } from './features.js';
 import { noteNight } from './night.js';
 import { schedule } from './schedule.js';
@@ -275,16 +275,6 @@ const on: { [K in Kind]: (d: Draft, e: Of<K>) => void } = {
   task_blocked(d, e) {
     const t = mine(d, e);
     if (t?.step === 'build') block(d, t, e.needs);
-  },
-
-  shot(d, e) {
-    const t = mine(d, e);
-    const s = screenOf(d, e.screen);
-    if (!t || !s) return;
-    s.shot = { at: d.at, task: t.n, pictures: e.pictures };
-    lookAgain(s);
-    if (!s.tasks.includes(t.n)) s.tasks.push(t.n);
-    note(d, `Has real pictures of ${s.name}`, 'The screen works', t.n);
   },
 
   step_done(d, e) {

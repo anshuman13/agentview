@@ -181,9 +181,6 @@ class FakeClaude extends ScriptedClaude {
     if (AT_ONCE.includes(n) && !existsSync(path.join(this.cwd, file))) throw new Error(`${file} is gone`);
     this.write(file, `export const task${n} = '${this.session}';\n`);
     this.commit(file, `Add part ${n}`);
-    const dir = /as PNG in (\S+) and/.exec(brief)?.[1];
-    for (const screen of dir ? (/This task changes (.+?)\. As soon/.exec(brief)?.[1].split(', ') ?? []) : [])
-      await this.use('screen_done', { screen, pictures: this.pictures(`${dir}/${n}`, ['filled']) }, 'sees it now');
     await this.use('task_done', { summary: `Built part ${n}.`, works: `Part ${n} works` }, 'Recorded');
     return 'Done.';
   }

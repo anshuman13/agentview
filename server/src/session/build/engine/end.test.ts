@@ -334,11 +334,9 @@ describe('a task you set aside', () => {
 });
 
 describe('a built screen', () => {
-  const shot: Sent = { kind: 'shot', task: 1, try: 1, screen: 'list', pictures: [picture] };
   // Reviewed, before the recap.
   const reviewed = (differences: ComparedScreen['differences'] = []) => {
     const p = new End([['a.ts']], [list()]);
-    p.send(shot);
     p.toReview();
     p.look(differences);
     return p;
@@ -355,10 +353,8 @@ describe('a built screen', () => {
     expect(p.send({ kind: 'send_back', screen: 'list', note: 'Again' })).toEqual([]);
     p.added();
     expect(p.b.screens?.[0]).toMatchObject({ back: { note: 'Taller', task: 2 }, tasks: [1, 2] });
-    p.send({ ...shot, task: 2 });
     p.finish(2);
     p.checked(1004);
-    expect(p.b.screens?.[0]).toMatchObject({ shot: { task: 2 } });
     expect(p.b.screens?.[0].back).toBeUndefined();
     // You asked for it, so what differs from the drawing now is not sent back by itself.
     p.look([wide]);
@@ -372,7 +368,6 @@ describe('a built screen', () => {
 
   it('is not looked at once you found it good, and has to be looked at again when a task changes it', () => {
     const p = new End([['a.ts'], ['a.ts']], [list({ tasks: [1, 2] })]);
-    p.send(shot);
     p.finish(1);
     p.send({ kind: 'accept', screen: 'list' });
     p.finish(2);
@@ -414,8 +409,7 @@ describe('a built screen', () => {
         [['a.ts'], ['b.ts'], ['c.ts']],
         ids.map((id, i) => list({ id, name: id, tasks: [i + 1] })),
       );
-      ids.forEach((screen, i) => {
-        p.send({ ...shot, task: i + 1, screen });
+      ids.forEach((_, i) => {
         p.finish(i + 1);
       });
       p.checked(1001);
@@ -432,10 +426,8 @@ describe('a built screen', () => {
       expect(back(p, 'page')).toMatchObject([{ kind: 'add', items: [{ screen: 'page', files: ['c.ts'] }] }]);
       p.added();
       expect(p.b.screens?.map((s) => s.back?.task)).toEqual([4, undefined, 5]);
-      p.send({ ...shot, task: 4 });
       p.finish(4);
       expect(p.ran()?.length).toBe(3);
-      p.send({ ...shot, task: 5, screen: 'page' });
       p.finish(5);
       p.checked(1004);
       expect(p.step?.due).toEqual(['list', 'page']);
@@ -448,7 +440,6 @@ describe('a built screen', () => {
       const p = three();
       back(p, 'list');
       p.added();
-      p.send({ ...shot, task: 4 });
       p.finish(4);
       p.checked(1004);
       expect(p.step?.kind).toBe('review');

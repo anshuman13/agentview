@@ -172,13 +172,13 @@ export function pushTask(d: Draft, task: NewTask, feature: EngineFeature = later
   return t;
 }
 
-// The task is merged, so its screen is no longer what you or the review looked at, unless it handed in the new one.
+// The task is merged, so its screen is no longer what you or the review looked at.
 export function screensChanged(d: Draft, t: EngineTask) {
   for (const s of d.b.screens ?? []) {
-    if (!s.tasks.includes(t.n) || s.shot?.task === t.n) continue;
+    if (!s.tasks.includes(t.n)) continue;
     lookAgain(s);
-    // The picture you sent back never stands for the new screen.
-    if (s.back?.task === t.n) s.shot = undefined;
+    // The picture you sent back never stands for the new screen. Without a drawing, a new picture is all it needs.
+    if (s.back?.task === t.n || !s.version) s.shot = undefined;
   }
   for (const s of d.b.screens ?? []) if (s.back?.task === t.n) s.back = undefined;
 }

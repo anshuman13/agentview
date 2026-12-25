@@ -20,7 +20,11 @@ const task = z.object({
   refs: ids(
     'Requirement ids such as R1 that it covers, each one the start of a line in details. Without any the task gets all of details.',
   ),
-  done: z.string().describe('The check that proves it.'),
+  done: z
+    .string()
+    .describe(
+      'The quick check of its own code that proves it. No app, emulator, test server or picture: the feature is tested once when it is finished.',
+    ),
   commands: z
     .array(
       z.object({
@@ -71,7 +75,7 @@ const part = z.object({
   notice: z.string().describe('One line on what the user will notice.'),
   screens: z.array(screen).optional().describe('Leave out for a part that changes no screen.'),
   tasks: z.array(task),
-  proof: z.string().describe('How it is proved, in words the user knows.'),
+  proof: z.string().describe('How the finished feature is tested, once in the real apps, in words the user knows.'),
 });
 
 const decision = z.object({
@@ -99,6 +103,7 @@ export const planTool = defineTool({
     `Then draw each screen that is new or gets another layout, as ${DESIGN_DIR}/<slug>/<screen id>.v1.html (${APP_VIEW.desktop}; ${APP_VIEW.phone}). After that call this once with everything. Change no code. A small change needs no drawing.`,
     'When the user asks for a change, wants another decision or sends notes on a drawing: change the drawing in its own file (a complete redesign gets the next version number), then call this with the slug and only the parts and decisions that change, each one whole. What you leave out stays. A question you only answer.',
     'Each part is one feature. They are built one after the other in this order, so a part comes after the ones it needs. Use as many as the request has. Ask the user what only they can decide before you write the plan. Save everything you decided by yourself in decisions, also when there was no other option.',
+    'Mekk gives every task and review the testing rules. Write none in the plan: no pictures, emulator, test server or full check in a task.',
     'Rules for a drawing:',
     ...DRAW_RULES,
   ].join(' '),
@@ -125,7 +130,7 @@ export const planTool = defineTool({
       .string()
       .optional()
       .describe(
-        `The one command that runs this project's checks after each task, or "skip" for one small task. ${first}`,
+        `The one command that runs this project's full check after each feature, or "skip" for one small task. ${first}`,
       ),
     details: z
       .string()

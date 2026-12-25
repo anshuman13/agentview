@@ -69,16 +69,6 @@ const pictures = z
   )
   .max(8);
 
-const screenDoneTool = defineTool({
-  name: 'screen_done',
-  description:
-    'Hand in real pictures of a screen this task built, as soon as it works. The user sees them in place of its drawing. Never a picture of the drawing. Call it again when the screen changes after it.',
-  schema: { screen: z.string().describe('Its name or id.'), pictures: pictures.min(1) },
-  async handler(r, { host }) {
-    return host.task ? host.task.shot(r) : NO_TASK;
-  },
-});
-
 const unchecked = z
   .array(z.string().min(1).max(300))
   .max(10)
@@ -213,7 +203,7 @@ export const TASK_TOOLS = [taskDoneTool, taskBlockedTool] as Tool[];
 // What the agent of a task, or of a step after the tasks of a build, hands its work in with.
 export const taskTools = (kind: TaskLink['kind']) =>
   ({
-    task: [...TASK_TOOLS, screenDoneTool],
+    task: TASK_TOOLS,
     review: [reviewDoneTool],
     recap: [recapDoneTool],
     look: [lookDoneTool, planTool, dataFindTool],

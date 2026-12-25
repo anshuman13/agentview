@@ -201,11 +201,6 @@ export class PlayedBuild {
   lost(task: number) {
     this.send({ kind: 'session_lost', ...this.live(task), reason: 'Its saved session is gone' });
   }
-  // filled: only the first state, as an agent hands in while it still builds.
-  shot(task: number, screen: string, filled = false) {
-    const pictures = this.pictures(screen).filter((p) => !filled || p.state === 'filled');
-    this.send({ kind: 'shot', ...this.live(task), screen, pictures });
-  }
   // The review or the recap that runs now.
   ends(
     out: StepOut,

@@ -181,3 +181,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **At night the page of a build asks nothing.** The night goes on around a question, so its card stands only on the page of its feature and task until the stop time, or until nothing else can go on (24 Dec 2026).
 
 **A build has no limit you did not set.** It takes as many features, steps, helpers and night searches as you ask for, and what it finds at night is built until your stop time. The limits before came from the code and nobody had asked for them (25 Dec 2026).
+
+**A build tests each finished feature once.** A task writes code, runs the quick checks and commits. The app, the emulator, the test server and all pictures wait for the review of the feature, because starting them for each task took most of the time. The rule is `TEST_RULE` in `shared/build/build.ts`, and a plan or spec cannot add to it (25 Dec 2026).

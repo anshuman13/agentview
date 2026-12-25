@@ -63,7 +63,6 @@ export class Agent {
       return { state: 'filled' as const, theme, file };
     });
   }
-  shows = (dir: string, id: string) => this.link.shot({ screen: id, pictures: this.shots(dir, id) });
   // Ends a step with what it is given, else with a result that found nothing.
   handIn(text: string, more: object = {}) {
     this.works();

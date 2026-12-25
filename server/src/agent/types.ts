@@ -1,7 +1,7 @@
 import type { McpServerDef } from '../integrations/mcpClient.js';
 import type { UnattendedLimits } from '../settings.js';
 import type { ChatTree } from '../workspace/chatTree.js';
-import type { ComparedScreen, ComparePicture } from '../../../shared/build/design.js';
+import type { ComparedScreen } from '../../../shared/build/design.js';
 import type { TurnTokens } from '../../../shared/usage/prices.js';
 import type { RawUsage, UsageKey } from '../usage/store.js';
 import type {
@@ -177,8 +177,6 @@ export type StepReport =
 // A session that works on one task of a build, or on a step of its end. Only its tools end it; the end of a turn does not.
 export type TaskLink = {
   kind: 'task' | StepReport['kind'];
-  // Real pictures of a screen the task built. Returns what the agent is told, as the two below do.
-  shot(r: { screen: string; pictures: ComparePicture[] }): string;
   step(r: StepReport): string;
   // Writes a plan for the user to decide on later. Throws why it is refused.
   plan(input: Record<string, unknown>): string;

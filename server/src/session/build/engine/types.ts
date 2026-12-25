@@ -228,8 +228,6 @@ export type BuildEvent = { at: number; room?: number; week?: number } & (
   // commits: all commits of the task so far, those from before it was sent back included.
   | ({ kind: 'task_done'; summary: string; works?: string; commits: string[] } & FromAgent)
   | ({ kind: 'task_blocked'; needs: Needs } & FromAgent)
-  // Real pictures of a screen, already copied into the design.
-  | ({ kind: 'shot'; screen: string; pictures: ComparePicture[] } & FromAgent)
   // The agent of a step handed in its result. screens: what a review found on them.
   | ({ kind: 'step_done'; out: StepOut; screens?: ComparedScreen[] } & FromAgent)
   // The process is gone: after a stop command, or by a crash or lost connection. passes: trying again can help.
