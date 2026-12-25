@@ -86,6 +86,13 @@ impl Page<'_> {
         self.cx.run_until_parked();
     }
 
+    // A click on a link of the card, which it takes at once.
+    fn follow(&mut self, link: &'static str) {
+        let at = self.cx.debug_bounds(link).expect(link).center();
+        self.cx.simulate_click(at, Modifiers::default());
+        self.cx.run_until_parked();
+    }
+
     fn sent(&mut self) -> Vec<ClientMessage> {
         self.store.read_with(self.cx, |s, _| s.sent.clone())
     }
@@ -336,4 +343,50 @@ fn a_request_you_put_off_keeps_its_half_answer_and_asks_again_here(cx: &mut Test
     let (_, replies) = page.card().read_with(page.cx, |c, _| c.filled());
     assert_eq!(replies[0].picked, ["B"]);
     assert_eq!(page.sent(), []);
+}
+
+// A command of 80 lines, which is more than the card has room for.
+fn long_command(last: &str) -> Value {
+    let lines: Vec<String> = (1..80).map(|n| format!("echo step {n}")).collect();
+    let command = format!("{}\n{last}", lines.join("\n"));
+    json!({ "kind": "permission", "id": "p1", "toolName": "Bash", "title": "Can it run this command?",
+        "input": { "command": command }, "canAlwaysAllow": true })
+}
+
+#[gpui_kit::test]
+fn a_command_that_deletes_is_allowed_after_its_end(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let mut request = long_command("rm -r old");
+    let at = request["input"]["command"].as_str().unwrap().find("rm -r old");
+    request["cantUndo"] = json!({ "parts": [{ "at": at, "text": "rm -r old" }], "says": "This deletes files." });
+    page.show("c1", &json!([request]));
+    page.click("ask-Allow");
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    page.chat.update(page.cx, |t, cx| t.allow(true, cx));
+    assert_eq!(page.sent(), []);
+    // The first click shows all of it, but not yet its end.
+    page.follow("ask-all");
+    page.click("ask-Allow");
+    assert_eq!(page.sent(), []);
+    for _ in 0..20 {
+        if page.cx.debug_bounds("ask-all").is_none() {
+            break;
+        }
+        page.follow("ask-all");
+    }
+    // There is no key for it, also not at the end.
+    std::thread::sleep(Duration::from_millis(550));
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    assert_eq!(page.sent(), []);
+    page.click("ask-Allow");
+    assert_eq!(page.sent().len(), 1);
+}
+
+#[gpui_kit::test]
+fn one_click_allows_a_folded_command_that_can_be_undone(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    page.show("c1", &json!([long_command("echo done")]));
+    assert!(page.cx.debug_bounds("ask-all").is_some());
+    page.click("ask-Allow");
+    assert_eq!(page.sent().len(), 1);
 }

@@ -463,7 +463,7 @@ sealed interface Pending {
         override val until: Long? = null,
         override val deadline: Long? = null,
     ) : Pending {
-        // Outside its chat it has Open instead of Allow, so it is read first.
+        // Allow waits until its end was read. Outside its chat it has Open instead of Allow.
         val readFirst get() = confirmFirst || cantUndo != null
     }
 }

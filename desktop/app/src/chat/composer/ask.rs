@@ -1,6 +1,7 @@
 // A question or permission request with its answer buttons. Several questions come one after the other, and what was answered
 // is kept until all of it has arrived. A permission takes the
-// keys to be read; ⌘Y, ⇧⌘Y and ⌘D answer it. Deny and Keep planning answer at once, and the chat's box then asks why. The
+// keys to be read; ⌘Y, ⇧⌘Y and ⌘D answer it. One that can't be undone has no key that allows it, and its Allow waits until
+// the end of it was on screen. Deny and Keep planning answer at once, and the chat's box then asks why. The
 // open chat shows its own requests so, and the running line a child's.
 mod put_off;
 
@@ -17,7 +18,7 @@ use gpui_kit::*;
 use serde_json::json;
 
 use super::pending::{
-    Reply, answers, asked, changes, more_after, not_sent, plan_room, read_first, reply_key, sends_on_click,
+    Reply, answers, asked, changes, danger, more_after, not_sent, plan_room, read_first, reply_key, sends_on_click,
 };
 use crate::chat::above::SHARE;
 use crate::chat::build::PANEL_W;
@@ -92,6 +93,8 @@ pub struct AskCard {
     // It asks for more than 8 lines, and Show all was clicked.
     long: bool,
     whole: bool,
+    // The end of one that is read first was on screen.
+    seen: bool,
     // What had the keys in the last frame, and whether it still has to scroll into view.
     spot: Option<Spot>,
     reveal: bool,
@@ -210,6 +213,7 @@ impl AskCard {
             behind: 0,
             long,
             whole: false,
+            seen: false,
             spot: None,
             reveal: false,
             over: None,
@@ -254,7 +258,7 @@ impl AskCard {
         self.keep(cx);
     }
 
-    // The keys that answer. False when this card has no such answer.
+    // The keys that allow. False when this card has no such answer. They do nothing on one that is read first.
     pub fn allow(&mut self, always: bool, cx: &mut Context<Self>) -> bool {
         let PendingRequest::Permission { can_always_allow, .. } = &self.request else {
             return false;
@@ -263,10 +267,31 @@ impl AskCard {
             return false;
         }
         // The press is taken: it must not allow a request of the open chat instead.
-        if !self.opens(cx) && !self.early() {
-            self.decide(true, always, cx);
+        if !read_first(&self.request) {
+            self.press(always, cx);
         }
         true
+    }
+
+    // A click on Allow or Always allow.
+    fn press(&mut self, always: bool, cx: &mut Context<Self>) {
+        if !self.waits() && !self.early() {
+            self.decide(true, always, cx);
+        }
+    }
+
+    // Allow is grey until the end was on screen.
+    fn waits(&self) -> bool {
+        read_first(&self.request) && !self.seen
+    }
+
+    // Once it is laid out: whether its end is on screen.
+    fn look(&mut self, cx: &mut Context<Self>) {
+        let left = self.scroll.max_offset().y + self.scroll.offset().y;
+        if self.waits() && (!self.long || (self.whole && left <= px(1.))) {
+            self.seen = true;
+            cx.notify();
+        }
     }
 
     // It stands in another chat and can't be undone, so it has Open instead of Allow.
@@ -321,7 +346,7 @@ impl AskCard {
         if m.platform || m.control || !self.keys.contains_focused(window, cx) {
             return false;
         }
-        let page = (self.scroll.bounds().size.height - KEPT).max(STEP);
+        let page = self.page();
         let end = self.scroll.max_offset().y;
         let reads = self.reader.is_focused(window);
         let key = stroke.key.as_str();
@@ -346,11 +371,20 @@ impl AskCard {
             "end" => end,
             _ => return false,
         };
+        self.scroll_by(by, cx);
+        true
+    }
+
+    fn scroll_by(&self, by: Pixels, cx: &mut Context<Self>) {
         let mut at = self.scroll.offset();
-        at.y = (at.y - by).max(-end).min(px(0.));
+        at.y = (at.y - by).max(-self.scroll.max_offset().y).min(px(0.));
         self.scroll.set_offset(at);
         cx.notify();
-        true
+    }
+
+    // How far a page goes.
+    fn page(&self) -> Pixels {
+        (self.scroll.bounds().size.height - KEPT).max(STEP)
     }
 
     // What takes the keys when the card comes up: the first choice of a question, or what a permission asks to do.
@@ -531,8 +565,9 @@ impl AskCard {
         cx.notify();
     }
 
-    // The text takes the height the window has left, which is known once the card has its place over the box.
-    fn fit(&mut self, card: Bounds<Pixels>, window: &Window, cx: &mut Context<Self>) {
+    // The text takes the height the window has left, which is known once the card has its place over the box. True when it
+    // is drawn again for it.
+    fn fit(&mut self, card: Bounds<Pixels>, window: &Window, cx: &mut Context<Self>) -> bool {
         let alone = self.store.read(cx).chat_id() == self.chat && card.size.width > px(PANEL_W);
         let room = if alone {
             let shown = self.scroll.bounds().size.height;
@@ -555,11 +590,13 @@ impl AskCard {
                 false => window * 0.4,
             }
         };
-        if (room - self.room).abs() >= px(1.) {
+        let other = (room - self.room).abs() >= px(1.);
+        if other {
             self.room = room;
             self.reveal = true;
             cx.notify();
         }
+        other
     }
 
     fn spot(&self, window: &Window, cx: &App) -> Option<Spot> {
@@ -650,6 +687,55 @@ impl AskCard {
             }))
     }
 
+    // The command with what can't be undone in it red.
+    fn command(&self, c: &Colors) -> StyledText {
+        let parts = match &self.request {
+            PendingRequest::Permission { cant_undo: Some(d), .. } => danger(&self.text, &d.parts),
+            _ => Vec::new(),
+        };
+        let red = HighlightStyle {
+            color: Some(c.err),
+            font_weight: Some(FontWeight::BOLD),
+            ..Default::default()
+        };
+        StyledText::new(self.text.clone()).with_highlights(parts.into_iter().map(|r| (r, red)))
+    }
+
+    // Under a text that is cut: Show all and Show less, or for one that is read first the way to its end, which is a page
+    // further with each click.
+    fn more(&self, id: &str, c: &Colors, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
+        let label = match (read_first(&self.request), self.whole) {
+            (true, _) if !self.seen => "Read to the end",
+            (true, _) => return None,
+            (false, true) => "Show less",
+            (false, false) => "Show all",
+        };
+        let link = div()
+            .id(ElementId::Name(format!("all-{id}").into()))
+            .debug_selector(|| "ask-all".into())
+            .tab_index(0)
+            .flex_none()
+            .rounded(tokens::R_ROW)
+            .border_1()
+            .border_color(transparent_black())
+            .focus_visible(|d| d.border_color(c.focus))
+            .cursor_pointer()
+            .text_size(tokens::TEXT_SMALL)
+            .text_color(c.fg_muted)
+            .hover(|d| d.text_color(c.fg_strong))
+            .child(label)
+            .on_click(cx.listener(|a, _, _, cx| {
+                if a.whole && a.waits() {
+                    a.scroll_by(a.page(), cx);
+                    return;
+                }
+                a.whole = !a.whole;
+                a.scroll.set_offset(Point::default());
+                cx.notify();
+            }));
+        Some(link)
+    }
+
     // What it asks to do: a plan and several files scroll, anything else shows 8 lines until Show all.
     fn asked(&self, id: &str, plan: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
         let several = self.files.len() > 1;
@@ -668,7 +754,7 @@ impl AskCard {
                     .font_family(tokens::FONT_CODE)
                     .text_size(tokens::TEXT_SMALL)
                     .line_height(LINE_H)
-                    .child(self.text.clone()),
+                    .child(self.command(c)),
             };
             text.on_prepaint(move |b, window, cx| {
                 let long = cut || (!several && b.size.height > short + px(1.));
@@ -692,26 +778,9 @@ impl AskCard {
                 false => d.overflow_hidden(),
             })
             .child(text);
-        let all = (self.long && !self.whole && !plan).then(|| {
-            div()
-                .id(ElementId::Name(format!("all-{id}").into()))
-                .debug_selector(|| "ask-all".into())
-                .tab_index(0)
-                .flex_none()
-                .rounded(tokens::R_ROW)
-                .border_1()
-                .border_color(transparent_black())
-                .focus_visible(|d| d.border_color(c.focus))
-                .cursor_pointer()
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .hover(|d| d.text_color(c.fg_strong))
-                .child("Show all")
-                .on_click(cx.listener(|a, _, _, cx| {
-                    a.whole = true;
-                    cx.notify();
-                }))
-        });
+        let all = (self.long && !plan).then(|| self.more(id, c, cx)).flatten();
+        let below = self.long && !plan && (!self.whole || self.waits());
+        let clip = div().relative().child(clip).children(below.then(|| fade(c.surf_bg)));
         let block = div()
             .w_full()
             .p(tokens::SPACE_8)
@@ -743,6 +812,7 @@ impl AskCard {
             title,
             detail,
             can_always_allow,
+            cant_undo,
             ..
         } = req
         else {
@@ -758,39 +828,55 @@ impl AskCard {
                 .debug_selector(|| format!("ask-{label}"))
                 .h(tokens::H_CONTROL)
         };
-        let buttons = div()
-            .flex()
-            .flex_wrap()
-            .gap(tokens::SPACE_8)
-            .child(if opens {
-                Button::new(ElementId::Name(format!("open-{id}").into()))
-                    .label("Open")
-                    .debug_selector(|| "ask-Open".into())
-                    .h(tokens::H_CONTROL)
-                    .primary()
-                    .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)))
-            } else {
-                button(if plan { "Approve" } else { "Allow" }, "⌘Y")
-                    .primary()
-                    .on_click(cx.listener(|a, _, _, cx| {
-                        a.allow(false, cx);
-                    }))
-            })
-            .child(
-                button(if plan { "Keep planning" } else { "Deny" }, "⌘D").on_click(cx.listener(|a, _, _, cx| {
-                    a.refuse(cx);
-                })),
-            );
+        let first = read_first(req);
+        let waits = self.waits();
+        let refuse = button(if plan { "Keep planning" } else { "Deny" }, "⌘D")
+            .when(first && !opens, Button::primary)
+            .on_click(cx.listener(|a, _, _, cx| {
+                a.refuse(cx);
+            }));
+        let says = cant_undo.as_ref().filter(|_| !self.long || self.whole);
+        let says = says.map(|d| note(d.says.clone(), c.err));
+        let press = cx.listener(|a, _, _, cx| a.press(false, cx));
+        let allow = if opens {
+            Button::new(ElementId::Name(format!("open-{id}").into()))
+                .label("Open")
+                .debug_selector(|| "ask-Open".into())
+                .h(tokens::H_CONTROL)
+                .primary()
+                .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)))
+        } else if first {
+            Button::new(ElementId::Name(format!("Allow-{id}").into()))
+                .label("Allow")
+                .debug_selector(|| "ask-Allow".into())
+                .h(tokens::H_CONTROL)
+                .danger()
+                .outline()
+                .disabled(waits)
+                .on_click(press)
+        } else {
+            button(if plan { "Approve" } else { "Allow" }, "⌘Y")
+                .primary()
+                .on_click(press)
+        };
+        // Deny is the main button of one that can't be undone.
+        let both = if first && !opens {
+            [refuse, allow]
+        } else {
+            [allow, refuse]
+        };
+        let buttons = div().flex().flex_wrap().gap(tokens::SPACE_8).children(both);
         let title = div()
             .flex()
             .items_start()
             .justify_between()
             .gap(tokens::SPACE_8)
             .child(head(title.clone(), c).min_w_0())
-            .child(self.menu(id, *can_always_allow && !plan && !opens, cx));
+            .child(self.menu(id, *can_always_allow && !plan && !opens && !waits, cx));
         let mut out = vec![title.into_any_element()];
         out.extend(detail.clone().map(|d| note(d, c.fg_muted)));
         out.extend(body.map(IntoElement::into_any_element));
+        out.extend(says);
         out.push(buttons.into_any_element());
         out.extend(self.later_foot(c, cx));
         out
@@ -809,7 +895,7 @@ impl AskCard {
                 let card = this.clone();
                 let m = m.when(always, |m| {
                     m.item(PopupMenuItem::new("Always allow").on_click(move |_, _, cx| {
-                        let _ = card.update(cx, |a, cx| a.allow(true, cx));
+                        let _ = card.update(cx, |a, cx| a.press(true, cx));
                     }))
                 });
                 let card = this.clone();
@@ -961,19 +1047,7 @@ impl AskCard {
             .child(self.question(self.step, question, c, cx));
         // What is below fades out.
         let more = -self.scroll.offset().y + px(1.) < self.scroll.max_offset().y;
-        let fade = more.then(|| {
-            div()
-                .absolute()
-                .bottom_0()
-                .left_0()
-                .right_0()
-                .h(tokens::SPACE_16)
-                .bg(linear_gradient(
-                    0.,
-                    linear_color_stop(c.surf_panel, 0.),
-                    linear_color_stop(c.surf_panel.opacity(0.), 1.),
-                ))
-        });
+        let fade = more.then(|| fade(c.surf_panel));
         let list = div().relative().child(list).children(fade);
         let ready = self.ready() && !self.sent;
         let shown = self.gathers() || self.replies[self.step].other || ready;
@@ -1086,6 +1160,21 @@ fn path_line(path: &str, c: &Colors) -> Div {
         .child(path.to_owned())
 }
 
+// What is below fades out into `bg`.
+fn fade(bg: Hsla) -> Div {
+    div()
+        .absolute()
+        .bottom_0()
+        .left_0()
+        .right_0()
+        .h(tokens::SPACE_16)
+        .bg(linear_gradient(
+            0.,
+            linear_color_stop(bg, 0.),
+            linear_color_stop(bg.opacity(0.), 1.),
+        ))
+}
+
 fn field(input: &Entity<InputState>) -> Div {
     // `Input` has an `h` of its own, for fields of several lines.
     let input = Styled::h(Input::new(input).small(), tokens::H_CONTROL);
@@ -1124,11 +1213,15 @@ impl Render for AskCard {
             .text_size(tokens::TEXT_BODY)
             .children(body)
             .children(asked.then_some(failed.clone()).flatten().map(|e| note(e, c.err)))
-            .when(self.scrolls(), |d| {
+            .when(self.scrolls() || self.waits(), |d| {
                 let this = cx.entity().downgrade();
                 d.relative().on_prepaint(move |b, window, cx| {
                     window.defer(cx, move |window, cx| {
-                        let _ = this.update(cx, |a, cx| a.fit(b, window, cx));
+                        let _ = this.update(cx, |a, cx| {
+                            if !a.scrolls() || !a.fit(b, window, cx) {
+                                a.look(cx);
+                            }
+                        });
                     });
                 })
             });

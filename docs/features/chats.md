@@ -61,7 +61,7 @@ Redacted blocks arrive empty and Codex chats send none.
 - **Header**: the title on one line, in full in its tooltip, the [branch](#a-worktree-per-chat) at its right, and for a chat started from another one a back arrow with
   "Started from <title>"
 - **Permission card** (`composer/ask.rs`): the command, an edit's path with its removed and added lines, a new file's path and text
-  (`changes` in `composer/pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all. A
+  (`changes` in `composer/pending.rs`, `Snippet` in `diff/`), or each input of any other tool, up to 8 lines and then Show all, which Show less folds again. Allow works at once. A
   request for several files, as Codex makes, shows each under its own path in one text that scrolls. A path says "New",
   "Deleted", "Moved to ..." or "every match" (the text is replaced everywhere in the file) where that holds, on the
   phone too (`edit-files.json`). A plan,
@@ -88,6 +88,9 @@ Redacted blocks arrive empty and Codex chats send none.
   dangerous parts and one text that says what they do (`cantUndo` in `shared/protocol.ts`, examples in `cant-undo.json`). Outside
   its chat it has Open instead of Allow: in a child's row on the Mac, and in the phone's chat list, notifications and Mordin's
   cards. Deny works everywhere
+- **Read to the end**: a request that can't be undone shows its dangerous part in red and says what it does under the
+  command. Deny is the main button, and Allow is grey until the end of the command was on screen. A long one has Read to
+  the end in the place of Show all. ⌘Y does nothing on it (`waits` in `composer/ask.rs`, phone `chat/composer/CutBody.kt`)
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter goes to the box, and
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that answers does
   nothing in the first 0.5 s of a card, so one that is held does not answer the next request too

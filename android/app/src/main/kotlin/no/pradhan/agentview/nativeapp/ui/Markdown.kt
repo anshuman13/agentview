@@ -233,8 +233,15 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
     }
 }
 
+// `red` are the places in the text that warn.
 @Composable
-fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, runnable: Boolean = true) {
+fun CodeBlock(
+    text: String,
+    lang: String = "",
+    modifier: Modifier = Modifier,
+    runnable: Boolean = true,
+    red: List<IntRange> = emptyList()
+) {
     val copyText = rememberCopyText()
     val run = LocalRunShell.current?.takeIf { runnable && runsInTerminal(lang) }
     val colors = LocalCodeColors.current
@@ -249,8 +256,10 @@ fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, ru
             if (run != null) IconBtn("play", "Run in terminal", { run(text.trim()) })
             IconBtn("copy", "Copy code", { copyText(text, "Code") })
         }
+        val code = colors?.invoke(text, lang) ?: AnnotatedString(text)
+        val warns = SpanStyle(av.err, fontWeight = FontWeight.Bold)
         Text(
-            colors?.invoke(text, lang) ?: AnnotatedString(text),
+            if (red.isEmpty()) code else code.marked(red, warns),
             style = Mono,
             color = av.fg,
             softWrap = codeWrap,
@@ -258,6 +267,14 @@ fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, ru
                 .then(if (codeWrap) Modifier else Modifier.edgeFade(scroll).horizontalScroll(scroll))
                 .padding(Tokens.sp6),
         )
+    }
+}
+
+private fun AnnotatedString.marked(at: List<IntRange>, style: SpanStyle) = buildAnnotatedString {
+    append(this@marked)
+    for (r in at) {
+        val start = r.first.coerceIn(0, length)
+        addStyle(style, start, (r.last + 1).coerceIn(start, length))
     }
 }
 

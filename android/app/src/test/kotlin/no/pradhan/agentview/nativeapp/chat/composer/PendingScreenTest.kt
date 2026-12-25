@@ -16,10 +16,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
+import no.pradhan.agentview.nativeapp.net.CantUndo
+import no.pradhan.agentview.nativeapp.net.DangerPart
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.answerCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
@@ -79,6 +82,37 @@ class PendingScreenTest {
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", false)), fx.sent.toList())
         assertEquals(setOf(fx.hub.store.wanted), fx.hub.denied.value.keys)
+    }
+
+    private fun long(last: String) = command(1).copy(
+        input = JsonObject(mapOf("command" to JsonPrimitive((1..80).joinToString("\n") { "echo $it" } + "\n$last")))
+    )
+
+    @Test fun aCommandThatDeletesIsAllowedAfterItsEnd() {
+        val p = long("rm -r old").let {
+            val at = it.input.getValue("command").jsonPrimitive.content.indexOf("rm -r old")
+            it.copy(cantUndo = CantUndo(listOf(DangerPart(at, "rm -r old")), "This deletes files."))
+        }
+        rule.setContent { AgentViewTheme("light") { PendingList(listOf(p), "default", fx.hub, "claude") } }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("Allow").assertIsNotEnabled()
+        rule.onNodeWithText("Read to the end").performClick()
+        rule.onNodeWithText("Allow").assertIsNotEnabled()
+        rule.onNodeWithText("This deletes files.").performScrollTo()
+        rule.onNodeWithText("Allow").performScrollTo().performClick()
+        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        assertEquals(listOf(permissionCmd("p1", true)), fx.sent.toList())
+    }
+
+    @Test fun oneTapAllowsAFoldedCommandThatCanBeUndone() {
+        rule.setContent {
+            AgentViewTheme("light") { PendingList(listOf(long("echo done")), "default", fx.hub, "claude") }
+        }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("Show all").assertExists()
+        rule.onNodeWithText("Allow").performScrollTo().performClick()
+        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        assertEquals(listOf(permissionCmd("p1", true)), fx.sent.toList())
     }
 
     // The answers go out as the picked labels in their order and the typed words, all with the last question.

@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -149,11 +150,12 @@ private fun AllowWays(p: Pending.Permission, hub: Hub, auto: Boolean, close: () 
 @Composable
 fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
     val open = LocalCardChat.current?.open?.takeIf { p.readFirst }
-    val more = @Composable { MoreWays(p, hub) { close -> if (open == null) AllowWays(p, hub, auto, close) } }
+    var seen by remember(p.id) { mutableStateOf(!p.readFirst) }
+    val more = @Composable { MoreWays(p, hub) { close -> if (open == null && seen) AllowWays(p, hub, auto, close) } }
     AskCard(p.title, trailing = more) {
         if (p.detail.isNotEmpty() && p.detail != p.title) Desc(p.detail)
-        PermissionBody(p)
-        Decision(p, hub, "Allow", "Deny", open)
+        PermissionBody(p) { seen = true }
+        Decision(p, hub, "Allow", "Deny", open, seen)
     }
 }
 
@@ -217,7 +219,7 @@ private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: Str
 }
 
 // Both answer at once; after a no the chat's box asks why. The comments made on a plan go with it. onOpen: it has Open
-// instead of `yes`.
+// instead of `yes`. `no` is the main button of one that is read first, whose `yes` waits until its end was `seen`.
 @Composable
 private fun Decision(
     p: Pending.Permission,
@@ -225,22 +227,40 @@ private fun Decision(
     yes: String,
     no: String,
     onOpen: (() -> Unit)? = null,
+    seen: Boolean = true,
     comments: () -> String = { "" }
 ) {
     val chat = LocalCardChat.current?.id
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         val allow = { hub.permission(p.id, true, chat = chat) }
-        if (onOpen != null) Primary("Open", onOpen) else Primary(yes) { allow() }
-        Secondary(no) { hub.deny(p.id, chat, comments()) }
+        val deny = { hub.deny(p.id, chat, comments()) }
+        if (p.readFirst && onOpen == null) {
+            Primary(no, deny)
+            Button(yes, allow, variant = ButtonVariant.Danger, size = ButtonSize.Lg, enabled = seen, fill = true)
+        } else {
+            if (onOpen != null) Primary("Open", onOpen) else Primary(yes, allow)
+            Secondary(no, onClick = deny)
+        }
+    }
+}
+
+// onEnd: the last of it is on screen.
+@Composable
+private fun PermissionBody(p: Pending.Permission, onEnd: () -> Unit) {
+    if (p.toolName == "Bash") {
+        CommandBody(p, p.input.s("command"), onEnd)
+    } else {
+        Column(
+            Modifier.onGloballyPositioned { if (it.endShows()) onEnd() },
+            verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+        ) { InputBody(p) }
     }
 }
 
 @Composable
-private fun PermissionBody(p: Pending.Permission) {
+private fun InputBody(p: Pending.Permission) {
     val input = p.input
     when (p.toolName) {
-        "Bash" ->
-            CodeBlock(input.s("command"), "bash", Modifier.heightIn(max = Tokens.scrollMid), runnable = false)
         "Edit", "Write", "MultiEdit" -> EditBody(p.toolName, input)
         "WebFetch" -> {
             Text(input.s("url"), style = Mono, color = av.fg)
@@ -251,7 +271,7 @@ private fun PermissionBody(p: Pending.Permission) {
             val rows = input.entries
                 .map { (k, v) -> k to (if (v is JsonPrimitive && v.isString) v.content else v.toString()) }
                 .filter { it.second.isNotEmpty() }
-            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) { rows.forEach { (k, v) -> KeyValue(k, v) } }
+            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) { rows.forEach { (k, v) -> KeyValue(k, v, p.readFirst) } }
         }
     }
 }
@@ -269,8 +289,8 @@ private fun EditBody(tool: String, input: JsonObject) {
 }
 
 @Composable
-private fun KeyValue(k: String, v: String) {
-    var open by rememberSaveable(k, v) { mutableStateOf(false) }
+private fun KeyValue(k: String, v: String, whole: Boolean) {
+    var open by rememberSaveable(k, v) { mutableStateOf(whole) }
     val long = v.length > LONG_VALUE_CHARS || v.lines().size > LONG_VALUE_LINES
     Column {
         Text(k, style = Mono, color = av.fgMuted)

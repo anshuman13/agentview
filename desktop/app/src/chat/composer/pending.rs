@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::net::NOT_CONNECTED;
-use crate::protocol::{PendingQuestion, PendingRequest};
+use crate::protocol::{DangerPart, PendingQuestion, PendingRequest};
 
 // What was picked and written on one question. Something else counts once it has words. The phone has the same in
 // PendingLogic.kt (`shared/fixtures/ask-replies.json`).
@@ -106,6 +107,31 @@ pub fn asked(tool: &str, input: &Value) -> String {
 // It is read in its chat first, where another place has Open instead of Allow (`shared/fixtures/ask-words.json`).
 pub fn read_first(request: &PendingRequest) -> bool {
     matches!(request, PendingRequest::Permission { confirm_first, cant_undo, .. } if *confirm_first || cant_undo.is_some())
+}
+
+// Where the parts that can't be undone stand in the command, in bytes and in order. The server counts UTF-16 units
+// (`shared/fixtures/cant-undo.json`).
+pub fn danger(text: &str, parts: &[DangerPart]) -> Vec<Range<usize>> {
+    let start = |at: usize| {
+        let mut units = 0;
+        let found = text.char_indices().find(|(_, ch)| {
+            let here = units;
+            units += ch.len_utf16();
+            here >= at
+        });
+        found.map(|(i, _)| i)
+    };
+    let mut found: Vec<Range<usize>> = parts
+        .iter()
+        .filter_map(|p| {
+            let from = start(p.at)?;
+            let range = from..from + p.text.len();
+            (text.get(range.clone()) == Some(p.text.as_str())).then_some(range)
+        })
+        .collect();
+    found.sort_by_key(|r| r.start);
+    found.dedup_by(|next, before| next.start < before.end);
+    found
 }
 
 // After Deny the box asks why, until a request comes up that was not open yet (`shared/fixtures/ask-why.json`, phone
@@ -254,6 +280,41 @@ mod tests {
             let request: PendingRequest = serde_json::from_value(c["request"].clone()).unwrap();
             let yes = if read_first(&request) { "Open" } else { "Allow" };
             assert_eq!(serde_json::json!([yes, "Deny"]), c["elsewhere"], "{}", c["name"]);
+        }
+    }
+
+    #[test]
+    fn the_part_that_cant_be_undone_is_found_in_the_command() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/cant-undo.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in &cases {
+            let command = c["command"].as_str().unwrap();
+            let texts: Vec<&str> = c["parts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
+            let mut from = 0;
+            let parts: Vec<DangerPart> = texts
+                .iter()
+                .enumerate()
+                .map(|(i, text)| {
+                    let at = c["at"][i].as_u64().map_or_else(
+                        || {
+                            let at = from + command[from..].find(text).unwrap();
+                            from = at + text.len();
+                            command[..at].encode_utf16().count()
+                        },
+                        |at| usize::try_from(at).unwrap(),
+                    );
+                    let text = (*text).to_owned();
+                    DangerPart { at, text }
+                })
+                .collect();
+            let found = danger(command, &parts);
+            let got: Vec<&str> = found.into_iter().map(|r| &command[r]).collect();
+            assert_eq!(got, texts, "{}", c["name"]);
         }
     }
 

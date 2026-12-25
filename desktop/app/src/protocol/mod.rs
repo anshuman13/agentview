@@ -20,7 +20,9 @@ pub use design::{
 };
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk, Sending};
 pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask, SpawnedBuild, TaskCommit};
-pub use session::{LiveChat, PendingOption, PendingQuestion, PendingRequest, RestartWait, ServerState, SessionInfo};
+pub use session::{
+    DangerPart, LiveChat, PendingOption, PendingQuestion, PendingRequest, RestartWait, ServerState, SessionInfo,
+};
 
 use serde::Deserialize;
 use serde_json::Value;
