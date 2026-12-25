@@ -177,12 +177,13 @@ Redacted blocks arrive empty and Codex chats send none.
   - Compare shows the approved version with the built picture under it, its differences numbered on it and listed, then Send back
     and Looks right, also for a screen that waits to go back. A picture that is missing says why, and a comparison that
     stopped has Try again
-- **Waiting messages** (`waiting.rs`, `queue-strip.json`): under the running line, one line each with Remove and Send now (icons with a tooltip);
-  more than two are a count that opens. After a stop, while they wait for you, the first one shows under the count with
-  its buttons. The line says what they wait for: Send now, or the time a usage limit resets. One
-  that goes at the agent's next step says nothing. Remove puts the text back in the box, in front of anything typed, so it is also how you edit. In
-  an empty box ↑ takes the last one back and ⌘Enter sends the first one now; the box's hint says so while one waits. One
-  the agent had read by then stays in the chat and says "Already read"
+- **Waiting messages** (`waiting/`, `queue-strip.json`): the next one is a line above the box, "Next: ...", with how many
+  wait or what they wait for (Send now, or the time a usage limit resets) and Send now. A click opens Waiting messages
+  (`waiting/page.rs`) in the place of the conversation, which moves to the right: all of them in the order they are read.
+  A click on one reads and changes it where it stands; its files stay. Remove and Remove all offer Undo for 8 seconds. One the
+  agent read while you changed it says so, and your words can go as a new message. In an empty box ↑ takes the last one back
+  into it and ⌘Enter sends the first one now; the box's hint says so while one waits. One the agent had read by then
+  stays in the chat and says "Already read"
 - **Review card**: Keep and Undo per hunk and file, and Keep all
 - **More**, in the permission menu of an open chat and on the page of a new one (`start/more.rs`): the permission (Ask me, Auto or
   I check after each answer) and how the chat writes (Short or With reasons), which Codex does not have. A change counts
@@ -259,13 +260,10 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   right part says how many other chats need you, else how many run, by the counts Sessions uses, and opens the Chats
   sheet. A build or side chat of this chat counts on the left only. The line is away when nothing runs, and while you scroll down
   or type it shows only when something needs you
-- **Waiting messages** (`chat/waiting/`, `shared/fixtures/queue-strip.json`): between the running line and the box, never in
-  the chat: one line each, with a file mark, and what they wait for (Send now, or the time a usage limit resets; one that
-  goes at the next step says nothing). Send now is an icon at the end of each line, except while the chat compacts. More than two are a count, and
-  while you scroll down or type two are as well, so the strip takes one row. A tap on the rest
-  lists them in full with Remove and Send now as icons. Remove puts the text back in the box, in front of
-  anything typed, with an empty line between them. One the agent had read by then
-  stays in the chat and says "Already read". A message written offline waits here too, until the phone can send it
+- **Waiting messages** (`chat/waiting/`, `shared/fixtures/queue-strip.json`): the next one is a line between the running
+  line and the box, as on the Mac, with Send now except while the chat compacts. A tap opens the page Waiting messages:
+  a tap on one opens a sheet to read, change or remove it, and Remove all is at the top. Both removals offer Undo. A
+  message written offline waits here too, last, until the phone can send it
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
   chats (from `/subtask`, while they are open; one with a new answer still counts on the line) and To do. Commands
   left running in the background neither count on the line nor show in the sheet. A chat on a coding job has the run's
@@ -323,6 +321,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 - Remove takes back any message Claude has not read, also one it was already handed: the CLI says per message when it is
   queued and read (`stream/handed.ts`). One it read by then stays in the chat with `alreadyRead`. The server marks a
   waiting message `removable`; Codex cannot give back a message it was handed, so that one is not
+- A changed message keeps its place: Claude reads what it was handed in that order, so the ones after it are taken back
+  and handed again (`handAgain` in `messageQueue.ts`). Undo of a removal (`requeue`) puts each back where it was; in a chat
+  that rests they wait for Send now. The server forgets what was removed when it restarts
 - At a usage limit the chat moves to the other Claude account and the queue goes on there. Without another account it
   waits and goes by itself a minute after the reset, also after a restart; Send now and Remove work meanwhile
 - A message is one request to the Mac and lands or fails visibly; on the phone it returns to the box after three failed

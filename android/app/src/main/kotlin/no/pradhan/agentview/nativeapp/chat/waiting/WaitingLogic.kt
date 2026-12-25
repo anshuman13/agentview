@@ -3,8 +3,8 @@ package no.pradhan.agentview.nativeapp.chat.waiting
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Queued
 
-// The messages the agent has not read, in the strip above the box; the desktop's chat/waiting.rs runs the same cases
-// (shared/fixtures/queue-strip.json).
+// The messages the agent has not read, as a line above the box and on their own page. The desktop's chat/waiting runs
+// the same cases (shared/fixtures/queue-strip.json).
 
 enum class WaitingAction(val label: String, val icon: String) { Remove("Remove", "close"), SendNow("Send now", "send") }
 
@@ -23,7 +23,6 @@ data class WaitingMessage(
     val line get() = text.replace(SPACES, " ")
 }
 
-private const val SHOWN = 2
 private val SPACES = Regex("""\s+""")
 private val GAPS = Regex("""[ \t]{2,}""")
 private val FILE = Regex("""\[(?:Image|File): ([^\]]+)]""")
@@ -67,5 +66,7 @@ fun waitingLine(count: Int, held: Boolean, until: String?, compacting: Boolean):
 
 fun unsentLine(count: Int) = if (count == 1) "Waiting to send" else "$count waiting to send"
 
-// More than two are only a count.
-fun waitingFolds(count: Int) = count > SHOWN
+// The line above the box.
+fun waitingNext(messages: List<WaitingMessage>) = messages.firstOrNull()?.let { "Next: ${it.line}" }.orEmpty()
+
+fun removedText(count: Int) = if (count == 1) "Message removed" else "$count messages removed"

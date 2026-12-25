@@ -1087,7 +1087,7 @@ impl Shell {
             Page::Memory => self.memory.update(cx, |p, cx| p.undo_last(cx)),
             Page::Board | Page::Projects => self.board.update(cx, |p, cx| p.undo_last(cx)),
             Page::Jobs => self.jobs.update(cx, |p, cx| p.undo_last(cx)),
-            _ if self.chat_shows => self.transcript.update(cx, |t, cx| t.undo_learned(cx)),
+            _ if self.chat_shows => self.transcript.update(cx, |t, cx| t.undo_last(cx)),
             _ => {}
         }
     }

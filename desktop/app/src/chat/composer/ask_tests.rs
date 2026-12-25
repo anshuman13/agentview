@@ -62,7 +62,7 @@ impl Page<'_> {
         }
     }
 
-    fn say(&mut self, msg: &Value) {
+    pub fn say(&mut self, msg: &Value) {
         let msg = parse_message(&msg.to_string()).expect("message");
         self.store
             .update(self.cx, |s, cx| s.take(StreamEvent::Message(Box::new(msg)), cx));

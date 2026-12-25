@@ -105,7 +105,7 @@ export function saveWhenNew(chat: AgentSession) {
 // Saves soon when a chat's queued messages or scheduled jobs differ from the last ones seen, so a crash keeps them.
 const seen = new WeakMap<AgentSession, string>();
 export function savedChanged(chat: AgentSession) {
-  const key = JSON.stringify([chat.queuedMessages.map((m) => m.id), chat.state.session.queueHeld, chat.crons]);
+  const key = JSON.stringify([chat.queuedMessages, chat.state.session.queueHeld, chat.crons]);
   if ((seen.get(chat) ?? '') === key) return;
   seen.set(chat, key);
   saveSoon();

@@ -47,7 +47,8 @@ use transcript::learned::LearnedLine;
 use transcript::marked::Marked;
 use transcript::place::{Place, Seek};
 use transcript::row::RowView;
-use waiting::{Ask, TakenBack, Waiting};
+use waiting::page::WaitingPage;
+use waiting::{Ask, ShowAll, TakenBack, Waiting};
 
 use crate::design::step::DesignStep;
 use crate::design::step::cards::card;
@@ -87,6 +88,8 @@ pub struct Transcript {
     designs: bool,
     running: Fitted<Running>,
     waiting: Fitted<Waiting>,
+    // All that waits, in the place of the conversation.
+    waiting_page: Entity<WaitingPage>,
     // What the newest turn taught Memory, once the hub is there.
     learned: Option<Fitted<LearnedLine>>,
     // The width the shell gives the chat and its build's list, and what of it the chat has: the heights of its rows and
@@ -146,6 +149,7 @@ impl Transcript {
         let setup = cx.new(|cx| Setup::new(store.read(cx).api(), window, cx));
         let running = cx.new(|cx| Running::new(store.clone(), drafts.clone(), cx));
         let waiting = cx.new(|cx| Waiting::new(store.clone(), cx));
+        let waiting_page = cx.new(|cx| WaitingPage::new(store.clone(), window, cx));
         let subs = vec![
             // They come and go with the build, the work and the messages.
             cx.observe(&build, |t, build, cx| {
@@ -172,6 +176,10 @@ impl Transcript {
             cx.observe(&build_line, |_, _, cx| cx.notify()),
             cx.observe(&running, |_, _, cx| cx.notify()),
             cx.observe(&waiting, |_, _, cx| cx.notify()),
+            cx.observe(&waiting_page, |_, _, cx| cx.notify()),
+            cx.subscribe(&waiting, |t, _, _: &ShowAll, cx| {
+                t.waiting_page.update(cx, |p, cx| p.show(cx))
+            }),
             cx.subscribe_in(&waiting, window, |t, _, back: &TakenBack, window, cx| {
                 t.composer.update(cx, |c, cx| c.take_back(&back.0, window, cx));
             }),
@@ -198,6 +206,7 @@ impl Transcript {
             designs: false,
             running: Fitted::new(running, cx),
             waiting: Fitted::new(waiting, cx),
+            waiting_page,
             learned: None,
             store: store.clone(),
             scroller,
@@ -246,7 +255,11 @@ impl Transcript {
         self.learned = Some(Fitted::new(line, cx));
     }
 
-    pub fn undo_learned(&self, cx: &mut App) {
+    // Does what the Undo on screen does.
+    pub fn undo_last(&self, cx: &mut App) {
+        if self.waiting_page.update(cx, WaitingPage::undo) {
+            return;
+        }
         if let Some(l) = &self.learned {
             l.view.update(cx, |l, cx| l.take_back(cx));
         }
@@ -267,6 +280,7 @@ impl Transcript {
             "design": self.build_line.view.read(cx).design_state(),
             "running": self.running.view.read(cx).bridge_state(),
             "waiting": self.waiting.view.read(cx).bridge_state(),
+            "waitingPage": self.waiting_page.read(cx).bridge_state(cx),
             "reading": self.asks.cards().any(|card| card.read(cx).reading()),
             "next": next::next(self.store.read(cx)).map(next::title),
             "archived": self.archived_state(cx),
@@ -726,15 +740,24 @@ impl Render for Transcript {
         }
         // What is read whole takes the page's place, with the chat at its right.
         let reads = self.asks.cards().find(|card| card.read(cx).reading());
-        let paged = match &reads {
-            Some(_) => Some(build::talk_width(f32::from(room)).map_or(Layout::Alone, Layout::Beside)),
-            None => paged,
+        let waits = reads.is_none() && self.waiting_page.read(cx).is_open();
+        // A page of this file's own is over that of a build.
+        let covers = waits || reads.is_some();
+        let paged = match covers {
+            true => Some(build::talk_width(f32::from(room)).map_or(Layout::Alone, Layout::Beside)),
+            false => paged,
         };
         let read = reads.as_ref().map(Entity::downgrade);
         self.composer.update(cx, |b, cx| b.read_beside(read, cx));
         // The build's page is drawn again only when it changes itself.
         let page = |w: DefiniteLength| match &reads {
             Some(card) => div().w(w).h_full().flex_none().child(card.clone()).into_any_element(),
+            None if waits => div()
+                .w(w)
+                .h_full()
+                .flex_none()
+                .child(self.waiting_page.clone())
+                .into_any_element(),
             None => self
                 .page
                 .clone()
@@ -890,7 +913,7 @@ impl Render for Transcript {
         let chat = if empty {
             chat.justify_center().child(foot)
         } else {
-            let head = match paged && reads.is_none() {
+            let head = match paged && !covers {
                 // The page's header stands beside it.
                 true if page.is_some() => None,
                 true => Some(self.back_to_page(&c, cx).into_any_element()),

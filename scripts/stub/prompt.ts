@@ -200,6 +200,7 @@ export class Talk {
   // Handed to the agent and not read, waiting for a turn of their own, and the ones Stop holds back.
   private handed: UserEvent[] = [];
   private queued: UserEvent[] = [];
+  private removed = new Map<string, UserEvent>();
   private held: { ids: Set<string>; followed: boolean } | null = null;
   private openStep: string | null = null;
   // The request that waits for an answer, and what comes after it.
@@ -238,6 +239,15 @@ export class Talk {
         return true;
       case 'unqueue':
         this.unqueue(msg.id);
+        return true;
+      case 'unqueue_all':
+        for (const id of msg.ids) this.unqueue(id);
+        return true;
+      case 'requeue':
+        this.requeue(msg.ids);
+        return true;
+      case 'change_queued':
+        this.change(msg.id, msg.text);
         return true;
       case 'interrupt':
         this.stop();
@@ -328,9 +338,29 @@ export class Talk {
     this.steer(ev.text);
   }
   private unqueue(id: string) {
-    if (this.drop(id)) return this.init();
+    const gone = this.drop(id);
+    if (gone) {
+      this.removed.set(id, gone);
+      return this.init();
+    }
     const ev = this.state.events.find((e) => e.id === id);
     if (ev?.kind === 'user') this.event({ ...ev, alreadyRead: true });
+  }
+  // Undo: they wait again in the order they were written, for Send now when the chat rests.
+  private requeue(ids: string[]) {
+    const back = ids.flatMap((id) => this.removed.get(id) ?? []);
+    for (const ev of back) this.removed.delete(ev.id);
+    const waiting = [...this.queued, ...this.handed, ...back].sort((a, b) => a.at - b.at);
+    this.state.events = [...this.state.events.filter((e) => !waiting.some((w) => w.id === e.id)), ...waiting];
+    this.queued = [...this.queued, ...back].sort((a, b) => a.at - b.at);
+    if (!this.running) this.hold(true);
+    this.init();
+  }
+  private change(id: string, text: string) {
+    const ev = [...this.queued, ...this.handed].find((e) => e.id === id);
+    if (ev) return this.event(Object.assign(ev, { text }));
+    const read = this.state.events.find((e) => e.id === id);
+    if (read?.kind === 'user') this.event({ ...read, alreadyRead: true });
   }
   // Takes a waiting message out of the chat.
   private drop(id: string) {

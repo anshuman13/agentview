@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::waiting::{Held, acted, folds, line, waiting};
+use super::waiting::{Held, acted, line, next, waiting};
 use super::{Kind, Reply, Row, answers, line_count, plan, rows, sends_on_click, step_label};
 use crate::protocol::{ChatEvent, PendingOption, PendingQuestion, Sending};
 use serde_json::json;
@@ -451,7 +451,7 @@ struct Strip {
     compacting: bool,
     messages: Vec<serde_json::Value>,
     line: String,
-    folds: bool,
+    next: String,
     rows: Vec<serde_json::Value>,
 }
 
@@ -488,7 +488,7 @@ fn waiting_messages_read_as_the_shared_list_says() {
         };
         let got = waiting(&events);
         assert_eq!(line(got.len(), &held, c.compacting), c.line, "{}", c.name);
-        assert_eq!(folds(got.len()), c.folds, "{}", c.name);
+        assert_eq!(next(&got).unwrap_or_default(), c.next, "{}", c.name);
         let rows: Vec<_> = got
             .iter()
             .map(|m| json!({ "id": m.id, "text": m.text, "files": m.files, "actions": m.actions(c.compacting) }))

@@ -584,8 +584,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     fun savedChats() = titles.list()
 
-    fun cancelQueued(id: String) = outbox.cancel(id)
-
     internal fun flushOutbox() {
         if (readOnly || flushing?.isActive == true) return
         flushing = viewModelScope.launch {

@@ -2,15 +2,11 @@ package no.pradhan.agentview.nativeapp.app.hub
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.composer.Reply
-import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
-import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
 import no.pradhan.agentview.nativeapp.chat.lastModelKey
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey
@@ -56,7 +52,6 @@ import no.pradhan.agentview.nativeapp.net.setOutputStyleCmd
 import no.pradhan.agentview.nativeapp.net.setReviewCmd
 import no.pradhan.agentview.nativeapp.net.steerCmd
 import no.pradhan.agentview.nativeapp.net.stopTaskCmd
-import no.pradhan.agentview.nativeapp.net.unqueueCmd
 import no.pradhan.agentview.nativeapp.net.usageCmd
 import no.pradhan.agentview.nativeapp.workspace.TermTab
 import no.pradhan.agentview.nativeapp.workspace.parseTerms
@@ -261,39 +256,6 @@ fun Hub.deny(id: String, chat: String? = null, note: String = "", done: (Boolean
 fun Hub.allowBlocked(id: String) = post(allowBlockedCmd(id), store.wanted)
 
 fun Hub.sendNow(id: String, chat: String, done: () -> Unit = {}) = post(sendNowCmd(id), chat) { done() }
-
-// Takes a waiting message back. Its text returns to the box, unless the agent had read it by then.
-fun Hub.takeBack(id: String, chat: String, text: String, done: () -> Unit = {}) = post(unqueueCmd(id), chat) { ok ->
-    if (!ok || readOnly) return@post done()
-    viewModelScope.launch {
-        // The answer can be here before the event that says what came of it.
-        val after = withTimeoutOrNull(TAKEN_BACK_WAIT_MS) {
-            store.state.first { s -> s.shownId != chat || s.events.none { it.id == id && it.queued } }
-        }
-        val read = after?.shownId == chat && after.events.any { it.id == id }
-        if (!read) backInBox(chat, text)
-        done()
-    }
-}
-
-// Takes back a message that never left the phone.
-fun Hub.cancelUnsent(id: String, chat: String, text: String) {
-    // Gone already when it was just sent.
-    if (outbox.items.value.none { it.id == id }) return
-    cancelQueued(id)
-    backInBox(chat, text)
-}
-
-// In front of what is typed, with an empty line between them; the files of both stay.
-private fun Hub.backInBox(chat: String, text: String) {
-    val typed = splitMarks(draft(chat))
-    val back = splitMarks(text)
-    val body = listOf(back.body.trimEnd(), typed.body).filter(String::isNotBlank).joinToString("\n\n")
-    setDraft(chat, joinMarks(body, back.marks + typed.marks))
-    draftChanged.tryEmit(chat)
-}
-
-private const val TAKEN_BACK_WAIT_MS = 5_000L
 
 fun Hub.runInTerminal(cmd: String): Boolean {
     if (!writes.allowed()) return false

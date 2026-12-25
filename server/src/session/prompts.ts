@@ -34,22 +34,30 @@ export class Prompts {
     return this.prompt(last.text);
   }
 
+  // Whether a message can join the turn that runs, read at its next step.
+  joins(text: string) {
+    const { running, compacting, stopping } = this.s.state.session;
+    return (
+      this.s.driver.capabilities.steering !== false &&
+      running &&
+      !compacting &&
+      !stopping &&
+      !this.s.build.designActs.isOpen &&
+      !text.trim().startsWith('/') &&
+      this.s.driver.attached
+    );
+  }
+
+  hand(text: string, id: string) {
+    this.s.driver.send(expandChatMentions(text, this.s.transcriptPath), id, 'next');
+  }
+
   async queueNext(text: string, id: string = randomUUID(), voice = false) {
     if (this.known(id)) return;
-    const { running, compacting, stopping } = this.s.state.session;
-    if (
-      this.s.driver.capabilities.steering === false ||
-      !running ||
-      compacting ||
-      stopping ||
-      this.s.build.designActs.isOpen ||
-      text.trim().startsWith('/') ||
-      !this.s.driver.attached
-    )
-      return this.prompt(text, id, voice);
+    if (!this.joins(text)) return this.prompt(text, id, voice);
     this.s.waiting.follow();
     this.s.waiting.holdMidTurn(text, id, voice);
-    this.s.driver.send(expandChatMentions(text, this.s.transcriptPath), id, 'next');
+    this.hand(text, id);
   }
 
   async sendNow(id: string) {

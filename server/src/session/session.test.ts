@@ -216,6 +216,87 @@ describe('AgentSession turns', () => {
     expect(event('m1')).toBeUndefined();
   });
 
+  // What waits: the texts in the order they are read.
+  const texts = (s: AgentSession) => s.queuedMessages.map((m) => m.text);
+  const shown = (s: AgentSession) => s.state.events.flatMap((e) => (e.kind === 'user' && e.queued ? [e.text] : []));
+
+  it('changes a held message where it stands', async () => {
+    const { s } = await waitingTwo(true);
+    await s.prompt('last', 'h2');
+    await command(s, { type: 'change_queued', id: 'h1', text: 'later, but better' });
+    expect(texts(s)).toEqual(['later, but better', 'read at next step', 'last']);
+    expect(shown(s)).toEqual(texts(s));
+  });
+
+  it('changes a message Claude was handed, and hands it the later ones again so the order stays', async () => {
+    const { s, cancel, report } = await waitingTwo(true);
+    await s.queueNext('second', 'm2');
+    await s.queueNext('third', 'm3');
+    for (const id of ['m1', 'm2', 'm3']) report(id, 'queued');
+    const send = vi.spyOn(s.driver, 'send');
+    await command(s, { type: 'change_queued', id: 'm2', text: 'second, changed' });
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls).toEqual([
+      ['second, changed', 'm2', 'next'],
+      ['third', 'm3', 'next'],
+    ]);
+    expect(texts(s)).toEqual(['later', 'read at next step', 'second, changed', 'third']);
+    expect(shown(s)).toEqual(texts(s));
+  });
+
+  it('keeps the old words of a message that was read while you changed it, and says so', async () => {
+    const { s, report, event } = await waitingTwo(false);
+    report('m1', 'queued');
+    const answer = s.waiting.change('m1', 'too late');
+    report('m1', 'started');
+    expect(await answer).toBe(false);
+    expect(event('m1')).toMatchObject({ text: 'read at next step', queued: false, alreadyRead: true });
+  });
+
+  it('a change during a Stop lands in the message that then waits for you', async () => {
+    const { s, report, event } = await waitingTwo(true);
+    report('m1', 'queued');
+    const answer = s.waiting.change('m1', 'changed');
+    (s.driver as unknown as { input: { clear(): void } }).input.clear();
+    await s.interrupt();
+    expect(await answer).toBe(true);
+    expect(event('m1')).toMatchObject({ text: 'changed', queued: true });
+    expect(texts(s)).toEqual(['later', 'changed']);
+  });
+
+  it('removes 20 messages at once and brings them back where they were', async () => {
+    const { s, report } = await waitingTwo(true);
+    report('m1', 'queued');
+    const ids = ['h1', 'm1', ...Array.from({ length: 18 }, (_, i) => `q${i}`)];
+    for (const id of ids.slice(2)) await s.prompt(`text ${id}`, id);
+    await s.prompt('stays', 'z');
+    const before = texts(s);
+    const inits: ServerMessage[] = [];
+    s.onMessage((m) => void (m.type === 'init' && inits.push(m)));
+    await command(s, { type: 'unqueue_all', ids });
+    expect(texts(s)).toEqual(['stays']);
+    expect(inits).toHaveLength(1);
+    const send = vi.spyOn(s.driver, 'send');
+    await command(s, { type: 'requeue', ids });
+    expect(texts(s)).toEqual(before);
+    expect(shown(s)).toEqual(before);
+    expect(send.mock.calls).toEqual([['read at next step', 'm1', 'next']]);
+    await expect(s.waiting.bringBack(ids)).rejects.toThrow('no longer');
+  });
+
+  it('Undo in a chat that rests leaves the messages waiting for Send now', async () => {
+    const { s, result, report } = await waitingTwo(true);
+    report('m1', 'queued');
+    await s.waiting.removeAll(['h1', 'm1']);
+    result('r1');
+    expect(s.state.session.running).toBe(false);
+    await s.waiting.bringBack(['h1', 'm1']);
+    expect(texts(s)).toEqual(['later', 'read at next step']);
+    expect(s.state.session).toMatchObject({ running: false, queueHeld: { until: null } });
+    await s.sendNow('h1');
+    expect(s.state.session.running).toBe(true);
+  });
+
   it('unqueue during a Stop still takes the message back', async () => {
     const { s, report, event } = await waitingTwo(false);
     report('m1', 'queued');

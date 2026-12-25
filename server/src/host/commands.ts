@@ -11,6 +11,8 @@ type Msg<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
 
 const shortId = (id: unknown) => (typeof id === 'string' ? id.slice(0, 64) : undefined);
 
+const idsOf = (ids: unknown) => (Array.isArray(ids) ? ids.map(String) : []);
+
 const notSent = (chat: AgentSession, sent: Promise<unknown>, id: string | undefined) =>
   void sent.catch((err) => chat.unsent(`Not sent: ${errText(err)}`, id));
 
@@ -124,6 +126,12 @@ function chatCommand(chat: AgentSession, msg: ClientMessage): Promise<unknown> |
       return sendNowCommand(chat, msg);
     case 'unqueue':
       return chat.unqueue(String(msg.id));
+    case 'unqueue_all':
+      return chat.waiting.removeAll(idsOf(msg.ids));
+    case 'requeue':
+      return chat.waiting.bringBack(idsOf(msg.ids));
+    case 'change_queued':
+      return chat.waiting.change(String(msg.id), String(msg.text));
     case 'steer':
       return steerCommand(chat, msg);
     case 'answer':

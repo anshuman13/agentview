@@ -97,7 +97,7 @@ export type ChatEvent =
       midTurn?: boolean;
       // While it is queued: it can be taken back with `unqueue`, also when the agent was already handed it.
       removable?: boolean;
-      // It was read before `unqueue` could take it back, so it stays.
+      // It was read before you removed or changed it, so it stays.
       alreadyRead?: boolean;
     }
   | { id: string; kind: 'assistant'; text: string; streaming: boolean; at: number; parent?: string }
@@ -1219,6 +1219,11 @@ export type ClientMessage =
   | { type: 'queue'; text: string; id?: string; voice?: boolean }
   | { type: 'send_now'; id: string }
   | { type: 'unqueue'; id: string }
+  // Several at once, and the Undo of a removal: each comes back where it was.
+  | { type: 'unqueue_all'; ids: string[] }
+  | { type: 'requeue'; ids: string[] }
+  // A new text for a waiting message, which keeps its place. One the agent read meanwhile gets `alreadyRead`.
+  | { type: 'change_queued'; id: string; text: string }
   | { type: 'steer'; text: string; id?: string }
   // Answers by question text: the picked labels, or what the user typed instead.
   | { type: 'answer'; id: string; answers: Record<string, string> }

@@ -1452,7 +1452,7 @@ function talkOf(id: string, state?: ServerState) {
   return talk;
 }
 const TALK =
-  'prompt queue steer send_now unqueue interrupt set_model set_effort set_permission_mode set_review set_output_style permission later'.split(
+  'prompt queue steer send_now unqueue unqueue_all requeue change_queued interrupt set_model set_effort set_permission_mode set_review set_output_style permission later'.split(
     ' ',
   );
 // What the window does in the chat it shows. A scripted build answers for itself.

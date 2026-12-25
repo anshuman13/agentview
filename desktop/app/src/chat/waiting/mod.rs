@@ -1,6 +1,7 @@
-// The messages the agent has not read yet, above the box: one line each, more than two as a count that opens. While they
-// wait for you, the first one shows under the count with its Send now. The phone runs the same cases
-// (`shared/fixtures/queue-strip.json`).
+// The messages the agent has not read yet: the next one as a line above the box, and all of them on a page of their own
+// (`page.rs`). The phone runs the same cases (`shared/fixtures/queue-strip.json`).
+pub mod page;
+
 use crate::theme::kit::Tip as _;
 use std::sync::LazyLock;
 
@@ -12,16 +13,16 @@ use serde_json::{Value, json};
 use crate::protocol::{ChatEvent, ClientMessage, Sending, SessionInfo};
 use crate::shell::frames;
 use crate::store::{Changed, Chats, Store};
-use crate::theme::{Colors, Theme, kit};
+use crate::theme::{Theme, kit, tokens};
 use crate::time::{meeting_when, now_ms};
-
-const SHOWN: usize = 2;
 
 static MARK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[(?:Image|File): ([^\]]+)\]").expect("pattern"));
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Message {
     pub id: String,
+    // As it was sent.
+    pub sent: String,
     // One line without the marks of its files, or the first file's name when it is only files.
     pub text: String,
     pub files: bool,
@@ -30,6 +31,11 @@ pub struct Message {
 }
 
 impl Message {
+    // It can still be taken from the agent.
+    pub fn can_change(&self) -> bool {
+        self.removable && self.sending == Sending::Taken
+    }
+
     // Its buttons, by what they send. One on its way has none yet. While the chat compacts there is no turn to stop, so
     // Send now would do nothing.
     pub fn actions(&self, compacting: bool) -> &'static [&'static str] {
@@ -64,6 +70,7 @@ pub fn waiting(events: &[ChatEvent]) -> Vec<Message> {
             }
             Message {
                 id: id.clone(),
+                sent: text.clone(),
                 text: line,
                 files: file.is_some(),
                 removable,
@@ -119,12 +126,16 @@ pub fn line(count: usize, held: &Held, compacting: bool) -> String {
     }
 }
 
-pub fn folds(count: usize) -> bool {
-    count > SHOWN
+// The line above the box.
+pub fn next(messages: &[Message]) -> Option<String> {
+    messages.first().map(|m| format!("Next: {}", m.text))
 }
 
 // The text of a message that was taken back, for the box.
 pub struct TakenBack(pub String);
+
+// The line was clicked: all of them are to show.
+pub struct ShowAll;
 
 // A key in the box for the message `id`: `name` as in `Message::actions`.
 pub struct Ask {
@@ -138,15 +149,13 @@ pub struct Waiting {
     messages: Vec<Message>,
     line: String,
     compacting: bool,
-    // They wait for you, not for the agent at work.
-    yours: bool,
-    open: bool,
-    // The message Remove was clicked on, until the server says whether the agent had read it.
+    // The message Up took back, until the server says whether the agent had read it.
     taking: Option<(String, String)>,
     _sub: Subscription,
 }
 
 impl EventEmitter<TakenBack> for Waiting {}
+impl EventEmitter<ShowAll> for Waiting {}
 
 impl Waiting {
     pub fn new(store: Entity<Store>, cx: &mut Context<Self>) -> Self {
@@ -161,8 +170,6 @@ impl Waiting {
             messages: Vec::new(),
             line: String::new(),
             compacting: false,
-            yours: false,
-            open: false,
             taking: None,
             _sub: sub,
         }
@@ -180,7 +187,6 @@ impl Waiting {
         }
         if self.chat != chats.session.id {
             self.chat.clone_from(&chats.session.id);
-            self.open = false;
             self.taking = None;
         }
         let back = self.taken(chats, store.failure().is_some());
@@ -189,14 +195,11 @@ impl Waiting {
         let compacting = session.compacting == Some(true);
         let held = Held::of(session);
         let line = line(messages.len(), &held, compacting);
-        let yours = held == Held::Yes && session.running != Some(true);
         if let Some(text) = back {
             cx.emit(TakenBack(text));
         }
-        if messages != self.messages || line != self.line || (compacting, yours) != (self.compacting, self.yours) {
-            self.open &= folds(messages.len());
-            (self.messages, self.line) = (messages, line);
-            (self.compacting, self.yours) = (compacting, yours);
+        if messages != self.messages || line != self.line || compacting != self.compacting {
+            (self.messages, self.line, self.compacting) = (messages, line, compacting);
             cx.notify();
         }
     }
@@ -234,78 +237,51 @@ impl Waiting {
         self.store.update(cx, |s, cx| s.send(msg, cx));
     }
 
-    // How many of the messages have their row.
-    fn shown(&self) -> usize {
-        match self.messages.len() {
-            n if self.open || !folds(n) => n,
-            _ => usize::from(self.yours),
-        }
-    }
-
     pub fn bridge_state(&self) -> Value {
         json!({
+            "next": next(&self.messages),
             "line": self.line,
-            "open": self.open || !folds(self.messages.len()),
-            "shown": self.shown(),
             "messages": self.messages.iter().map(|m| &m.text).collect::<Vec<_>>(),
         })
-    }
-
-    fn row(&self, m: &Message, alone: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let button = |name: &&'static str| {
-            let (name, id) = (*name, m.id.clone());
-            let (icon, tip) = if name == "remove" {
-                ("close", "Remove")
-            } else {
-                ("send", "Send now")
-            };
-            let key = format!("{name}-{id}");
-            kit::icon_button(SharedString::from(key.clone()), icon, c)
-                .debug_selector(|| key)
-                .tip(tip)
-                .on_click(cx.listener(move |w, _, _, cx| w.act(name, &id, cx)))
-        };
-        let buttons: Vec<_> = m.actions(self.compacting).iter().map(button).collect();
-        let said = match m.sending {
-            Sending::Late => Some("Sending…".to_owned()),
-            _ => (alone && !self.line.is_empty()).then(|| self.line.clone()),
-        };
-        super::above::row()
-            .child(kit::icon(if m.files { "file" } else { "comment" }, px(14.), c.fg_muted))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .text_color(if m.sending == Sending::Taken { c.fg } else { c.fg_muted })
-                    .child(m.text.clone()),
-            )
-            .children(said.map(|s| div().flex_none().text_color(c.fg_muted).child(s)))
-            .child(div().flex().flex_none().children(buttons))
     }
 }
 
 impl Render for Waiting {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("waiting", cx);
         let c = Theme::of(cx).c;
-        let count = self.messages.len();
-        let head = (count > 1).then(|| {
-            let mark = kit::icon("history", px(14.), c.fg_muted).into_any_element();
-            let head = super::above::head("waiting-head", mark).child(self.line.clone());
-            if folds(count) {
-                head.cursor_pointer()
-                    .on_click(cx.listener(|w, _, _, cx| {
-                        w.open = !w.open;
-                        cx.notify();
-                    }))
-                    .child(super::above::chevron(self.open, &c))
-            } else {
-                head
-            }
+        let Some((first, next)) = self.messages.first().zip(next(&self.messages)) else {
+            return div();
+        };
+        let says = match first.sending {
+            Sending::Late => "Sending…".to_owned(),
+            _ => self.line.clone(),
+        };
+        let send = first.actions(self.compacting).contains(&"send_now").then(|| {
+            let id = first.id.clone();
+            kit::icon_button("waiting-send-now", "send", &c)
+                .debug_selector(|| "waiting-send-now".into())
+                .tip("Send now")
+                .on_click(cx.listener(move |w, _, _, cx| {
+                    cx.stop_propagation();
+                    w.send_now(&id, cx);
+                }))
         });
-        let shown = self.messages.iter().take(self.shown());
-        let rows: Vec<Div> = shown.map(|m| self.row(m, count == 1, &c, cx)).collect();
-        super::above::panel("waiting", window, &c).children(head).children(rows)
+        let strong = c.fg_strong;
+        let line = super::above::row()
+            .id("waiting-next")
+            .debug_selector(|| "waiting-next".into())
+            .w_full()
+            .px(tokens::SPACE_16)
+            .text_size(tokens::TEXT_BODY)
+            .text_color(c.fg_muted)
+            .cursor_pointer()
+            .hover(move |d| d.text_color(strong))
+            .child(kit::icon("history", px(16.), c.fg_muted))
+            .child(div().flex_1().min_w_0().truncate().child(next))
+            .children((!says.is_empty()).then(|| div().flex_none().child(says)))
+            .children(send)
+            .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowAll)));
+        div().child(line)
     }
 }

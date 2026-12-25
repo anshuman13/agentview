@@ -724,7 +724,12 @@ fun laterCmd(id: String, until: Long) = cmd("later") {
 }
 fun allowBlockedCmd(id: String) = cmd("allow_blocked") { put("id", id) }
 fun sendNowCmd(id: String) = cmd("send_now") { put("id", id) }
-fun unqueueCmd(id: String) = cmd("unqueue") { put("id", id) }
+fun unqueueAllCmd(ids: List<String>) = cmd("unqueue_all") { put("ids", JsonArray(ids.map(::JsonPrimitive))) }
+fun requeueCmd(ids: List<String>) = cmd("requeue") { put("ids", JsonArray(ids.map(::JsonPrimitive))) }
+fun changeQueuedCmd(id: String, text: String) = cmd("change_queued") {
+    put("id", id)
+    put("text", text)
+}
 fun setModelCmd(model: String) = cmd("set_model") { put("model", model) }
 fun setEffortCmd(effort: String) = cmd("set_effort") { put("effort", effort) }
 fun setOutputStyleCmd(style: String) = cmd("set_output_style") { put("style", style) }

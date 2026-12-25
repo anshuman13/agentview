@@ -77,6 +77,7 @@ import no.pradhan.agentview.nativeapp.chat.design.DesignPage
 import no.pradhan.agentview.nativeapp.chat.start.NewChatPage
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
+import no.pradhan.agentview.nativeapp.chat.waiting.WaitingPage
 import no.pradhan.agentview.nativeapp.chat.work.SpecPage
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryScreen
@@ -328,6 +329,7 @@ private fun PlaceScreen(hub: Hub, at: Place, back: () -> Unit) {
         )
         at.route == SPEC_ROUTE -> SpecPage(hub, at.id, at.chat, onBack = back)
         at.route == DESIGN_ROUTE -> DesignPage(hub, at.id, onBack = back)
+        at.route == WAITING_ROUTE -> WaitingPage(hub, at.id, back)
         at.route == ORIGIN_ROUTE -> Column(Modifier.fillMaxSize()) { OriginScreen(hub, onDone = back) }
         at.route == NEW_ROUTE -> ReadingWidth(NEW_ROUTE) { NewChatPage(hub, back) }
         at.route == TOOLS_ROUTE -> ReadingWidth("tools") { ToolsScreen(hub, back, hub::openPage) }

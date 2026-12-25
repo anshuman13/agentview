@@ -39,7 +39,7 @@ internal fun fileRows(marks: List<String>, coming: List<OnItsWay>): List<FileRow
 }
 
 // The name the file had, without the date and code the server puts in front.
-private fun markName(mark: String) =
+internal fun markName(mark: String) =
     mark.substringAfter(": ").removeSuffix("]").substringAfterLast('/').replace(STAMP, "")
 
 // The message waits while one of them is on its way or failed.

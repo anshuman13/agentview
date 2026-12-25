@@ -27,6 +27,16 @@ pub enum ClientMessage {
     Unqueue {
         id: String,
     },
+    UnqueueAll {
+        ids: Vec<String>,
+    },
+    Requeue {
+        ids: Vec<String>,
+    },
+    ChangeQueued {
+        id: String,
+        text: String,
+    },
     Answer {
         id: String,
         answers: BTreeMap<String, String>,

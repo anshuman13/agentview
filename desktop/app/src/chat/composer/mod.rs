@@ -3,8 +3,8 @@
 // `ask.rs` the question and permission cards over the box, `files.rs` its files.
 pub(super) mod ask;
 #[cfg(test)]
-mod ask_tests;
-mod file_rules;
+pub(super) mod ask_tests;
+pub(super) mod file_rules;
 mod files;
 #[cfg(test)]
 mod files_tests;

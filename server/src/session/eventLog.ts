@@ -62,6 +62,17 @@ export class EventLog {
     this.reinit();
   }
 
+  // Puts each event before the first one `follows` names, or last.
+  putBefore(events: ChatEvent[], follows: (e: ChatEvent, ev: ChatEvent) => boolean) {
+    const next = [...this.state.events];
+    for (const ev of events) {
+      const at = next.findIndex((e) => follows(e, ev));
+      next.splice(at < 0 ? next.length : at, 0, ev);
+    }
+    this.state.events = next;
+    this.reinit();
+  }
+
   allow(rule: string) {
     for (const e of this.state.events) {
       if (e.kind === 'blocked' && e.rule === rule && !e.allowed) {

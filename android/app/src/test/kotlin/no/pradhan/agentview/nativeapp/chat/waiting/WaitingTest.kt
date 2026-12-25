@@ -4,13 +4,17 @@ import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -18,9 +22,10 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.app.hub.cancelUnsent
+import no.pradhan.agentview.nativeapp.app.Place
+import no.pradhan.agentview.nativeapp.app.WAITING_ROUTE
+import no.pradhan.agentview.nativeapp.app.hub.Undoable
 import no.pradhan.agentview.nativeapp.app.hub.drawnPrompt
-import no.pradhan.agentview.nativeapp.app.hub.takeBack
 import no.pradhan.agentview.nativeapp.chat.CHAT
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
@@ -67,7 +72,7 @@ class WaitingTest {
             val held = case["held"]?.jsonObject
             val line = waitingLine(messages.size, held != null, held?.s("until"), compacting)
             assertEquals(name, case.s("line"), line)
-            assertEquals(name, case.flag("folds"), waitingFolds(messages.size))
+            assertEquals(name, case.s("next"), waitingNext(messages))
             val want = case.list("rows").map { r ->
                 val actions = r.getValue("actions").jsonArray.map { it.jsonPrimitive.content }
                 listOf(r.s("id"), r.s("text"), r.flag("files"), actions)
@@ -83,26 +88,25 @@ class WaitingTest {
         assertEquals(listOf(WaitingAction.Remove), shown.last().actions)
     }
 
-    @Test fun sendNowIsOnTheLineOfEachMessageThatCanGo() {
+    @Test fun theLineNamesTheNextMessageAndSendsIt() {
         val answer = CountDownLatch(1)
         val fx = ChatFixture(readOnly = false, files = {
             if (it.path == "/api/cmd") answer.await()
             null
         })
         try {
-            fx.show(listOf(user("a", "one")))
-            fx.hub.outbox.add(Queued("b", CHAT, "later", false, 0))
+            fx.show(listOf(user("a", "one"), user("b", "two")))
             var session by mutableStateOf(SessionInfo(CHAT, CHAT, compacting = true))
             rule.setContent { AgentViewTheme("light") { WaitingStrip(fx.hub, CHAT, session) } }
-            rule.onNodeWithText("one").assertExists()
+            rule.onNodeWithText("Next: one").assertExists()
             rule.onNodeWithContentDescription("Send now").assertDoesNotExist()
             session = session.copy(compacting = false)
-            rule.onAllNodesWithContentDescription("Send now").assertCountEquals(1).onFirst().performClick()
+            rule.onNodeWithText("2 waiting").assertExists()
+            rule.onNodeWithContentDescription("Send now").performClick()
             rule.waitUntil(WAIT_MS) { fx.sent.any { "\"a\"" in it } }
             rule.onNodeWithContentDescription("Send now").assertDoesNotExist()
-            rule.onNodeWithContentDescription("Remove").assertDoesNotExist()
-            rule.onNodeWithText("one").performClick()
-            rule.onNodeWithContentDescription("Remove").assertExists()
+            rule.onNodeWithText("Next: one").performClick()
+            assertEquals(Place(WAITING_ROUTE, CHAT), fx.hub.history.value.top)
         } finally {
             answer.countDown()
             fx.close()
@@ -119,62 +123,79 @@ class WaitingTest {
         assertEquals(listOf("a", "b"), after.items.map { it.id })
     }
 
-    @Test fun removePutsTheTextInFrontOfWhatIsTypedUnlessItWasRead() {
-        assertEquals("two", removed(draft = "", left = emptyList()))
-        assertEquals("two\n\ntyped since", removed(draft = "typed since", left = emptyList()))
-        val read = listOf(user("b", "two", queued = false).copy(alreadyRead = true))
-        assertEquals("", removed(draft = "", left = read))
-        assertEquals("typed since", removed(draft = "typed since", left = read))
-    }
-
-    @Test fun removeKeepsTheFilesOfBothTexts() {
-        val shot = "[Image: /tmp/a.png] "
-        val plan = "[File: /tmp/b.pdf] "
-        assertEquals("two\n\ntyped $shot$plan", cancelled(draft = "typed $plan", text = "two $shot"))
-        assertEquals("typed $shot", cancelled(draft = "typed", text = shot))
-        assertEquals("two $plan", cancelled(draft = plan, text = "two"))
-    }
-
-    @Test fun removeOfAMessageThatNeverLeftThePhoneKeepsBothTexts() {
-        assertEquals("later", cancelled(draft = "", text = "later"))
-        assertEquals("later\n\ntyped since", cancelled(draft = "typed since", text = "later"))
-    }
-
-    // The box after Remove on a message written offline.
-    private fun cancelled(draft: String, text: String): String {
+    // The page of the waiting messages, with what the app sent and showed.
+    private fun page(events: List<ChatEvent>, unsent: List<Queued> = emptyList(), test: (ChatFixture) -> Unit) {
         val fx = ChatFixture(readOnly = false)
         try {
-            fx.show(emptyList())
-            fx.hub.outbox.add(Queued("b", CHAT, text, false, 0))
-            fx.hub.setDraft(CHAT, draft)
-            fx.hub.cancelUnsent("b", CHAT, text)
-            assertEquals(emptyList<Queued>(), fx.hub.outbox.items.value)
-            return fx.hub.draft(CHAT)
+            fx.show(events)
+            fx.hub._connected.value = unsent.isEmpty()
+            unsent.forEach(fx.hub.outbox::add)
+            rule.setContent { AgentViewTheme("light") { WaitingPage(fx.hub, CHAT) {} } }
+            test(fx)
         } finally {
             fx.close()
         }
     }
 
-    // The box after Remove on message b, when the server then shows `left` of it.
-    private fun removed(draft: String, left: List<ChatEvent>): String {
-        val fx = ChatFixture(readOnly = false)
-        try {
-            val first = user("a", queued = false)
-            fx.show(listOf(first, user("b", "two")))
-            fx.hub.setDraft(CHAT, draft)
-            var done = false
-            fx.hub.takeBack("b", CHAT, "two") { done = true }
-            val session = fx.hub.store.state.value.session!!
-            fx.hub.store.handle(ServerMessage.Init(CHAT, listOf(first) + left, 0, session, emptyList()))
-            val end = System.currentTimeMillis() + WAIT_MS
-            while (!done && System.currentTimeMillis() < end) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(10)
-            }
-            assertTrue(done)
-            return fx.hub.draft(CHAT)
-        } finally {
-            fx.close()
+    // Lets what the hub does on the main thread run too.
+    private fun waitFor(done: () -> Boolean) = rule.waitUntil(WAIT_MS) {
+        shadowOf(Looper.getMainLooper()).idle()
+        done()
+    }
+
+    private fun ChatFixture.now(vararg events: ChatEvent) =
+        hub.store.handle(ServerMessage.Init(CHAT, events.toList(), 0, hub.store.state.value.session!!, emptyList()))
+
+    @Test fun allAreRemovedAtOnceAndUndoBringsThemBack() {
+        val late = Queued("late", CHAT, "written offline", false, 5)
+        page((0..19).map { user("m$it") }, listOf(late)) { fx ->
+            var said: Undoable? = null
+            val scope = CoroutineScope(Dispatchers.Unconfined)
+            scope.launch { fx.hub.undoable.collect { said = it } }
+            rule.onNodeWithContentDescription("Remove all").performClick()
+            rule.waitUntil(WAIT_MS) { fx.sent.any { "unqueue_all" in it && "\"m19\"" in it } }
+            assertEquals(emptyList<Queued>(), fx.hub.outbox.items.value)
+            // One was read before it could be taken.
+            fx.now(user("m0", queued = false).copy(alreadyRead = true))
+            waitFor { said != null }
+            assertEquals("20 messages removed", said?.text)
+            rule.onNodeWithText("Nothing waits.").assertExists()
+            said?.undo?.invoke()
+            waitFor { fx.sent.any { "requeue" in it && "\"m19\"" in it && "\"m0\"" !in it } }
+            assertEquals(listOf(late), fx.hub.outbox.items.value)
+            scope.cancel()
+        }
+    }
+
+    @Test fun aChangedMessageKeepsItsFilesAndItsPlace() {
+        val shot = "[Image: /tmp/a.png]"
+        page(listOf(user("a", "one $shot"), user("b", "two"))) { fx ->
+            rule.onNodeWithText("one").performClick()
+            rule.onNode(hasSetTextAction()).performTextReplacement("changed")
+            rule.onNodeWithText("Save").performClick()
+            rule.waitUntil(WAIT_MS) { fx.sent.any { "change_queued" in it && "changed $shot" in it } }
+            fx.now(user("a", "changed $shot"), user("b", "two"))
+            rule.waitUntil(WAIT_MS) { rule.onAllNodesWithText("Save").fetchSemanticsNodes().isEmpty() }
+        }
+    }
+
+    @Test fun aMessageReadWhileYouChangeItSaysSoAndTheWordsCanStillGo() {
+        page(listOf(user("a", "one"))) { fx ->
+            rule.onNodeWithText("one").performClick()
+            rule.onNode(hasSetTextAction()).performTextReplacement("changed")
+            fx.now(user("a", "one", queued = false))
+            rule.onNodeWithText("The chat read this message while you changed it.").assertExists()
+            rule.onNodeWithText("Send as a new message").performClick()
+            rule.waitUntil(WAIT_MS) { fx.sent.any { "\"changed\"" in it && "change_queued" !in it } }
+        }
+    }
+
+    @Test fun aMessageStillOnThePhoneIsChangedThere() {
+        page(emptyList(), listOf(Queued("b", CHAT, "later", false, 1))) { fx ->
+            rule.onNodeWithText("later").performClick()
+            rule.onNode(hasSetTextAction()).performTextReplacement("sooner")
+            rule.onNodeWithText("Save").performClick()
+            waitFor { fx.hub.outbox.items.value.single().text == "sooner" }
         }
     }
 }

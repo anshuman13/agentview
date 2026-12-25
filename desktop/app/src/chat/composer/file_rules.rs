@@ -57,7 +57,7 @@ pub fn listed(marks: &[String], picked: impl IntoIterator<Item = (usize, File)>)
 }
 
 // The name the file had, without the date and code the server puts in front.
-fn mark_name(mark: &str) -> String {
+pub fn mark_name(mark: &str) -> String {
     static STAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d{4}(-\d\d){5}-[0-9a-f]{6}-").unwrap());
     let path = mark.split_once(": ").map_or(mark, |(_, p)| p).trim_end_matches(']');
     let name = path.rsplit('/').next().unwrap_or(path);

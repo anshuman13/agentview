@@ -127,6 +127,17 @@ class Outbox(private val kv: KeyValue) {
         return true
     }
 
+    // Puts back what was taken out, where it was.
+    fun bringBack(list: List<Queued>) {
+        items.value = (items.value + list).sortedBy { it.at }
+        save()
+    }
+
+    fun change(id: String, text: String) {
+        items.value = items.value.map { if (it.id == id) it.copy(text = text) else it }
+        save()
+    }
+
     fun cancel(id: String) {
         items.value = items.value.filter { it.id != id }
         save()
