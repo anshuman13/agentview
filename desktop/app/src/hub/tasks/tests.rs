@@ -1,13 +1,14 @@
-use hubstore::sync::Row;
+use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::capture::parse_capture;
 use super::parts::{join_note, note_of};
 use super::repeat::{Cadence, cadence_line, cadence_of, move_rule, next_repeat, parse_repeat, skip_target};
 use super::rules::{
-    DayRow, TaskDay, add_check, group_order, task_day, task_group, task_origin, toggle_check, week_board, week_strip,
+    DayRow, TaskDay, add_check, closed_line, group_order, task_day, task_group, task_origin, toggle_check, week_board,
+    week_strip,
 };
-use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, toggle_token};
+use super::search::{TASK_CHIPS, by_month, has_token, hit_state, match_hits, search_tasks, toggle_token};
 use super::when::{due_when, parse_when, strip_when};
 use crate::time::{local, parse};
 
@@ -48,6 +49,18 @@ fn old_notes_say_mordin() {
         raw,
         "an old note that was only read is not saved"
     );
+}
+
+#[test]
+fn closed_by_mordin() {
+    for c in list(&fixture("closed-by-codex")) {
+        let want = c["expected"].as_object().map(|e| match e["reason"].as_str().unwrap() {
+            "" => text(e, "label").to_string(),
+            reason => format!("{} · {reason}", text(e, "label")),
+        });
+        let out = closed_line(c["tags"].as_str().unwrap(), c["text"].as_str().unwrap());
+        assert_eq!(out, want, "{}", c["name"]);
+    }
 }
 
 #[test]
@@ -213,6 +226,19 @@ fn task_search() {
         let out = hit_state(row, s["now"].as_i64().unwrap(), |t| t.to_string(), |t| t.to_string());
         assert_eq!(json!(out), c["state"], "{}", c["name"]);
     }
+    let f = &fx["finished"];
+    let mut all = rows(&f["rows"]);
+    for r in &mut all {
+        let times = json!({ "status": ms(&r["finished"]).unwrap() });
+        r.insert("field_times".into(), json!(times.to_string()));
+    }
+    let now = ms(&f["now"]).unwrap();
+    let found = search_tasks(&all, f["query"].as_str().unwrap(), now);
+    let months: Vec<Value> = by_month(found.into_iter().cloned().collect(), now)
+        .iter()
+        .map(|(month, rows)| json!({ "month": month, "ids": ids(rows.iter().collect()) }))
+        .collect();
+    assert_eq!(json!(months), f["months"]);
     let labels: Vec<Value> = TASK_CHIPS
         .iter()
         .map(|(t, l)| json!({ "token": t, "label": l }))

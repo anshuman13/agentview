@@ -2,6 +2,7 @@
 // `shared/fixtures` lists.
 use std::sync::LazyLock;
 
+use hubstore::sync::AUTO_DONE;
 use regex::Regex;
 
 use crate::time::{at_clock, at_hour, day_start, local};
@@ -201,6 +202,27 @@ pub fn task_origin(
     } else {
         format!("Slack · {person}")
     }
+}
+
+// `shared/build/autoDone.ts`: "Closed by Mordin · <reason>" for a task the done check closed. The link stays in its note.
+pub fn closed_line(tags: &str, notes: &str) -> Option<String> {
+    if !tags.split(' ').any(|t| t == AUTO_DONE) {
+        return None;
+    }
+    let line = notes
+        .lines()
+        .rev()
+        .find_map(|l| l.strip_prefix("Closed by the done check: "));
+    let line = line.unwrap_or("").trim();
+    let reason = match line.rsplit_once(' ').unwrap_or(("", line)) {
+        (before, last) if last.starts_with("https://") || last.starts_with("http://") => before.trim(),
+        _ => line,
+    };
+    Some(if reason.is_empty() {
+        "Closed by Mordin".into()
+    } else {
+        format!("Closed by Mordin · {reason}")
+    })
 }
 
 static CHECK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^\s*[-*] \[([ xX])\](.*)$").unwrap());

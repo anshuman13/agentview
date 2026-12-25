@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::Db;
-use crate::rows::{CAPTURE_SQL, capture_params, done_cutoff, patch_sql, swap_sql};
+use crate::rows::{CAPTURE_SQL, capture_params, patch_sql, raised_cutoff, swap_sql};
 use crate::sync::{
     Change, PulledChange, Row, TABLES, WIKI_TABLES, edited, fields, merge_incoming, num, row_to_change, text,
 };
@@ -200,12 +200,12 @@ impl LocalStore {
         self.db.close();
     }
 
-    // The rows a table shows: not deleted, and for items, done or raised ones only for 60 days.
+    // The rows a table shows: not deleted, and for items, raised ones only for 60 days.
     pub fn read(&self, table: &str, now: i64) -> Result<Vec<Row>, String> {
         if table == "items" {
             return self.query(
-                "SELECT * FROM items WHERE deleted = 0 AND (IFNULL(status, '') NOT IN ('done', 'raised') OR updated_at > ?)",
-                &[json!(done_cutoff(now))],
+                "SELECT * FROM items WHERE deleted = 0 AND (IFNULL(status, '') != 'raised' OR updated_at > ?)",
+                &[json!(raised_cutoff(now))],
             );
         }
         self.query(&format!("SELECT * FROM {table} WHERE deleted = 0"), &[])

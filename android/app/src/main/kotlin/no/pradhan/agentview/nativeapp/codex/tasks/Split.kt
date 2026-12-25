@@ -6,11 +6,10 @@ import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayPlus
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.hourOf
-import no.pradhan.agentview.nativeapp.codex.isAutoDone
+import no.pradhan.agentview.nativeapp.codex.isFinished
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.search.overdue
-import no.pradhan.agentview.nativeapp.codex.wasUnassigned
 
 private val NOT_WORD = Regex("[^\\p{L}\\p{N}'-]+")
 
@@ -70,9 +69,7 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
             "open" -> if (r.source != "calendar") open.add(r)
             "suggested" -> review.add(r)
             "note" -> notes.add(r)
-            "done" -> if (r.statusTime >= today) done.add(r)
-            "dismissed" ->
-                if (isAutoDone(r.str("tags")) && !wasUnassigned(r.str("tags")) && r.statusTime >= today) done.add(r)
+            else -> if (isFinished(r) && r.statusTime >= today) done.add(r)
         }
     }
     open.sortWith(compareBy<Row> { it.at ?: 0L }.thenBy { it.updatedAt })

@@ -6,7 +6,7 @@ use hubstore::sync::{Row, num, text};
 use regex::Regex;
 
 use super::rules::{TaskDay, task_day};
-use crate::hub::rows::{deleted, shown_title, status_time};
+use crate::hub::rows::{deleted, finished, shown_title, status_time};
 use crate::time::{at_hour, at_time, day_start, hour_minute, local};
 
 pub struct Split {
@@ -15,10 +15,6 @@ pub struct Split {
     pub later: Vec<Row>,
     pub review: Vec<Row>,
     pub done_today: Vec<Row>,
-}
-
-fn has_tag(r: &Row, tag: &str) -> bool {
-    text(r, "tags").split(' ').any(|t| t == tag)
 }
 
 pub fn split<'a>(items: impl IntoIterator<Item = &'a Row>, now: i64) -> Split {
@@ -30,14 +26,10 @@ pub fn split<'a>(items: impl IntoIterator<Item = &'a Row>, now: i64) -> Split {
         match text(r, "status") {
             "open" if text(r, "source") != "calendar" => open.push(r.clone()),
             "suggested" => review.push(r.clone()),
-            "done" => done.push(r.clone()),
-            "dismissed" if has_tag(r, hubstore::sync::AUTO_DONE) && !has_tag(r, hubstore::sync::WAS_UNASSIGNED) => {
-                done.push(r.clone());
-            }
+            _ if finished(r) && status_time(r) >= today => done.push(r.clone()),
             _ => {}
         }
     }
-    done.retain(|r| status_time(r) >= today);
     let at = |r: &Row| at_time(r.get("at"));
     open.sort_by_key(|r| (at(r).unwrap_or(0), num(r, "updated_at")));
     review.sort_by_key(|r| std::cmp::Reverse(status_time(r)));

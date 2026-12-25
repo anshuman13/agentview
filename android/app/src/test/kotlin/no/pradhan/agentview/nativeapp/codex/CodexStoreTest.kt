@@ -46,7 +46,8 @@ class CodexStoreTest {
             true
         },
         notices: MutableList<String> = mutableListOf(),
-        cache: File? = null
+        cache: File? = null,
+        clock: Long = 5000L
     ) = CodexStore(
         scope,
         { since, full ->
@@ -61,7 +62,7 @@ class CodexStoreTest {
         },
         writable,
         { notices.add(it) },
-        { 5000L },
+        { clock },
         EmptyCoroutineContext,
         cache,
     )
@@ -331,6 +332,13 @@ class CodexStoreTest {
         s.sync()
         assertEquals(setOf("Buy milk"), sentTitles(fake.pushes.single()))
         file.parentFile.listFiles { f -> f.name.startsWith(file.name) }?.forEach { it.delete() }
+    }
+
+    @Test fun aTaskFinishedLongAgoIsKept() = runTest {
+        val fake = Fake(mutableListOf(reply(5, change("a", "one", "done", 100, 1))))
+        val s = store(this, fake, clock = 400 * 86_400_000L)
+        s.sync()
+        assertEquals(listOf("one"), s.state.value.items.map { it.title })
     }
 
     @Test fun aRestartShowsTheCachedRowsAndPullsOnlyWhatChanged() = runTest {

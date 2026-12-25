@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.dayLabel
+import no.pradhan.agentview.nativeapp.codex.isFinished
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.jobsOf
 import no.pradhan.agentview.nativeapp.codex.liveRows
@@ -154,7 +155,7 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
             shownTitle(it),
             searchMarks(it, query).snip?.text ?: "",
             state = hitState(it, now),
-            done = it.status == "done"
+            done = isFinished(it)
         )
     }
     val meetings = metRows

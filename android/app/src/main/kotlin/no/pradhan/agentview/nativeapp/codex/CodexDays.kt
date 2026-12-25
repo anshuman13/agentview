@@ -41,6 +41,12 @@ fun dayLabel(t: Long): String = DateTimeFormatter.ofPattern(
     "d MMM",
     Locale.ENGLISH
 ).format(Instant.ofEpochMilli(t).atZone(codexZone))
+
+// "22 Dec", or "22 Dec 2025" for another year than now's. The form "MMMM" gives the month.
+fun dayIn(t: Long, now: Long, form: String = "d MMM"): String = DateTimeFormatter.ofPattern(
+    if (date(t).year == date(now).year) form else "$form yyyy",
+    Locale.ENGLISH
+).format(date(t))
 fun weekdayDate(t: Long) = DateTimeFormatter.ofPattern(
     "EEE, d MMM",
     Locale.ENGLISH

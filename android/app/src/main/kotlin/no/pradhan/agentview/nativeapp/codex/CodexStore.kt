@@ -131,11 +131,11 @@ private fun syncErrorText(error: Throwable) =
 
 // The hub's items, meetings and chats: pulled over
 // /api/assistant/changes, edited here with per-column times and pushed over /api/assistant/sync.
-private const val DONE_KEEP_MS = 60 * 86_400_000L
-private val DONE_STATES = setOf("done", "raised")
+private const val RAISED_KEEP_MS = 60 * 86_400_000L
 
-// The synced columns, so a cache written with other columns is pulled again in full.
-private val COLUMNS = SYNCED_FIELDS.entries.joinToString(";") { (t, f) -> "$t:${f.joinToString(",")}" }
+// The synced columns, so a cache written with other columns is pulled again in full. The first word does the same for a
+// cache that was written while tasks finished over 60 days ago were dropped.
+private val COLUMNS = "finished;" + SYNCED_FIELDS.entries.joinToString(";") { (t, f) -> "$t:${f.joinToString(",")}" }
 
 class CodexStore(
     private val scope: CoroutineScope,
@@ -294,11 +294,11 @@ class CodexStore(
         prune()
     }
 
-    // Synced tombstones and items done over 60 days ago are not kept (web RemoteStore.prune).
+    // Synced tombstones and items raised over 60 days ago are not kept.
     private fun prune() {
-        val cutoff = now() - DONE_KEEP_MS
+        val cutoff = now() - RAISED_KEEP_MS
         for ((table, map) in tables) map.values.removeAll { r ->
-            val old = table == "items" && r.str("status") in DONE_STATES && r.updatedAt <= cutoff
+            val old = table == "items" && r.str("status") == "raised" && r.updatedAt <= cutoff
             !r.dirty && ((r.deleted && r.version > 0) || old)
         }
     }

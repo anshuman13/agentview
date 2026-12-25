@@ -52,6 +52,10 @@ fun restoreToast(status: Any?) = if (status == "unassigned") "Back to unassigned
 fun isAutoDone(tags: String?) = "auto-done" in tags.orEmpty().split(" ")
 fun wasUnassigned(tags: String?) = "was-unassigned" in tags.orEmpty().split(" ")
 
+// Done, or an ask Mordin closed before it was confirmed. A meeting's task nobody took is not.
+fun isFinished(r: Row) =
+    r.status == "done" || (r.status == "dismissed" && isAutoDone(r.tags) && !wasUnassigned(r.tags))
+
 data class ClosedByCodex(val label: String, val reason: String, val url: String?)
 
 // shared/build/autoDone.ts closedByCodex: a task the done check closed shows "Closed by Mordin" with the reason and
@@ -159,14 +163,6 @@ class TaskActions(
         mapOf("at" to at) + unrollFor(at, now()) + (if (text != null) mapOf("text" to text) else emptyMap()),
         if (at == null) "Due time cleared" else "Due ${whenText(at, now())}"
     )
-    fun clear(rows: List<Row>) {
-        val done = rows.filter { store.update(it, mapOf("deleted" to true)) }
-        if (done.isNotEmpty()) {
-            snack(
-                "Cleared ${done.size}"
-            ) { done.forEach { store.update(it, mapOf("deleted" to false)) } }
-        }
-    }
 
     // One action on every selected task with one snack and one undo; undo skips a row edited since.
     fun bulk(rows: List<Row>, kind: BulkKind) {

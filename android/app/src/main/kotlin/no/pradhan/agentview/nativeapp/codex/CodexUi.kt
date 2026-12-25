@@ -203,7 +203,7 @@ fun TaskRowView(
         picking?.toggle ?: onOpen,
         rowLead(row, picking),
         line = rowLine(row, now, mark, showProfile),
-        time = taskTime(row, now, inDay),
+        time = if (mark != null && isClosed(row)) dayIn(row.statusTime, now) else taskTime(row, now, inDay),
         onRing = ring.takeIf { row.status != "note" },
         ringLabel = checkLabel(row, isClosed(row), picking != null, picking?.selected == true),
         selected = picking?.selected == true,

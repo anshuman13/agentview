@@ -15,13 +15,13 @@ use super::actions::{self, Bulk, Deed, other_profile, profile_label};
 use super::groups::day_label;
 use super::parts::task_title;
 use super::repeat::is_repeat;
-use super::rules::{check_items, late_days, task_origin};
+use super::rules::{check_items, closed_line, late_days, task_origin};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, parse_query, toggle_token};
 use super::when::due_when;
 use super::{Kind, RECENT, Section, TaskDrag, Tasks, pickable};
 use crate::format::plural;
 use crate::hub::long::{card_row, in_column};
-use crate::hub::rows::{deleted, key};
+use crate::hub::rows::{deleted, finished, key};
 use crate::hub::sheet_alone;
 use crate::theme::kit::Tip;
 use crate::theme::menu::{self, Entry};
@@ -45,6 +45,12 @@ pub(super) fn due_text(r: &Row, now: i64, in_day: bool) -> Option<String> {
     }
     let (h, m) = hour_minute(at);
     (m != 0 || !matches!(h, 0 | MORNING | EVENING)).then(|| clock(at))
+}
+
+fn closed_by(r: &Row) -> Option<String> {
+    finished(r)
+        .then(|| closed_line(text(r, "tags"), text(r, "text")))
+        .flatten()
 }
 
 fn extra(r: &Row) -> Option<String> {
@@ -135,12 +141,7 @@ impl Tasks {
         let late = at_time(r.get("at")).is_some_and(|a| late_days(a, now) > 0) && !done;
         let found = s.kind == Kind::Found;
         let due = if found {
-            hit_state(
-                r,
-                now,
-                |a| due_when(a, now),
-                |a| crate::time::local(a).strftime("%-d %b").to_string(),
-            )
+            hit_state(r, now, |a| due_when(a, now), |a| crate::time::day(a, now))
         } else {
             due_text(r, now, s.day.is_some())
         };
@@ -156,7 +157,9 @@ impl Tasks {
         let title_el = div()
             .when(done, |d| d.text_color(c.fg_muted).line_through())
             .child(title_el);
-        let under = Some(origin).filter(|o| !o.is_empty()).or_else(|| extra(r));
+        let under = closed_by(r)
+            .or_else(|| Some(origin).filter(|o| !o.is_empty()))
+            .or_else(|| extra(r));
         // A note or a Board card found by the search has no done state to switch.
         let marks = picking || pickable(r) || done;
         let toggle = r.clone();
@@ -321,26 +324,16 @@ impl Tasks {
                         .on_click(cx.listener(move |t, _, _, cx| t.run(actions::to_today(&rows, now_ms()), cx))),
                 )
             }
-            Kind::Done => head
-                .child(
-                    Button::new("done-toggle")
-                        .label(if self.done_open { "Hide" } else { "Show" })
-                        .ghost()
-                        .xsmall()
-                        .on_click(cx.listener(|t, _, _, cx| {
-                            t.done_open = !t.done_open;
-                            cx.notify();
-                        })),
-                )
-                .when(self.done_open, |d| {
-                    d.child(
-                        Button::new("done-clear")
-                            .label("Clear")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(|t, _, _, cx| t.clear_done(cx))),
-                    )
-                }),
+            Kind::Done => head.child(
+                Button::new("done-toggle")
+                    .label(if self.done_open { "Hide" } else { "Show" })
+                    .ghost()
+                    .xsmall()
+                    .on_click(cx.listener(|t, _, _, cx| {
+                        t.done_open = !t.done_open;
+                        cx.notify();
+                    })),
+            ),
             _ => head,
         }
     }

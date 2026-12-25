@@ -23,16 +23,20 @@ import no.pradhan.agentview.nativeapp.ui.itemGroup
 
 private const val DONE = "done"
 
-// Search mode: the field, the filter chips, then recent searches or the results.
-internal fun LazyListScope.searchSection(search: TaskSearch, hits: List<Row>, list: TaskList) {
+// Search mode: the field, the filter chips, then recent searches or the results, which have a heading when they are
+// finished tasks by month.
+internal fun LazyListScope.searchSection(search: TaskSearch, hits: List<Pair<String?, List<Row>>>, list: TaskList) {
     item(key = "search") { SearchField(search.query, search.setQuery, "Search tasks", focus = true) }
     item(key = "chips") { TaskChips(search.query, search.setQuery) }
     if (search.query.isBlank()) return recentSection(search)
-    items(hits, key = { "hit-${it.key}" }) { r ->
-        TaskRowView(r, list.now, list.actions, mark = search.query, onOpen = {
-            search.setRecent(foundTask(search.recent, search.query, r.key))
-            list.links.open(r)
-        })
+    for ((month, rows) in hits) {
+        if (month != null) item(key = "month-$month") { GroupHeading(month) }
+        items(rows, key = { "hit-${it.key}" }) { r ->
+            TaskRowView(r, list.now, list.actions, mark = search.query, onOpen = {
+                search.setRecent(foundTask(search.recent, search.query, r.key))
+                list.links.open(r)
+            })
+        }
     }
     if (hits.isEmpty()) item(key = "no-hits") { EmptyState("No task matches", icon = "search") }
     val query = search.query.trim()
@@ -102,5 +106,4 @@ internal fun LazyListScope.doneSection(rows: List<Row>, list: TaskList) {
     items(rows, key = { it.key }) { r ->
         TaskRowView(r, list.now, list.actions, showProfile = list.showProfile, onOpen = { list.links.open(r) })
     }
-    item(key = "done-clear") { MoreRow("Clear done", { list.actions.clear(rows) }) }
 }

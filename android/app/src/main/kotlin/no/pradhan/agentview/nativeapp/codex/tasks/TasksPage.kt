@@ -25,9 +25,11 @@ import no.pradhan.agentview.nativeapp.codex.SelectionBar
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.TaskMenu
 import no.pradhan.agentview.nativeapp.codex.chosenRows
+import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.isLateRow
 import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.codex.search.SearchRecent
+import no.pradhan.agentview.nativeapp.codex.search.hitGroups
 import no.pradhan.agentview.nativeapp.codex.search.taskSearchRows
 import no.pradhan.agentview.nativeapp.codex.togglePick
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -69,7 +71,9 @@ internal fun TasksPage(
 ) {
     val groups = remember(st.items, profile, now / MINUTE_MS) { taskGroups(st.items, profile, now) }
     val done = remember(st.items, profile, now / MINUTE_MS) { split(st.items, profile, now).doneToday }
-    val hits = remember(st.items, profile, search.query) { taskSearchRows(st.items, profile, search.query) }
+    val hits = remember(st.items, profile, search.query, dayStart(now)) {
+        hitGroups(taskSearchRows(st.items, profile, search.query, now), search.query, now)
+    }
     val chosen = chosenRows(groups.values.flatten().filter { it.status == "open" }, picks.keys)
     KeepPicks(chosen, picks)
     val list = rememberLazyListState()

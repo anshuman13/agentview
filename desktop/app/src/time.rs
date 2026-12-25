@@ -85,6 +85,11 @@ pub fn day(t: i64, now: i64) -> String {
     written(local(t).date(), "%-d %b", now)
 }
 
+// "December", or "December 2025".
+pub fn month(t: i64, now: i64) -> String {
+    written(local(t).date(), "%B", now)
+}
+
 // "Tue 22 Dec".
 pub fn week_day(t: i64, now: i64) -> String {
     written(local(t).date(), "%a %-d %b", now)

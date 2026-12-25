@@ -214,6 +214,15 @@ fn sync_pushes_edits_and_applies_known_tables_only() {
 }
 
 #[test]
+fn a_task_finished_long_ago_is_still_read() {
+    let s = store("finished");
+    let row = new_capture("c1".into(), "Buy milk", "task", "work", 1000, None, None);
+    s.capture(&row).unwrap();
+    s.update(&row, &obj(json!({"status": "done"})), 2000).unwrap();
+    assert_eq!(s.read("items", 400 * 86_400_000).unwrap().len(), 1);
+}
+
+#[test]
 fn sync_follows_a_hub_that_starts_over_below_the_saved_version() {
     let s = store("over");
     s.sync(|_, _, _| Ok(reply(500, vec![]))).unwrap();

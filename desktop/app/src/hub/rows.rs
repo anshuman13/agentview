@@ -1,7 +1,7 @@
 // Row helpers every hub page uses: keys, shown titles, and which rows count as live.
 use std::collections::HashSet;
 
-use hubstore::sync::{Row, num, parse_times, text};
+use hubstore::sync::{AUTO_DONE, Row, WAS_UNASSIGNED, num, parse_times, text};
 
 use crate::time::at_time;
 
@@ -47,6 +47,19 @@ pub fn status_time(r: &Row) -> i64 {
         .get("status")
         .copied()
         .unwrap_or_else(|| num(r, "updated_at"))
+}
+
+fn has_tag(r: &Row, tag: &str) -> bool {
+    text(r, "tags").split(' ').any(|t| t == tag)
+}
+
+// Done, or an ask Mordin closed before it was confirmed. A meeting's task nobody took is not.
+pub fn finished(r: &Row) -> bool {
+    match text(r, "status") {
+        "done" => true,
+        "dismissed" => has_tag(r, AUTO_DONE) && !has_tag(r, WAS_UNASSIGNED),
+        _ => false,
+    }
 }
 
 fn words(t: &str) -> HashSet<String> {

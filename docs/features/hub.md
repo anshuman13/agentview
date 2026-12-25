@@ -194,12 +194,15 @@ word (`Voice.kt`).
 
 What the clients show:
 
-- On the desktop, the groups Overdue (Move all to today), Today, To review, This week, Later, No date and a folded Done with Clear
+- On the desktop, the groups Overdue (Move all to today), Today, To review, This week, Later, No date and a folded Done with
+  what was finished today
   (`shared/fixtures/task-days.json`). Asks from a thread come first in No date (`task-groups.json`)
 - On the desktop, a row's meta is the time, then at most one of Repeats, the checklist count or priority, or where the task came from:
   the meeting's title or "Slack · <person>" (`task-origin.json`). A task Mordin's done check closed reads "Closed by
   Mordin · <reason>" with its evidence, and one it could not prove reads "Maybe done"
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
+- A finished task leaves the page the next day and is never deleted by itself. The search filter Finished (`is:done`) lists
+  them all under the month they were finished in, the newest first, with that day; its ring or Not done opens one again
 - Select with Done, Move to tomorrow, Snooze and Delete for all picked rows
 - Search over every task and note of the profile ([Search](#search))
 
@@ -248,7 +251,7 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 
 - The groups From earlier days, Today, From people, Coming up, No date and Waiting on others, without counts
   (`TaskGroups.kt`). Every open task is in one of them. From earlier days and From people show 2 rows, the rest 3, then
-  "Show N more". What was done today is one muted line at the end, which opens with Clear done
+  "Show N more". What was done today is one muted line at the end, which opens
 - From people holds the asks you have not answered and every task that is not confirmed yet. A task with an `assignee` is
   under Waiting on others, and an ask put off to a later day is under Coming up
 - A row is the ring, the title without its estimate, one muted line and at most one time. Late is counted in days, "6
@@ -317,8 +320,8 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
   `due:overdue`, `due:week`, `#tag` and `@person`. An unknown value stays a plain word. Filter chips add and remove them;
   one `is:` and one `due:` can be on together. The phone's Search page has them behind the filter icon beside the field,
   under Show; one that is on leads the row of scope chips, and a tap on it there takes it off
-- Open and suggested tasks come first, then unassigned, notes and done. In each group rows with every word in the title
-  come first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
+- Open and suggested tasks come first, then unassigned, notes and finished ones. In each group rows with every word in the title
+  come first; finished ones show the day they were finished, and with `is:done` the newest is first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
 - Matched words are bold; a snippet shows only when the title has none of them (`search-marks.json`, `snippet.json`)
 - On the desktop a meeting found by a decision or a person shows that decision or the names as its snippet
 - Scope chips All, Tasks, Meetings, Decisions (desktop), Transcripts, Library and Routines show their counts on the desktop.

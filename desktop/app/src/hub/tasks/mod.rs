@@ -44,7 +44,7 @@ use actions::{Bulk, Deed};
 use capture::{Capture, parse_capture};
 use groups::{day_label, groups, on_day, split};
 use rules::{DayRow, week_board, week_strip};
-use search::search_tasks;
+use search::{by_month, parse_query, search_tasks};
 use sheet::{CloseSheet, Sheet};
 
 actions!(
@@ -331,6 +331,12 @@ impl Tasks {
                 .filter(|r| is_task(r) && self.shows(r))
                 .cloned()
                 .collect();
+            if parse_query(&q).only_finished() && !found.is_empty() {
+                return by_month(found, now)
+                    .into_iter()
+                    .map(|(month, rows)| section(&month, &month, Kind::Found, rows))
+                    .collect();
+            }
             return vec![section("found", "Results", Kind::Found, found)];
         }
         let s = split(self.tasks(cx), now);
@@ -872,15 +878,6 @@ impl Tasks {
             return;
         }
         let deed = actions::bulk(kind, &rows, self.hub.read(cx).rows("items"), now_ms());
-        self.run(deed, cx);
-    }
-
-    fn clear_done(&mut self, cx: &mut Context<Self>) {
-        let rows = split(self.tasks(cx), now_ms()).done_today;
-        let deed = Deed {
-            said: format!("Cleared {}", rows.len()),
-            changes: rows.iter().flat_map(|r| actions::remove(r).changes).collect(),
-        };
         self.run(deed, cx);
     }
 
