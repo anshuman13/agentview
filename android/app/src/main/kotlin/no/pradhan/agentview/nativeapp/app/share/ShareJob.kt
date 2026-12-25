@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.AppState
+import no.pradhan.agentview.nativeapp.app.push.savedOrigin
 import no.pradhan.agentview.nativeapp.chat.composer.attachMark
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.ApiError
@@ -38,7 +39,7 @@ private var current: Pair<Context, Outbox>? = null
     val app = context.applicationContext
     current?.let { (of, box) -> if (of === app) return box }
     val prefs = app.getSharedPreferences("agentview", Context.MODE_PRIVATE)
-    return Outbox(PrefsKeyValue(prefs), prefs.getString("origin", null).orEmpty()).also { current = app to it }
+    return Outbox(PrefsKeyValue(prefs), savedOrigin(app)).also { current = app to it }
 }
 
 // Where the Mac has it. A file that arrived before a later step failed is not sent again.

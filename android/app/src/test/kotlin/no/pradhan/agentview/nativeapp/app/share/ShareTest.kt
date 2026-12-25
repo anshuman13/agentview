@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Looper
 import kotlinx.coroutines.runBlocking
+import no.pradhan.agentview.nativeapp.app.hub.DEFAULT_ORIGIN
 import no.pradhan.agentview.nativeapp.app.hub.cancelUnsent
 import no.pradhan.agentview.nativeapp.chat.CHAT
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
@@ -78,6 +79,12 @@ class ShareTest {
         assertTrue(sent.single(), "Look\\n[" in sent.single() && "/tmp/shared.jpg]" in sent.single())
         assertEquals(1, uploads.size)
         assertEquals(0, kept())
+    }
+
+    @Test fun anOldMessageGoesToTheUsualAddressWhenNoneWasSaved() {
+        val old = """[{"id":"1","chat":"$CHAT","text":"Look"}]"""
+        app.getSharedPreferences("agentview", Context.MODE_PRIVATE).edit().putString("outbox", old).commit()
+        assertEquals(DEFAULT_ORIGIN, outboxOf(app).items.value.single().mac)
     }
 
     @Test fun itGoesWithoutTheAppBeingOpened() = mac().use {
