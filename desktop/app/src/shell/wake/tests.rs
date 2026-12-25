@@ -18,7 +18,7 @@ fn a_timer_runs_only_while_its_scope_shows() {
         visible,
         active,
         page: Page::Tasks,
-        panel: Some(View::Workspace),
+        panel: Some(View::Codex),
         chat: false,
         shown: Some(t0),
     };
@@ -28,7 +28,7 @@ fn a_timer_runs_only_while_its_scope_shows() {
     assert_eq!(wait(front, Scope::Window), left);
     assert_eq!(wait(front, Scope::Page(Page::Tasks)), left);
     assert_eq!(wait(front, Scope::Page(Page::Home)), None);
-    assert_eq!(wait(front, Scope::Panel(View::Workspace)), left);
+    assert_eq!(wait(front, Scope::Panel(View::Codex)), left);
     assert_eq!(wait(front, Scope::Panel(View::Sessions)), None);
     let behind = at(true, false);
     assert_eq!(wait(behind, Scope::Clock), left);

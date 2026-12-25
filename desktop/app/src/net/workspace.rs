@@ -1,4 +1,4 @@
-// The Workspace and Sessions views' routes: repos, worktrees, the personal folder and the bin.
+// The Sessions view's routes: repos, worktrees, the personal folder and the bin.
 use std::time::Duration;
 
 use serde::Deserialize;

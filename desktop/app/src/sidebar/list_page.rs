@@ -63,11 +63,6 @@ fn named(title: &str) -> SharedString {
     if title.is_empty() { "New chat" } else { title }.to_owned().into()
 }
 
-// The folder's name.
-fn name_of(cwd: &str) -> &str {
-    cwd.trim_end_matches('/').rsplit('/').next().unwrap_or_default()
-}
-
 // Its sign and the word for it. A quiet chat has neither, and one with a new reply is ready to read.
 fn state_el(state: Option<RowState>, c: &Colors) -> Div {
     let shown = state.map(|s| match s {
@@ -117,7 +112,7 @@ impl ListPage {
     // Another project starts without a search.
     fn show(&mut self, project: String, window: &mut Window, cx: &mut Context<Self>) {
         self.project = project;
-        let hint = format!("Search in {}", name_of(&self.project));
+        let hint = format!("Search in {}", projects::name(&self.project));
         self.search.update(cx, |f, cx| {
             f.set_value("", window, cx);
             f.set_placeholder(hint, window, cx);
@@ -185,12 +180,12 @@ impl ListPage {
         cx.listener(move |p, _, _, cx| p.sidebar.update(cx, |s, cx| s.open_saved(&id, cx)))
     }
 
-    fn needs_line(row: &NeedsRow, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
+    fn needs_line(row: &NeedsRow, project: String, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         let quiet = |text: String| kit::cut(text).text_color(c.fg_muted);
         let line = line(format!("needs-{}", row.row), c)
             .child(kit::cut(named(row.title)).flex_none().w(ASKS_CHAT_W))
             .child(quiet(needs::asks(row)).flex_1().min_w_0())
-            .child(quiet(name_of(row.cwd).to_owned()).flex_none().w(PROJECT_W))
+            .child(quiet(project).flex_none().w(PROJECT_W))
             .child(quiet(projects::ago(now() - row.last_active)).flex_none().w(WAITS_W))
             .on_click(Self::opens(row.row, cx));
         kit::stop(line, c, cx)
@@ -216,7 +211,10 @@ impl ListPage {
             .flex()
             .flex_col()
             .child(head)
-            .children(rows.iter().map(|r| Self::needs_line(r, c, cx)))
+            .children(
+                rows.iter()
+                    .map(|r| Self::needs_line(r, sidebar.project_of(r.cwd).to_owned(), c, cx)),
+            )
             .into_any_element()
     }
 
@@ -275,7 +273,7 @@ impl Render for ListPage {
             let s = self.sidebar.read(cx);
             (s.page == Page::Project).then(|| s.project.clone())
         };
-        let name = project.as_deref().map_or("Needs you", name_of).to_owned();
+        let name = project.as_deref().map_or("Needs you", projects::name).to_owned();
         let table = match &project {
             Some(cwd) => self.project_table(cwd, &c, cx),
             None => self.needs_table(&c, cx),

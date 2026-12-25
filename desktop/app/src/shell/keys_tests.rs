@@ -276,7 +276,7 @@ fn an_icon_shows_its_page_and_is_the_only_one_selected(cx: &mut TestAppContext) 
         assert_eq!(click("act-Sessions", cx), is("chat", "sessions"), "after {name}");
     }
     assert_eq!(click("act-Mordin", cx), is("home", "mordin"));
-    assert_eq!(click("act-Workspace", cx), is("chat", "workspace"));
+    assert_eq!(click("act-Sessions", cx), is("chat", "sessions"));
     // The editor stays beside the list.
     assert_eq!(click("act-Explorer", cx), is("files", "files"));
     assert_eq!(click("act-Sessions", cx), is("files", "sessions"));

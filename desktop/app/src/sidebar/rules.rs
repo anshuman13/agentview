@@ -377,7 +377,7 @@ mod tests {
                     last: c.last_active as f64,
                 }
             };
-            let mut groups = projects::groups(&saved.iter().collect::<Vec<_>>(), stand);
+            let mut groups = projects::groups(&saved.iter().collect::<Vec<_>>(), |cwd| cwd, stand);
             assert_eq!(groups.len(), 1);
             groups[0].shorten();
             let rows: Vec<&str> = groups[0].rows.iter().map(|r| r.chat.session_id.as_str()).collect();

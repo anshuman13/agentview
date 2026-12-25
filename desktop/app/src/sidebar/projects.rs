@@ -1,4 +1,4 @@
-// The Projects of the Sessions list: saved top-level chats grouped by folder, newest group first, with chats a chat
+// The Projects of the Sessions list: saved top-level chats grouped by project, newest group first, with chats a chat
 // started folded under it.
 use std::cmp::Ordering;
 
@@ -64,7 +64,17 @@ impl Group<'_> {
     }
 }
 
-pub fn groups<'a>(chats: &[&'a SavedSession], stand: impl Fn(&SavedSession) -> Stand) -> Vec<Group<'a>> {
+// A folder's name.
+pub fn name(cwd: &str) -> &str {
+    cwd.trim_end_matches('/').rsplit('/').next().unwrap_or(cwd)
+}
+
+// `home` gives the project a folder belongs to.
+pub fn groups<'a>(
+    chats: &[&'a SavedSession],
+    home: impl Fn(&'a str) -> &'a str,
+    stand: impl Fn(&SavedSession) -> Stand,
+) -> Vec<Group<'a>> {
     let top = chats.iter().copied().filter(|c| c.parent_id.is_none());
     let mut top: Vec<(Stand, &'a SavedSession)> = top.map(|c| (stand(c), c)).collect();
     top.sort_by(|(a, _), (b, _)| b.last.total_cmp(&a.last));
@@ -85,11 +95,12 @@ pub fn groups<'a>(chats: &[&'a SavedSession], stand: impl Fn(&SavedSession) -> S
             row.stand.stopped |= its.stopped;
             row.stand.last = row.stand.last.max(its.last);
         }
-        match out.iter_mut().find(|g| g.cwd == c.cwd) {
+        let cwd = home(&c.cwd);
+        match out.iter_mut().find(|g| g.cwd == cwd) {
             Some(g) => g.rows.push(row),
             None => out.push(Group {
-                name: c.cwd.rsplit('/').next().unwrap_or(&c.cwd),
-                cwd: &c.cwd,
+                name: name(cwd),
+                cwd,
                 rows: vec![row],
                 stopped: false,
                 more: false,
@@ -209,7 +220,7 @@ mod tests {
             s("b", "/w/y", 3.0, None),
             s("c", "/w/x", 2.0, Some("a")),
         ];
-        let g = groups(&all.iter().collect::<Vec<_>>(), Stand::saved);
+        let g = groups(&all.iter().collect::<Vec<_>>(), |cwd| cwd, Stand::saved);
         assert_eq!(g.iter().map(|g| g.name).collect::<Vec<_>>(), ["y", "x"]);
         assert_eq!(g[1].rows.len(), 1);
         assert_eq!(g[1].rows[0].under[0].session_id, "c");
@@ -222,7 +233,7 @@ mod tests {
             s("b", "/w/y", 3.0, None),
             s("c", "/w/x", 2.0, Some("a")),
         ];
-        let g = groups(&all.iter().collect::<Vec<_>>(), Stand::saved);
+        let g = groups(&all.iter().collect::<Vec<_>>(), |cwd| cwd, Stand::saved);
         assert_eq!(listed(&g, |_| true, &[], |_| false), ["b", "a"]);
         assert_eq!(listed(&g, |_| true, &["a".into()], |_| false), ["b", "a", "c"]);
         assert_eq!(listed(&g, |g| g.name == "x", &[], |_| false), ["a"]);

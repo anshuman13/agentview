@@ -14,13 +14,13 @@ bottom, and the terminal opens over it.
 - **Closing the sidebar**: ⌘B, the toggle, the icon in the Mordin list's title, or a second click on the selected icon. A closed
   Mordin list stays closed on every Mordin page and after a restart, until you open it. The Board's tasks, listed there
   while one is open, close and open with it
-- **Activity bar**: the sidebar toggle, then Mordin, Explorer, Source control, GitHub pull requests, Sessions and
-  Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the
+- **Activity bar**: the sidebar toggle, then Mordin, Explorer, Source control, GitHub pull requests and
+  Sessions, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the
   icons move closer, and in a very low one the part above Settings scrolls. No page is a web view; only the Sketches preview is
 - **Pages without a list** (Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
   they show, and it comes back on the next page
-- **One icon is selected**: the page's own, else the one of the open list. Sessions and Workspace open the chat with their
-  list, but beside the editor they change only the list; Mordin opens Home. A second click closes the list, and on
+- **One icon is selected**: the page's own, else the one of the open list. Sessions opens the chat with its
+  list, but beside the editor it changes only the list; Mordin opens Home. A second click closes the list, and on
   Sketches it goes from an open sketch to the list
 - **Mordin view**: Home, Tasks, Meetings and Library; Board and Routines under Planning. Up and Down move through the
   pages (`CODEX` in `desktop/app/src/sidebar/mod.rs`). Search opens from the palette's "Search everything", the Slack summary from
@@ -32,16 +32,17 @@ bottom, and the terminal opens over it.
   state and last use, a search and New chat. A project folds, stays so after a restart, and has a red cross while folded when a chat in it
   stopped. One you never folded is folded without an open chat and after two quiet days. A chat is one line with its sign and its age at the right; pointing
   at the sign says its name and since when. Only one you put off has a second line. The builds a chat started fold under it; those that run, wait on
-  you or have news show even when folded. The title has a search, which shows every match, New chat here (⌘N) and Start a
-  chat in a folder, and at the foot is a Bin fold with Restore. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
+  you or have news show even when folded. The title has a search
+  over the names of chats and projects, which shows every match, and a plus with New chat here (⌘N), the repos without chats and Other folder,
+  and at the foot is a Bin fold with Restore. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
+- **Projects** are repos: the chats of a repo's worktrees stand under it (`sidebar/folders.rs`). Work or Personal stands beside the name of the group when there
+  are both. Pointing at a project shows a plus for a new chat in it and ···, which a right-click opens too: the folder with its branch and "2 uncommitted", and each worktree
+  with that or "Merged". A click on one starts a chat there
 - **Row menu** (the ··· button that takes the age's place while you hover a chat in Sessions, or a right-click,
   `sidebar/row_menu.rs`): Mark as unread or read, Rename in place (Enter or leaving the field saves, Escape keeps the old
   name) and Delete, which moves the chat to the Bin and shows Undo for 8 seconds. Delete is greyed out for a chat that
   runs or waits on you, or that started one that does, also when a search hides that one (`deletable` in
   `sidebar/projects.rs`). It takes the builds a chat started with it; on such a build it takes only that one
-- **Workspace view**: the title with Start a chat in a folder and New chat here, a search, and Work or Personal when both
-  have repos. Then each repo, with its colour on the icon, its branch chip, New chat in this folder, its worktrees with "2 uncommitted" or "Merged", and 7
-  chats before Show all. The chats look and sort as in Sessions
 - **Editor, Source Control and GitHub**: see [Editor](editor.md) and [Workspace](workspace.md). In a window too narrow
   for the editor and the chat, the chat beside the editor is hidden
 - **Terminal** (⌘J): a panel in the open chat's folder. Its bar has the tabs, New and Close, which closes the shown

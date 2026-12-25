@@ -1,8 +1,13 @@
 // The Sessions list: first the chats that need you, then the projects with their chats, and the Bin.
-use gpui_kit::component::menu::ContextMenuExt;
+use std::rc::Rc;
+
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu};
+use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::folders::is_default;
 use super::projects::{self, Group};
 use super::rules::{self, Mark, NEEDS_ROWS, NeedsRow, RowState, short};
 use super::{OpenSelected, Page, Sidebar, Stand, live_of, now, parts, row_menu};
@@ -10,7 +15,8 @@ use crate::needs;
 use crate::net::{Binned, SavedSession};
 use crate::protocol::LiveChat;
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, Theme, kit, tokens};
+use crate::theme::menu::{self, Entry};
+use crate::theme::{Colors, Theme, icons, kit, tokens};
 
 struct ChatRow<'a> {
     chat: &'a SavedSession,
@@ -26,6 +32,8 @@ struct ChatRow<'a> {
 pub(super) struct Listing<'a> {
     pub needs: Vec<NeedsRow<'a>>,
     pub groups: Vec<Group<'a>>,
+    // Whether the projects shown are personal, when there are others than those.
+    pub personal: Option<bool>,
 }
 
 fn last_used(chat: &SavedSession, live: Option<&LiveChat>) -> f64 {
@@ -49,18 +57,32 @@ impl Sidebar {
     pub(super) fn listing<'a>(&'a self, live: &[(&'a str, &'a LiveChat)], q: &str, cx: &'a App) -> Listing<'a> {
         let hit = |title: &str| q.is_empty() || title.to_lowercase().contains(q);
         let waiting = self.waiting(cx);
-        let rest = self.saved.iter().filter(|s| hit(&s.title));
+        // A project by its name has all its chats.
+        let rest = self.saved.iter();
+        let rest = rest.filter(|s| hit(&s.title) || hit(self.project_of(&s.cwd)));
         let rest: Vec<&SavedSession> = rest
             .filter(|s| !waiting.iter().any(|w| w.row == s.session_id))
             .collect();
-        let mut groups = projects::groups(&rest, |s| self.stand(s, live));
+        let mut groups = projects::groups(&rest, |cwd| self.places.home(cwd), |s| self.stand(s, live));
+        let mut personal = None;
         if q.is_empty() {
+            let own = |g: &Group| self.places.is_personal(g.cwd);
+            if groups.iter().any(own) && !groups.iter().all(own) {
+                personal = Some(self.personal);
+                groups.retain(|g| own(g) == self.personal);
+            }
             groups.iter_mut().for_each(Group::shorten);
         }
         Listing {
             groups,
+            personal,
             needs: waiting.into_iter().filter(|w| hit(w.title)).collect(),
         }
+    }
+
+    // The name of the project a folder belongs to.
+    pub(super) fn project_of<'a>(&'a self, cwd: &'a str) -> &'a str {
+        projects::name(self.places.home(cwd))
     }
 
     fn stand(&self, chat: &SavedSession, live: &[(&str, &LiveChat)]) -> Stand {
@@ -76,7 +98,7 @@ impl Sidebar {
     pub(super) fn in_project<'a>(&'a self, cwd: &str, cx: &'a App) -> Vec<(&'a SavedSession, Option<RowState>, f64)> {
         let live = self.live_rows(cx);
         let saved: Vec<&SavedSession> = self.saved.iter().collect();
-        let groups = projects::groups(&saved, |s| self.stand(s, &live));
+        let groups = projects::groups(&saved, |cwd| self.places.home(cwd), |s| self.stand(s, &live));
         let rows = groups.into_iter().filter(|g| g.cwd == cwd).flat_map(|g| g.rows);
         let mut rows: Vec<_> = rows
             .map(|r| {
@@ -102,7 +124,7 @@ impl Sidebar {
 
     pub(super) fn group_open(&self, g: &Group, q: &str, now: f64, cx: &App) -> bool {
         let live = &self.store.read(cx).chats.live;
-        let busy = live.iter().any(|l| projects::inside(&l.cwd, g.cwd));
+        let busy = live.iter().any(|l| self.places.home(&l.cwd) == g.cwd);
         let folded = self.folds.get(g.cwd).copied();
         !q.is_empty() || !folded.unwrap_or_else(|| projects::idle(busy, g.last(), now))
     }
@@ -278,13 +300,144 @@ impl Sidebar {
             .into_any_element()
     }
 
+    // A project's row, which folds its chats. Over its end while you point at it: a new chat in it, and its menu.
+    fn project_row(&self, g: &Group, open: bool, c: &Colors, cx: &Context<Self>) -> AnyElement {
+        let (key, start) = (g.cwd.to_owned(), g.cwd.to_owned());
+        // A folded project only tells that a chat in it stopped.
+        let stopped = !open && g.stopped;
+        let entries = Rc::new(self.project_menu(g, cx));
+        let new = parts::act(SharedString::from(format!("group-new-{key}")), "add", c)
+            .tip("New chat in this project")
+            .opacity(0.)
+            .group_hover(kit::ROW_GROUP, |s| s.opacity(1.))
+            .on_click(cx.listener(move |s, _, _, cx| {
+                cx.stop_propagation();
+                s.new_in(&start, cx);
+            }));
+        let sign = stopped.then(|| {
+            div()
+                .group_hover(kit::ROW_GROUP, |s| s.opacity(0.))
+                .child(parts::sign(RowState::Failed, c))
+        });
+        let end = div()
+            .relative()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_end()
+            .min_w(px(46.))
+            .children(sign)
+            .child(
+                div()
+                    .absolute()
+                    .right_0()
+                    .flex()
+                    .items_center()
+                    .gap(tokens::SPACE_2)
+                    .child(new)
+                    .child(menu::button(&format!("project-{key}"), entries.clone())),
+            );
+        let row = div()
+            .id(SharedString::from(format!("group-{key}")))
+            .group(kit::ROW_GROUP)
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .h(px(32.))
+            .mx(parts::ROW_INSET)
+            .px(parts::INSET - parts::ROW_INSET)
+            .rounded(tokens::R_CONTROL)
+            .cursor_pointer()
+            .hover(|d| d.bg(c.list_hover))
+            .child(parts::icon(
+                if open { "folder-opened" } else { "folder" },
+                px(16.),
+                c.fg_muted,
+            ))
+            .child(
+                kit::cut(g.name.to_owned())
+                    .flex_1()
+                    .min_w_0()
+                    .font_weight(FontWeight::MEDIUM),
+            )
+            .child(end)
+            .on_click(cx.listener(move |s, _, _, cx| {
+                s.folds.insert(key.clone(), open);
+                cx.notify();
+            }));
+        menu::on_right_click(&format!("project-{}", g.cwd), row, entries)
+    }
+
+    // The folder of a project and its worktrees: each starts a chat there.
+    fn project_menu(&self, g: &Group, cx: &Context<Self>) -> Vec<Entry> {
+        let dirty = |n: u32| (n > 0).then(|| format!("{n} uncommitted"));
+        let repo = self.places.repo(g.cwd);
+        let branch = repo.map(|r| r.branch.clone()).filter(|b| !is_default(b));
+        let note = [branch, repo.and_then(|r| dirty(r.dirty))];
+        let note = note.into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        let folder = Self::starts(format!("New chat in {}", g.name), "folder", g.cwd, cx).note(note);
+        let trees = self.places.trees_of(g.cwd).into_iter().enumerate().map(|(i, w)| {
+            let note = dirty(w.dirty).or_else(|| w.merged.map(|_| "Merged".to_owned()));
+            let name = projects::name(&w.name).to_owned();
+            let entry = Self::starts(name, "git-branch", &w.cwd, cx).note(note.unwrap_or_default());
+            if i == 0 { entry.apart() } else { entry }
+        });
+        std::iter::once(folder).chain(trees).collect()
+    }
+
+    // A line of a menu that starts a chat in a folder.
+    fn starts(label: String, icon: &'static str, cwd: &str, cx: &Context<Self>) -> Entry {
+        let (bar, cwd) = (cx.entity(), cwd.to_owned());
+        Entry::new(label, icon, move |_, cx| bar.update(cx, |s, cx| s.new_in(&cwd, cx)))
+    }
+
+    // Behind the plus: a chat here, in a project without chats, or in any other folder.
+    fn new_menu(&self, cx: &Context<Self>) -> Vec<Entry> {
+        let (bar, other) = (cx.entity(), cx.entity());
+        let here = Entry::new("New chat here", "add", move |_, cx| {
+            bar.update(cx, |s, cx| s.new_here(cx));
+        });
+        let unused = self.places.unused(&self.saved).into_iter().enumerate().map(|(i, r)| {
+            let entry = Self::starts(projects::name(&r.cwd).to_owned(), "folder", &r.cwd, cx);
+            if i == 0 { entry.apart() } else { entry }
+        });
+        let folder = Entry::new("Other folder…", "new-folder", move |_, cx| {
+            other.update(cx, |_, cx| {
+                parts::pick_folder(cx, |s: &mut Self, cwd, cx| s.new_in(&cwd, cx));
+            });
+        });
+        std::iter::once(here.note("⌘N"))
+            .chain(unused)
+            .chain([folder.apart()])
+            .collect()
+    }
+
+    // Work or Personal, beside the name of the group.
+    fn switch(personal: bool, c: &Colors, cx: &Context<Self>) -> Div {
+        let one = |id: &'static str, label: &'static str, own: bool| {
+            kit::seg_item(id, label, own == personal, c).on_click(cx.listener(move |s, _, _, cx| {
+                s.personal = own;
+                cx.notify();
+            }))
+        };
+        let items = [
+            one("projects-work", "Work", false),
+            one("projects-personal", "Personal", true),
+        ];
+        kit::segmented(items, c)
+    }
+
     pub(super) fn sessions_view(&self, focused: bool, cx: &Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let now = now();
         let viewing = self.viewing(cx);
         let live = self.live_rows(cx);
         let q = self.query(cx);
-        let Listing { needs, groups } = self.listing(&live, &q, cx);
+        let Listing {
+            needs,
+            groups,
+            personal,
+        } = self.listing(&live, &q, cx);
         let (first, more) = short(&needs, Self::needs_shown(&q));
         let view = viewing.as_deref();
         let needs = (!first.is_empty()).then(|| {
@@ -303,47 +456,7 @@ impl Sidebar {
         let mut list = div().flex().flex_col();
         for g in &groups {
             let open = self.group_open(g, &q, now, cx);
-            // A folded project only tells that a chat in it stopped.
-            let stopped = !open && g.stopped;
-            let key = g.cwd.to_owned();
-            let start = key.clone();
-            let group: SharedString = format!("group-{key}").into();
-            list = list.child(
-                div()
-                    .id(group.clone())
-                    .group(group.clone())
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_6)
-                    .h(tokens::H_NAV)
-                    .mt(tokens::SPACE_2)
-                    .mx(parts::ROW_INSET)
-                    .px(parts::INSET - parts::ROW_INSET)
-                    .rounded(tokens::R_ROW)
-                    .cursor_pointer()
-                    .hover(|d| d.bg(c.list_hover))
-                    .child(parts::icon(
-                        if open { "folder-opened" } else { "folder" },
-                        px(16.),
-                        c.fg_muted,
-                    ))
-                    .child(div().flex_1().font_weight(FontWeight::MEDIUM).child(g.name.to_owned()))
-                    .children(stopped.then(|| parts::sign(RowState::Failed, &c)))
-                    .child(
-                        div().invisible().group_hover(group, |s| s.visible()).child(
-                            parts::act(SharedString::from(format!("group-new-{key}")), "add", &c)
-                                .tip("New chat in this project")
-                                .on_click(cx.listener(move |s, _, _, cx| {
-                                    cx.stop_propagation();
-                                    s.new_in(&start, cx);
-                                })),
-                        ),
-                    )
-                    .on_click(cx.listener(move |s, _, _, cx| {
-                        s.folds.insert(key.clone(), open);
-                        cx.notify();
-                    })),
-            );
+            list = list.child(self.project_row(g, open, &c, cx));
             if !open {
                 continue;
             }
@@ -378,6 +491,7 @@ impl Sidebar {
                 );
             }
         }
+        let starts = self.new_menu(cx);
         let title = parts::title("Sessions", &c)
             .child(div().flex_1())
             .child(
@@ -387,14 +501,14 @@ impl Sidebar {
                     .on_click(cx.listener(|s, _, window, cx| s.toggle_search(window, cx))),
             )
             .child(
-                parts::act("projects-folder", "new-folder", &c)
-                    .tip("Start a chat in a folder")
-                    .on_click(cx.listener(|_, _, _, cx| parts::pick_folder(cx, |s, cwd, cx| s.new_in(&cwd, cx)))),
-            )
-            .child(
-                parts::act("projects-new", "add", &c)
-                    .tip("New chat here (⌘N)")
-                    .on_click(cx.listener(|s, _, _, cx| s.new_here(cx))),
+                Button::new("projects-new")
+                    .icon(Icon::empty().path(icons::path("add")))
+                    .ghost()
+                    .xsmall()
+                    .tooltip("New chat")
+                    .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
+                        menu::fill(m.max_h(px(520.)).scrollable(true), &starts)
+                    }),
             );
         let search = self
             .searching
@@ -406,7 +520,7 @@ impl Sidebar {
                 .children(self.bin_el(&q, now, &c, cx));
         }
         base.children(needs)
-            .child(parts::heading("Projects", &c))
+            .child(parts::heading("Projects", &c).children(personal.map(|p| Self::switch(p, &c, cx))))
             .child(list)
             .children(self.bin_el(&q, now, &c, cx))
     }

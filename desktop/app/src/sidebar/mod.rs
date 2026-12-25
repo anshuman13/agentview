@@ -1,5 +1,5 @@
 // The activity bar and the sidebar beside it: the Mordin view (hub pages), GitHub pull requests, Sessions (what needs you,
-// then the chats by project) or Workspace (repos by kind).
+// then the chats by project).
 mod folders;
 mod list_page;
 pub mod parts;
@@ -7,11 +7,10 @@ mod projects;
 mod row_menu;
 mod rules;
 mod sessions;
-mod workspace;
 
 use crate::theme::kit::Tip as _;
+use folders::Places;
 pub use folders::chat_place;
-pub use folders::hue_index;
 use projects::Stand;
 use rules::Mark;
 pub use rules::{NeedsRow, RowState, next_waiting, row_state, step};
@@ -37,7 +36,6 @@ use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Marked, Store};
 use crate::theme::icons;
 use crate::theme::{Theme, kit, tokens};
-use workspace::{WorkspaceEvent, WorkspaceView};
 
 actions!(sidebar, [SelectPrev, SelectNext, OpenSelected]);
 
@@ -185,7 +183,6 @@ impl Page {
 pub enum View {
     Codex,
     Sessions,
-    Workspace,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -195,13 +192,12 @@ enum Target {
 }
 
 // The activity bar after the sidebar toggle: views, then pages, as web's ActivityBar.
-const VIEWS: [(&str, &str, Target); 6] = [
+const VIEWS: [(&str, &str, Target); 5] = [
     ("sparkle", "Mordin", Target::View(View::Codex)),
     ("files", "Explorer", Target::Page(Page::Files)),
     ("source-control", "Source control", Target::Page(Page::Changes)),
     ("github", "GitHub pull requests", Target::Page(Page::GitHub)),
     ("comment-discussion", "Sessions", Target::View(View::Sessions)),
-    ("repo", "Workspace", Target::View(View::Workspace)),
 ];
 const PAGE_ICONS: [(&str, Page); 6] = [
     ("lightbulb", Page::Memory),
@@ -253,7 +249,11 @@ pub struct Sidebar {
     pub memory: Option<AnyView>,
     // The Board's tasks, while one of them is open.
     pub board: Option<AnyView>,
-    workspace: Entity<WorkspaceView>,
+    // The repos and worktrees, by which the chats stand in projects.
+    places: Places,
+    _places: Entity<Every>,
+    // The personal projects show instead of those of work.
+    personal: bool,
     bin: Vec<Binned>,
     bin_open: bool,
     ws_panel: bool,
@@ -279,7 +279,7 @@ pub struct Sidebar {
     // An arrow key moved the cursor, so its row scrolls into view when it is drawn.
     reveal: Rc<Cell<bool>>,
     scroll: ScrollHandle,
-    _subs: [Subscription; 4],
+    _subs: [Subscription; 3],
     // Reads the saved chats and the bin, also when a live chat changes what is saved.
     poll: Entity<Every>,
     live: Vec<Saved>,
@@ -381,7 +381,8 @@ impl Sidebar {
     pub fn new(store: Entity<Store>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| InputState::new(window, cx).placeholder("Search chats"));
         let poll = wake::every(Duration::from_secs(60), Scope::Window, cx, |s, cx| s.load_saved(cx));
-        let workspace = cx.new(|cx| WorkspaceView::new(store.clone(), window, cx));
+        let sessions = Scope::Panel(View::Sessions);
+        let places = wake::every(Duration::from_secs(60), sessions, cx, |s, cx| s.load_places(cx));
         Self {
             _subs: [
                 cx.subscribe(&store, |s, store, changed: &Changed, cx| {
@@ -411,10 +412,6 @@ impl Sidebar {
                         cx.notify();
                     }
                 }),
-                cx.subscribe(&workspace, |s, _, e: &WorkspaceEvent, cx| match e {
-                    WorkspaceEvent::Open(id) => s.open_saved(id, cx),
-                    WorkspaceEvent::New(cwd) => s.new_in(cwd, cx),
-                }),
                 cx.subscribe(&filter, |_, _, e: &InputEvent, cx| {
                     if matches!(e, InputEvent::Change) {
                         cx.notify();
@@ -441,7 +438,9 @@ impl Sidebar {
             pulls: None,
             memory: None,
             board: None,
-            workspace,
+            places: Places::default(),
+            _places: places,
+            personal: false,
             bin: Vec::new(),
             bin_open: false,
             ws_panel: false,
@@ -498,6 +497,29 @@ impl Sidebar {
                     .collect();
                 if s.ages != ages {
                     s.ages = ages;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn load_places(&self, cx: &mut Context<Self>) {
+        let api = self.store.read(cx).api();
+        cx.spawn(async move |this, cx| {
+            let got = cx.background_spawn(async move {
+                let repos = api.repos().ok()?;
+                Some(Places {
+                    repos,
+                    trees: api.worktrees(),
+                    root: api.personal_root(),
+                })
+            });
+            let got = got.await;
+            let _ = this.update(cx, |s, cx| {
+                // Without an answer the projects stay as they were.
+                if let Some(places) = got.filter(|p| s.places != *p) {
+                    s.places = places;
                     cx.notify();
                 }
             });
@@ -568,7 +590,6 @@ impl Sidebar {
             "icon": self.selected_icon().map(|t| match t {
                 Target::View(View::Codex) => "mordin",
                 Target::View(View::Sessions) => "sessions",
-                Target::View(View::Workspace) => "workspace",
                 Target::Page(p) => p.name(),
             }),
         })
@@ -633,7 +654,7 @@ impl Sidebar {
     pub fn other_projects(&self, cx: &App) -> Vec<(String, String)> {
         let here = self.store.read(cx).chats.session.cwd.as_deref();
         let saved: Vec<&SavedSession> = self.saved.iter().collect();
-        projects::groups(&saved, Stand::saved)
+        projects::groups(&saved, |cwd| self.places.home(cwd), Stand::saved)
             .into_iter()
             .filter(|g| Some(g.cwd) != here)
             .map(|g| (g.name.to_owned(), g.cwd.to_owned()))
@@ -759,9 +780,7 @@ impl Sidebar {
     fn fits(&self, view: View) -> bool {
         match view {
             View::Codex => self.page.is_hub(),
-            View::Sessions | View::Workspace => {
-                self.page == Page::Chat || self.page.is_workspace() || self.page.lists_chats()
-            }
+            View::Sessions => self.page == Page::Chat || self.page.is_workspace() || self.page.lists_chats(),
         }
     }
 
@@ -1058,11 +1077,7 @@ impl Render for Sidebar {
         let pane = self.own_pane().cloned().filter(|_| self.pane_shown());
         let list_w = list_w(window.viewport_size().width);
         let panel = self.open().then(|| {
-            let own: Option<AnyView> = match self.view {
-                View::Workspace => Some(self.workspace.clone().into()),
-                _ => None,
-            };
-            if let Some(pane) = pane.or(own) {
+            if let Some(pane) = pane {
                 return div()
                     .flex()
                     .flex_col()

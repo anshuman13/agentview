@@ -190,7 +190,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 
 ### Sidebar panes
 
-Every pane (Mordin, Explorer, Source Control, Pull requests, Sessions, Workspace) is built from `sidebar/parts.rs`: `title`, the
+Every pane (Mordin, Explorer, Source Control, Pull requests, Sessions) is built from `sidebar/parts.rs`: `title`, the
 35px title row; `search`, the search field on its own row under it; `section`, the uppercase header with its twistie; `count_pill`; `act` and `act_off`, the 22px muted icon
 button with a tooltip; `heading`, the quiet name over a group of chats, and `link`, the line under it that opens all of it;
 `sign`, the shape for what a chat does; and `chat_row`, the inset, rounded chat row.
