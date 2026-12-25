@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.app.AppState
 import no.pradhan.agentview.nativeapp.app.MUTED_ALL_KEY
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
+import no.pradhan.agentview.nativeapp.app.hub.knownMacs
 import no.pradhan.agentview.nativeapp.app.minuteOfDay
 import no.pradhan.agentview.nativeapp.app.quietWindow
 import no.pradhan.agentview.nativeapp.app.silentNotice
@@ -25,7 +26,7 @@ fun receivePush(app: Application, content: ByteArray, minute: Int = minuteOfDay(
     val prefs = app.getSharedPreferences("agentview", 0)
     val muted = prefs.getStringSet(MUTED_ALL_KEY, null) ?: prefs.getStringSet("muted", null)
     if (!pushShows(push, notifier.kindsOn(), muted.orEmpty(), AppState.foreground)) return
-    val n = pushNotice(push, pushOf(app).state.value)
+    val n = pushNotice(push, pushOf(app).state.value, knownMacs(prefs))
     val silent = silentNotice(n, minute, quietWindow(prefs.getString("quietHours", null)))
     if (noticeLogOf(app).first(Way.Push, n)) notifier.post(n, silent)
 }

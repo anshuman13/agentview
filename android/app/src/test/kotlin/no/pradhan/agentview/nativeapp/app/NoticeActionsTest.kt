@@ -64,7 +64,7 @@ class NoticeActionsTest {
     @Test fun aSendThatNeverReachedTheServerSaysNotConnected() {
         val f = Fake(listOf(perm()), sendError = IOException("Socket closed"))
         val sent = run(f, NoticeOp.ALLOW)
-        assertEquals(ActionResult.Failed("Not sent: Not connected, that did not reach the server"), sent)
+        assertEquals(ActionResult.Failed("Not sent: Not connected, that did not reach the server", away = true), sent)
     }
 
     @Test fun readOnlySendsNothing() {

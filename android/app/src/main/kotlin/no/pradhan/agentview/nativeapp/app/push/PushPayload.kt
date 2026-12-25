@@ -5,11 +5,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.app.BuildQuestion
+import no.pradhan.agentview.nativeapp.app.KnownMac
 import no.pradhan.agentview.nativeapp.app.Notice
 import no.pradhan.agentview.nativeapp.app.NoticeCall
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.asked
 import no.pradhan.agentview.nativeapp.app.asksBuild
+import no.pradhan.agentview.nativeapp.app.macName
 import no.pradhan.agentview.nativeapp.app.pushedChatLink
 import no.pradhan.agentview.nativeapp.app.rowLink
 import no.pradhan.agentview.nativeapp.app.viewLink
@@ -68,7 +70,7 @@ fun kindOf(p: PushPayload) = when (p.kind) {
 
 // The notice a push shows as. Buttons go only to an address this phone is registered at: a chat's to its Mac, the
 // others to Mordin.
-fun pushNotice(p: PushPayload, state: PushState): Notice {
+fun pushNotice(p: PushPayload, state: PushState, known: List<KnownMac> = emptyList()): Notice {
     val chat = p.chat ?: return mordinNotice(p, state.hub)
     val mac = state.places.map { it.url }.firstOrNull { sameAddress(it, p.origin) }
     val request = p.request
@@ -84,7 +86,9 @@ fun pushNotice(p: PushPayload, state: PushState): Notice {
         requestId = (request?.get("id") as? JsonPrimitive)?.contentOrNull.orEmpty(),
         at = p.sent,
         link = pushedChatLink(chat, p.sessionId, mac.orEmpty()),
-        origin = mac.orEmpty()
+        origin = mac.orEmpty(),
+        mac = mac?.let { macName(known, it) }.orEmpty(),
+        chat = lines[0]
     )
     val open = request?.let(::parsePending)
     return when {

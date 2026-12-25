@@ -48,7 +48,8 @@ private suspend fun Hub.followRow(l: DeepLink, row: String) {
 // The chat shows at once, on the Mac that sent the link. One that is closed there is opened again from the saved
 // chats, and Sessions shows when it is not among them.
 private suspend fun Hub.followChat(l: DeepLink, chat: String) {
-    val mac = l.mac?.let { m -> push.state.value.places.firstOrNull { sameAddress(it.url, m) } }?.url
+    val macs = push.state.value.places.map { it.url } + knownMacs().map { it.url }
+    val mac = l.mac?.let { m -> macs.firstOrNull { sameAddress(it, m) } }
     if (mac != null && !sameAddress(mac, origin.value)) saveOrigin(mac)
     link.value = l
     link.first { it == null }

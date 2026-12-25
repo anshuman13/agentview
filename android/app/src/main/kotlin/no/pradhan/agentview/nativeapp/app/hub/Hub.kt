@@ -41,6 +41,7 @@ import no.pradhan.agentview.nativeapp.app.answeredChats
 import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.historyOf
+import no.pradhan.agentview.nativeapp.app.keptOf
 import no.pradhan.agentview.nativeapp.app.push.pushOf
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.app.update.UpdateInstaller
@@ -395,8 +396,12 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                         viewModelScope.launch { refreshSettings() }
                         viewModelScope.launch { refreshWorkspace(force = true) }
                         refreshMcpGroups()
+                        viewModelScope.launch { learnMac() }
                     },
-                    flush = ::flushOutbox,
+                    flush = {
+                        flushOutbox()
+                        if (!readOnly) viewModelScope.launch(Dispatchers.IO) { keptOf(app).sendAll() }
+                    },
                     server = origin.value,
                 )
             }
@@ -418,7 +423,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     override fun onCleared() {
         runCatching { app.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(netWatch) }
         notifier.waiting(WaitingSnapshot())
-        notifier.running(emptyList())
+        notifier.running(emptyList(), origin.value)
         super.onCleared()
     }
 

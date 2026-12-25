@@ -1,10 +1,12 @@
 package no.pradhan.agentview.nativeapp.app.hub
 
+import android.content.SharedPreferences
 import kotlinx.serialization.builtins.ListSerializer
 import no.pradhan.agentview.nativeapp.app.KnownMac
 import no.pradhan.agentview.nativeapp.app.MacOption
 import no.pradhan.agentview.nativeapp.app.knownAfter
 import no.pradhan.agentview.nativeapp.app.parseMacs
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
 private const val MACS_KEY = "macs"
@@ -14,7 +16,15 @@ private val knownList = ListSerializer(KnownMac.serializer())
 suspend fun Hub.macs(origin: String): List<MacOption> =
     parseMacs(api.get("/api/connect", slow = true), origin).also { keepMacs(knownAfter(knownMacs(), it)) }
 
-fun Hub.knownMacs(): List<KnownMac> = prefs.getString(MACS_KEY, null)?.let {
+// Asks for the name of the Mac in use once, so notifications can say it.
+internal suspend fun Hub.learnMac() {
+    val mac = origin.value
+    if (!readOnly && knownMacs().none { it.url == mac }) attempt { macs(mac) }
+}
+
+fun Hub.knownMacs(): List<KnownMac> = knownMacs(prefs)
+
+fun knownMacs(prefs: SharedPreferences): List<KnownMac> = prefs.getString(MACS_KEY, null)?.let {
     runCatching { protocolJson.decodeFromString(knownList, it) }.getOrNull()
 }.orEmpty()
 

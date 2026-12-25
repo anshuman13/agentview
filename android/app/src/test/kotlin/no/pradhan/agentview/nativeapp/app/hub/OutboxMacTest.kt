@@ -30,7 +30,8 @@ class OutboxMacTest {
             hub.saveOrigin(other.hub.origin.value)
             hub.store.show(CHAT)
             hub.submit("for the other", false) {}
-            waitFor { hub.outbox.items.value.none { it.text == "for the other" } }
+            // It goes straight out when the other Mac has connected by now.
+            waitFor { other.sent.isNotEmpty() && hub.outbox.items.value.none { it.text == "for the other" } }
             assertTrue("for the other" in other.sent.first())
             assertEquals(1, other.sent.size)
             assertEquals(listOf("first", "second"), hub.outbox.items.value.map { it.text })

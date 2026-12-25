@@ -154,6 +154,8 @@ Settings > Notifications on the phone has one switch per kind: Needs you, Finish
 
 On the phone, a chat that asks one single-select question notifies with the question as the body and the options listed as "1. <label>" in the expanded text. With two options each is an action button next to Reply (label clipped to 20 characters); with more, only Reply shows, and a reply that is an option number or a label (any case) answers with that label, other text goes as free text. A tap on a question that is no longer open says "Already answered". Multi-question and multi-select asks keep the plain notice. Two open questions of one chat are two notifications, and they go when the chat has nothing open any more.
 
+Each notification about a chat names it and its Mac, "Gift cards, on Studio", and keeps that Mac's address: a button or a tap goes there, also while the app shows another Mac. When that Mac is away, the notification says "Your answer has not arrived" and the answer is kept (`app/KeptAnswers.kt`). It goes out on the next connect, on Retry, or on an alarm after 1 minute whose wait doubles to 15 minutes, also after Android stopped the app. Take it back drops the answer and shows the question again. An answer the Mac no longer wants shows why, with its words. Stop on a running chat is never kept.
+
 A running chat, or one waiting for an approval, with no new event for 10 minutes (build chats 8) sends one push per
 quiet spell (ntfy and menu bar) whose body names the reason: "Waiting for your approval: <ask>", "Running <tool> for N
 minutes" for a tool call that has not returned, or "No output for N minutes" (`stallReason` in
