@@ -59,7 +59,7 @@ impl AllChats {
         let all = (whole && archived && self.busy.is_none()).then(|| {
             kit::button("all-delete", "Delete all", c)
                 .debug_selector(|| "all-delete".into())
-                .h(px(32.))
+                .ml(tokens::SPACE_8)
                 .on_click(cx.listener(|p, _, _, cx| {
                     let (ids, agreed) = (None, None);
                     p.run(Deed::Delete { ids, agreed }, cx);
