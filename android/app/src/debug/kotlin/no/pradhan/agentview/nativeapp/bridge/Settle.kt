@@ -92,7 +92,7 @@ private val STREAMS = setOf("/api/events", "/ws")
 private fun requests(): List<String> = sharedHttp.dispatcher.run { queuedCalls() + runningCalls() }
     .map { it.request().url.encodedPath }.filter { it !in STREAMS }
 
-private fun hub(window: ShownWindow): Hub? {
+internal fun hub(window: ShownWindow): Hub? {
     val context = composeRoots(window.view).firstOrNull()?.view?.context
     val around = generateSequence<Context>(context) { (it as? ContextWrapper)?.baseContext }
     return around.filterIsInstance<MainActivity>().firstOrNull()?.let { ViewModelProvider(it)[Hub::class.java] }

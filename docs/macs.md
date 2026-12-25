@@ -39,6 +39,11 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
 - `bun scripts/apps.ts inspect` lists the layout mistakes on the screen each running app shows: text that is cut or
   overlaps, and what is partly outside the screen. Text shortened with an ellipsis comes apart, since it can be meant.
   An app without mistakes says so in one line. Mistakes exit with 0, an app that gives no answer with 1.
+- `bun scripts/apps.ts compare .mekk/designs/<spec>/<screen>.v2.html` puts the drawing beside the screen each running app
+  shows, light above dark, and prints the path of the sheet and of each picture. `--mac <file>` and `--phone <file>` give
+  each app its own drawing, and `--state empty` picks the drawing's state: bring the app to the same one with `drive` first.
+  Both apps get their theme back. Drawings are kept in `~/Library/Caches/agentview-launch/drawings` by their content,
+  state, theme and size, so one that did not change is not rendered again.
 - Each app has its own address on the stub (`STUB_APPS`), so a write in `/stub/writes` has `app`, and `lose` cuts off one
   app only, until `restore`. Both share the stub's one open chat, so open the same chat in both.
 - What it started is kept in `~/Library/Caches/agentview-launch/<worktree>/state.json`, with the logs beside it.
@@ -170,7 +175,8 @@ and the outbox is sent on every connect.
   of a word, and only in the window in front. A miss lists the texts it looked through. `keys` has a line for each key (`Enter`, `Backspace`) or `text <s>`,
   which goes to the field with the focus. `back` closes the keyboard, menu, dialog or page. `scroll` takes `dy`, or
   `x y dy [dx]`, and `swipe` takes `left`, `right`, `up` or `down`, then a text, `x y` or nothing. `settle` answers once
-  the server is linked, no request is on its way and no text moves, or after 5 s says what it still waits for.
+  the server is linked, no request is on its way and no text moves, or after 5 s says what it still waits for. `theme` takes
+  `light`, `dark` or `system`, or nothing to say which is set, and is not saved.
 - To check pushes with Mekk closed: start `scripts/audit/sandbox.sh --hub --seed` and ntfy's container
   (`podman run -p 127.0.0.1:<port>:80 -e NTFY_BASE_URL=http://127.0.0.1:<port> docker.io/binwiederhier/ntfy serve`), put
   that address as `ntfyServer` in the sandbox's `.mekk/observe.json`, and `adb reverse` all three ports. Build with
