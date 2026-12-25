@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -38,7 +39,7 @@ internal fun FileList(box: BoxFiles, key: String, files: List<FileRow>, modifier
     }
     val holds = holds(files)
     Column(modifier.fillMaxWidth()) {
-        inBox(files).forEach { FileLine(box, key, it, holds) }
+        inBox(files).forEach { FileLine(box, key, it, holds, av.fgMuted) }
         moreFiles(files)?.let { (label, state) ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(role = Role.Button) { all = true },
@@ -60,18 +61,19 @@ private fun AllFiles(box: BoxFiles, key: String, files: List<FileRow>, holds: Bo
         Button("Remove all", { box.removeAll(key) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
     }
 ) {
-    files.forEach { FileLine(box, key, it, holds) }
+    files.forEach { FileLine(box, key, it, holds, av.fg) }
     Button("Done", onClose, Modifier.padding(top = Tokens.sp6), ButtonVariant.Filled, fill = true)
 }
 
+// The name is quieter over the words of a message than in the list of all files.
 @Composable
-private fun FileLine(box: BoxFiles, key: String, f: FileRow, holds: Boolean) = Row(
+private fun FileLine(box: BoxFiles, key: String, f: FileRow, holds: Boolean, nameColor: Color) = Row(
     Modifier.fillMaxWidth().heightIn(min = Tokens.touch),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
     AvIcon(if (f.image) "file-media" else "file", null, Tokens.icon, tint = av.fgMuted)
-    OneLine(f.name, Modifier.weight(1f))
+    OneLine(f.name, Modifier.weight(1f), color = nameColor)
     val wrong = f.state == FileState.Failed || f.state == FileState.Large
     Text(says(f.state, holds), style = Type.meta, color = if (wrong) av.err else av.fgMuted)
     if (f.state == FileState.Failed && f.id != null) {

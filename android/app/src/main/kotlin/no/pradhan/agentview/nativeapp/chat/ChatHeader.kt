@@ -214,7 +214,7 @@ private fun HeaderTitle(
     }
 }
 
-// State and project on one line: "Working \u00b7 demo".
+// State and project on one line: "Working \u00b7 demo", and only the project while the chat is idle.
 // A build has "Working \u00b7 6 of 12 \u00b7 1h 57m".
 @Composable
 private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, build: BuildHead?) {
@@ -222,7 +222,7 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, b
     val status = if (run == null) statusLine(live, session) else buildStand(run, live, session)
     val time = rememberMinutes(run?.startedAt, run?.endedAt)
     val rest = if (run == null) listOf(place) else listOfNotNull(run.progress, time.ifEmpty { null })
-    StandLine(status, rest)
+    StandLine(status.takeUnless { run == null && it == IDLE && place.isNotBlank() }, rest)
 }
 
 // A state in its colour, then what comes after it.

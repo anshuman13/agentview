@@ -12,6 +12,8 @@ import no.pradhan.agentview.nativeapp.ui.plural
 data class StatusLine(val text: String, val tone: ChatTone)
 enum class ChatTone { Running, Needs, Failed, Warn, Idle }
 
+internal val IDLE = StatusLine("Idle", ChatTone.Idle)
+
 fun statusLine(live: LiveChat, session: SessionInfo?): StatusLine = asksLine(live) ?: turnLine(live, session)
 
 private fun asksLine(live: LiveChat): StatusLine? = when {
@@ -33,7 +35,7 @@ private fun turnLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
         ChatTone.Warn
     )
     live.run != null -> StatusLine(nextRoundText(live.run.nextAt), ChatTone.Idle)
-    else -> StatusLine("Idle", ChatTone.Idle)
+    else -> IDLE
 }
 
 // How long a turn has worked, in whole minutes, "" in its first one.

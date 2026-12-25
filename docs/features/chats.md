@@ -258,7 +258,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 ## Phone transcript
 
-- The header is one line: Back, the title over "Working · project", or "Needs you · project" while a request waits, and the menu: New chat, Find in chat, Review changes when there are some, the
+- The header is one line: Back, the title over "Working · project", or "Needs you · project" while a request waits and only the project while the chat is idle, and the menu: New chat, Find in chat, Review changes when there are some, the
   pull request when there is one, Chat settings and Archive. A build has [its own line, menu entries and two views](runs.md) there. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line unless a request waits, and a tap
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
