@@ -17,7 +17,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::BuildPage;
-use super::pictures::{self, Shot};
+use super::pictures;
 use super::plan::{looks, open_row, section, small};
 use crate::protocol::{BuildAct, BuildPart, BuildScreen, BuildView};
 use crate::theme::kit::Tip;
@@ -82,12 +82,6 @@ fn or_today(s: &BuildScreen, name: &str) -> String {
     } else {
         name.to_owned()
     }
-}
-
-// How many states its picture is drawn in. A real one shows a single state.
-fn states(s: &BuildScreen, picture: &Shot) -> usize {
-    let drawn = s.drawing.as_ref().filter(|d| d.file == picture.file);
-    drawn.map_or(1, |d| d.states.len())
 }
 
 impl BuildPage {
@@ -212,7 +206,7 @@ impl BuildPage {
         let shown = all.iter().filter(|(_, p)| app.is_none_or(|phone| p.phone == phone));
         let shown = shown.map(|(s, p)| {
             let fit = self.look_fit(p);
-            let picture = self.framed(&s.id, p, (or_today(s, &s.name), states(s, p)), fit, c, cx);
+            let picture = self.framed(&s.id, p, or_today(s, &s.name), fit, c, cx);
             match s.tasks.first().copied() {
                 Some(n) => picture.on_click(cx.listener(move |p, _, _, cx| p.open_task(n, cx))),
                 None => picture.cursor_default(),

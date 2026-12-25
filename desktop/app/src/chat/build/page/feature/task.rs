@@ -8,7 +8,7 @@ use super::super::pictures;
 use super::super::plan::{TASK_GAP, section, task_fit};
 use super::night::{Waiting, missing_task};
 use super::rules::{self, Mark};
-use super::{MARK, mark, or_today, states};
+use super::{MARK, mark, or_today};
 use crate::chat::markdown;
 use crate::protocol::{BuildScreen, BuildTask, BuildView, TaskState};
 use crate::theme::{Colors, Theme, tokens};
@@ -109,7 +109,7 @@ impl BuildPage {
         let figures = pair.into_iter().filter_map(|(side, shot)| {
             let shot = shot?;
             let id = format!("{}-{side}", s.id);
-            let figure = self.framed(&id, &shot, (side.to_owned(), 1), task_fit(&shot, half, false), c, cx);
+            let figure = self.framed(&id, &shot, side.to_owned(), task_fit(&shot, half, false), c, cx);
             Some(figure.cursor_default().text_color(c.fg_muted))
         });
         let yours = (!back.text.is_empty())
@@ -176,7 +176,7 @@ impl BuildPage {
             let app = if p.phone { "Phone" } else { "Mac" };
             let name = or_today(s, if named { s.name.as_str() } else { app });
             let fit = task_fit(p, self.body_width(), phones > 0);
-            self.framed(&s.id, p, (name, states(s, p)), fit, c, cx)
+            self.framed(&s.id, p, name, fit, c, cx)
                 .text_color(c.fg_muted)
                 .on_click(cx.listener(move |p, _, _, cx| p.open_large(id.clone(), cx)))
         });
