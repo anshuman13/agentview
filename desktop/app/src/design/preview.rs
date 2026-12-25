@@ -9,7 +9,7 @@ use gpui_kit::*;
 use gpui_webview::WebView;
 use serde_json::Value;
 
-use super::pins::{self, Heard, Look, Pin, Spot};
+use super::pins::{self, Heard, Look, Pin, Spot, Turned};
 use crate::sketches::rules::sketch_doc;
 use crate::theme::{Theme, hex};
 
@@ -49,6 +49,7 @@ pub struct Closing;
 
 impl EventEmitter<Spot> for Preview {}
 impl EventEmitter<Closing> for Preview {}
+impl EventEmitter<Turned> for Preview {}
 
 impl Default for Preview {
     fn default() -> Self {
@@ -83,6 +84,7 @@ impl Preview {
                 let told = this.update(cx, |p: &mut Self, cx| match heard {
                     Heard::Spot(spot) => cx.emit(spot),
                     Heard::Close => cx.emit(Closing),
+                    Heard::Turn(to) => cx.emit(to),
                     Heard::Ready => {
                         p.drawn = Some(Default::default());
                         p.tell_fit(cx);
@@ -167,6 +169,14 @@ impl Preview {
     pub fn zoom_by(&self, by: f64, cx: &App) {
         if let Some(web) = &self.web {
             pins::run(web.read(cx).raw(), &format!("zoomBy({by})"));
+        }
+    }
+
+    // One step further or back in the page, or `Turned` where it has none left.
+    pub fn turn(&self, to: Turned, cx: &App) {
+        if let Some(web) = &self.web {
+            let by = if to == Turned::Next { 1 } else { -1 };
+            pins::run(web.read(cx).raw(), &format!("turn({by})"));
         }
     }
 

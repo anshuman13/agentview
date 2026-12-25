@@ -20,6 +20,20 @@ impl BuildPage {
         chosen.or(states.first()).cloned()
     }
 
+    // The screens there is a picture of, and the id of the open one.
+    pub(in super::super) fn plan_choices(&self, plan: &BuildPlan) -> (Vec<Choice>, String) {
+        let open = match self.at_in(plan) {
+            At::Picture(_, screen) => screen.id.clone(),
+            _ => String::new(),
+        };
+        let choice = |d: Drawn| Choice {
+            id: d.screen.id.clone(),
+            name: d.screen.name.clone(),
+            phone: d.shot.phone,
+        };
+        (drawn(plan, &plan.parts).into_iter().map(choice).collect(), open)
+    }
+
     // The choices beside the way back.
     pub(super) fn picture_menus(
         &self,
@@ -32,17 +46,13 @@ impl BuildPage {
         let own = all.iter().find(|d| d.screen.id == screen.id);
         let states = own.map(Drawn::states).unwrap_or_default();
         let on = self.drawn_state(states);
-        let screens = all.iter().map(|d| Choice {
-            id: d.screen.id.clone(),
-            name: d.screen.name.clone(),
-            phone: d.shot.phone,
-        });
+        let (screens, _) = self.plan_choices(plan);
         let set = |p: &mut Self, state: String, cx: &mut Context<Self>| {
             p.plan_state.state = Some(state);
             cx.notify();
         };
         let acts = (Self::swap_picture as _, set as _);
-        Self::large_menus((screens.collect(), &screen.id), (states, on.as_deref()), acts, c, cx)
+        Self::large_menus((screens, &screen.id), (states, on.as_deref()), acts, c, cx)
     }
 
     // The large picture in the state you chose.
@@ -198,7 +208,7 @@ impl BuildPage {
         self.plan_act(act, cx, |p, ok, _| p.plan_state.wipe |= ok);
     }
 
-    fn swap_picture(&mut self, id: String, cx: &mut Context<Self>) {
+    pub(in super::super) fn swap_picture(&mut self, id: String, cx: &mut Context<Self>) {
         self.trim_opened();
         self.plan_state.opened.pop();
         self.open_in_plan(Opened::Picture(id), cx);

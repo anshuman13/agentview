@@ -1,13 +1,14 @@
 // One picture over the whole page. A drawing stands there as the page it is, in a web view, so its steps and choices work;
 // a built screen is an image. A plan says itself which one is open (`plan/picture.rs`), and the open one of a build is
 // kept here. The web view is native and paints over everything, so it goes away while a menu, a question of the page or
-// another page is on show.
+// another page is on show. The arrows step through a drawing and then go to the one after or before it, and Escape closes it.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::pictures::{self, Of, Shot, is_page};
 use super::plan::{DESKTOP_SHAPE, PHONE_SHAPE};
 use super::{BuildPage, Shown};
+use crate::design::pins::Turned;
 use crate::design::preview::{Closing, Doc, Preview};
 use crate::format::capital;
 use crate::protocol::{BuildScreen, BuildView};
@@ -26,8 +27,15 @@ struct Held {
     dark: bool,
 }
 
+// It has the keys while a picture is large, and what had them before gets them back.
+struct Keys {
+    own: FocusHandle,
+    before: Option<FocusHandle>,
+}
+
 #[derive(Default)]
 pub(super) struct Large {
+    keys: Option<Keys>,
     // The open screen of the build, by its id, and the state you chose.
     screen: Option<String>,
     state: Option<String>,
@@ -87,6 +95,90 @@ impl BuildPage {
         }
         self.large.leave();
         cx.notify();
+    }
+
+    // Takes the keys when a picture opens and gives them back when it is gone, however that went.
+    pub(super) fn follow_keys(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.enlarged() == self.large.keys.is_some() {
+            return;
+        }
+        if let Some(keys) = self.large.keys.take() {
+            let before = keys.before.filter(|_| keys.own.contains_focused(window, cx));
+            if let Some(before) = before {
+                cx.defer_in(window, move |_, window, cx| before.focus(window, cx));
+            }
+            return;
+        }
+        let own = cx.focus_handle();
+        let before = window.focused(cx);
+        self.large.keys = Some(Keys {
+            own: own.clone(),
+            before,
+        });
+        cx.defer_in(window, move |_, window, cx| own.focus(window, cx));
+    }
+
+    // Another drawing came: a click in the one before gave the web view the keys. A field you type in keeps them.
+    fn keep_keys(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let typing = window.context_stack().iter().any(|k| k.contains("Input"));
+        if let Some(keys) = self.large.keys.as_ref().filter(|_| !typing)
+            && keys.own.contains_focused(window, cx)
+        {
+            keys.own.focus(window, cx);
+        }
+    }
+
+    // The page as what hears the keys of a large picture.
+    pub(super) fn with_keys(&self, page: Div, cx: &Context<Self>) -> Div {
+        let Some(keys) = &self.large.keys else { return page };
+        page.track_focus(&keys.own).on_key_down(cx.listener(Self::large_key))
+    }
+
+    fn large_key(&mut self, e: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if e.keystroke.modifiers.modified() {
+            return;
+        }
+        let to = match e.keystroke.key.as_str() {
+            "escape" if !e.is_held => {
+                cx.stop_propagation();
+                return self.close_large(cx);
+            }
+            "right" => Turned::Next,
+            "left" => Turned::Back,
+            _ => return,
+        };
+        cx.stop_propagation();
+        match self.large.preview.clone().filter(|_| self.large.shows) {
+            Some(preview) => preview.read(cx).turn(to, cx),
+            None => self.turn_large(to, cx),
+        }
+    }
+
+    // To the picture after the open one or before it, none past the ends.
+    fn turn_large(&mut self, to: Turned, cx: &mut Context<Self>) {
+        let (all, open) = match self.shown() {
+            Some(Shown::Plan(plan)) => self.plan_choices(plan),
+            Some(Shown::Build(view)) => match self.large_in(view) {
+                Some(open) => (Self::built_choices(view, open, cx), open.id.clone()),
+                None => return,
+            },
+            None => return,
+        };
+        let Some(at) = all.iter().position(|s| s.id == open) else {
+            return;
+        };
+        let next = match to {
+            Turned::Next => at.checked_add(1),
+            Turned::Back => at.checked_sub(1),
+        };
+        let Some(id) = next.and_then(|n| all.get(n)).map(|s| s.id.clone()) else {
+            return;
+        };
+        if matches!(self.shown(), Some(Shown::Plan(_))) {
+            self.swap_picture(id, cx);
+        } else {
+            self.open_large(id, cx);
+        }
     }
 
     // The open screen of the build.
@@ -175,6 +267,8 @@ impl BuildPage {
                 let preview = cx.new(Preview::with_zoom);
                 cx.subscribe(&preview, |p: &mut Self, _, _: &Closing, cx| p.close_large(cx))
                     .detach();
+                cx.subscribe(&preview, |p: &mut Self, _, to: &Turned, cx| p.turn_large(*to, cx))
+                    .detach();
                 self.large.preview = Some(preview.clone());
                 preview
             }
@@ -199,6 +293,9 @@ impl BuildPage {
         } else {
             self.large.held = Some(now);
             self.large.shows = true;
+            if !same {
+                self.keep_keys(window, cx);
+            }
         }
         cx.notify();
     }
@@ -292,14 +389,8 @@ impl BuildPage {
         Some(self.still(&self.large_built(view, cx)?, c, cx))
     }
 
-    // Beside the way back: the screens of the feature that have a picture, and the states of the open one.
-    pub(super) fn built_menus(
-        &self,
-        view: &BuildView,
-        open: &BuildScreen,
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Vec<AnyElement> {
+    // The screens of the feature that have a picture, those of the Mac first.
+    fn built_choices(view: &BuildView, open: &BuildScreen, cx: &App) -> Vec<Choice> {
         let dark = Theme::of(cx).dark;
         let own = view.screens.iter().filter(|s| s.part == open.part);
         let mut all: Vec<_> = own
@@ -314,6 +405,19 @@ impl BuildPage {
             })
             .collect();
         all.sort_by_key(|s| s.phone);
+        all
+    }
+
+    // Beside the way back: the screens of the feature that have a picture, and the states of the open one.
+    pub(super) fn built_menus(
+        &self,
+        view: &BuildView,
+        open: &BuildScreen,
+        c: &Colors,
+        cx: &Context<Self>,
+    ) -> Vec<AnyElement> {
+        let dark = Theme::of(cx).dark;
+        let all = Self::built_choices(view, open, cx);
         let states = built(view, open, dark).map(|(_, states)| states).unwrap_or_default();
         let on = self.large_built(view, cx).map(|s| s.state);
         let set: Pick = |p, state, cx| {

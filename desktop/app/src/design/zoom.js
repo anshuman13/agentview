@@ -21,9 +21,23 @@
   globalThis.fitted = (zoom) => {
     fit = zoom;
   };
-  // The page has the keys after a click, so the app does not hear its own Escape.
+  // One step further or back in a design: its first set of choices. Past its ends the app goes to another design.
+  globalThis.turn = (by) => {
+    const first = document.querySelector('input[type=radio]');
+    const same = (el) => el.name === first.name && el.form === first.form && !el.disabled;
+    const steps = first ? [...document.querySelectorAll('input[type=radio]')].filter(same) : [];
+    const next = steps[steps.findIndex((el) => el.checked) + by];
+    if (next) next.click();
+    else webkit.messageHandlers.zoom.postMessage(by > 0 ? 'next' : 'back');
+  };
+  // The page has the keys after a click, so the app does not hear its own.
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') webkit.messageHandlers.zoom.postMessage('close');
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!by || e.target.matches?.('textarea, select, input:not([type=radio], [type=checkbox])')) return;
+    e.preventDefault();
+    turn(by);
   });
   addEventListener(
     'wheel',

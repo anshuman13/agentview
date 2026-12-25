@@ -21,6 +21,7 @@ impl Render for BuildPage {
         frames::drew("build page", cx);
         self.times = self.times_now();
         self.follow_live(window, cx);
+        self.follow_keys(window, cx);
         let c = Theme::of(cx).c;
         let covered = self.layout() == Layout::Alone;
         let wide = rules::talk_width(f32::from(self.room));
@@ -47,7 +48,7 @@ impl Render for BuildPage {
                 }));
             kit::note(why, c.err, vec![close], &c)
         });
-        div()
+        self.with_keys(div(), cx)
             .relative()
             .flex()
             .size_full()

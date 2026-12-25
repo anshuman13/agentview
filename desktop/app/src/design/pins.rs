@@ -34,12 +34,20 @@ pub struct Look {
     pub text: String,
 }
 
+// Where the arrows go from a design: to the one after it or before it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Turned {
+    Next,
+    Back,
+}
+
 // What a page tells: it has loaded and shows no pins yet, it was clicked, it asks to be this many times larger,
-// or Escape was pressed in it.
+// it was turned past its last step or before its first, or Escape was pressed in it.
 pub enum Heard {
     Ready,
     Spot(Spot),
     Zoom(f64),
+    Turn(Turned),
     Close,
 }
 
@@ -82,7 +90,7 @@ mod mac {
     };
     use wry::WebViewExtMacOS as _;
 
-    use super::{Heard, Look, Pin, call, spot};
+    use super::{Heard, Look, Pin, Turned, call, spot};
 
     const SCRIPT: &str = include_str!("pins.js");
     const ZOOM: &str = include_str!("zoom.js");
@@ -106,6 +114,8 @@ mod mac {
                 let heard = match name.to_string().as_str() {
                     "ready" => Some(Heard::Ready),
                     "zoom" if text == "close" => Some(Heard::Close),
+                    "zoom" if text == "next" => Some(Heard::Turn(Turned::Next)),
+                    "zoom" if text == "back" => Some(Heard::Turn(Turned::Back)),
                     "zoom" => text.parse().ok().map(Heard::Zoom),
                     _ => spot(&text).map(Heard::Spot),
                 };
