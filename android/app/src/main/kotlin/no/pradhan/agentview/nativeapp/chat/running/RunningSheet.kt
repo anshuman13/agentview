@@ -138,6 +138,7 @@ private fun RunningList(
     }
     Section("Builds", work.builds.filter { !it.needs }) { buildRow(it) }
     Section("Side chats", work.sides.filter { !it.needs }) { side(it) }
+    Section("Commands", work.commands) { CommandRow(hub, it, now, canStop) }
     work.todo?.let { ToDoList(it) }
     EarlierAgents(earlier, idle, now, openAgent)
 }
@@ -194,6 +195,17 @@ private fun AgentRow(hub: Hub, a: RunningAgent, now: () -> Long, canStop: Boolea
         if (canStop && a.stops) StopButton(hub, a.id, a.title)
     },
     onClick = onOpen.takeIf { a.loaded }
+)
+
+@Composable
+private fun CommandRow(hub: Hub, c: RunningCommand, now: () -> Long, canStop: Boolean) = ListRow(
+    c.title,
+    c.line,
+    leading = { StatusDot(DotState.Running) },
+    trailing = {
+        RowLabel(workTime(now() - c.startedAt))
+        if (canStop) StopButton(hub, c.id, c.title)
+    }
 )
 
 @Composable

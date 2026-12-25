@@ -107,5 +107,13 @@
     ],
     "expected": [["l", "later"], ["f", "failed"]],
     "next": { "f": null }
+  },
+  {
+    "name": "a chat that waits for a background command still runs, also with a new reply",
+    "chats": [
+      { "id": "c", "title": "Tests", "lastActive": 10, "unseen": true, "commands": 1 },
+      { "id": "d", "title": "Done", "lastActive": 20, "unseen": true }
+    ],
+    "expected": [["d", "finished"], ["c", "running"]]
   }
 ]

@@ -1,4 +1,5 @@
 import { MCP_BAD, type ChatEvent, type ChatRun, type LiveChat, type PendingRequest } from '../../../shared/protocol.js';
+import { waitedFor } from '../../../shared/chat/commands.js';
 import { chatTitle } from '../../../shared/util.js';
 import { replyLine } from '../../../shared/workspace/edits.js';
 import { latestTodos, todoCount } from '../../../shared/tasks/todos.js';
@@ -124,6 +125,7 @@ export function summary(chat: AgentSession, { stalled, unseen, quietTurns, run, 
   const progress = todos && todoCount(todos);
   const scan = scanOf(chat);
   const agentList = liveAgents(scan.agents);
+  const commands = waitedFor(s.session.shells).length;
   const firstPrompt = scan.firstUser;
   const { cost, spend } = costsOf(s.events, new Date().setHours(0, 0, 0, 0));
   return {
@@ -137,6 +139,7 @@ export function summary(chat: AgentSession, { stalled, unseen, quietTurns, run, 
     running: s.session.running,
     agents: agentList.length,
     ...(agentList.length > 0 && { agentList }),
+    ...(commands > 0 && { commands }),
     ...nowField(scan.status),
     ...asksField(chat, run),
     status: s.status,

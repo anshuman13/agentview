@@ -83,7 +83,8 @@ fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
     if (c.failed && !before.failed) return Notice(NoticeKind.Failed, c.id, "Failed in $repo", c.title)
     // The run can be gone from the list in the same change that ends the turn.
     val inRun = before.run != null || c.run != null
-    val stopped = before.running && !c.running && !c.failed
+    // One that waits for a command goes on when it ends, and finishes then.
+    val stopped = before.running && !c.running && !c.failed && c.commands == 0
     if (inRun || !stopped) return null
     val title = "Finished in $repo"
     return if (c.last.isNullOrEmpty()) {

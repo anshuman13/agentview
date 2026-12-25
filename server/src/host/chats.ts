@@ -26,6 +26,7 @@ import {
   sweepTrees,
   treeRepo,
 } from '../workspace/chatTree.js';
+import { waitedFor } from '../../../shared/chat/commands.js';
 import { errText, inside } from '../../../shared/util.js';
 import { BUILD_CAP_PCT, parseBuild, type BuildArgs } from '../../../shared/build/build.js';
 import { latestSample } from '../usage/store.js';
@@ -89,8 +90,17 @@ function linkPendingSpawn(chatId: string, sessionId: string) {
 // The session fields the live list shows, so a session message that only moves context or cache does not rebuild the list.
 const listedKeys = new WeakMap<AgentSession, string>();
 function listedChanged(chat: AgentSession) {
-  const { sessionId, running, model, provider, pr, mcp } = chat.state.session;
-  const key = JSON.stringify([sessionId, running, model, provider, pr, mcp.map((m) => m.status), chat.plans.ready]);
+  const { sessionId, running, model, provider, pr, mcp, shells } = chat.state.session;
+  const key = JSON.stringify([
+    sessionId,
+    running,
+    model,
+    provider,
+    pr,
+    mcp.map((m) => m.status),
+    chat.plans.ready,
+    waitedFor(shells).length,
+  ]);
   if (listedKeys.get(chat) === key) return false;
   listedKeys.set(chat, key);
   return true;

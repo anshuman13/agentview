@@ -48,7 +48,7 @@ pub fn row_state(c: &LiveChat) -> Option<RowState> {
         Some(RowState::Later)
     } else if c.failed {
         Some(RowState::Failed)
-    } else if c.running || c.agents > 0 || building {
+    } else if c.running || c.agents > 0 || c.commands > 0 || building {
         (!c.stalled).then_some(RowState::Running)
     } else {
         // A paused build that does not need you goes on by itself, so it has not finished.

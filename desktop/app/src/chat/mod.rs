@@ -475,7 +475,7 @@ impl Transcript {
         let session = &store.chats.session;
         let running = session.running == Some(true);
         let shown = (
-            running,
+            running || running::rules::command(session).is_some(),
             session.provider.clone(),
             session.cwd.clone(),
             build::plan_slug(session),
@@ -650,7 +650,7 @@ fn note(text: String, color: Hsla) -> AnyElement {
         .into_any_element()
 }
 
-// The line under a running turn. Its clock ticks each second and redraws this line alone.
+// The line under a running turn, or while a command the chat waits for runs. Its clock ticks each second and redraws this line alone.
 struct Working {
     store: Entity<Store>,
     tick: Option<Ticking>,
@@ -673,7 +673,7 @@ impl Working {
 
     fn follow(&mut self, cx: &mut Context<Self>) {
         let session = &self.store.read(cx).chats.session;
-        let running = session.running == Some(true);
+        let running = session.running == Some(true) || running::rules::command(session).is_some();
         if running != self.tick.is_some() {
             self.tick = running.then(|| wake::ticking(cx, |_, cx| cx.notify()));
         }

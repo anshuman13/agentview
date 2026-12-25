@@ -188,6 +188,8 @@ data class LiveChat(
     val run: LiveRun? = null,
     val agents: Int = 0,
     val agentList: List<LiveAgent> = emptyList(),
+    // Commands left running in the background that the chat waits for.
+    val commands: Int = 0,
     val now: LiveNow? = null,
 )
 
@@ -408,6 +410,20 @@ data class SessionInfo(
     // The waiting messages stay until Send now, or until a usage limit resets.
     val queueHeld: QueueHeld? = null,
     val plan: SessionPlan? = null,
+    val shells: List<BackgroundShell> = emptyList(),
+)
+
+// shared/protocol.ts BackgroundShell: a command left running in the background, or one that has ended.
+@Serializable
+data class BackgroundShell(
+    val toolUseId: String,
+    val label: String = "",
+    val startedAt: Long = 0,
+    val endedAt: Long? = null,
+    val command: String? = null,
+    val output: String? = null,
+    // It runs until it is stopped, such as a dev server, so the chat does not wait for it.
+    val stays: Boolean = false
 )
 
 @Serializable

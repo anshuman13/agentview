@@ -165,6 +165,9 @@ pub struct LiveChat {
     pub running: bool,
     #[serde(default)]
     pub agents: u32,
+    // Commands left running in the background that the chat waits for.
+    #[serde(default)]
+    pub commands: u32,
     #[serde(default)]
     pub pending: u32,
     // It has a request you put off until then.

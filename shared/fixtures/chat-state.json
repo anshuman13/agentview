@@ -2,5 +2,6 @@
   { "name": "needs you comes first", "chat": { "pending": 1, "failed": true, "running": true, "status": "Editing" }, "expected": { "text": "Needs you", "tone": "needs" } },
   { "name": "failed", "chat": { "failed": true, "running": true, "status": "Editing" }, "expected": { "text": "Failed", "tone": "failed" } },
   { "name": "running turn says Working, not the agent's status text", "chat": { "running": true, "status": "Writing the spec", "agents": 2 }, "expected": { "text": "Working", "tone": "running" } },
+  { "name": "between turns, waiting for a command", "chat": { "status": "Idle", "commands": 1 }, "expected": { "text": "Running · 1 command", "tone": "running" } },
   { "name": "idle", "chat": { "status": "Idle" }, "expected": { "text": "Idle", "tone": "idle" } }
 ]

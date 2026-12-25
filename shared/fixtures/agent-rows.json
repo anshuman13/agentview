@@ -157,5 +157,19 @@
         "type": "Plan"
       }
     }
+  ],
+  "commands": [
+    {
+      "name": "only a background command",
+      "now": 40000,
+      "chat": { "id": "c", "unseen": true, "commands": 1 },
+      "shells": [
+        { "toolUseId": "t", "label": "Run the tests", "startedAt": 0, "command": "bun test", "output": "12 pass\n\n" },
+        { "toolUseId": "e", "label": "Lint", "startedAt": 0, "endedAt": 600 }
+      ],
+      "counts": "1 command",
+      "rows": [{ "id": "t", "title": "Run the tests", "line": "12 pass", "time": "40s", "stop": true }],
+      "state": "running"
+    }
   ]
 }

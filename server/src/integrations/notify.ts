@@ -53,6 +53,8 @@ export function notifyAway(m: ServerMessage, away: () => LiveChat | null, deskto
   if (body === null) return;
   const chat = away();
   if (!chat) return;
+  // It goes on when the command ends, and that turn says it is finished.
+  if (m.type !== 'pending' && chat.commands && !chat.failed) return;
   const kind = m.type === 'pending' ? 'needs' : 'finished';
   const key = m.type === 'pending' ? `needs:${m.request.id}` : kind;
   const prev = last.get(`${chat.id}:${kind}`);

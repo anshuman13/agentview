@@ -70,6 +70,7 @@ import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.old.FoundList
 import no.pradhan.agentview.nativeapp.chat.old.OpenAtFound
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
+import no.pradhan.agentview.nativeapp.chat.running.waitedCommand
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.codex.memory.Learned
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
@@ -177,7 +178,9 @@ fun Transcript(
     val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled, nearTop)
     val open = remember(items, newId, newKey) { if (openAtNew(items, newId) != null) newKey else null }
     val pin = remember(chatId) { mutableStateOf(false) }
-    val lead = (if (failed != null) 1 else 0) + (if (running) 1 else 0)
+    val waits by hub.store.state.select { waitedCommand(it.session) != null }
+    val works = running || waits
+    val lead = (if (failed != null) 1 else 0) + (if (works) 1 else 0)
     TrackPrompt(listState, list, lead, atBottom, onPrompt)
     FollowNewest(hub, view, list, listState, stick, pin, atBottom, chatId, open, lead)
     NotePlace(hub.places, chatId, list, listState, atBottom)
@@ -207,7 +210,7 @@ fun Transcript(
             reverseLayout = true,
             contentPadding = PaddingValues(horizontal = side, vertical = Tokens.sp8),
         ) {
-            if (running) item(key = "working") { Working(hub, view, cwd) }
+            if (works) item(key = "working") { Working(hub, view, cwd) }
             if (failed != null) {
                 item(key = "failed") {
                     var retried by remember(chatId, failed) { mutableStateOf(false) }

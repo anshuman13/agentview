@@ -14,7 +14,7 @@ fun LiveChat.needsState(): ChatState? {
         waits -> ChatState.Needs
         later != null -> ChatState.Later
         failed -> ChatState.Failed
-        running || agents > 0 || build == "running" -> ChatState.Running.takeIf { !stalled }
+        running || agents > 0 || commands > 0 || build == "running" -> ChatState.Running.takeIf { !stalled }
         // A paused build that does not need you goes on by itself, so it has not finished.
         unseen && build != "paused" -> ChatState.Done
         else -> null

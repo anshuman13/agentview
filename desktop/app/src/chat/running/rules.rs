@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 use crate::chat::{head, later, plain_name};
-use crate::protocol::{AgentEvent, ChatEvent, LiveChat, PendingRequest, SpawnedBuild};
+use crate::protocol::{AgentEvent, ChatEvent, LiveChat, PendingRequest, SessionInfo, SpawnedBuild};
 use crate::store::Chats;
 use crate::time::now_ms;
 
@@ -25,6 +25,9 @@ pub struct Shell {
     #[serde(default)]
     pub stopped: bool,
     pub exit_code: Option<i64>,
+    // It runs until it is stopped, such as a dev server, so the chat does not wait for it.
+    #[serde(default)]
+    pub stays: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -320,6 +323,19 @@ fn read<T: serde::de::DeserializeOwned>(v: Option<&serde_json::Value>) -> Vec<T>
     v.and_then(|v| Vec::<T>::deserialize(v).ok()).unwrap_or_default()
 }
 
+fn running_shells(session: &SessionInfo) -> Vec<Shell> {
+    let mut shells: Vec<Shell> = read(session.rest.get("shells"));
+    shells.retain(|s| s.ended_at.is_none());
+    shells
+}
+
+// The newest command left running that the chat waits for: its name and start.
+pub fn command(session: &SessionInfo) -> Option<(String, i64)> {
+    let shells = running_shells(session);
+    let newest = shells.iter().filter(|s| !s.stays).max_by_key(|s| s.started_at)?;
+    Some((shell_label(newest), newest.started_at))
+}
+
 // The sessions a chat goes by: a /clear gives it a new one.
 fn sessions(chats: &Chats) -> Vec<&str> {
     let live = chats.live.iter().find(|c| c.id == chats.session.id);
@@ -356,12 +372,11 @@ pub fn work(chats: &Chats, builds: &[SpawnedBuild]) -> Vec<Item> {
         let of = c.rest.get("sideOf").and_then(serde_json::Value::as_str);
         c.id != session.id && of.is_some_and(|s| mine.contains(&s))
     });
-    let shells: Vec<Shell> = read(session.rest.get("shells"));
-    let shells = shells.iter().filter(|s| s.ended_at.is_none());
+    let shells = running_shells(session);
     let mut all: Vec<Item> = agents
         .chain(open.map(|b| build_item(b, chats)))
         .chain(sides.filter_map(side_item))
-        .chain(shells.map(|s| shell_item(s, can_stop)))
+        .chain(shells.iter().map(|s| shell_item(s, can_stop)))
         .collect();
     all.sort_by_key(|i| !i.needs);
     all

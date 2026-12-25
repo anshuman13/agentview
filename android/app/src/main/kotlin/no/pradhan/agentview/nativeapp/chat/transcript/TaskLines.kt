@@ -172,7 +172,7 @@ private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
     }
 }
 
-// The last line of a chat that works: what it does now, and for how long.
+// The last line of a chat that works or waits for a command: what runs now, and for how long.
 @Composable
 internal fun Working(hub: Hub, view: ChatView, cwd: String) {
     val session by hub.store.state.select { it.session }

@@ -183,6 +183,11 @@ describe('what a chat push says', () => {
     expect((await last())[1]).toMatchObject({ kind: 'finished', inRun: true });
   });
 
+  it('says nothing at the end of a turn while the chat waits for a command', async () => {
+    end('e4', { commands: 1 });
+    expect(await last()).toEqual([undefined, undefined]);
+  });
+
   it('opens the chat of a quiet chat and of an ended run', async () => {
     notifyStall(chat, 'No output for 10 minutes', 0, false);
     expect((await last())[1]).toEqual({ kind: 'needs', target, sessionId: 's9' });

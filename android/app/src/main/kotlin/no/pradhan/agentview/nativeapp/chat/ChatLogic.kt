@@ -28,6 +28,7 @@ private fun turnLine(live: LiveChat, session: SessionInfo?): StatusLine = when {
     session?.compacting == true -> StatusLine("Compacting", ChatTone.Running)
     (session?.running ?: live.running) -> StatusLine("Working", ChatTone.Running)
     live.agentList.isNotEmpty() -> StatusLine("Running · ${plural(live.agentList.size, "agent")}", ChatTone.Running)
+    live.commands > 0 -> StatusLine("Running · ${plural(live.commands, "command")}", ChatTone.Running)
     live.run?.state == "paused" -> StatusLine(
         live.run.why?.takeIf {
             it.isNotEmpty()

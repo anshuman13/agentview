@@ -1294,6 +1294,7 @@ class SharedCasesTest {
                 failed = chat.nullable("failed")?.jsonPrimitive?.booleanOrNull == true,
                 stalled = chat.nullable("stalled")?.jsonPrimitive?.booleanOrNull == true,
                 agentList = agents,
+                commands = chat.nullable("commands")?.jsonPrimitive?.int ?: 0,
                 run = run?.let {
                     LiveRun(
                         "r",

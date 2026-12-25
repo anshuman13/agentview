@@ -23,7 +23,10 @@ drafts. It asks for concise text, lists five AI writing patterns to avoid with a
 invented facts. Chats, lean build tasks and Claude's subagents get it. A project's own style guide comes first.
 
 While a chat works, its last line says what it does now and for how long, in the same words in both apps: the agent's own
-status of this turn, else the step that runs, else "Working". It shows no tokens and is gone when the turn ends. The rules
+status of this turn, else the step that runs, else "Working". It shows no tokens and is gone when the turn ends, unless a
+command left running in the background is waited for: then it names the newest one, and the chat still counts as Working
+in every list and sends no Finished. A command that runs until it is stopped, such as a dev server or a watcher, is not
+waited for (`stays` in `shared/chat/commands.ts`, `commands` in the live list). The rules of the line
 are in `desktop/app/src/chat/running/now.rs` and Android `chat/running/Now.kt`, checked by
 `shared/fixtures/now-line.json`. The session's `turn` field has the turn's start.
 
@@ -291,8 +294,8 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   a tap on one opens a sheet to read, change or remove it, and Remove all is at the top. Both removals offer Undo. A
   message written offline waits here too, last, until the phone can send it
 - **Running sheet**: a tap on the left part lists what needs you, then Agents (latest step, time, Stop), Builds, Side
-  chats (from `/subtask`, while they are open; one with a new answer still counts on the line) and To do. Commands
-  left running in the background neither count on the line nor show in the sheet. A chat on a coding job has the run's
+  chats (from `/subtask`, while they are open; one with a new answer still counts on the line), Commands
+  left running in the background (last output line, time, Stop) and To do. A chat on a coding job has the run's
   state on top. Agents that have ended are folded at the end. One function, `runningWork` in `RunningLogic.kt`, makes the counts and the groups for both
 - **Work over its chat**: an agent, build or side chat opens with a line on top, the parent's title and "2 of 3". A tap
   returns to where the parent was being read (`ChatPlace.kt`), which is a step like any other. The arrows go to the previous and next one of the

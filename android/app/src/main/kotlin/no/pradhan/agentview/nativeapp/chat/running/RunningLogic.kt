@@ -15,8 +15,10 @@ import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
 import no.pradhan.agentview.nativeapp.chat.statusLine
 import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
+import no.pradhan.agentview.nativeapp.net.BackgroundShell
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.NeedsRow
@@ -34,7 +36,8 @@ data class RunningFacts(
     val runs: List<ChatRun> = emptyList(),
     val checklist: List<ChecklistItem>? = null,
     val sides: List<LiveChat> = emptyList(),
-    val chats: List<LiveChat> = emptyList()
+    val chats: List<LiveChat> = emptyList(),
+    val shells: List<BackgroundShell> = emptyList()
 )
 
 // loaded: its Agent call is in the loaded transcript, so its page can open.
@@ -46,6 +49,9 @@ data class RunningAgent(
     val loaded: Boolean,
     val stops: Boolean
 )
+
+// A command left running in the background, with the last line it wrote.
+data class RunningCommand(val id: String, val title: String, val line: String, val startedAt: Long)
 
 data class RunningBuild(val row: BuildRow, val line: String, val needs: Boolean)
 
@@ -71,6 +77,7 @@ data class RunningWork(
     val helpers: List<RunningAgent> = emptyList(),
     val builds: List<RunningBuild> = emptyList(),
     val sides: List<SideChat> = emptyList(),
+    val commands: List<RunningCommand> = emptyList(),
     val todo: ToDo? = null,
     // The left part of the line, empty when nothing runs in this chat.
     val here: String = "",
@@ -83,7 +90,8 @@ data class RunningWork(
 ) {
     val needsYou get() = needsHere || needsElsewhere
     val allAgents get() = agents + helpers
-    val isEmpty get() = allAgents.isEmpty() && builds.isEmpty() && sides.isEmpty() && todo == null
+    val isEmpty get() =
+        allAgents.isEmpty() && builds.isEmpty() && sides.isEmpty() && commands.isEmpty() && todo == null
 }
 
 // The counts and groups for the line and the sheet. A build or side chat of this chat counts here, not among the
@@ -101,6 +109,7 @@ fun runningWork(f: RunningFacts): RunningWork {
         builds = openBuilds(f.builds).map { runningBuild(it, f) }.sortedBy { !it.needs },
         sides = f.sides.map(::sideChat)
             .sortedWith(compareBy({ !it.needs }, { !it.open }, { -it.lastActive })),
+        commands = f.shells.filter { it.endedAt == null }.map(::runningCommand),
         todo = toDo(f)
     )
     return work.copy(
@@ -125,7 +134,8 @@ private fun hereText(w: RunningWork, f: RunningFacts): String {
     val counts = listOf(
         w.agents.size to "agent",
         w.builds.size to "build",
-        w.sides.count { it.open } to "side chat"
+        w.sides.count { it.open } to "side chat",
+        w.commands.size to "command"
     ).filter { it.first > 0 }.joinToString(", ") { (n, noun) -> plural(n, noun) }
     val todo = w.todo?.takeIf { f.running }?.let { "To do ${it.done} of ${it.total}" }.orEmpty()
     val task = openBuilds(f.builds).singleOrNull()?.let(::taskText).orEmpty()
@@ -157,6 +167,21 @@ private fun runningBuild(b: SpawnedBuild, f: RunningFacts): RunningBuild {
     val rest = if (task.isEmpty()) listOf(row.meta) else listOf(taskText(b), task)
     return RunningBuild(row, (listOf(status) + rest).filter { it.isNotEmpty() }.joinToString(" · "), row.needs || asks)
 }
+
+private fun runningCommand(s: BackgroundShell) = RunningCommand(
+    s.toolUseId,
+    shellLabel(s),
+    s.output.orEmpty().lines().map { it.trim() }.lastOrNull { it.isNotEmpty() }?.take(OUTPUT_MAX) ?: "No output yet",
+    s.startedAt
+)
+
+internal fun shellLabel(s: BackgroundShell) = s.label.ifEmpty { s.command.orEmpty() }.ifEmpty { "Shell command" }
+
+// The newest command left running that the chat waits for.
+fun waitedCommand(session: SessionInfo?): BackgroundShell? =
+    session?.shells?.filter { it.endedAt == null && !it.stays }?.maxByOrNull { it.startedAt }
+
+private const val OUTPUT_MAX = 160
 
 private fun sideChat(c: LiveChat): SideChat {
     val status = statusLine(c, null)

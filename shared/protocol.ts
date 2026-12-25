@@ -305,6 +305,8 @@ export type BackgroundShell = {
   failed?: boolean;
   stopped?: boolean;
   exitCode?: number;
+  // It runs until it is stopped, such as a dev server, so the chat does not wait for it.
+  stays?: true;
 };
 
 export type SessionUpdate = Omit<SessionInfo, 'commands' | 'mcp'> & Partial<Pick<SessionInfo, 'commands' | 'mcp'>>;
@@ -1006,6 +1008,8 @@ export type LiveChat = {
   running: boolean;
   agents?: number;
   agentList?: LiveAgent[];
+  // Commands left running in the background that the chat waits for.
+  commands?: number;
   now?: LiveNow;
   // How many requests are open, without those you put off. A plan that is ready counts as one, and has no `request`.
   pending: number;

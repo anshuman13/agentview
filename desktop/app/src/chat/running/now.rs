@@ -1,10 +1,10 @@
-// The last line of a chat that works: what it does now and for how long. The phone's `Now.kt` runs the same cases
+// The last line of a chat that works: what it does now and for how long, or the command it waits for. The phone's `Now.kt` runs the same cases
 // (`shared/fixtures/now-line.json`).
 use std::collections::HashSet;
 
 use serde_json::Value;
 
-use super::rules::time;
+use super::rules::{command, time};
 use crate::chat::head;
 use crate::chat::transcript::rows::{LOOK_TOOL, OPEN_TOOL, PLAN_TOOL, hidden_tool, step_label};
 use crate::protocol::{ChatEvent, SessionInfo};
@@ -18,10 +18,12 @@ pub struct Now {
     pub time: String,
 }
 
-// None once the turn has ended.
 pub fn now_line(session: &SessionInfo, events: &[ChatEvent], now: i64) -> Option<Now> {
     if session.running != Some(true) {
-        return None;
+        return command(session).map(|(text, at)| Now {
+            text,
+            time: time(now - at),
+        });
     }
     let turn = head::turn(session);
     let (text, since) = if session.stopping == Some(true) {

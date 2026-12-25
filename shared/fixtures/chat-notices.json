@@ -1,6 +1,7 @@
 [
   { "name": "plain finish with a reply line", "before": { "running": true }, "now": { "running": false, "last": "All 12 tests pass." }, "muted": false, "expected": { "kind": "finished", "title": "Finished in agentview", "body": "All 12 tests pass.", "sub": "Fix tests" } },
   { "name": "still running is silent", "before": { "running": true }, "now": { "running": true }, "muted": false, "expected": null },
+  { "name": "a turn that ends while a command it waits for runs is silent", "before": { "running": true, "commands": 1 }, "now": { "running": false, "commands": 1, "last": "The tests run." }, "muted": false, "expected": null },
   { "name": "muted chat skips failed", "before": { "running": true }, "now": { "running": false, "failed": true }, "muted": true, "expected": null },
   { "name": "muted chat skips finished", "before": { "running": true }, "now": { "running": false, "last": "Done." }, "muted": true, "expected": null },
   { "name": "a run that ends with its turn reports itself", "before": { "running": true, "run": { "id": "r", "kind": "build" } }, "now": { "running": false, "last": "Done." }, "muted": false, "expected": null },

@@ -8,6 +8,7 @@ use super::rules::{
     shell_detail, shell_label, time, work,
 };
 use crate::protocol::{ChatEvent, SessionInfo, SpawnedBuild, parse_message};
+use crate::sidebar::{RowState, row_state};
 use crate::store::Chats;
 
 fn cases<T: DeserializeOwned>(name: &str) -> T {
@@ -167,6 +168,30 @@ fn what_needs_you_comes_first_and_only_this_chats_work_shows() {
     assert_eq!(counts(&got), "2 agents, 1 build, 1 side chat, 1 command");
     assert_eq!(got[0].ask.as_ref().map(|a| a.id()), Some("q1"));
     assert_eq!((&got[1].acts[..], &got[2].acts[..]), (&[Act::StopTask][..], &[][..]));
+}
+
+#[test]
+fn a_background_command_reads_as_on_the_phone() {
+    for c in cases::<Value>("agent-rows")["commands"].as_array().unwrap() {
+        let id = &c["chat"]["id"];
+        let chats = chats(
+            &json!({ "id": id, "running": false, "shells": c["shells"] }),
+            &json!([c["chat"]]),
+        );
+        let got = work(&chats, &[]);
+        let now = c["now"].as_i64().unwrap();
+        let rows: Vec<Value> = got
+            .iter()
+            .map(|i| {
+                json!({ "id": i.id, "title": i.title, "line": i.line, "time": time(now - i.started.unwrap()),
+                    "stop": i.acts.contains(&Act::StopTask) })
+            })
+            .collect();
+        assert_eq!(json!(rows), c["rows"], "{}", c["name"]);
+        assert_eq!(counts(&got), c["counts"].as_str().unwrap());
+        let state = row_state(&chats.live[0]).map(RowState::name);
+        assert_eq!(state, c["state"].as_str());
+    }
 }
 
 #[derive(Deserialize)]

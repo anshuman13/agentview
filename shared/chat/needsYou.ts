@@ -6,7 +6,7 @@ import type { LiveChat } from '../protocol';
 export type NeedsState = 'needs' | 'later' | 'failed' | 'finished' | 'running';
 // An open chat, or a closed one with only its marks. A build is one row: its chat.
 export type NeedsRow = Pick<LiveChat, 'id' | 'title' | 'lastActive'> &
-  Partial<Pick<LiveChat, 'pending' | 'later' | 'failed' | 'unseen' | 'running' | 'agents' | 'stalled'>> & {
+  Partial<Pick<LiveChat, 'pending' | 'later' | 'failed' | 'unseen' | 'running' | 'agents' | 'commands' | 'stalled'>> & {
     run?: Partial<NonNullable<LiveChat['run']>>;
   };
 
@@ -15,7 +15,7 @@ export function needsState(c: NeedsRow): NeedsState | null {
   if (c.later) return 'later';
   if (c.failed) return 'failed';
   const build = c.run?.kind === 'build' ? c.run.state : undefined;
-  if (c.running || c.agents || build === 'running') return c.stalled ? null : 'running';
+  if (c.running || c.agents || c.commands || build === 'running') return c.stalled ? null : 'running';
   // A paused build that does not need you goes on by itself, so it has not finished.
   return c.unseen && build !== 'paused' ? 'finished' : null;
 }

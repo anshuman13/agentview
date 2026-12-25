@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import type { BackgroundShell } from '../../../../../shared/protocol.js';
+import { stays } from '../../../../../shared/chat/commands.js';
 import type { AgentHost, RunningTask } from '../../types.js';
 import type { SystemMessage } from './sdkTypes.js';
 import { ENDED, usageOf } from '../tasks.js';
@@ -95,6 +96,7 @@ export class TaskTracker {
           startedAt: t.startedAt ?? Date.now(),
           ...(command && { command }),
           ...(output && { output }),
+          ...(command && stays(command) && { stays: true as const }),
         };
       });
     const finished = old.filter((t) => t.endedAt && t.toolUseId !== ended?.toolUseId);

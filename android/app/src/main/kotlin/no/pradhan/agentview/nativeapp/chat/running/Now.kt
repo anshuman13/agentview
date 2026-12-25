@@ -10,13 +10,13 @@ import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 
-// The last line of a chat that works: what it does now, and since when. The desktop's `chat/running/now.rs` runs the
-// same cases (shared/fixtures/now-line.json). since is null when the server does not say when the turn began.
+// The last line of a chat that works: what it does now, and since when, or the command it waits for. The desktop's
+// `chat/running/now.rs` runs the same cases (shared/fixtures/now-line.json). since is null when the server does not say
+// when the turn began.
 data class Now(val text: String, val since: Long?)
 
-// Null once the turn has ended.
 fun nowLine(session: SessionInfo?, events: List<ChatEvent>, cwd: String): Now? {
-    if (session?.running != true) return null
+    if (session?.running != true) return waitedCommand(session)?.let { Now(shellLabel(it), it.startedAt) }
     val turn = session.turn?.startedAt
     return when {
         session.stopping -> Now("Stopping", turn)
