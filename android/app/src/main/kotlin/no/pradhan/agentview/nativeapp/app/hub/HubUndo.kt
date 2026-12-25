@@ -14,6 +14,7 @@ import no.pradhan.agentview.nativeapp.workspace.undoneLine
 
 private const val NOTHING = "Nothing was undone"
 private const val OFFER_MS = 10_000L
+private const val CHANGED = 409
 
 // A question about an undo, asked on whatever page is open.
 class UndoAsk(val title: String, val detail: String, val action: String, val run: () -> Unit)
@@ -24,10 +25,18 @@ fun Hub.undoFiles(route: String, files: List<GitFile>, done: (Boolean) -> Unit) 
     undoing(chat, done) { api.post("/api/git/$route", pathsBody(files), chat) }
 }
 
-// Saves the file without one of its changes.
-fun Hub.undoChange(path: String, text: String, done: (Boolean) -> Unit) {
+// Saves the file without one of its changes. `mtime` is when it was read: the server refuses when it changed since, so
+// an undo never takes out newer text.
+fun Hub.undoChange(path: String, text: String, mtime: Double?, done: (Boolean) -> Unit) {
     val chat = pageChat
-    undoing(chat, done) { api.put("/api/file?path=${enc(path)}&undo=1", text, chat) }
+    val read = mtime?.let { "&mtime=$it" }.orEmpty()
+    undoing(chat, done) {
+        try {
+            api.put("/api/file?path=${enc(path)}&undo=1$read", text, chat)
+        } catch (e: ApiError) {
+            throw if (e.code == CHANGED) ApiError("Not undone. ${changedAsk(listOf(path)).first}", CHANGED) else e
+        }
+    }
 }
 
 // The server keeps a copy before it undoes anything. When it can't, nothing is undone and this can be tried again.

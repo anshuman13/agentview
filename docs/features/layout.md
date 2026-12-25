@@ -322,7 +322,8 @@ the only one.
   the whole file back to the last commit. A long press on a line opens a comment for the composer, and Undo there puts back
   only that change
 - **After an undo** a line offers to bring the changes back for 10 seconds, from the copy the server kept ([workspace.md](workspace.md#source-control)).
-  Without a copy nothing is undone, and a dialog says why with Retry (`app/hub/HubUndo.kt`)
+  Without a copy nothing is undone, and a dialog says why with Retry (`app/hub/HubUndo.kt`).
+  Undo of one change is refused when the file changed since the page read it; a line says so and the page shows the new text
 - **Committed since** ("Not pushed" on the default branch) lists what the branch committed (`/api/git/branch`), per commit
   when there are several. A tap on a commit shows only its files. Its menu picks the base, opens all files, and shows
   uncommitted changes or hides whitespace changes

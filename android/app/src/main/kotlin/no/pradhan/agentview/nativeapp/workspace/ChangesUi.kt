@@ -751,7 +751,7 @@ private fun ReviewPage(hub: Hub, path: String, onComment: (LineComment) -> Unit)
             val rows = remember(lines) { diffRows(lines, true) }
             NumberedDiffView(rows, langOf(path), true) { row ->
                 val k = blockOf(lines, row.line)
-                val revert = { hub.undoChange(path, revertBlock(lines, k)) { if (it) reload() } }
+                val revert = { hub.undoChange(path, revertBlock(lines, k), file.mtime) { reload() } }
                 onComment(LineComment(path, row, revert.takeIf { k >= 0 && file.original.isNotEmpty() }))
             }
         }

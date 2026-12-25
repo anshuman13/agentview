@@ -211,12 +211,15 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       const opts = { mtime: Number(q.get('mtime')) || undefined, force: q.has('force'), encoding: q.get('encoding') };
       const save = () => writeFileText(dir, file, text, opts);
       // The save takes a change back, so what it takes away is kept.
-      if (q.has('undo'))
-        return keepingCopy(dir, [path.relative(dir, safeResolve(dir, file))], async () => {
-          if ('conflict' in (await save())) throw new Error('Changed on disk');
-        });
-      const r = await save();
-      return 'conflict' in r ? failed(409, 'Changed on disk') : r;
+      let r: Awaited<ReturnType<typeof save>> | undefined;
+      const undone = q.has('undo')
+        ? await keepingCopy(dir, [path.relative(dir, safeResolve(dir, file))], async () => {
+            // A throw here would put the copy back over what was written since.
+            r = await save();
+          })
+        : undefined;
+      r ??= await save();
+      return 'conflict' in r ? failed(409, 'Changed on disk') : (undone ?? r);
     }),
     'POST /api/format': entry(
       ({ body, chat }) =>
