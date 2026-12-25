@@ -148,6 +148,10 @@ fun Markdown(
     }
 }
 
+// Text that is parsed already: it has its height in the first layout.
+@Composable
+fun Markdown(blocks: List<MdBlock>) = MdBlocks(blocks)
+
 @Composable
 private fun MdBlocks(
     blocks: List<MdBlock>,

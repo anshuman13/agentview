@@ -198,6 +198,23 @@ class PendingScreenTest {
         restarted.close()
     }
 
+    // Few paragraphs that are long: before their text is there, all of them fit on the screen.
+    @Test fun aPlanOfTwelveLongStepsIsReadToItsEndBeforeStart() {
+        val plan = (1..12).joinToString("\n\n") { "Part $it. Prices" + "\n- Look at a price".repeat(8) }
+        val input = JsonObject(mapOf("plan" to JsonPrimitive(plan)))
+        val p = Pending.Permission("p7", "ExitPlanMode", "Start with this plan?", "", input, false, false)
+        rule.setContent { AgentViewTheme("light") { PendingList(listOf(p), "plan", fx.hub, "claude") } }
+        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rule.onNodeWithText("Read the plan").performClick()
+        rule.waitUntil(WAIT_MS) {
+            rule.onAllNodesWithText("Part 1. ", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodesWithText("Start").assertCountEquals(0)
+        rule.onNodeWithText("Go to the end").performClick()
+        waitFor("Start")
+        rule.onNodeWithText("Part 12. ", substring = true).assertIsDisplayed()
+    }
+
     @Test fun aPlanStartsTheWayThatIsChosen() {
         val input = JsonObject(mapOf("plan" to JsonPrimitive("Add gift cards")))
         val p = Pending.Permission("p5", "ExitPlanMode", "Start with this plan?", "", input, false, false)
