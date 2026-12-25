@@ -184,7 +184,7 @@ private fun AnswerField(text: String, focused: Boolean, onSend: () -> Unit, onTe
 
 // One answer: a circle where you pick one, a box where you may pick several. The whole row picks it.
 @Composable
-private fun PickRow(option: AskOption, multi: Boolean, on: Boolean, onPick: () -> Unit) {
+internal fun PickRow(option: AskOption, multi: Boolean, on: Boolean, onPick: () -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     val tap = if (multi) {
         Modifier.toggleable(on, role = Role.Checkbox, onValueChange = { onPick() })

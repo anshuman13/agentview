@@ -282,7 +282,7 @@ and findings the reply marks "Finding (serious): ..." become at most 3 new tasks
 command runs once more, without a review or new tasks. Then a build with a design has [Compare](#compare-in-the-loop). The recap always has the parts Done, Skipped, Check, Open findings, Uncommitted files
 and Time, filled in by the server (`recapText`) and copied by the agent, which adds what was built and what is left to you. Its first line,
 "15 of 17 done, 2 skipped, checks passed", is why the run ended and so the push. A check or recap turn that fails on a lost connection goes again like a task.
- Build all on a spec's Tasks header, Start as Build on the New chat form and the
+ Build all on a spec's Tasks header, Starts: Build on the phone's New chat page and the
 MCP tool `start_build` (it opens a new chat in the project, linked under the calling chat) start one. `start_build` with a
 spec answers "Build not started" and opens no chat when the weekly usage of the build chat's account is at the cap.
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
@@ -397,7 +397,7 @@ When some of your helpers are free a line says so, with the reason only when the
 Next is grouped by lane and Done has the newest first; both are folded unless nothing stands above them, and tasks set aside are
 between them with the reason. A tap on a finished task shows its result and commits, on a helper's task its agent page, on the main agent's the transcript.
 Titles leave out the requirements at their end ("(R1, R3)").
-Helpers at the end opens to a number that sends `/build helpers N` a second after your last tap; the New chat form's Build has the same row.
+Helpers at the end opens to a number that sends `/build helpers N` a second after your last tap.
 The chat's menu has Spec, Design, Find in transcript, Pause after this task or what lets a paused build go on, and Stop build. A paused build without
 tasks says why over the box, with Resume.
 

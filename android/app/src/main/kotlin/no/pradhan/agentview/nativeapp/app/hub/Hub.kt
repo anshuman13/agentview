@@ -54,6 +54,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.draftKey
 import no.pradhan.agentview.nativeapp.chat.encodeModels
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey
+import no.pradhan.agentview.nativeapp.chat.start.NewChatDraft
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlaces
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
 import no.pradhan.agentview.nativeapp.codex.CodexStore
@@ -73,6 +74,7 @@ import no.pradhan.agentview.nativeapp.net.Drafts
 import no.pradhan.agentview.nativeapp.net.EventStream
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ModelInfo
+import no.pradhan.agentview.nativeapp.net.NOT_CONNECTED
 import no.pradhan.agentview.nativeapp.net.Outbox
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.net.ProviderOption
@@ -133,6 +135,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     private val disk = TranscriptDisk(File(app.filesDir, "transcripts"))
 
     val drafts = Drafts(PrefsKeyValue(prefs))
+
+    val fresh = NewChatDraft(PrefsKeyValue(prefs))
 
     internal val keptReplies = KeptReplies(PrefsKeyValue(prefs))
 
@@ -634,6 +638,21 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         val from = store.wanted
         store.expectSwitch()
         post(body, from)
+        return switched(from)
+    }
+
+    // The chat the server opened for the command, else why there is none.
+    internal suspend fun startChat(body: String): Pair<String?, String> {
+        if (withTimeoutOrNull(LIVE_WAIT_MS) { liveLoaded.first { it } } == null) return null to NOT_CONNECTED
+        val from = store.wanted
+        store.expectSwitch()
+        // The answer can be lost after the chat opened.
+        val why = trySend(body, from)?.text?.takeIf { store.wanted == from }
+        if (why != null) store.cancelSwitch()
+        return (if (why == null) switched(from) else null) to (why ?: "The chat did not open")
+    }
+
+    private suspend fun switched(from: String): String? {
         val s =
             withTimeoutOrNull(
                 SWITCH_WAIT_MS

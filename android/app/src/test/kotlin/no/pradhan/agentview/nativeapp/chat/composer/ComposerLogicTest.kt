@@ -4,7 +4,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.chat.startModeFor
 import no.pradhan.agentview.nativeapp.net.CommandInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -72,12 +71,5 @@ class ComposerLogicTest {
         assertEquals("git status", shellCommand("  ! git status "))
         assertNull(shellCommand("!"))
         assertNull(shellCommand("why ! here"))
-    }
-
-    @Test fun planStartsReadOnlyWhereTheProviderHasNone() {
-        assertEquals("readOnly", startModeFor("plan", "codex"))
-        assertEquals("default", startModeFor("acceptEdits", "codex"))
-        assertEquals("plan", startModeFor("plan", "claude"))
-        assertNull(startModeFor(null, "codex"))
     }
 }

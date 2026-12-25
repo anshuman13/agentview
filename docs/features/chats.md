@@ -372,11 +372,13 @@ compiles Rust, and for chats started with In the project. Chats from before this
 
 On the phone, unless a line says otherwise. All of it needs a provider that supports it.
 
-- **New chat form**: the box is right above the keyboard, with one chip each for the project, Start as (Auto, Plan first
-  or Build with its helpers) and the model with its provider, then a mic to dictate and Start. The project sheet shows the
-  8 newest and searches all of them by name and folder (`NewChatLogic.kt`, `shared/fixtures/start-texts.json`,
-  `checked-model.json`).
-  The desktop app has its own page (New chat, under Desktop)
+- **New chat page** (`chat/start/`, `HubStart.kt`): the words on top, a row each for the project, where it works, how it
+  starts and More (the permission and how it writes), and plus and microphone beside Start, which is grey until there are
+  words. The rows are filled in as in the last chat of the project (`GET /api/new-chat`). Words, files and choices are
+  kept when you leave the page or the app stops, until the chat has started. No chat is made before Start. If the start
+  fails, everything stays with the reason and Retry; what you type while it starts is in the chat's box. The chat gets the
+  model of the last chat in the project, else the one you picked last. The project sheet shows the 8 newest and searches
+  all of them by name and folder. The desktop app has its own page (New chat, under Desktop)
 - **Fork from here** (Claude chats) opens an exact copy of the conversation up to that reply, titled "<title> (fork)";
   the parent is left as it is
 - **Rewind files** puts the files back to how they were before that prompt, later turns' edits included. The confirm

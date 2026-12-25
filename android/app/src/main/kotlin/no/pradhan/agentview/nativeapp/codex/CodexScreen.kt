@@ -40,14 +40,13 @@ import no.pradhan.agentview.nativeapp.app.codexPlace
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.go
-import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.app.hub.searchRecent
 import no.pradhan.agentview.nativeapp.app.hub.setCodexFilter
 import no.pradhan.agentview.nativeapp.app.hub.setSearchRecent
 import no.pradhan.agentview.nativeapp.app.meetingRoutes
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
 import no.pradhan.agentview.nativeapp.app.routeTitle
-import no.pradhan.agentview.nativeapp.chat.NewChatSheet
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Board
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Extra
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Overview
@@ -109,8 +108,6 @@ import no.pradhan.agentview.nativeapp.codex.thread.syncEvery
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.sessions.answerAsk
-import no.pradhan.agentview.nativeapp.sessions.groupByRepo
-import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -129,7 +126,6 @@ import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.openLink
 import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
-import no.pradhan.agentview.nativeapp.ui.select
 
 // What a Mordin screen shows and has open: a page, or a route of ExtraRoutes.kt.
 private class CodexNav(val page: CodexPage, val route: String?, val push: (String) -> Unit, val pop: () -> Unit) {
@@ -641,7 +637,6 @@ private fun CodexSheetsHost(
 ) {
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
-    var chatText by remember { mutableStateOf<((String?) -> String)?>(null) }
     val askAbout: (Row) -> Unit = { r -> hub.askCodex(askIn(st, "Help me with this item.", r.profile, r), r.profile) }
     editing?.let { row ->
         val from = taskMeeting(row, st.meetings)
@@ -649,7 +644,7 @@ private fun CodexSheetsHost(
             nav.push(
                 "meeting:${it.key}"
             )
-        }, askAbout, { chatText = it }, { id ->
+        }, askAbout, { hub.openNew(text = it) }, { id ->
             scope.launch {
                 if (hub.openSaved(id)) {
                     nav.editKey = null
@@ -658,7 +653,6 @@ private fun CodexSheetsHost(
             }
         }) { nav.editKey = null }
     }
-    chatText?.let { text -> NewSessionSheet(hub, text) { chatText = null } }
     if (nav.adding) {
         AddSheet(hub, profile, now, {
             nav.adding = false
@@ -666,17 +660,6 @@ private fun CodexSheetsHost(
             scope.launch { show("Task · $added", null, SNACK_MS) }
         }
     }
-}
-
-// A new session with its text filled in, for the project you pick.
-@Composable
-internal fun NewSessionSheet(hub: Hub, text: (String?) -> String, onDismiss: () -> Unit) {
-    val live by hub.store.state.select { it.live }
-    val sessionCwd by hub.store.state.select { it.session?.cwd }
-    val ws by hub.workspace.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { hub.refreshWorkspace() }
-    val (here, choices) = newChatChoices(groupByRepo(live, ws), ws, sessionCwd)
-    NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here, text = text)
 }
 
 @Composable

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.menu.NoMac
 import no.pradhan.agentview.nativeapp.sessions.all.AllChats
@@ -81,7 +82,7 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, modifier: Modifier = Modifier) 
 private fun ListHeader(rows: SessionRows, onPage: (String) -> Unit) {
     PageHeader("Sessions") {
         IconBtn("search", "Search", { onPage(SEARCH) })
-        IconBtn("add", "New chat", { rows.dialogs.shown = SessionDialog.New(null) })
+        IconBtn("add", "New chat", { rows.hub.openNew() })
     }
 }
 
@@ -179,7 +180,7 @@ private fun ColumnScope.ProjectPage(
     val chats = remember(rows.live, rows.ws, project) { sessionGroups(rows.live, rows.ws).inProject(project) }
     PageHeader(folderName(project), onBack) {
         IconBtn("search", "Search", { onPage(SEARCH) })
-        if (!rows.hub.readOnly) IconBtn("add", "New chat", { rows.dialogs.shown = SessionDialog.New(project) })
+        if (!rows.hub.readOnly) IconBtn("add", "New chat", { rows.hub.openNew(project) })
     }
     if (chats.isEmpty()) return EmptyState("No chats yet", small = false)
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
@@ -189,7 +190,7 @@ private fun ColumnScope.ProjectPage(
 
 @Composable
 private fun NoChats(rows: SessionRows) = EmptyState("No chats yet", small = false) {
-    Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) })
+    Button("New chat", { rows.hub.openNew() })
 }
 
 @Composable

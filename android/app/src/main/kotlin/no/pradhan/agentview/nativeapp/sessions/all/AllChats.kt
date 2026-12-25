@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.NoTabBar
 import no.pradhan.agentview.nativeapp.app.hub.loadBin
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.hub.searchMessages
 import no.pradhan.agentview.nativeapp.chat.FindRequest
@@ -36,7 +37,6 @@ import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.chat.boldMatches
 import no.pradhan.agentview.nativeapp.chat.messageQuery
 import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.sessions.SessionDialog
 import no.pradhan.agentview.nativeapp.sessions.SessionRows
 import no.pradhan.agentview.nativeapp.sessions.sessionGroups
 import no.pradhan.agentview.nativeapp.sessions.sign
@@ -196,7 +196,7 @@ private fun Body(
 @Composable
 private fun NoChats(rows: SessionRows, filter: Filter) = EmptyState(filter.nothing, small = false) {
     if (filter == Filter.All && !rows.hub.readOnly) {
-        Button("New chat", { rows.dialogs.shown = SessionDialog.New(null) })
+        Button("New chat", { rows.hub.openNew() })
     }
 }
 

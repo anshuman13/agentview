@@ -84,6 +84,9 @@ data class History(val places: List<Place> = listOf(HOME)) {
     fun back(passed: (Place) -> Boolean = { false }) =
         History(places.dropLast(1).dropLastWhile(passed).ifEmpty { listOf(HOME) })
 
+    // A page that has become another one is no step to go back to.
+    fun without(route: String) = History(places.filterNot { it.route == route }.ifEmpty { listOf(HOME) })
+
     fun encode() = protocolJson.encodeToString(this)
 }
 

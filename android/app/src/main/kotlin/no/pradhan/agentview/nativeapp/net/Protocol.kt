@@ -749,42 +749,22 @@ fun newSessionCmd(
     fork: String? = null,
     provider: String? = null,
     text: String? = null,
-    upTo: String? = null
-) = cmd(
-    "new_session"
-) {
-    if (profile != null) {
-        put(
-            "profile",
-            profile
-        )
-    }
-    if (upTo != null) {
-        put(
-            "upTo",
-            upTo
-        )
-    }
-    if (cwd != null) {
-        put(
-            "cwd",
-            cwd
-        )
-    }
-    if (model != null) {
-        put(
-            "model",
-            model
-        )
-    }
-    if (fork != null) {
-        put(
-            "fork",
-            fork
-        )
-    }
-    if (provider != null) put("provider", provider)
-    if (text != null) put("text", text)
+    upTo: String? = null,
+    id: String? = null,
+    how: StartHow? = null
+) = cmd("new_session") {
+    val texts = listOf(
+        "profile" to profile,
+        "upTo" to upTo,
+        "cwd" to cwd,
+        "model" to model,
+        "fork" to fork,
+        "provider" to provider,
+        "text" to text,
+        "id" to id
+    )
+    for ((key, value) in texts) if (value != null) put(key, value)
+    if (how != null) put("how", protocolJson.encodeToJsonElement(StartHow.serializer(), how))
 }
 fun phoneAlarmResultCmd(
     id: String,

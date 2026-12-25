@@ -49,7 +49,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun UserBubble(onLongClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun UserBubble(onLongClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         Column(
             Modifier.widthIn(

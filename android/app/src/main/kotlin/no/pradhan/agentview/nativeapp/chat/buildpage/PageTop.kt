@@ -16,8 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.SpecLink
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.chat.ChatMenuItems
-import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
 import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.work.OverLine
 import no.pradhan.agentview.nativeapp.net.BuildActs
@@ -79,7 +79,6 @@ private fun TopRow(page: BuildPage, chat: PageChat, title: String, back: (() -> 
 @Composable
 private fun PageMenu(page: BuildPage, chat: PageChat) {
     var others by remember { mutableStateOf(false) }
-    var newChat by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf(false) }
     val build = page.build?.takeIf { !page.onPlan }
     MoreButton { close ->
@@ -98,7 +97,7 @@ private fun PageMenu(page: BuildPage, chat: PageChat) {
         }
         if (build != null) MenuItem("History", "history", then { history = true })
         MenuItem("Find in conversation", "search", then { chat.panels.find = true })
-        MenuItem("New chat", "edit", then { newChat = true })
+        MenuItem("New chat", "edit", then { page.hub.openNew(from = chat.cwd) })
         ChatMenuItems(chat.panels, chat.facts, close)
         MenuSeparator()
         build?.let { BuildItems(page, it, close) }
@@ -106,7 +105,6 @@ private fun PageMenu(page: BuildPage, chat: PageChat) {
     }
     if (history && build != null) HistorySheet(page, build) { history = false }
     if (others) OtherBuilds(page) { others = false }
-    if (newChat) NewChatFromHeader(page.hub, chat.cwd) { newChat = false }
 }
 
 // The open task whose agent takes no words any more, so its page has no other way to what it did.

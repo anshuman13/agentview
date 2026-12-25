@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.chat.NewChatFromHeader
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.chat.composer.CardChat
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
 import no.pradhan.agentview.nativeapp.chat.composer.PendingAsk
@@ -45,12 +45,11 @@ import no.pradhan.agentview.nativeapp.ui.noTaps
 // The other open chats. The first one that asks something shows its card, so answering clears the queue from the top.
 @Composable
 internal fun ChatsSheet(hub: Hub, rows: List<NeedsRow>, cwd: String, onDismiss: () -> Unit) {
-    var newChat by remember { mutableStateOf(false) }
-    if (newChat) {
-        NewChatFromHeader(hub, cwd, onDismiss)
-        return
+    val newChat = {
+        onDismiss()
+        hub.openNew(from = cwd)
     }
-    Sheet(onDismiss, "Chats", padded = false, action = { IconBtn("edit", "New chat", { newChat = true }) }) {
+    Sheet(onDismiss, "Chats", padded = false, action = { IconBtn("edit", "New chat", newChat) }) {
         if (rows.isEmpty()) EmptyState("No other chat needs you or runs", small = false)
         CompositionLocalProvider(LocalFlatGroups provides true) {
             ChatGroups(hub, rows) {

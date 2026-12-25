@@ -293,6 +293,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 | title | 20/28 | 600 |
 | headline, body | 16/24 | 600, 400 |
 | reading | 16/24 | 400 |
+| words (a new chat's text) | 18/28 | 400 |
 | callout | 14/20 | 500 |
 | subheadline, meta, footnote | 14/20 | 400 |
 | caption | 12/16 | 400 |
@@ -464,7 +465,6 @@ never import material3.
 - `Sheet`: a bottom sheet for forms, pickers and menus over 5 items
 - `FormSheet`: a full-height form with Close, one button fixed above the keyboard that is outlined until the form is
   ready, and "Discard changes?"
-- `WriteSheet`: a box to write in right above the keyboard, as high as what it holds, with the same question
 - `PageSheet`, `PageFrame`: an item's page over its list: Close and the More menu, content that scrolls, and the buttons
   fixed at the bottom. The item's own title is the heading. `handle` gives a sheet as high as the window the drag bar, as the
   morning brief has, `color` is its tone, `bg` for the conversation over a build's page, and `scrollInSheet` is for what

@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.jumpTo
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.composer.contextPercent
@@ -53,8 +53,6 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ops.prStripMeta
 import no.pradhan.agentview.nativeapp.sessions.folderKey
 import no.pradhan.agentview.nativeapp.sessions.folderName
-import no.pradhan.agentview.nativeapp.sessions.groupByRepo
-import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
@@ -143,7 +141,6 @@ private fun FullHeader(
     onBack: (() -> Unit)?
 ) {
     val ws by hub.workspace.collectAsStateWithLifecycle()
-    var newChat by remember { mutableStateOf(false) }
     val over = facts.over
     if (over != null) OverLine(over, facts.what, facts.onParent, icon = "arrow-up", onOpen = facts.onSibling)
     Row(
@@ -173,7 +170,7 @@ private fun FullHeader(
             })
             MenuItem("New chat", "edit", {
                 close()
-                newChat = true
+                hub.openNew(from = cwd)
             })
             ChatMenuItems(panels, facts, close)
             MenuSeparator()
@@ -184,7 +181,6 @@ private fun FullHeader(
             }, danger = true, enabled = session?.archived == null && (live.sessionId ?: session?.sessionId) != null)
         }
     }
-    if (newChat) NewChatFromHeader(hub, cwd) { newChat = false }
 }
 
 // The prompt being read takes the place of the state and project, unless a request waits.
@@ -240,14 +236,6 @@ private fun ContextRing(pct: Int, onClick: () -> Unit) {
 }
 
 internal const val CONTEXT_HIGH = 80
-
-@Composable
-internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
-    val chats by hub.store.state.select { it.live }
-    val ws by hub.workspace.collectAsStateWithLifecycle()
-    val (here, choices) = newChatChoices(groupByRepo(chats, ws), ws, cwd)
-    NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
-}
 
 // State and project on one line: "Working \u00b7 demo".
 // A build has "Working \u00b7 6 of 12 \u00b7 1h 57m".

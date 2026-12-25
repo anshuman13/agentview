@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.newChat
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -158,7 +158,7 @@ internal fun ProjectPage(hub: Hub, st: CodexState, name: String, to: ProjectLink
             ) {
                 Button(
                     "Build",
-                    { hub.newChat(draft = buildText(name, tasks)) },
+                    { hub.openNew { buildText(name, tasks) } },
                     Modifier.fillMaxWidth(),
                     ButtonVariant.Filled,
                     ButtonSize.Lg,

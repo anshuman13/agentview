@@ -24,7 +24,7 @@ their maker and "paid" or "free": the one new chats use, the starred ones and th
 five well-known makers (`chat/router/RouterLogic.kt`). A tap uses a model. One that is not free first shows its price for a million
 tokens, or that the price is not known, and waits for Use it. A long press opens the model's sheet with its ID, context, price
 and Star. Models for delayed jobs (`:batch`) show only when the search text has "batch". Replace key and Remove key are in the
-page's menu. The New chat form and the Chat settings of an OpenRouter chat have the same lists for that chat only.
+page's menu. The Chat settings of an OpenRouter chat have the same lists for that chat only.
 Messages during a turn queue. Attachments, rewind, MCP management and unattended jobs are unavailable.
 Builds run on tool-capable models: each task edits files, ticks its box and commits tracked changes after your
 approval. The agent cannot run checks or create files. A model without tools is refused before the build starts.
@@ -42,12 +42,12 @@ metadata. Free choices require a free route and zero prices for every listed cha
 
 **Codex**: chats can run on the Codex CLI with a ChatGPT plan (`codex app-server`, one process per chat). Sign in once from
 the desktop app: Settings > Models > Codex has Sign in, which opens the ChatGPT page and shows the code to type there. A login that
-was lost also has its row on Home (see [hub.md](hub.md)). Start one from the Provider row of the phone's New chat form, or on the desktop by making Codex the provider for new chats. The
-"New chats" choice in Settings > Models sets the provider a chat starts on when none is picked
+was lost also has its row on Home (see [hub.md](hub.md)). Start one by making Codex the provider for new chats. The
+"New chats" choice in Settings > Models sets the provider a chat starts on
 (`defaultProvider` in settings.json); Fork chat keeps the parent's provider. The
 model menu lists Codex's models and the effort menu only the levels the chosen model lists. The permission menu
 offers the provider's own modes: Default (asks before every edit and command, network off), Auto (never asks, network on) and
-Read only (only reads), with no Plan; Plan first on the New chat form starts in Read only. Default and Auto can also write the
+Read only (only reads), with no Plan; Plan first for a new chat starts in Read only. Default and Auto can also write the
 repo's git folder, so commits work. Approval cards work as for Claude (Always allow lasts for the session). Commands, file changes
 (shown as edits with diffs) and MCP calls appear as steps; Codex's plan fills the checklist and its reasoning summaries
 show as thinking rows. /clear starts a new Codex thread and links the old one as a sub-chat, so /build runs task by task.

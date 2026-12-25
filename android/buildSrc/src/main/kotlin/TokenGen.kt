@@ -50,12 +50,16 @@ object TokenGen {
         "icon-sm" to "18px", "icon" to "20px", "icon-md" to "24px", "icon-lg" to "24px",
     )
 
+    // What a new chat is told, on its page.
+    private const val WORDS_SIZE = 18
+
     // Type roles on a 4dp line grid: size, line height, and a weight when it differs from the CSS.
     private val NATIVE_TYPE = mapOf(
         "large-title" to Triple(32, 40, null), "display" to Triple(28, 36, null), "title" to Triple(20, 28, 600),
         "headline" to Triple(16, 24, 600), "body" to Triple(16, 24, null), "callout" to Triple(14, 20, 500),
         "subheadline" to Triple(14, 20, null), "meta" to Triple(14, 20, null), "footnote" to Triple(14, 20, null),
         "caption" to Triple(12, 16, null), "label" to Triple(12, 16, 500), "reading" to Triple(16, 24, null),
+        "words" to Triple(WORDS_SIZE, 28, 400),
     )
 
     // Tokens no Android code reads, by Kotlin name; they stay in tokens.css for the record but are not generated.
@@ -168,7 +172,10 @@ object TokenGen {
     }
 
     private val roles =
-        listOf("large-title", "title", "headline", "body", "callout", "subheadline", "footnote", "caption", "meta", "display", "label", "reading")
+        listOf(
+            "large-title", "title", "headline", "body", "callout", "subheadline", "footnote", "caption", "meta",
+            "display", "label", "reading", "words"
+        )
 
     fun generate(source: String, pkg: String): String {
         val vars = vars(parse(source))

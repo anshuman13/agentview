@@ -119,4 +119,5 @@ object Type {
     val display = TextStyle(fontFamily = AppFont, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight(700))
     val label = TextStyle(fontFamily = AppFont, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight(500))
     val reading = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(400))
+    val words = TextStyle(fontFamily = AppFont, fontSize = 18.sp, lineHeight = 28.sp, fontWeight = FontWeight(400))
 }

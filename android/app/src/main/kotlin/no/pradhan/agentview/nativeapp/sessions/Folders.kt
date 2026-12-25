@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.sessions
 
-import no.pradhan.agentview.nativeapp.chat.RepoChoice
+import no.pradhan.agentview.nativeapp.chat.start.RepoChoice
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.net.LiveChat

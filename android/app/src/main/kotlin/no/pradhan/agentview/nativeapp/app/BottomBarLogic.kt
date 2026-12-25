@@ -12,7 +12,7 @@ const val NEW_CARD = CARD_ROUTE + "new"
 const val PROJECT_ROUTE = "project:"
 
 // A chat and the pages over it.
-private val CHAT_ROUTES = setOf(CHAT_ROUTE, AGENT_ROUTE, SPEC_ROUTE, DESIGN_ROUTE)
+private val CHAT_ROUTES = setOf(CHAT_ROUTE, NEW_ROUTE, AGENT_ROUTE, SPEC_ROUTE, DESIGN_ROUTE)
 
 fun overChat(route: String) = route in CHAT_ROUTES
 

@@ -26,14 +26,12 @@ import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.featureRows
 import no.pradhan.agentview.nativeapp.app.shownFeature
 import no.pradhan.agentview.nativeapp.app.splitText
-import no.pradhan.agentview.nativeapp.chat.START_MODES
 import no.pradhan.agentview.nativeapp.chat.agents.elapsed
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardOpen
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardResume
 import no.pradhan.agentview.nativeapp.chat.build.buildCard
 import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.chat.can
-import no.pradhan.agentview.nativeapp.chat.checkedModel
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.Part
@@ -61,8 +59,6 @@ import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
 import no.pradhan.agentview.nativeapp.chat.findStart
 import no.pradhan.agentview.nativeapp.chat.mergeTail
-import no.pradhan.agentview.nativeapp.chat.startModeFor
-import no.pradhan.agentview.nativeapp.chat.startTexts
 import no.pradhan.agentview.nativeapp.chat.statusLine
 import no.pradhan.agentview.nativeapp.chat.transcript.AgentFacts
 import no.pradhan.agentview.nativeapp.chat.transcript.AgentNames
@@ -1025,30 +1021,6 @@ class SharedCasesTest {
                 )
             }
             assertEquals(c.str("name"), expected, latestChecklist(events))
-        }
-    }
-
-    @Test fun startMode() {
-        for (c in cases("start-mode")) {
-            val mode = c.nullable("mode")?.jsonPrimitive?.content
-            assertEquals(
-                c.str("name"),
-                c.nullable("expected")?.jsonPrimitive?.content,
-                startModeFor(mode, c.nullable("provider")?.jsonPrimitive?.content)
-            )
-        }
-    }
-
-    @Test fun startTextsCases() {
-        for (c in cases("start-texts")) {
-            val m = START_MODES.first { it.label == c.str("start") }
-            assertEquals(c.str("name"), c.nullable("mode")?.jsonPrimitive?.content, m.mode)
-            val draft = c.nullable("draft")?.jsonPrimitive?.content
-            assertEquals(
-                c.str("name"),
-                draft to c.nullable("first")?.jsonPrimitive?.content,
-                startTexts(m, c.nullable("text")?.jsonPrimitive?.content)
-            )
         }
     }
 
@@ -2572,19 +2544,6 @@ class SharedCasesTest {
                 c.str("name"),
                 c.nullable("row")?.jsonPrimitive?.content,
                 modelRow(shown, c.nullable("model")?.jsonPrimitive?.content)
-            )
-        }
-    }
-
-    @Test fun checkedModelCases() {
-        for (c in cases("checked-model")) {
-            val shown = c.getValue(
-                "shown"
-            ).jsonArray.map { ModelInfo(it.jsonPrimitive.content, it.jsonPrimitive.content) }
-            assertEquals(
-                c.str("name"),
-                c.nullable("checked")?.jsonPrimitive?.content,
-                checkedModel(shown, c.nullable("model")?.jsonPrimitive?.content)
             )
         }
     }

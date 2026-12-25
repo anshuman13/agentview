@@ -12,7 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class VoiceNewChatTest {
+class VoiceLogicTest {
     @Test
     fun promptListsChatsAndForbidsWrites() {
         val p = voicePrompt(
@@ -89,25 +89,6 @@ class VoiceNewChatTest {
         assertTrue(chunks.all { it.length <= 50 })
         assertEquals(long, chunks.joinToString(" "))
         assertEquals(emptyList<String>(), speechChunks("  "))
-    }
-
-    @Test
-    fun projectSearchPutsNamesThatStartWithTheWordFirst() {
-        val repos = listOf("shop", "old-tile", "tile", "tile-web").map { RepoChoice("/w/$it", it, "~/w") }
-        fun found(q: String) = foundRepos(repos, q).map { it.name }
-        assertEquals(listOf("tile", "tile-web", "old-tile"), found("Til"))
-        assertEquals(listOf("tile-web"), found("web tile"))
-        assertEquals(repos.map { it.name }, found(" "))
-        assertEquals(emptyList<String>(), found("nothing"))
-    }
-
-    @Test
-    fun buildDraftsTheRequestAndSendsNothingWhileOtherModesSendIt() {
-        val (draft, first) = startTexts(START_MODES.last(), "fix it")
-        assertNull(first)
-        assertEquals("/build fix it", draft)
-        assertEquals("/build helpers 3 fix it", startTexts(START_MODES.last(), "fix it", 3).first)
-        assertEquals(null to "fix it", startTexts(START_MODES[1], "fix it"))
     }
 
     @Test

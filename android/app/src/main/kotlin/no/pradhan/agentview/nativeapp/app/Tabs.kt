@@ -14,13 +14,16 @@ enum class Tab(val route: String, val label: String) {
 // A chat opens over the page it came from.
 const val CHAT_ROUTE = "chat"
 
+// The page of a new chat.
+const val NEW_ROUTE = "new"
+
 // The page for the server's address.
 const val ORIGIN_ROUTE = "origin"
 
 // The pages the shell keeps to a reading width; Mordin caps its own content so its Add task button stays at the
 // screen edge.
 private val CAPPED_ROUTES =
-    setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage", "memory", "tools")
+    setOf("settings", "mcp", "github", "deploy", "travel", "finance", "usage", "memory", "tools", NEW_ROUTE)
 
 fun cappedRoute(route: String) = route in CAPPED_ROUTES
 

@@ -13,14 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -235,19 +233,6 @@ fun FormSheet(
         )
     }
 }
-
-// A box to write in, as high as what it holds, right above the keyboard.
-@Composable
-fun WriteSheet(
-    changed: Boolean,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) = HeldSheet(
-    changed,
-    onDismiss,
-    { WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom) }
-) { Column(modifier.padding(top = Tokens.sp6, bottom = Tokens.sp4), content = content) }
 
 // Close, Back and the scrim ask before they drop what changed; it does not drag, so a scroll cannot close it.
 @OptIn(ExperimentalMaterial3Api::class)

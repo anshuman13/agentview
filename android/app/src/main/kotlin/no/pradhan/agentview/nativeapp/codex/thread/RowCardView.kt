@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -15,9 +16,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.NewSessionSheet
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.jobs.NewRoutineSheet
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -157,7 +158,10 @@ internal fun RowCardSheets(
         RowPress.Change -> formOf(row)?.let { form ->
             NewRoutineSheet(hub, row.profile, form, { does.create(row, it) }, close)
         }
-        RowPress.Session -> jobData(row).session?.let { s -> NewSessionSheet(hub, { s.prompt }, close) }
+        RowPress.Session -> LaunchedEffect(Unit) {
+            close()
+            jobData(row).session?.let { s -> hub.openNew { s.prompt } }
+        }
         else -> ResultSheet(row, st, now, { onSheet(sheet.copy(press = RowPress.Session)) }, close) {
             close()
             onOpen(it)

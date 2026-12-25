@@ -74,6 +74,7 @@ import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.agents.AgentScreen
 import no.pradhan.agentview.nativeapp.chat.design.DesignPage
+import no.pradhan.agentview.nativeapp.chat.start.NewChatPage
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
 import no.pradhan.agentview.nativeapp.chat.work.SpecPage
@@ -328,6 +329,7 @@ private fun PlaceScreen(hub: Hub, at: Place, back: () -> Unit) {
         at.route == SPEC_ROUTE -> SpecPage(hub, at.id, at.chat, onBack = back)
         at.route == DESIGN_ROUTE -> DesignPage(hub, at.id, onBack = back)
         at.route == ORIGIN_ROUTE -> Column(Modifier.fillMaxSize()) { OriginScreen(hub, onDone = back) }
+        at.route == NEW_ROUTE -> ReadingWidth(NEW_ROUTE) { NewChatPage(hub, back) }
         at.route == TOOLS_ROUTE -> ReadingWidth("tools") { ToolsScreen(hub, back, hub::openPage) }
         at.route.startsWith(MORE) -> {
             val page = at.route.removePrefix(MORE)
