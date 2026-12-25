@@ -29,7 +29,7 @@ const run = (...changed: string[]) =>
   Object.fromEntries(
     plan(changed, repo).map((c) => [
       c.name,
-      c.cmd.join(' ').replace(/^bun test (--parallel )?|^.*testDebugUnitTest /, ''),
+      c.cmd.join(' ').replace(/^bun test (--parallel )?--timeout \d+ |^.*testDebugUnitTest /, ''),
     ]),
   );
 const names = (...changed: string[]) => Object.keys(run(...changed));

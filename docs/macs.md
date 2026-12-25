@@ -11,10 +11,10 @@ runs only the checks they need, side by side (`scripts/verifyPlan.ts` holds the 
 - A file in `shared/fixtures/` runs the tests that read it in every app.
 - A file no rule covers, or that no test reaches, runs all tests of its area. Docs run nothing.
 
-It prints one line per check with its time, then the lines that say what failed and the path of the full log. It exits 1
-when a check fails, and stops everything after 10 minutes (`--limit <seconds>`). `--list` says what it would run and
-why. Start it in the background and wait for it to end. Run it once when a change is done, again only after a fix, and
-on the merged result after a merge.
+Each test gets 30 seconds, since the builds beside it slow it down. Verify prints one line per check with its time,
+then the lines that say what failed and the path of the full log. It exits 1 when a check fails, and stops everything
+after 10 minutes (`--limit <seconds>`). `--list` says what it would run and why. Start it in the background and wait for
+it to end. Run it once when a change is done, again only after a fix, and on the merged result after a merge.
 
 The full check is `bun run check`, with `bun run check:rust` when `desktop/` changed (verify leaves out its clippy and
 `cargo deny`) and `android/check.sh` when `android/` changed. It runs once at the end of a build and before a push.

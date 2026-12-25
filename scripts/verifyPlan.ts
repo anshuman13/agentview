@@ -7,6 +7,8 @@ export type Check = { name: string; dir: string; cmd: string[]; why: string };
 const KT_MAIN = 'android/app/src/main/kotlin/';
 const KT_TEST = 'android/app/src/test/kotlin/';
 const RS_APP = 'desktop/app/src/';
+// The Rust and Android builds run beside the tests and slow them down, past the 5 seconds a test has by default.
+const TEST_LIMIT = ['--timeout', '30000'];
 const isTs = (f: string) => /^(server|shared|assistant|scripts)\/.*\.ts$|^[^/]+\.ts$/.test(f);
 const isTest = (f: string) => f.endsWith('.test.ts');
 // A change in one of these can break any TypeScript check.
@@ -80,10 +82,10 @@ function checksFor(sel: Selection): Check[] {
   for (const area of sel.types) add(`types ${area}`, 'types', area, ['bunx', '--bun', 'tsc', '--noEmit', '-p', '.']);
 
   const tests = ['server', 'shared', 'scripts'].flatMap((area) => testPaths(sel, area));
-  if (tests.length) add('tests', 'tests', '.', ['bun', 'test', '--parallel', ...tests]);
+  if (tests.length) add('tests', 'tests', '.', ['bun', 'test', '--parallel', ...TEST_LIMIT, ...tests]);
   // The hub's tests run in its own folder, as in `bun run check`.
   const hub = testPaths(sel, 'assistant').map((t) => t.replace(/^\.\/assistant\/?/, './'));
-  if (hub.length) add('tests assistant', 'tests', 'assistant', ['bun', 'test', ...hub]);
+  if (hub.length) add('tests assistant', 'tests', 'assistant', ['bun', 'test', ...TEST_LIMIT, ...hub]);
 
   if (sel.why.rust) {
     add('rust format', 'rust', 'desktop', ['./env.sh', 'cargo', 'fmt', '--check']);
