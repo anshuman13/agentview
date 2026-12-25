@@ -220,7 +220,7 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
 
 ## Phone transcript
 
-- The header is one line: Back, the title over "Working · project · branch", or "Needs you · project" while a request waits, and the menu: New chat, Find in chat, Review changes when there are some, the
+- The header is one line: Back, the title over "Working · project", or "Needs you · project" while a request waits, and the menu: New chat, Find in chat, Review changes when there are some, the
   pull request when there is one, Chat settings and Archive. A ring with the context used is there only from 80%, and a tap on
   it opens Chat settings. A build has [its own line, menu entries and two views](runs.md) there. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line unless a request waits, and a tap
@@ -358,7 +358,7 @@ compiles Rust. Chats from before this, folders outside git and chats started in 
   minutes. The next edit makes a new one. Deleting the chat removes it at once: uncommitted files are
   committed to its branch first, and a branch that is not merged is kept, so a chat taken back from the Bin goes on from it
 - **Forks and /subtask copies** get their own, from their parent's last commit
-- **What shows**: the header has the branch with "3 uncommitted" or "2 not merged", or "main, shared folder" (`chat-tree.json`). Explorer, Source
+- **What shows**: the Mac's header has the branch with "3 uncommitted" or "2 not merged", or "main, shared folder" (`chat-tree.json`). Explorer, Source
   Control, the diff and new terminals follow the worktree; a terminal from before says which folder it is in
 - A worktree that cannot be made leaves the chat in the shared folder, with a line that says why
 

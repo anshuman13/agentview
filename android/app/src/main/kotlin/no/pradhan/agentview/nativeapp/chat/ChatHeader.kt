@@ -47,12 +47,9 @@ import no.pradhan.agentview.nativeapp.chat.work.OverLine
 import no.pradhan.agentview.nativeapp.chat.work.ViewSwitch
 import no.pradhan.agentview.nativeapp.chat.work.buildStand
 import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
-import no.pradhan.agentview.nativeapp.net.ChatTree
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ops.prStripMeta
-import no.pradhan.agentview.nativeapp.sessions.Workspace
-import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.sessions.folderKey
 import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
@@ -157,7 +154,8 @@ private fun FullHeader(
         } else {
             IconBtn("arrow-left", "Back", onBack, tint = av.fg)
         }
-        HeaderTitle(hub, live, session, panels, headerPlace(ws, cwd, session?.tree), facts, Modifier.weight(1f))
+        val project = folderName(folderKey(cwd, ws.repos, ws.trees))
+        HeaderTitle(hub, live, session, panels, project, facts, Modifier.weight(1f))
         val view = facts.build?.view
         if (view != null) {
             ViewSwitch(view, facts.build.onView)
@@ -247,32 +245,14 @@ internal fun NewChatFromHeader(hub: Hub, cwd: String, onDismiss: () -> Unit) {
     NewChatSheet(hub, null, choices, onDismiss = onDismiss, initial = here)
 }
 
-// The project and the branch the chat's edits go to.
-private fun headerPlace(ws: Workspace, cwd: String, tree: ChatTree?) = if (tree == null) {
-    chatPlace(ws, cwd)
-} else {
-    "${folderName(folderKey(cwd, ws.repos, ws.trees))} \u00b7 ${branchText(tree)}"
-}
-
-internal fun branchText(tree: ChatTree): String {
-    val branch = if (tree.branch == "HEAD") "no branch" else tree.branch
-    return when {
-        tree.shared -> "$branch, shared folder"
-        tree.dirty > 0 -> "$branch \u00b7 ${tree.dirty} uncommitted"
-        tree.ahead > 0 -> "$branch \u00b7 ${tree.ahead} not merged"
-        else -> branch
-    }
-}
-
-// State and place on one line: "Working \u00b7 demo \u00b7 main". While it needs you, only the project.
+// State and project on one line: "Working \u00b7 demo".
 // A build has "Working \u00b7 6 of 12 \u00b7 1h 57m".
 @Composable
 private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, build: BuildHead?) {
     val run = build?.takeIf { it.view != null || it.run.state != "done" }?.run
     val status = if (run == null) statusLine(live, session) else buildStand(run, live, session)
     val time = rememberMinutes(run?.startedAt, run?.endedAt)
-    val where = if (status.tone == ChatTone.Needs) place.substringBefore(" \u00b7 ") else place
-    val rest = if (run == null) listOf(where) else listOfNotNull(run.progress, time.ifEmpty { null })
+    val rest = if (run == null) listOf(place) else listOfNotNull(run.progress, time.ifEmpty { null })
     StandLine(status, rest)
 }
 
