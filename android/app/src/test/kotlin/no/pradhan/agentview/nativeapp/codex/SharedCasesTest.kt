@@ -34,6 +34,8 @@ import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.chat.composer.ChecklistItem
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
+import no.pradhan.agentview.nativeapp.chat.composer.FileState
+import no.pradhan.agentview.nativeapp.chat.composer.OnItsWay
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.Reply
 import no.pradhan.agentview.nativeapp.chat.composer.asksWhy
@@ -42,18 +44,24 @@ import no.pradhan.agentview.nativeapp.chat.composer.buildHistory
 import no.pradhan.agentview.nativeapp.chat.composer.canSwitchToAuto
 import no.pradhan.agentview.nativeapp.chat.composer.changeName
 import no.pradhan.agentview.nativeapp.chat.composer.editFiles
+import no.pradhan.agentview.nativeapp.chat.composer.fileRows
 import no.pradhan.agentview.nativeapp.chat.composer.ghostFor
+import no.pradhan.agentview.nativeapp.chat.composer.holds
+import no.pradhan.agentview.nativeapp.chat.composer.inBox
 import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
 import no.pradhan.agentview.nativeapp.chat.composer.longPlan
 import no.pradhan.agentview.nativeapp.chat.composer.markLabel
 import no.pradhan.agentview.nativeapp.chat.composer.modelRow
+import no.pradhan.agentview.nativeapp.chat.composer.moreFiles
 import no.pradhan.agentview.nativeapp.chat.composer.ownPage
 import no.pradhan.agentview.nativeapp.chat.composer.planFeedback
 import no.pradhan.agentview.nativeapp.chat.composer.planLine
 import no.pradhan.agentview.nativeapp.chat.composer.planParagraphs
 import no.pradhan.agentview.nativeapp.chat.composer.rememberPrompt
+import no.pradhan.agentview.nativeapp.chat.composer.says
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
+import no.pradhan.agentview.nativeapp.chat.composer.stateOf
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
@@ -983,6 +991,22 @@ class SharedCasesTest {
     private fun JsonObject.nullable(k: String) = this[k]?.takeIf { it !is JsonNull }
 
     private inline fun <reified T> JsonElement.decode(): T = protocolJson.decodeFromJsonElement(this)
+
+    @Test fun fileRowsInTheBox() {
+        for (c in cases("file-rows")) {
+            val coming = c.getValue("picked").jsonArray.map { it.jsonObject }.mapIndexed { i, p ->
+                val state = if ("failed" in p) FileState.Failed else stateOf(p.getValue("size").jsonPrimitive.long)
+                OnItsWay(i, p.getValue("before").jsonPrimitive.int, p.str("name"), true, state)
+            }
+            val files = fileRows(c.getValue("marks").jsonArray.map { it.jsonPrimitive.content }, coming)
+            val rows = inBox(files).map { listOf(it.name, says(it.state, holds(files))) }
+            val expected = c.getValue("rows").jsonArray.map { r -> r.jsonArray.map { it.jsonPrimitive.content } }
+            assertEquals(c.str("name"), expected, rows)
+            assertEquals(c.str("name"), c.nullable("more")?.jsonPrimitive?.content, moreFiles(files)?.first)
+            assertEquals(c.str("name"), c.str("moreState"), moreFiles(files)?.second.orEmpty())
+            assertEquals(c.str("name"), c.getValue("holds").jsonPrimitive.boolean, holds(files))
+        }
+    }
 
     @Test fun attachments() {
         for (c in cases("attachments")) {

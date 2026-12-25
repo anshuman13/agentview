@@ -38,6 +38,7 @@ internal class ComposerState(val hub: Hub, val chatId: String) {
     private fun clear() {
         marks = emptyList()
         text = TextFieldValue("")
+        hub.boxFiles.sent(chatId)
         hub.setDraft(chatId, "")
     }
 
@@ -48,9 +49,9 @@ internal class ComposerState(val hub: Hub, val chatId: String) {
         hub.setDraft(chatId, full)
     }
 
-    fun submit(steer: Boolean, uploading: Int, voice: Boolean = false) {
+    fun submit(steer: Boolean, voice: Boolean = false) {
         val t = full
-        if (t.isBlank() || uploading > 0) return
+        if (t.isBlank() || holds(hub.boxFiles.rows(chatId, marks))) return
         shellCommand(t)?.let {
             if (hub.runInTerminal(it)) clear()
             return

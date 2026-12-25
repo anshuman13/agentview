@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -77,6 +78,7 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -102,7 +104,13 @@ internal fun Composer(
     val s = remember(chatId) { ComposerState(hub, chatId) }
     LaunchedEffect(chatId, sessionId) { if (sessionId != null) hub.setDraft(chatId, s.full) }
     val dictation = rememberComposerDictation(hub, s)
-    var uploading by remember { mutableIntStateOf(0) }
+    DisposableEffect(s) {
+        hub.boxFiles.open[chatId] = s
+        onDispose { hub.boxFiles.open.remove(chatId) }
+    }
+    val held by hub.boxFiles.held.collectAsStateWithLifecycle()
+    val files = hub.boxFiles.rows(chatId, s.marks, held)
+    val ready = !holds(files)
     val trigger = commandTrigger(s.text.text, s.text.selection.end)
     val suggestions = rememberSuggestions(s, trigger, session)
     val prompts by hub.savedPrompts.items.collectAsStateWithLifecycle()
@@ -117,7 +125,7 @@ internal fun Composer(
     } else {
         ""
     }
-    val attach = rememberAttach(hub, { uploading += it }) { mark -> s.replaceMarks(s.marks + mark) }
+    val attach = rememberPicker(hub) { hub.boxFiles.add(chatId, it) }
     var focused by remember(chatId) { mutableStateOf(false) }
     val imeVisible = WindowInsets.isImeVisible
     LaunchedEffect(chatId) { hub.draftChanged.collect { if (it == chatId) s.reload() } }
@@ -140,7 +148,7 @@ internal fun Composer(
     val c = av
     val canTalk = SpeechRecognizer.isRecognitionAvailable(LocalContext.current)
     val typing = (focused && imeVisible) || listening
-    val empty = s.full.isEmpty() && uploading == 0 && !listening
+    val empty = s.full.isEmpty() && files.isEmpty() && !listening
     var wrote by remember(chatId, waiting) { mutableStateOf(false) }
     val away = boxAway(waiting, empty, typing, wrote)
     SideEffect {
@@ -152,8 +160,7 @@ internal fun Composer(
         return
     }
     val open = typing || s.text.text.isNotEmpty()
-    val files = s.marks.isNotEmpty() || uploading > 0
-    val shape = RoundedCornerShape(if (open || files) Tokens.radiusLg else Tokens.radiusPill)
+    val shape = RoundedCornerShape(if (open || files.isNotEmpty()) Tokens.radiusLg else Tokens.radiusPill)
     Column(
         Modifier.aboveSnacks(hub.shell.snackFloor).fillMaxWidth().background(
             c.bg
@@ -178,7 +185,11 @@ internal fun Composer(
             ).background(c.raised).border(BorderStroke(Tokens.hairline, c.border), shape)
         ) {
             val dirs = session?.dirs.orEmpty()
-            if (files || dirs.isNotEmpty()) {
+            if (files.isNotEmpty()) {
+                FileList(hub.boxFiles, chatId, files, Modifier.padding(start = Tokens.sp6))
+                Divider()
+            }
+            if (dirs.isNotEmpty()) {
                 FlowRow(
                     Modifier.padding(start = Tokens.sp4, end = Tokens.sp4, top = Tokens.sp4),
                     horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
@@ -196,25 +207,6 @@ internal fun Composer(
                             trailingLabel = "Remove folder"
                         )
                     }
-                    s.marks.forEachIndexed { i, m ->
-                        Chip(
-                            markLabel(m),
-                            {
-                                s.replaceMarks(s.marks.filterIndexed { j, _ -> j != i })
-                            },
-                            icon = if (m.startsWith(
-                                    "[Image"
-                                )
-                            ) {
-                                "file-media"
-                            } else {
-                                "file"
-                            },
-                            trailingIcon = "close",
-                            trailingLabel = "Remove"
-                        )
-                    }
-                    if (uploading > 0) Chip("Uploading", null, icon = "file")
                 }
             }
             ComposerBox(
@@ -244,9 +236,9 @@ internal fun Composer(
                 },
                 actions = {
                     if (listening) {
-                        DictationControls(dictation, uploading)
+                        DictationControls(dictation, ready)
                     } else {
-                        ComposerActions(hub, s, running, uploading, open, if (canTalk) dictation::dictate else null)
+                        ComposerActions(hub, s, running, ready, open, if (canTalk) dictation::dictate else null)
                     }
                 }
             )
@@ -444,7 +436,7 @@ private fun ComposerActions(
     hub: Hub,
     s: ComposerState,
     running: Boolean,
-    uploading: Int,
+    ready: Boolean,
     open: Boolean,
     onDictate: (() -> Unit)?
 ) {
@@ -454,7 +446,7 @@ private fun ComposerActions(
     val stops = running && !typed
     // Beside Stop it comes with a tap on the box.
     onDictate?.takeIf { open || !stops }?.let { IconBtn("mic", "Dictate", it) }
-    val canSend = typed && uploading == 0
+    val canSend = typed && ready
     when {
         stops -> SendCircle("Stop", !hub.readOnly, hub::interrupt) {
             Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
@@ -465,11 +457,11 @@ private fun ComposerActions(
             canSend,
             {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                s.submit(false, uploading)
+                s.submit(false)
             },
             {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                s.submit(true, uploading)
+                s.submit(true)
             }.takeIf { running && hub.store.state.value.session?.capabilities?.steering != false }
         ) { AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) c.bg else c.fgFaint) }
     }

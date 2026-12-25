@@ -57,7 +57,7 @@ class StartLogicTest {
     fun wordsAndChoicesAreThereWhenTheAppStartsAgain() {
         draft.open("/w/shop", null, null)
         draft.type("Fix the late fees")
-        draft.attach("[Image: /tmp/a.png]")
+        draft.files(listOf("[Image: /tmp/a.png]"))
         draft.choose(StartHow(start = "plan"))
         draft.choose(permitted(PERMISSIONS.first()))
         val again = NewChatDraft(kv)
@@ -73,7 +73,7 @@ class StartLogicTest {
         draft.open("/w/shop", null, null)
         assertNull(draft.start())
         draft.type("  \n")
-        draft.attach("[File: /tmp/a.txt]")
+        draft.files(listOf("[File: /tmp/a.txt]"))
         assertNull(draft.start())
         assertNull(draft.starting.value)
         draft.type("Read it")

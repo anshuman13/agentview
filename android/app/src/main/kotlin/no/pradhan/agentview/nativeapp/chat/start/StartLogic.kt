@@ -159,9 +159,7 @@ class NewChatDraft(private val kv: KeyValue) {
         set(state.value.copy(text = text))
     }
 
-    fun attach(mark: String) = set(state.value.let { it.copy(marks = it.marks + mark) })
-
-    fun detach(at: Int) = set(state.value.let { it.copy(marks = it.marks.filterIndexed { i, _ -> i != at }) })
+    fun files(marks: List<String>) = set(state.value.copy(marks = marks))
 
     fun choose(how: StartHow) = set(state.value.let { it.copy(picked = how.over(it.picked)) })
 

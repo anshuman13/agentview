@@ -1,9 +1,10 @@
 // The message box under the transcript: Enter sends, Shift+Enter adds a line, Escape stops the turn, Up and Down step
 // through sent prompts and Shift+Tab changes the permission mode. `suggest.rs` is the list for `/` and `@`,
-// `ask.rs` the question and permission cards over the box, `files.rs` the files on their way into the message.
+// `ask.rs` the question and permission cards over the box, `files.rs` its files.
 pub(super) mod ask;
 #[cfg(test)]
 mod ask_tests;
+mod file_rules;
 mod files;
 #[cfg(test)]
 mod files_tests;
@@ -41,6 +42,7 @@ use crate::theme::{Theme, tokens};
 use crate::workspace::files::fetch;
 use crate::workspace::terminal::rules::shell_command;
 use ask::AskCard;
+use file_rules::{join_marks, split_marks};
 use files::Files;
 use history::Past;
 use pending::asks_why;
@@ -270,6 +272,7 @@ impl Composer {
         if chat != self.chat {
             self.stop_voice(cx);
             self.note = None;
+            self.files.close();
         }
         // What is typed while a chat starts goes along.
         let same = chat == self.chat || self.chat.is_empty() && !new || born;
@@ -289,7 +292,7 @@ impl Composer {
         self.put(text, window, cx);
         if !same {
             // The list and its files were the last chat's.
-            let (text, caret) = (self.text(cx), self.caret(cx));
+            let (text, caret) = (self.words(cx), self.caret(cx));
             self.suggest.placed(&text, caret);
         }
         if let Some((_, text)) = self.coming.take().filter(|(from, _)| *from != self.chat) {
@@ -302,11 +305,14 @@ impl Composer {
         self.coming = Some((self.store.read(cx).chat_id().to_owned(), text));
     }
 
-    // Replaces the text, with the caret at its end.
-    fn put(&self, text: String, window: &mut Window, cx: &mut Context<Self>) {
+    // Replaces the text and its files, with the caret at the end of the words.
+    fn put(&mut self, text: String, window: &mut Window, cx: &mut Context<Self>) {
         if text == self.text(cx) {
             return;
         }
+        let (text, marks) = split_marks(&text);
+        self.files.marks = marks;
+        cx.notify();
         self.input.update(cx, |i, cx| {
             let end = text.len();
             i.set_value(text, window, cx);
@@ -329,8 +335,8 @@ impl Composer {
 
     // Follows the word at the caret, and loads what its list needs when one begins.
     fn look(&mut self, cx: &mut Context<Self>) {
-        let (text, caret) = (self.text(cx), self.caret(cx));
-        if self.past.as_ref().is_some_and(|p| p.shows(&text)) {
+        let (text, caret) = (self.words(cx), self.caret(cx));
+        if self.past.as_ref().is_some_and(|p| p.shows(&self.text(cx))) {
             return self.suggest.placed(&text, caret);
         }
         let session = self.store.read(cx).box_session();
@@ -468,7 +474,7 @@ impl Composer {
     // Something is typed or being said, or a file is on its way into the message.
     pub fn writes(&self, cx: &App) -> bool {
         let input = self.input.read(cx);
-        !input.value().is_empty() || input.is_composing() || self.voice.is_some() || self.files.hold(&self.key)
+        !input.value().is_empty() || input.is_composing() || self.voice.is_some() || self.files.any(&self.key)
     }
 
     // The text or one of the controls has the keys.
@@ -496,7 +502,7 @@ impl Composer {
     }
 
     // Puts a command such as `/sketch` in front of the text.
-    pub fn start_command(&self, command: &str, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn start_command(&mut self, command: &str, window: &mut Window, cx: &mut Context<Self>) {
         let text = self.text(cx);
         if !text.starts_with(command) {
             self.put(format!("{command}{text}"), window, cx);
@@ -504,8 +510,19 @@ impl Composer {
         self.focus(window, cx);
     }
 
+    // The message as it is sent and kept: the words with the marks of its files.
     pub fn text(&self, cx: &App) -> String {
+        join_marks(&self.words(cx), &self.files.marks)
+    }
+
+    fn words(&self, cx: &App) -> String {
         self.input.read(cx).value().to_string()
+    }
+
+    fn clear(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.files.sent(&self.key);
+        self.input.update(cx, |i, cx| i.set_value("", window, cx));
+        self.keep(cx);
     }
 
     fn running(&self, cx: &App) -> bool {
@@ -631,7 +648,7 @@ impl Composer {
     // What is heard next goes after the text so far; false when the microphone did not open.
     fn opened(&mut self, started: Result<Listening, String>, cx: &mut Context<Self>) -> bool {
         cx.notify();
-        let text = self.text(cx);
+        let text = self.words(cx);
         match (started, &mut self.voice) {
             (Ok(l), Some(v)) => {
                 v.listening = Some(l);
@@ -649,7 +666,7 @@ impl Composer {
 
     // Puts what was heard in the field.
     fn hear(&mut self, text: &str, ended: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let (now, caret) = (self.text(cx), self.caret(cx));
+        let (now, caret) = (self.words(cx), self.caret(cx));
         let composing = self.input.read(cx).is_composing();
         let Some(v) = &mut self.voice else { return };
         if composing {
@@ -690,7 +707,7 @@ impl Composer {
         self.past = None;
         if let Some(cmd) = shell_command(&text) {
             window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.to_owned() }), cx);
-            self.input.update(cx, |i, cx| i.set_value("", window, cx));
+            self.clear(window, cx);
             return;
         }
         if stop && text.trim().is_empty() {
@@ -718,7 +735,7 @@ impl Composer {
             d.remember(text);
             d.save_soon(cx);
         });
-        self.input.update(cx, |i, cx| i.set_value("", window, cx));
+        self.clear(window, cx);
         let sent = self.store.update(cx, |s, cx| s.say(&id, text, msg, cx));
         cx.spawn_in(window, async move |this, cx| {
             let ok = sent.await;
@@ -738,7 +755,7 @@ impl Composer {
             d.remember(text);
             d.save_soon(cx);
         });
-        self.input.update(cx, |i, cx| i.set_value("", window, cx));
+        self.clear(window, cx);
         let sent = self.store.update(cx, |s, cx| s.start_chat(text, &id, cx));
         cx.spawn_in(window, async move |this, cx| {
             let ok = sent.await;
@@ -764,7 +781,7 @@ impl Composer {
             }
             let _ = this.update_in(cx, |c, window, cx| {
                 if c.text(cx).trim() == text {
-                    c.input.update(cx, |i, cx| i.set_value("", window, cx));
+                    c.clear(window, cx);
                 }
                 c.drafts.update(cx, |d, cx| {
                     d.remember(&text);
@@ -786,7 +803,7 @@ impl Composer {
             d.remember(text);
             d.save_soon(cx);
         });
-        self.input.update(cx, |i, cx| i.set_value("", window, cx));
+        self.clear(window, cx);
         let sent = self.design.update(cx, |d, cx| d.say(text, cx));
         cx.spawn_in(window, async move |this, cx| {
             let got = sent.await;
@@ -1232,6 +1249,7 @@ impl Render for Composer {
                             .line_height(px(20.)),
                     )
                     .child(foot)
+                    .children(self.all_files(&c, window, cx))
             }))
             .children(under.then(|| {
                 div()

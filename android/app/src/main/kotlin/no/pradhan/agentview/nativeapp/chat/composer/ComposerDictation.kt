@@ -48,8 +48,8 @@ internal class ComposerDictation(
         s.set(TextFieldValue(text, TextRange(caret)))
     }
 
-    fun send(uploading: Int) = voice.stop {
-        if (s.full.isBlank()) hub.notify("No speech heard") else s.submit(false, uploading, voice = talking)
+    fun send() = voice.stop {
+        if (s.full.isBlank()) hub.notify("No speech heard") else s.submit(false, voice = talking)
     }
 
     private fun begin(talk: Boolean) {
@@ -71,10 +71,10 @@ internal fun rememberComposerDictation(hub: Hub, s: ComposerState): ComposerDict
 }
 
 @Composable
-internal fun RowScope.DictationControls(d: ComposerDictation, uploading: Int) {
+internal fun RowScope.DictationControls(d: ComposerDictation, ready: Boolean) {
     LevelLine({ d.voice.levels }, Modifier.weight(1f).padding(horizontal = Tokens.sp4))
     if (!d.talking) IconBtn("debug-stop", "Stop dictation", d::stop)
-    SendCircle("Send", uploading == 0, { d.send(uploading) }) {
-        AvIcon("arrow-up", null, Tokens.iconLg, tint = if (uploading == 0) av.bg else av.fgFaint)
+    SendCircle("Send", ready, d::send) {
+        AvIcon("arrow-up", null, Tokens.iconLg, tint = if (ready) av.bg else av.fgFaint)
     }
 }

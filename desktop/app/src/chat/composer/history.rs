@@ -1,4 +1,5 @@
 // The prompts Up and Down step through: this chat's own newest first, then the ones sent before from any chat.
+use super::file_rules::{join_marks, split_marks};
 use crate::protocol::ChatEvent;
 
 pub fn prompts(events: &[ChatEvent], stored: &[String]) -> Vec<String> {
@@ -22,8 +23,10 @@ pub struct Past {
 }
 
 impl Past {
+    // The box puts the marks of a prompt's files after its words.
     pub fn shows(&self, text: &str) -> bool {
-        self.list[self.at] == text
+        let (words, marks) = split_marks(&self.list[self.at]);
+        join_marks(&words, &marks) == text
     }
 
     // The text after one key, or None when the key only moves the caret: Up starts in an empty box, and a prompt of

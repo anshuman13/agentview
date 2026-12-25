@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.CHAT_ROUTE
 import no.pradhan.agentview.nativeapp.app.NEW_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
+import no.pradhan.agentview.nativeapp.chat.composer.NEW_BOX
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.start.projectsByUse
 import no.pradhan.agentview.nativeapp.net.FolderList
@@ -63,6 +64,7 @@ fun Hub.startNew() {
         }
         savedPrompts.add(f.words)
         val since = fresh.opened()
+        boxFiles.sent(NEW_BOX)
         if (since.typed.isNotBlank()) setDraft(id, since.typed)
         if (since.stop) interrupt()
         val at = history.value.top.route

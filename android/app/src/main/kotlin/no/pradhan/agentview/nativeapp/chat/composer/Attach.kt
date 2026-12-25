@@ -47,7 +47,6 @@ import java.io.File
 private const val PHOTO_MAX_PX = 2048
 private const val JPEG_QUALITY = 85
 private const val COPY_BUFFER_BYTES = 8192
-private const val MAX_FILE_BYTES = 50_000_000L
 
 // A camera shot scaled to at most 2048 px on its long side and turned upright, so it uploads quickly over the VPN.
 private fun shrunkJpeg(file: File): ByteArray? {
@@ -97,7 +96,7 @@ private fun shrunkOnce(file: File) = try {
 
 private const val TOO_BIG = "Files over 50 MB cannot be attached"
 
-private class FileTooBig : Exception()
+internal class FileTooBig : Exception()
 
 // Reads at most MAX_FILE_BYTES + 1 bytes, so a provider that reports no size cannot fill the memory; over the limit it
 // throws FileTooBig.
@@ -157,6 +156,10 @@ private fun imagesToo(onImage: (Uri, String) -> Unit) =
 private tailrec fun Context.activity(): Activity? =
     this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
 
+// A picked file, read when it is its turn. A size of 0 is not known.
+internal class Picked(val name: String, val mime: String, val size: Long, val read: () -> ByteArray?)
+
+// Uploads each picked file with send, for a page that shows only how many are on their way.
 @Composable
 fun rememberAttach(
     hub: Hub,
@@ -169,21 +172,19 @@ fun rememberAttach(
     scan: Boolean = false,
     onPath: (String) -> Unit,
 ): Attach {
-    val ctx = LocalContext.current
-    val shot = remember { File(File(ctx.cacheDir, "camera").apply { mkdirs() }, "shot.jpg") }
-
     // One file at a time in the order they were picked, which a Mutex keeps.
     val turn = remember { Mutex() }
 
     // In the Hub's scope, so leaving the screen mid-upload neither cancels it nor leaves the count stuck.
-    fun upload(name: String, mime: String, read: () -> ByteArray?) {
+    return rememberPicker(hub, scan) { p ->
+        if (p.size > MAX_FILE_BYTES) return@rememberPicker hub.notify(TOO_BIG)
         onUploading(1)
         hub.viewModelScope.launch {
             try {
                 turn.withLock {
-                    val got = withContext(Dispatchers.IO) { runCatching(read) }
+                    val got = withContext(Dispatchers.IO) { runCatching(p.read) }
                     val bytes = got.getOrNull()
-                    val out = bytes?.let { send(name, mime, it) }
+                    val out = bytes?.let { send(p.name, p.mime, it) }
                     if (out != null) {
                         onPath(out)
                     } else if (bytes == null) {
@@ -195,22 +196,42 @@ fun rememberAttach(
             }
         }
     }
+}
 
-    val image = { uri: Uri, mime: String ->
-        upload(
-            "photo.${mime.substringAfter('/', "jpg").substringBefore('+')}",
-            mime
-        ) {
-            readUri(ctx, uri)
-        }
-    }
+// The name and the size a file has where it comes from.
+private fun nameAndSize(ctx: Context, uri: Uri): Pair<String?, Long> =
+    ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
+        if (!c.moveToFirst()) return@use null
+        c.getColumnIndex(OpenableColumns.DISPLAY_NAME).let { if (it >= 0) c.getString(it) else null } to
+            c.getColumnIndex(OpenableColumns.SIZE).let { if (it >= 0 && !c.isNull(it)) c.getLong(it) else 0L }
+    } ?: (null to 0L)
+
+private fun pickedImage(ctx: Context, uri: Uri, mime: String): Picked {
+    val (name, size) = nameAndSize(ctx, uri)
+    val plain = "photo.${mime.substringAfter('/', "jpg").substringBefore('+')}"
+    return Picked(name ?: plain, mime, size) { readUri(ctx, uri) }
+}
+
+private fun pickedFile(ctx: Context, uri: Uri): Picked {
+    val (name, size) = nameAndSize(ctx, uri)
+    val mime = ctx.contentResolver.getType(uri) ?: "application/octet-stream"
+    return Picked(name ?: uri.lastPathSegment ?: "file", mime, size) { readUri(ctx, uri) }
+}
+
+@Composable
+internal fun rememberPicker(hub: Hub, scan: Boolean = false, onPick: (Picked) -> Unit): Attach {
+    val ctx = LocalContext.current
+    val shot = remember { File(File(ctx.cacheDir, "camera").apply { mkdirs() }, "shot.jpg") }
+    val image = { uri: Uri, mime: String -> onPick(pickedImage(ctx, uri, mime)) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         uris.forEach { image(it, ctx.contentResolver.getType(it) ?: "image/jpeg") }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         if (ok) {
             val photo = kept(shot)
-            upload("camera.jpg", "image/jpeg") { shrunkOnce(photo) }
+            // Kept for another try, since the photo is gone once it is read.
+            val small by lazy { shrunkOnce(photo) }
+            onPick(Picked("camera.jpg", "image/jpeg", 0) { small })
         }
     }
 
@@ -225,11 +246,12 @@ fun rememberAttach(
     val scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
         val uri = GmsDocumentScanningResult.fromActivityResultIntent(res.data)?.pages?.firstOrNull()?.imageUri
         if (res.resultCode != Activity.RESULT_OK || uri == null) return@rememberLauncherForActivityResult
-        upload("scan.jpg", "image/jpeg") {
+        val read = {
             val page = File.createTempFile("scan", ".jpg", shot.parentFile)
             ctx.contentResolver.openInputStream(uri)?.use { i -> page.outputStream().use { i.copyTo(it) } }
             shrunkOnce(page)
         }
+        onPick(Picked("scan.jpg", "image/jpeg", 0, read))
     }
     val takePhoto = {
         val act = ctx.activity()
@@ -252,21 +274,8 @@ fun rememberAttach(
         Unit
     }
 
-    val file = { uri: Uri ->
-        val (name, size) = ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
-            if (!c.moveToFirst()) return@use null
-            c.getColumnIndex(OpenableColumns.DISPLAY_NAME).let { if (it >= 0) c.getString(it) else null } to
-                c.getColumnIndex(OpenableColumns.SIZE).let { if (it >= 0 && !c.isNull(it)) c.getLong(it) else 0L }
-        } ?: (null to 0L)
-        if (size > MAX_FILE_BYTES) {
-            hub.notify(TOO_BIG)
-        } else {
-            val mime = ctx.contentResolver.getType(uri) ?: "application/octet-stream"
-            upload(name ?: uri.lastPathSegment ?: "file", mime) { readUri(ctx, uri) }
-        }
-    }
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        uris.forEach(file)
+        uris.forEach { onPick(pickedFile(ctx, it)) }
     }
 
     return Attach(takePhoto, {

@@ -9,6 +9,7 @@ use serde_json::json;
 
 use super::Composer;
 use super::ask_tests::Page;
+use super::file_rules::MAX_FILE;
 use super::files::Source;
 use crate::protocol::ClientMessage;
 
@@ -89,7 +90,7 @@ fn send(page: &mut Page, composer: &Entity<Composer>) -> Vec<String> {
 #[gpui_kit::test]
 fn a_message_waits_for_a_slow_upload_and_has_its_files(cx: &mut TestAppContext) {
     let (mut page, composer) = page(0, cx);
-    add(&mut page, &composer, "Use ", &["a.png", "b.txt"]);
+    add(&mut page, &composer, "Use", &["a.png", "b.txt"]);
     assert_eq!(send(&mut page, &composer), [""; 0]);
     page.cx.run_until_parked();
     assert_eq!(send(&mut page, &composer), ["Use [Image: /up/a.png] [File: /up/b.txt]"]);
@@ -101,16 +102,16 @@ fn a_failed_file_holds_the_message_until_it_is_removed(cx: &mut TestAppContext) 
     add(&mut page, &composer, "Use these", &["a.png"]);
     page.cx.run_until_parked();
     let files = composer.read_with(page.cx, |c, _| c.files.state(&c.key));
-    assert_eq!(files, [json!({ "name": "a.png", "failed": "the disk is full" })]);
+    assert_eq!(files["rows"], json!([["a.png", "Not uploaded"]]));
     assert_eq!(send(&mut page, &composer), [""; 0]);
-    page.follow("file-remove");
+    page.follow("file-remove-a.png");
     assert_eq!(send(&mut page, &composer), ["Use these"]);
 }
 
 #[gpui_kit::test]
 fn retry_uploads_a_failed_file_again(cx: &mut TestAppContext) {
     let (mut page, composer) = page(1, cx);
-    add(&mut page, &composer, "Use ", &["a.png"]);
+    add(&mut page, &composer, "Use", &["a.png"]);
     page.cx.run_until_parked();
     page.follow("file-retry");
     assert_eq!(send(&mut page, &composer), ["Use [Image: /up/a.png]"]);
@@ -119,11 +120,71 @@ fn retry_uploads_a_failed_file_again(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_file_goes_to_the_chat_it_was_picked_for(cx: &mut TestAppContext) {
     let (mut page, composer) = page(1, cx);
-    add(&mut page, &composer, "Use ", &["a.png", "b.png"]);
+    add(&mut page, &composer, "Use", &["a.png", "b.png"]);
     page.show("c2", &json!([]));
     assert!(!composer.read_with(page.cx, |c, _| c.files.hold(&c.key)));
     page.show("c1", &json!([]));
     assert_eq!(send(&mut page, &composer), [""; 0]);
-    page.follow("file-remove");
+    page.follow("file-remove-a.png");
     assert_eq!(send(&mut page, &composer), ["Use [Image: /up/b.png]"]);
+}
+
+// A file of the size, without writing it.
+fn sized(name: &str, size: u64) -> Source {
+    let path = file(name);
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_len(size)
+        .unwrap();
+    Source::Path(path)
+}
+
+#[gpui_kit::test]
+fn a_file_over_the_limit_says_so_at_once_and_the_others_go(cx: &mut TestAppContext) {
+    let (mut page, composer) = page(0, cx);
+    let state = |page: &Page| composer.read_with(page.cx, |c, _| c.files.state(&c.key)["rows"].clone());
+    page.cx.update(|window, cx| {
+        composer.update(cx, |c, cx| {
+            let files = vec![sized("film.mov", MAX_FILE + 1), sized("a.png", 1)];
+            c.put("Use these".to_owned(), window, cx);
+            c.add_files(files, window, cx);
+        });
+    });
+    assert_eq!(state(&page), json!([["film.mov", "Too large"], ["a.png", "Uploading"]]));
+    page.cx.run_until_parked();
+    assert_eq!(send(&mut page, &composer), ["Use these [Image: /up/a.png]"]);
+    assert_eq!(state(&page), json!([]));
+}
+
+#[gpui_kit::test]
+fn a_file_tried_again_keeps_its_place(cx: &mut TestAppContext) {
+    let (mut page, composer) = page(1, cx);
+    add(&mut page, &composer, "Use", &["a.png", "b.png"]);
+    page.cx.run_until_parked();
+    page.follow("file-retry");
+    assert_eq!(
+        send(&mut page, &composer),
+        ["Use [Image: /up/a.png] [Image: /up/b.png]"]
+    );
+}
+
+#[gpui_kit::test]
+fn twenty_files_are_as_high_as_four_and_go_from_all_files(cx: &mut TestAppContext) {
+    let (mut page, composer) = page(0, cx);
+    let names: Vec<String> = (1..=20).map(|n| format!("{n}.png")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    add(&mut page, &composer, "Use", &names[..4]);
+    page.cx.run_until_parked();
+    let four = page.cx.debug_bounds("file-rows").unwrap().size.height;
+    let text = composer.read_with(page.cx, |c, cx| c.text(cx));
+    add(&mut page, &composer, &text, &names[4..]);
+    page.cx.run_until_parked();
+    assert_eq!(page.cx.debug_bounds("file-rows").unwrap().size.height, four);
+    page.follow("all-files");
+    let state = composer.read_with(page.cx, |c, _| c.files.state(&c.key));
+    assert_eq!((&state["more"], &state["all"]), (&json!("All 20 files"), &json!(true)));
+    page.follow("remove-all-files");
+    assert_eq!(send(&mut page, &composer), ["Use"]);
 }

@@ -199,9 +199,11 @@ Redacted blocks arrive empty and Codex chats send none.
   (`restore-unsent.json`), and the line under the box says why: "Not connected, that did not reach the server", or the
   server's own error. The first goes away when the event stream is back, a refusal stays until the next command. The same text sent again keeps its id, so a prompt the server did get runs once. An answer, Stop,
   mode, model, Keep, Undo, or opening a chat that fails says so on that line and leaves the card, choice or chat as it was
-- **Attach and paste** (`composer/files.rs`): a file is a row in the box with Uploading until its mark is in the text, and
-  Send is grey until then. One that cannot be read or uploaded says Not uploaded, with the reason in its tooltip and
-  Retry; the cross takes it away, so the message can go without it. Each chat keeps its own rows
+- **Attach and paste** (`composer/files.rs`): each file is a row over the text with its name, state and a cross, in the order it was
+  picked. Send is grey while one is Uploading or Not uploaded, which has the reason in its tooltip and Retry. A file over
+  50 MB says Too large at once and is not sent; the message goes without it. Three rows show at most, one that went wrong
+  always among them, and All files opens the rest. The draft keeps the files that are there as marks after the words. The
+  phone has the same rows (`composer/BoxFiles.kt`), and both follow `shared/fixtures/file-rows.json`
 - **Suggestions** (`composer/suggest.rs`): `/` lists the session's commands, `@` the folder's files and `@chat:` the other saved
   chats with their folder, at most 8 by best match. Up and Down move, Enter, Tab or a click takes the row, Escape or a
   click elsewhere closes the list until the word changes. A recalled prompt or a draft opens it only once it is typed in.

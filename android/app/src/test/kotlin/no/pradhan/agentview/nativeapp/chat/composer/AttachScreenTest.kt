@@ -32,6 +32,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 
 private const val WAIT_MS = 15_000L
+private const val OTHER = "other"
 
 // Several files picked in one go upload in that order, and more can be added meanwhile.
 @OptIn(ExperimentalTestApi::class)
@@ -98,5 +99,23 @@ class AttachScreenTest {
         }
         assertEquals((1..9).map { "[File: /up/$it.txt]" }, fx.hub.fresh.state.value.marks)
         rule.waitUntilDoesNotExist(hasText("Uploading"), WAIT_MS)
+    }
+
+    // The chat is left before its file is there, and you wrote more by then.
+    @Test fun aLateFileJoinsTheNewestWords() {
+        val box = fx.hub.boxFiles
+        val pick = { n: String, size: Long -> box.add(OTHER, Picked(n, "text/plain", size) { n.toByteArray() }) }
+        fx.hub.setDraft(OTHER, "Use")
+        pick("1.txt", 1)
+        pick("film.mov", MAX_FILE_BYTES + 1)
+        assertEquals(listOf(FileState.Uploading, FileState.Large), box.rows(OTHER).map { it.state })
+        fx.hub.setDraft(OTHER, "Use these")
+        up.countDown()
+        rule.waitUntil(WAIT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            !holds(box.rows(OTHER))
+        }
+        assertEquals("Use these [File: /up/1.txt] ", fx.hub.draft(OTHER))
+        assertEquals(listOf("1.txt", "film.mov"), box.rows(OTHER).map { it.name })
     }
 }

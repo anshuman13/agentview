@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,10 +43,13 @@ import no.pradhan.agentview.nativeapp.app.hub.readNewInfo
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.hub.startNew
 import no.pradhan.agentview.nativeapp.chat.composer.Attach
+import no.pradhan.agentview.nativeapp.chat.composer.FileList
 import no.pradhan.agentview.nativeapp.chat.composer.KeyboardImages
+import no.pradhan.agentview.nativeapp.chat.composer.NEW_BOX
 import no.pradhan.agentview.nativeapp.chat.composer.SendCircle
+import no.pradhan.agentview.nativeapp.chat.composer.holds
 import no.pradhan.agentview.nativeapp.chat.composer.markLabel
-import no.pradhan.agentview.nativeapp.chat.composer.rememberAttach
+import no.pradhan.agentview.nativeapp.chat.composer.rememberPicker
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
 import no.pradhan.agentview.nativeapp.chat.transcript.UserBubble
 import no.pradhan.agentview.nativeapp.chat.voice.Dictation
@@ -61,7 +61,6 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.CloseHeader
 import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.LevelLine
@@ -94,8 +93,9 @@ private fun StartForm(hub: Hub, onBack: () -> Unit) {
     val f by hub.fresh.state.collectAsStateWithLifecycle()
     val asked by hub.fresh.asked.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<StartSheet?>(null) }
-    var uploading by remember { mutableIntStateOf(0) }
-    val attach = rememberAttach(hub, { uploading += it }) { hub.fresh.attach(it) }
+    val held by hub.boxFiles.held.collectAsStateWithLifecycle()
+    val files = hub.boxFiles.rows(NEW_BOX, f.marks, held)
+    val attach = rememberPicker(hub) { hub.boxFiles.add(NEW_BOX, it) }
     val dictation = remember { Dictation() }
     val latest by rememberUpdatedState(f.text)
     val (voice, listen) = rememberVoice(Unit, { spoken, final ->
@@ -106,7 +106,7 @@ private fun StartForm(hub: Hub, onBack: () -> Unit) {
         CloseHeader("New chat", onBack, title = true)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             f.failed?.let { NotStarted(it, hub::startNew) }
-            FileChips(f.marks, uploading > 0, hub.fresh::detach)
+            FileList(hub.boxFiles, NEW_BOX, files, Modifier.padding(start = Tokens.listPad, end = Tokens.sp2))
             KeyboardImages(attach.image) {
                 Words(f.text, asked) {
                     dictation.typed(it, it.length)
@@ -122,7 +122,7 @@ private fun StartForm(hub: Hub, onBack: () -> Unit) {
                 dictation.begin(f.text)
                 listen()
             },
-            ready = f.text.isNotBlank() && uploading == 0,
+            ready = f.text.isNotBlank() && !holds(files),
             onStart = { if (voice.listening) voice.stop { hub.startNew() } else hub.startNew() }
         )
     }
@@ -161,27 +161,6 @@ private fun Words(words: String, asked: Int, onChange: (String) -> Unit) {
         style = Type.words,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
     )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FileChips(marks: List<String>, uploading: Boolean, onRemove: (Int) -> Unit) {
-    if (marks.isEmpty() && !uploading) return
-    FlowRow(
-        Modifier.padding(horizontal = Tokens.listPad),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
-    ) {
-        marks.forEachIndexed { i, m ->
-            Chip(
-                markLabel(m),
-                { onRemove(i) },
-                icon = if (m.startsWith("[Image")) "file-media" else "file",
-                trailingIcon = "close",
-                trailingLabel = "Remove"
-            )
-        }
-        if (uploading) Chip("Uploading", null, icon = "file")
-    }
 }
 
 @Composable

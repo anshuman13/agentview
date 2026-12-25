@@ -49,6 +49,7 @@ import no.pradhan.agentview.nativeapp.app.waitingSnapshot
 import no.pradhan.agentview.nativeapp.chat.ChatStore
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.RecentChats
+import no.pradhan.agentview.nativeapp.chat.composer.BoxFiles
 import no.pradhan.agentview.nativeapp.chat.composer.KeptReplies
 import no.pradhan.agentview.nativeapp.chat.composer.draftKey
 import no.pradhan.agentview.nativeapp.chat.encodeModels
@@ -137,6 +138,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val drafts = Drafts(PrefsKeyValue(prefs))
 
     val fresh = NewChatDraft(PrefsKeyValue(prefs))
+
+    internal val boxFiles = BoxFiles(this)
 
     internal val keptReplies = KeptReplies(PrefsKeyValue(prefs))
 
