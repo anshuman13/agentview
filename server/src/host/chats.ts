@@ -332,7 +332,7 @@ async function startIn(asked: NewRequest) {
   const how = asked.how && (await howIn(asked.cwd, asked.how));
   const req = { ...asked, model: asked.model ?? how?.model, text: asked.text && howText(asked.text, how) };
   const build = req.text && !req.fork && !req.upTo ? parseBuild(req.text) : null;
-  if (req.text && build && build !== 'usage' && !onClaude(req.provider)) return startBuildIn(req, req.text, build);
+  if (req.text && build && build !== 'usage' && !onClaude(req.provider)) return startBuildIn(req, req.text, build, how);
   const chat =
     req.upTo && from
       ? await forkFrom(from, req.upTo)
@@ -344,11 +344,17 @@ async function startIn(asked: NewRequest) {
   return chat.id;
 }
 
-// A build edits from its first task and its helpers branch from its folder, so it runs in a worktree from the start.
-async function startBuildIn(req: NewRequest, text: string, args: BuildArgs) {
-  const tree = await ownTree(req.cwd, args.spec ? path.basename(args.spec, '.md') : args.request);
+// A build edits from its first task and its helpers branch from its folder, so it runs in a worktree from the start, unless
+// you chose to work in the project.
+async function startBuildIn(req: NewRequest, text: string, args: BuildArgs, how?: StartHow) {
+  const name = args.spec ? path.basename(args.spec, '.md') : args.request;
+  const tree = how?.place === 'project' ? null : await ownTree(req.cwd, name);
   const from = live.get(req.from)?.chat;
-  const chat = await newChat(tree?.cwd ?? req.cwd, from, undefined, req.provider, undefined, undefined, tree?.saved);
+  // It writes its spec first, so a typed /build does not start in Plan.
+  const works = how && { ...how, start: 'build' as const };
+  const cwd = tree?.cwd ?? req.cwd;
+  const chat = await newChat(cwd, from, undefined, req.provider, undefined, undefined, tree?.saved, works);
+  if (how) await keepHow(req.cwd, how);
   await startModel(chat, req.model);
   chat.build.start(text, args, req.id);
   return chat.id;

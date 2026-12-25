@@ -132,6 +132,23 @@ describe('newInFolder', () => {
     expect((await newChatInfo(repo)).copies).toBe(true);
   });
 
+  it('starts a build on Codex as you chose too', async () => {
+    const { repo } = jobRepo();
+    const start = async (how: StartHow, text = 'Fix the list') =>
+      chatOf(await newInFolder({ op: 'new', cwd: repo, from: '', text, id: randomUUID(), provider: 'codex', how }));
+    const chosen = { mode: 'default', review: true, style: 'Explanatory', effort: 'high' };
+    const works = { permissionMode: 'default', review: true, effort: 'high' };
+    const own = await start({ ...chosen, start: 'build', place: 'copy' });
+    expect(own.state.session).toMatchObject(works);
+    expect(own.tree?.own).toBe(true);
+    expect((await newChatInfo(repo)).how).toEqual({ ...chosen, start: 'build', place: 'copy' });
+    const shared = await start({ place: 'project' });
+    expect(shared.state.session).toMatchObject(works);
+    expect([shared.cwd, shared.tree]).toEqual([repo, null]);
+    // A build has to write its spec, so Plan first does not hold a typed one back.
+    expect((await start({ start: 'plan' }, '/build Fix the list')).state.session.permissionMode).toBe('default');
+  });
+
   it('starts a chat for each Ask without an id', async () => {
     expect(await ask()).not.toBe(await ask());
   });

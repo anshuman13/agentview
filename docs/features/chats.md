@@ -384,7 +384,8 @@ compiles Rust, and for chats started with In the project. Chats from before this
   every part of it is known to only read (`agent/readsOnly.ts`), and one that names the shared checkout is refused
   (`agent/claude/mcp/treeHooks.ts`). Codex does not say beforehand what a command writes, so it gets the worktree at its first prompt in a mode
   that can write, and its sandbox keeps the shared checkout read-only. A build on the engine works in
-  the chat's worktree. One on the old loop has its own from the start, and `/build` typed in such a chat goes on in a copy of it
+  the chat's worktree. One on the old loop has its own from the start, and `/build` typed in a running chat there goes on in a copy
+  of it. After In the project both work in the project
 - **Not caught**: a script or MCP server that writes to the shared checkout by a path of its own, and edits to other repos
 - **Where**: branch `chat/<title>-<time>` from the default branch, with commits not pushed yet when it has any. Paseo makes it for a repo
   that is one of its projects, else it is `.tries/<repo>-<title>` beside the repo. The chat may rename the branch
