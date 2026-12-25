@@ -229,7 +229,7 @@ impl BuildPage {
         let chat = narrow.then(|| {
             kit::action("build-page-chat", "Chat", "comment", c)
                 .debug_selector(|| "build-page-chat".into())
-                .on_click(cx.listener(|p, _, _, cx| p.to_chat(cx)))
+                .on_click(cx.listener(|p, _, _, cx| p.back_to_chat(cx)))
         });
         let act = match shown {
             Some(Shown::Plan(plan)) => self.plan_buttons(plan, c, cx),
@@ -304,7 +304,7 @@ impl BuildPage {
     }
 
     // In a narrow window: the chat of the open task's agent, else the conversation.
-    fn to_chat(&mut self, cx: &mut Context<Self>) {
+    fn back_to_chat(&mut self, cx: &mut Context<Self>) {
         match self.task_on().and_then(|n| self.agent_of(n)) {
             Some(agent) => self.open_chat(agent, cx),
             None => self.uncover(cx),
