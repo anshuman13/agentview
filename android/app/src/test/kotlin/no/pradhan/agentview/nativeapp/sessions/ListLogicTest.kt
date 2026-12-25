@@ -84,11 +84,4 @@ class ListLogicTest {
         assertEquals(listOf("open", "broke", "seen"), ids(list.earlier))
         assertEquals(listOf("/w/shop"), list.projects)
     }
-
-    @Test fun searchFindsTheWordsInOneProject() {
-        assertEquals(emptyList<String>(), ids(foundChats(groups, " ", null)))
-        assertEquals(listOf("quiet"), ids(foundChats(groups, "shop QUI", null)))
-        assertEquals(groups.all.size, foundChats(groups, "", "/w/shop").size)
-        assertEquals(emptyList<String>(), ids(foundChats(groups, "quiet", "/w/other")))
-    }
 }

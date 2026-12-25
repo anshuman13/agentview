@@ -1,4 +1,0 @@
-[
-  { "name": "empty query lists the whole bin", "query": "", "open": false, "bin": [{ "title": "Fix deploy", "cwd": "/w/api" }, { "title": "Notes", "cwd": "/w/web" }], "expected": ["Fix deploy", "Notes"], "toggle": "Show 2 in the bin" },
-  { "name": "every word must match", "query": "fix web", "open": false, "bin": [{ "title": "Fix deploy", "cwd": "/w/api" }, { "title": "Notes", "cwd": "/w/web" }], "expected": [], "toggle": "Show 0 in the bin" }
-]

@@ -2,7 +2,7 @@
 // started folded under it.
 use std::cmp::Ordering;
 
-use crate::net::{Binned, SavedSession};
+use crate::net::SavedSession;
 
 // How many chats of a project show in the list. All of them are on its page.
 pub const ROWS: usize = 5;
@@ -173,19 +173,6 @@ pub fn inside(path: &str, dir: &str) -> bool {
 // A group with no open chat and nothing for two days starts folded.
 pub fn idle(busy: bool, last: f64, now: f64) -> bool {
     !busy && now - last > 2.0 * 86_400_000.0
-}
-
-// The time a binned chat has left before the server deletes it: days from a day, else hours. Empty for one that stays.
-pub fn bin_left(chat: &Binned, now: f64) -> String {
-    let Some(until) = chat.until else {
-        return String::new();
-    };
-    let h = ((until - now) / 3_600_000.0).round().max(1.0) as i64;
-    if h >= 24 {
-        format!("{}d left", (h as f64 / 24.0).round())
-    } else {
-        format!("{h}h left")
-    }
 }
 
 // "now", "5m", "4h", "6d", "1w" from milliseconds ago.

@@ -1,5 +1,0 @@
-[
-  { "name": "just deleted", "agoMs": 0, "expected": "7d left" },
-  { "name": "23.4 hours left", "agoMs": 520560000, "expected": "23h left" },
-  { "name": "past the limit gives one hour", "agoMs": 608400000, "expected": "1h left" }
-]

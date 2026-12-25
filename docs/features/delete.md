@@ -11,6 +11,8 @@ and side chats it started when those are archived too. One that is still in use 
 - **Your delete** is at once, and takes packed chats too: `DELETE /api/sessions?id=&purge`, and `DELETE /api/sessions/bin` for all
   archived ones. With unmerged work it deletes nothing and answers 409 with `unmerged`, the chats it is about. `&unmerged=1`
   deletes them with that work. `GET /api/sessions/unmerged` (`id` for one chat) asks without deleting.
+  `POST /api/sessions/bin` does the same for several chats: `op` is `restore`, `unmerged` or `delete`, with their `ids`. A chat
+  that can't be restored stays archived and does not hold back the others.
 - **When a part can't be removed** the chat stays in Archived with the reason (`failed`), the delete answers 409 with it, and the next
   try goes on from there. Once its messages are being deleted it can't be restored.
 

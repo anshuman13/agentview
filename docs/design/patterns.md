@@ -55,6 +55,7 @@ A spinner with no words, over the data already on screen
   the phone, a note at the foot of the page on the desktop (`hub/undo.rs`). Only the latest action can be undone.
 - Only actions that cannot be undone (delete for good, send, discard changes) ask. The question is a
   dialog (`kit::dialog` on the desktop); it states the consequence, and its button repeats the verb ("Delete").
+  Deleting a chat for good has Cancel as the filled button.
 
 ```do
 "Task done" with Undo beside it, after the task is done

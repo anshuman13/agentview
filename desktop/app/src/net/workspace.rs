@@ -2,11 +2,15 @@
 use std::time::Duration;
 
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::Api;
 
 const WAIT: Duration = Duration::from_secs(20);
+const SEARCH_WAIT: Duration = Duration::from_secs(60);
+// The server takes them one by one, with their worktrees.
+const DELETE_WAIT: Duration = Duration::from_mins(30);
+const BIN: &str = "/api/sessions/bin";
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
@@ -37,9 +41,16 @@ pub struct Worktree {
 pub struct Binned {
     pub session_id: String,
     pub title: String,
-    pub cwd: String,
-    // When it is deleted for good.
-    pub until: Option<f64>,
+    pub last_modified: f64,
+}
+
+// The newest line of a chat that has every word of a search.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct MessageHit {
+    pub session_id: String,
+    pub parent_id: Option<String>,
+    pub text: String,
 }
 
 // A list route; an error reply (such as no worktree tool) reads as an empty list.
@@ -65,10 +76,48 @@ impl Api {
             .unwrap_or_default()
     }
 
-    pub fn bin(&self) -> Vec<Binned> {
-        self.json_call("GET", "/api/sessions/bin", &[], &Value::Null, WAIT)
-            .map(list)
-            .unwrap_or_default()
+    pub fn bin(&self) -> Result<Vec<Binned>, String> {
+        self.json_call("GET", BIN, &[], &Value::Null, WAIT).map(list)
+    }
+
+    pub fn search_messages(&self, query: &str) -> Result<Vec<MessageHit>, String> {
+        self.json_call(
+            "GET",
+            "/api/sessions/search",
+            &[("q", query)],
+            &Value::Null,
+            SEARCH_WAIT,
+        )
+        .map(list)
+    }
+
+    // The titles of those with work that is not merged; without `ids` of every archived one.
+    pub fn unmerged(&self, ids: Option<&[String]>) -> Result<Vec<String>, String> {
+        let found = match ids {
+            Some(ids) => self.json_call("POST", BIN, &[], &json!({ "op": "unmerged", "ids": ids }), DELETE_WAIT),
+            None => self.json_call("GET", "/api/sessions/unmerged", &[], &Value::Null, DELETE_WAIT),
+        }?;
+        Ok(list::<Binned>(found).into_iter().map(|b| b.title).collect())
+    }
+
+    pub fn restore_chats(&self, ids: &[String]) -> Result<(), String> {
+        self.json_call("POST", BIN, &[], &json!({ "op": "restore", "ids": ids }), DELETE_WAIT)
+            .map(|_| ())
+    }
+
+    // For good; without `ids` every archived one. `unmerged`: also those with work that is not merged.
+    pub fn delete_chats(&self, ids: Option<&[String]>, unmerged: bool) -> Result<(), String> {
+        let done = match ids {
+            Some(ids) => {
+                let body = json!({ "op": "delete", "ids": ids, "unmerged": unmerged });
+                self.json_call("POST", BIN, &[], &body, DELETE_WAIT)
+            }
+            None => {
+                let too = if unmerged { "1" } else { "" };
+                self.json_call("DELETE", BIN, &[("unmerged", too)], &Value::Null, DELETE_WAIT)
+            }
+        };
+        done.map(|_| ())
     }
 
     pub fn restore(&self, id: &str) -> Result<(), String> {

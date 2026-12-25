@@ -26,8 +26,8 @@ const names = (...cmd: string[]) =>
     .filter(Boolean);
 
 // On main itself the pushed main is the one to compare with; a branch or worktree compares with the local one.
-// A build gives the commit its task started from.
-const { MEKK_SINCE } = process.env;
+// A build gives the commit its task started from. The checks don't get it: the tests of the build engine run checks too.
+const { MEKK_SINCE, ...inherited } = process.env;
 const main = git('rev-parse', '--abbrev-ref', 'HEAD') === 'main' ? 'origin/main' : 'main';
 const untracked = names('ls-files', '--others', '--exclude-standard');
 const changed = [
@@ -54,7 +54,7 @@ if (args.includes('--list')) {
 
 const logs = mkdtempSync(path.join(tmpdir(), 'agentview-verify-'));
 const env = {
-  ...process.env,
+  ...inherited,
   JAVA_HOME: process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home',
   ANDROID_HOME: process.env.ANDROID_HOME || '/opt/homebrew/share/android-commandlinetools',
 };

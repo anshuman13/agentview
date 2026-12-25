@@ -83,7 +83,8 @@ fun Hub.saveOrigin(value: String) {
     chatsFailed.value = false
     workspaceAt = 0
     mcpGroups.value = emptyMap()
-    bin.value = emptyList()
+    bin.value = null
+    binFailed.value = false
     stream.resetResume()
     stream.start()
     checkUpdate(force = true)

@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.sessions
 import no.pradhan.agentview.nativeapp.chat.RepoChoice
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
-import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.SavedSession
@@ -97,14 +96,6 @@ data class Workspace(
     val pins: List<String> = emptyList()
 )
 
-const val BIN_MS = 7 * 24 * 60 * 60 * 1000L
-
-// Days from 24 hours, else hours, at least one.
-fun binLeft(deletedAt: Long, now: Long = System.currentTimeMillis()): String {
-    val h = maxOf(1L, Math.round((deletedAt + BIN_MS - now) / HOUR_MILLIS))
-    return if (h >= HOURS_PER_DAY) "${Math.round(h / HOURS_PER_DAY.toDouble())}d left" else "${h}h left"
-}
-
 fun withRestored(ws: Workspace, saved: SavedSession, pinned: Boolean) = ws.copy(
     saved = listOf(saved) + ws.saved.filter { it.sessionId != saved.sessionId },
     pins = if (pinned) (ws.pins - saved.sessionId) + saved.sessionId else ws.pins,
@@ -183,21 +174,6 @@ fun newChatChoices(groups: List<RepoGroup>, ws: Workspace, sessionCwd: String?):
     }
 }
 
-// A chat matches when every word of the query is, ignoring case, in its title, repo
-// name, or the title, first prompt, summary or branch of its saved copy.
-fun chatMatches(words: List<String>, title: String, saved: SavedSession?, repo: String?) =
-    matchesWords(words, title, saved?.title, saved?.firstPrompt, saved?.summary, saved?.gitBranch, repo)
-
-// While the search has text, the bin chats whose title or repo match;
-// all of them otherwise.
-fun binMatches(filter: String, bin: List<BinnedSession>, repo: (BinnedSession) -> String?): List<BinnedSession> {
-    val words = queryWords(filter)
-    return if (words.isEmpty()) bin else bin.filter { chatMatches(words, it.title, null, repo(it)) }
-}
-
-// The row that folds the bin's search matches.
-fun binToggle(open: Boolean, n: Int) = if (open) "Hide the bin" else "Show $n in the bin"
-
 // Every project once, the ones with a waiting chat first and then the newest.
 fun groupByRepo(live: List<LiveChat>, ws: Workspace): List<RepoGroup> {
     val m = LinkedHashMap<String, RepoGroup>()
@@ -242,9 +218,7 @@ fun renameTitle(text: String, current: String): String? {
     return if (t.isNotEmpty() && t != current) t else null
 }
 
-private const val HOUR_MILLIS = 3_600_000.0
 private const val DAY_MILLIS = 864e5
-private const val HOURS_PER_DAY = 24
 private const val DAYS_PER_WEEK = 7
 internal const val MINUTE_MS = 60_000L
 internal const val MINUTES_PER_HOUR = 60

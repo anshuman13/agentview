@@ -356,7 +356,7 @@ compiles Rust. Chats from before this, folders outside git and chats started in 
   rules say. A finished build is asked to do the same
 - **Removed** once its work is on the default branch or its pull request has merged, nothing is uncommitted and the chat has been quiet for 30
   minutes. The next edit makes a new one. Archiving the chat removes it at once: uncommitted files are
-  committed to its branch first, and a branch that is not merged is kept, so a chat taken back from the Bin goes on from it.
+  committed to its branch first, and a branch that is not merged is kept, so a restored chat goes on from it.
   [Deleting it for good](delete.md) removes that branch too
 - **Forks and /subtask copies** get their own, from their parent's last commit
 - **What shows**: the Mac's header has the branch with "3 uncommitted" or "2 not merged", or "main, shared folder" (`chat-tree.json`). Explorer, Source
@@ -385,8 +385,8 @@ On the phone, unless a line says otherwise. All of it needs a provider that supp
   copies the `claude --resume` line; stop the chat first so two processes do not write to it
 - **Notifications**: one switch per kind in Settings, and quiet hours ([workspace.md](workspace.md))
 - A prompt starting with ! runs as a shell command in the chat's terminal, on both clients
-- The Sessions search also searches every chat's prompts and replies from 3 characters (`/api/sessions/search`, newest
-  first, at most 3 per chat). The phone shows the found text without its Markdown marks
+- [All chats](layout.md#all-chats) also searches every chat's prompts and replies from 3 characters (`/api/sessions/search`: the
+  newest line of each chat, without its Markdown marks)
 
 ## Memory
 
@@ -440,13 +440,13 @@ before it; anything ambiguous stays unlinked. `/api/sessions` returns `parentId`
 
 Every list shows one row per chat, the root's title with the group's last activity (`shared/fixtures/sub-chats.json`).
 Rename, Pin, Mute and Archive act on the root, and Archive and Restore move the whole group. A sub-chat
-whose root is missing or in the bin shows on its own. Opening the row resumes the latest sub-chat;
+whose root is missing or archived shows on its own. Opening the row resumes the latest sub-chat;
 `/api/events?session=` takes any id of the group.
 
 A build chat of the old loop folds into the row of the chat that started it, one level deep, and lifts it to Needs you when it waits.
 On the phone the chat says how many builds it started (`buildsLine` in `ListLogic.kt`).
 Archive and Restore move the builds too, and archiving a build chat also archives the chat that started it. Delete build
-moves one build and its sub-chats to the bin (`DELETE /api/sessions?id=&archive&only`), refused with 409 while it runs.
+archives one build and its sub-chats (`DELETE /api/sessions?id=&archive&only`), refused with 409 while it runs.
 
 On the phone the earlier sub-chats show above the live transcript as collapsed rows with their title, result line and
 commit (`GET /api/chat/subchats`); a tap opens one read-only, paged from `GET /api/chat/subchat-events`.

@@ -11,7 +11,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
-import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -103,24 +102,6 @@ class SubChatsTest {
                 }
             }.map { it.root.sessionId }
             assertEquals(c.str("name"), ids(c, "expected"), actual)
-        }
-    }
-
-    @Test fun searchHitRows() {
-        for (c in cases("searchHitRows")) {
-            val hits = c.getValue("hits").jsonArray.map { it.jsonObject }.map {
-                MessageHit(it.str("sessionId")!!, "", it.str("text")!!, parentId = it.str("parentId"))
-            }
-            val expected = c.getValue("expected").jsonArray.map {
-                it.jsonObject
-            }.map { listOf(it.str("sessionId"), it.str("text"), it.str("session"), it.str("sub")) }
-            assertEquals(
-                c.str("name"),
-                expected,
-                searchHitRows(hits).map {
-                    listOf(it.hit.sessionId, it.hit.text, it.session, it.sub)
-                }
-            )
         }
     }
 }

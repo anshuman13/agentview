@@ -1,7 +1,7 @@
 import { each } from '../testEach';
 import { describe, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { groupSessions, linkOlder, rootOf, rowSessions, searchHitRows, subChatLabel } from './subChats';
+import { groupSessions, linkOlder, rootOf, rowSessions, subChatLabel } from './subChats';
 
 const fx = JSON.parse(readFileSync(new URL('../fixtures/sub-chats.json', import.meta.url), 'utf8'));
 
@@ -24,6 +24,5 @@ describe('sub-chats', () => {
         .map((r) => r.root.sessionId),
     ).toEqual(c.expected),
   );
-  each('searchHitRows', fx.searchHitRows, (c) => expect(searchHitRows(c.hits)).toEqual(c.expected));
   each('linkOlder', fx.linkOlder, (c) => expect(linkOlder(c.sessions, c.links, c.runs)).toEqual(c.expected));
 });

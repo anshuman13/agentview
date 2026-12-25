@@ -57,7 +57,7 @@ use crate::palette::{self, Closed, Palette, Run};
 use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{
-    self, ClickedAgain, ListClicked, ListPage, OpenSelected, PAGES, Page, RowState, Sidebar, Started,
+    self, AllChats, ClickedAgain, ListClicked, ListPage, OpenSelected, PAGES, Page, RowState, Sidebar, Started,
 };
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
 use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
@@ -141,6 +141,7 @@ pub struct Shell {
     ask: Entity<AskBar>,
     sketches: Entity<Sketches>,
     chat_list: Entity<ListPage>,
+    all_chats: Entity<AllChats>,
     palette: Entity<Palette>,
     // What the palette added, until another page shows.
     note: Note,
@@ -399,6 +400,7 @@ impl Shell {
         let design = cx.new(|cx| Design::new(window, cx));
         let sketches = cx.new(|cx| Sketches::new(store.read(cx).api(), store.clone(), window, cx));
         let chat_list = cx.new(|cx| ListPage::new(sidebar.clone(), window, cx));
+        let all_chats = cx.new(|cx| AllChats::new(sidebar.clone(), window, cx));
         let ask = cx.new(|cx| AskBar::new(hub.clone(), drafts.clone(), window, cx));
         let palette = cx.new(|cx| Palette::new(&dir, window, cx));
         let beside_chat = transcript.read(cx).design.clone();
@@ -627,7 +629,7 @@ impl Shell {
         }
         pages!(
             transcript, workspace, home, tasks, meetings, wiki, memory, board, jobs, hub_search, summary, finance,
-            travel, deploy, pulls, mcp, usage, settings, design, sketches, chat_list
+            travel, deploy, pulls, mcp, usage, settings, design, sketches, chat_list, all_chats
         );
         subs.push(cx.observe(&hub, |s, hub, cx| {
             let now = &hub.read(cx).unsynced;
@@ -669,6 +671,7 @@ impl Shell {
             ask,
             sketches,
             chat_list,
+            all_chats,
             palette,
             note: Note::default(),
             page: Page::Chat,
@@ -834,8 +837,11 @@ impl Shell {
                 m.focus.focus(window, cx);
             });
         }
-        if page.lists_chats() {
+        if matches!(page, Page::Needs | Page::Project) {
             self.chat_list.read(cx).focus.clone().focus(window, cx);
+        }
+        if page == Page::AllChats {
+            self.all_chats.read(cx).focus.clone().focus(window, cx);
         }
         if page == Page::Usage {
             self.usage.update(cx, |u, cx| {
@@ -1170,6 +1176,7 @@ impl Shell {
             Page::Mcp => self.mcp.read(cx).query.clone(),
             Page::Sketches => self.sketches.read(cx).query.clone(),
             Page::Project => self.chat_list.read(cx).search.clone(),
+            Page::AllChats => self.all_chats.read(cx).search.clone(),
             Page::Settings => self.settings.read(cx).find.clone(),
             _ => return false,
         };
@@ -1198,6 +1205,7 @@ impl Shell {
             Page::Design => &self.design.read(cx).focus,
             Page::Sketches => &self.sketches.read(cx).focus,
             Page::Needs | Page::Project => &self.chat_list.read(cx).focus,
+            Page::AllChats => &self.all_chats.read(cx).focus,
             Page::Changes => &self.workspace.read(cx).changes.read(cx).focus,
             Page::Files => &self.workspace.read(cx).explorer.read(cx).focus,
             Page::Search => return Some(self.workspace.read(cx).search.read(cx).field(cx)),
@@ -1430,6 +1438,7 @@ impl Shell {
         state["design"] = self.design.read(cx).bridge_state(cx);
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);
+        state["allChats"] = self.all_chats.read(cx).bridge_state(cx);
         state["note"] = json!(self.note.text);
         state["palette"] = self.palette.read(cx).bridge_state(cx);
         state["appUpdate"] = self.statusbar.read(cx).update.read(cx).state_json();
@@ -1842,6 +1851,7 @@ impl Render for Shell {
             _ if alone => self.transcript.clone().into_any_element(),
             Page::Sketches => self.sketches.clone().into_any_element(),
             Page::Needs | Page::Project => self.chat_list.clone().into_any_element(),
+            Page::AllChats => self.all_chats.clone().into_any_element(),
             Page::Chat => self.transcript.clone().into_any_element(),
             Page::Home => self.home.clone().into_any_element(),
             Page::Tasks => {

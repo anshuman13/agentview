@@ -414,7 +414,7 @@ never import material3.
   stand side by side get a line each
 
 **Rows**
-- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, sign, time, icon, blank to stay in line
+- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, sign, tick, time, icon, blank to stay in line
   with ringed rows, or none to start at the edge), a title in medium weight on at most
   two lines, one muted line and one short time, or a chevron or text button in its place. A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu

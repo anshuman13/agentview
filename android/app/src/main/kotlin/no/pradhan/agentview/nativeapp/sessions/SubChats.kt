@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.sessions
 
 import kotlinx.serialization.Serializable
-import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.ui.plural
 
@@ -25,8 +24,6 @@ data class ParentRow(
     val buildMembers: List<String> = emptyList(),
     val buildRows: List<SavedSession> = emptyList()
 )
-
-data class HitRow(val hit: MessageHit, val session: String, val sub: String?)
 
 fun rootOf(links: Map<String, SubLink>, id: String): String {
     val seen = mutableSetOf<String>()
@@ -92,9 +89,3 @@ fun groupSessions(saved: List<SavedSession>, open: List<OpenSession> = emptyList
         )
     }.sortedByDescending { it.lastModified }
 }
-
-fun searchHitRow(hit: MessageHit) = hit.parentId?.let {
-    HitRow(hit, it, hit.sessionId)
-} ?: HitRow(hit, hit.sessionId, null)
-
-fun searchHitRows(hits: List<MessageHit>): List<HitRow> = hits.map(::searchHitRow).distinctBy { it.session }

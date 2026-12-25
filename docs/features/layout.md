@@ -34,7 +34,7 @@ bottom, and the terminal opens over it.
   at the sign says its name and since when. Only one you put off has a second line. The builds a chat started fold under it; those that run, wait on
   you or have news show even when folded. The title has a search
   over the names of chats and projects, which shows every match, and a plus with New chat here (⌘N), the repos without chats and Other folder,
-  and at the foot is a Bin fold with Restore. Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
+  and at the foot is a link to [All chats](#all-chats). Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
 - **Projects** are repos: the chats of a repo's worktrees stand under it (`sidebar/folders.rs`). Work or Personal stands beside the name of the group when there
   are both. Pointing at a project shows a plus for a new chat in it and ···, which a right-click opens too: the folder with its branch and "2 uncommitted", and each worktree
   with that or "Merged". A click on one starts a chat there
@@ -69,7 +69,7 @@ A menu has its keys at the right and its destructive entry last, in red under a 
 key). A dialog (`desktop/app/src/theme/dialog.rs`, drawn with `kit::dialog`) has a question as its title, one sentence,
 Cancel and one filled button named for the act. Enter answers it, but not when it deletes: there Tab goes to the button
 first. Escape or a click beside it cancels, and the focus returns to where it was. Delete in the Explorer, Discard and
-Stage All & Commit ask this way; a chat goes to the Bin at once, with Undo.
+Stage All & Commit ask this way. Delete for good has Cancel as its filled button and Delete for good in a red outline (`for_good`). A chat is archived at once, with Undo.
 
 ### Back and Forward
 
@@ -168,12 +168,10 @@ The rules both clients or the server apply:
   for Sessions and for the lists on Home (`desktop/app/src/needs/`)
 - **Title**: your own name for the chat, else its first prompt. A first prompt that starts with @mentions is titled by
   its next text, then "About store.ts" for a file or "Follow-up chat" for a chat, at most 80 characters
-- **Search** finds chats by every word of the query across title, saved title, first prompt, summary, branch and repo
-  (`chatMatches` in `Folders.kt`)
 - **Order** of the open chats in the Mac's palette is taken once and kept: a chat that changes state keeps its place and a
   new one goes first once (`shared/fixtures/session-order.json`)
-- **Bin**: Archive moves a chat to the bin for 7 days (`server/src/agent/claude/sessions/bin.ts`). After that it is
-  [deleted for good](delete.md), and Delete for good and Empty bin do that at once. Hours left follow `shared/fixtures/bin-left.json`
+- **Archive** takes a chat out of the lists for 7 days (`server/src/agent/claude/sessions/bin.ts`). After that it is
+  [deleted for good](delete.md)
 - **Archive is the same for Claude, Codex and OpenRouter chats** (`agent/archive.ts`): it only adds an entry to `~/.mekk/bin.json`, and
   every list leaves out what is in there. Undo and Restore take the entry out. Codex's own archive is not used.
 - **An archived chat can be read.** It opens without its agent, a message to it is refused, and an open one stands in no list
@@ -201,7 +199,7 @@ On the phone:
   with more the link All that need you, which opens a page with all of them. Then Pinned, Working and Earlier, the newest
   first, with up to five chats of a project: pinned ones first, then stopped ones, then the newest. All in <project> opens a page with all of
   them, and what they do. Projects without an open chat for two days only show pinned and stopped chats, except the two used last.
-  All chats opens the search (`chatList` in `ChatList.kt`, cases in `shared/fixtures/chat-list.json`). A chat is
+  All chats and the search icon open [All chats](#all-chats), and from the icon you type at once (`chatList` in `ChatList.kt`, cases in `shared/fixtures/chat-list.json`). A chat is
   in one group only. A tap opens it, one that needs you at its question
 - A row is its sign, its title, its project and its age. The sign is the chat's own or that of a build it started, whichever
   asks most of you. One you put off has "Later, 14:00" and Answer now
@@ -209,13 +207,25 @@ On the phone:
 - A long press opens a sheet with Rename, Pin, Mute and Archive, as on the Mac (`sessions/ChatAct.kt`, cases in `shared/fixtures/chat-menu.json`).
   Archive happens at once and a line at the bottom offers Undo; it is off for a chat that works or waits for you. A row swipes right to pin and
   left to archive. A running or waiting chat only swipes right, and nothing swipes or opens in read-only mode
-- **Search** (the icon in the header) finds chats and messages, in one project when you pick it; a project without words
-  lists all its chats. The Bin is at its end behind "Show N in the bin" (`shared/fixtures/bin-search.json`), with
-  "<repo> · 6d left" per chat. A tap restores one after a question, and a long press has Restore and Delete for good.
-  Empty bin is the last row
 - The header has Search, Ask by voice and **+** for a [New chat](chats.md#new-chat-fork-and-rewind)
 - An open chat that failed ends with "<Provider> stopped: <the error's first line>" and Retry; a stalled one has Resume above
   the composer, which stops the hung turn and sends "continue" once
+
+### All chats
+
+One page in both apps with every open, closed and archived chat (`desktop/app/src/sidebar/all/`, phone `sessions/all/`; rules and
+texts in `shared/fixtures/all-chats.json`).
+
+- **Filter**: All, Needs you, Working, Failed or Archived. All leaves the archived chats out until you search
+- **Groups**: Today, Last 7 days, this month, the earlier months of this year, then each year. Today, the last 7 days and the
+  newest group are open, and the older ones are closed
+- **Search** finds chats with every word in their name, and from 3 letters also those where it was said, archived ones too
+  (`GET /api/sessions/search`). The chats found stand in one list, the last used first, with the line that was found.
+  It stays inside the filter
+- **Archived** has square ticks for several chats at once: on the Mac when you point at a row, on the phone with the icon in the header or
+  a long press. Restore and Delete for good work on what you picked. Delete all is there while any chat is archived and you neither
+  search nor pick
+- **Both deletes ask once** and name the chats with work that is not merged. One that fails says why at the foot, with Retry
 
 ## Chat transcript
 

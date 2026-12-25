@@ -15,7 +15,16 @@ import { archiveChats } from '../agent/archive.js';
 import { mutesRoute } from '../agent/mutes.js';
 import { pinsRoute } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
-import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent/allChats.js';
+import {
+  binRows,
+  EVERY_CHAT,
+  hitChats,
+  listAll,
+  markMissing,
+  renameChat,
+  savedChat,
+  searchAll,
+} from '../agent/allChats.js';
 import { readMarks, rowMark, seenRoute } from '../agent/claude/sessions/seen.js';
 import { continuations, firstUserAfter, listSides, listSpawned, rowOf, spawnedOf } from '../agent/spawned.js';
 import { boardInfo, listSpecs } from '../board/board.js';
@@ -80,29 +89,51 @@ const sketchAsk = ({ searchParams: q }: URL): SketchAsk => ({
 
 const DELETE_MS = 30 * 60_000;
 
+const binBody = z.object({
+  op: z.enum(['restore', 'unmerged', 'delete']),
+  ids: z.array(z.string().min(1)).min(1).max(5000),
+  unmerged: z.boolean().optional(),
+});
+
 // Nothing is deleted while a chat has unmerged work, until `unmerged` says that may go too. Without sessions, all archived.
-async function removeForGood(d: RouteDeps, sessions: string[] | undefined, q: URLSearchParams) {
-  const unmergedToo = q.get('unmerged') === '1';
+async function removeForGood(d: RouteDeps, sessions: string[] | undefined, unmergedToo: boolean) {
   const { unmerged, failed: left } = await d.host.req<Deleted>(
     { op: 'delete', ...(sessions && { sessions }), unmerged: unmergedToo },
     DELETE_MS,
   );
-  const [first] = left;
   if (unmerged.length) {
     const error = `${plural(unmerged.length, 'chat')} ${unmerged.length === 1 ? 'has' : 'have'} work that is not merged`;
     return { status: 409, body: { error, unmerged } };
   }
-  if (!first) return { ok: true, purged: true };
+  return left.length ? couldNot('delete', left) : { ok: true, purged: true };
+}
+
+function couldNot(what: string, left: Deleted['failed']) {
+  const [first] = left;
   const more = left.length > 1 ? `, and ${left.length - 1} more` : '';
-  return {
-    status: 409,
-    body: { error: `Could not delete ${first.title || 'the chat'}${more}: ${first.why}`, failed: left },
-  };
+  const error = `Could not ${what} ${first.title || 'the chat'}${more}: ${first.why}`;
+  return { status: 409, body: { error, failed: left } };
+}
+
+// Takes each chat back with the builds it started. One that fails stays archived and leaves the others alone.
+async function restoreRows(d: RouteDeps, rows: string[]) {
+  const left: Deleted['failed'] = [];
+  for (const row of rows) {
+    const ids = await rowOf(row);
+    try {
+      await restoreSessions(ids);
+      d.host.notify({ op: 'restored', sessions: ids });
+    } catch (err) {
+      const title = (await listBin()).find((b) => ids.includes(b.sessionId))?.title ?? '';
+      left.push({ sessionId: row, title, why: errText(err) });
+    }
+  }
+  return left;
 }
 
 // Archives a chat with its sub-chats and builds, or deletes it for good (purge).
 async function removeRow(d: RouteDeps, { searchParams: q }: URL) {
-  if (q.has('purge')) return removeForGood(d, [q.get('id') ?? ''], q);
+  if (q.has('purge')) return removeForGood(d, [q.get('id') ?? ''], q.get('unmerged') === '1');
   // only: one build of a row, with its sub-chats, and not the chat that started it.
   const row = q.get('id') ?? '';
   const only = q.has('only');
@@ -152,22 +183,25 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       if (method === 'POST' && row) d.host.notify({ op: 'seen', row });
       return res;
     }),
-    'DELETE /api/sessions/bin': entry(({ url }) => removeForGood(d, undefined, url.searchParams)),
+    'DELETE /api/sessions/bin': entry(({ url }) =>
+      removeForGood(d, undefined, url.searchParams.get('unmerged') === '1'),
+    ),
     // The chats a delete would ask about: this one, or all archived ones.
     'GET /api/sessions/unmerged': entry(({ url }) => {
       const id = url.searchParams.get('id');
       return d.host.req({ op: 'unmerged', ...(id !== null && { sessions: [id] }) }, DELETE_MS);
     }),
-    'ANY /api/sessions/bin': entry(() => listBin()),
+    // Several archived chats at once.
+    'POST /api/sessions/bin': entry(async ({ body: { op, ids, unmerged } }) => {
+      if (op === 'unmerged') return d.host.req({ op, sessions: ids }, DELETE_MS);
+      if (op === 'delete') return removeForGood(d, ids, unmerged === true);
+      const left = await restoreRows(d, ids);
+      return left.length ? couldNot('restore', left) : { ok: true };
+    }, binBody),
+    'ANY /api/sessions/bin': entry(async () => binRows(await listBin(), await listLinks())),
     'POST /api/sessions/restore': entry(async ({ url }) => {
-      const ids = await rowOf(url.searchParams.get('id') ?? '');
-      try {
-        await restoreSessions(ids);
-      } catch (err) {
-        return failed(409, errText(err));
-      }
-      d.host.notify({ op: 'restored', sessions: ids });
-      return { ok: true };
+      const [left] = await restoreRows(d, [url.searchParams.get('id') ?? '']);
+      return left ? failed(409, left.why) : { ok: true };
     }),
     'ANY /api/sessions': entry(async () => {
       const [list, binned, summaries, links, spawned, sides, marks] = await Promise.all([
@@ -367,16 +401,13 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'ANY /api/sessions/search': entry(async ({ url }) => {
       const words = (url.searchParams.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-      const [hits, list, bin, links] = await Promise.all([searchAll(words), listAll(), listBin(), listLinks()]);
-      const archived = new Map(bin.map((b) => [b.sessionId, b]));
-      const byId = new Map(list.map((x) => [x.sessionId, x]));
-      return hits.flatMap((h) => {
-        const old = archived.get(h.sessionId);
-        const chat = old ?? byId.get(h.sessionId);
-        if (!chat) return [];
-        const parent = links[h.sessionId] && { parentId: links[h.sessionId].parent };
-        return [{ ...h, title: chat.title, cwd: chat.cwd ?? '', ...parent, ...(old && { archived: true }) }];
-      });
+      const [hits, list, bin, links] = await Promise.all([
+        searchAll(words, EVERY_CHAT),
+        listAll(),
+        listBin(),
+        listLinks(),
+      ]);
+      return hitChats(hits, list, bin, links);
     }),
   };
 }

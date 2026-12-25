@@ -9,7 +9,8 @@ import { stubEnv, unstubAllEnvs } from '../../../testing.js';
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'host-mutes-'));
 stubEnv('HOME', home);
-const { mute, unmute } = await import('../agent/mutes.js');
+const mutes = await import('../agent/mutes.js');
+const { mute, unmute } = mutes;
 const { pin } = await import('../agent/claude/sessions/pins.js');
 const { linkSubChat } = await import('../agent/subChats.js');
 const ntfy = await import('../../../shared/node/ntfy.js');
@@ -19,6 +20,7 @@ const { sendPins } = await import('./seen.js');
 const { summary } = await import('./summary.js');
 
 const push = vi.spyOn(ntfy, 'pushNtfy');
+const looks = vi.spyOn(mutes, 'isMuted');
 const sent: ServerMessage[] = [];
 const listen = (v: unknown) => sent.push((v as { m: ServerMessage }).m);
 beforeAll(() => void apis.add(listen));
@@ -27,6 +29,7 @@ afterEach(() => push.mockReset());
 afterAll(() => {
   apis.delete(listen);
   push.mockRestore();
+  looks.mockRestore();
   unstubAllEnvs();
   fs.rmSync(home, { recursive: true, force: true });
 });
@@ -47,6 +50,7 @@ const asking = (id: string, sessionId: string) =>
 // Everything a chat can send: a question, a failed turn, its run and a long silence.
 async function sends(id: string, sessionId: string) {
   push.mockClear();
+  looks.mockClear();
   const chat = asking(id, sessionId);
   const quiet = { ...chat, pending: 0 };
   const run = { id: 'r', kind: 'build', chatId: id, sessionId, title: 'T', why: 'blocked', rounds: [] };
@@ -58,7 +62,10 @@ async function sends(id: string, sessionId: string) {
   notifyRunNeeds(run as unknown as ChatRun, quiet);
   notifyRunEnded(run as unknown as ChatRun, 'repo', true, true);
   notifyStall(chat, 'No output', 0, false);
-  await Bun.sleep(50);
+  // Each one is sent or dropped right after it has read the mutes.
+  expect(looks).toHaveBeenCalledTimes(5);
+  await Promise.all(looks.mock.results.map((r) => r.value));
+  await Bun.sleep(0);
   return push.mock.calls.length;
 }
 

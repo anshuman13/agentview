@@ -192,6 +192,28 @@ pub fn narrow(id: &'static str, entries: Vec<Entry>, muted: Hsla) -> impl IntoEl
         })
 }
 
+// The chosen one of a few at the end of a search field, in a frame as high as the field.
+pub fn choice(id: &'static str, entries: Vec<Entry>, cx: &App) -> impl IntoElement {
+    let c = Theme::of(cx).c;
+    let label = entries.iter().find(|e| e.on).map(|e| e.label.clone());
+    Button::new(id)
+        .outline()
+        .rounded(ButtonRounded::Size(tokens::R_CONTROL))
+        .h(px(32.))
+        .px(tokens::SPACE_12)
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_6)
+                .text_size(tokens::TEXT_SMALL)
+                .text_color(c.fg_strong)
+                .children(label)
+                .child(kit::icon("chevron-down", px(14.), c.fg_muted)),
+        )
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(ticked(m, px(160.)), &entries))
+}
+
 // The value of a field across its column, which opens the choices. `none` stands there while none is chosen.
 pub fn value(id: &'static str, w: Pixels, entries: Vec<Entry>, none: &'static str, muted: Hsla) -> impl IntoElement {
     let label = match entries.iter().find(|e| e.on) {

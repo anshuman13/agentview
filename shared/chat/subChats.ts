@@ -102,17 +102,6 @@ export function groupSessions<T extends GroupSession>(saved: T[], open: OpenSess
   return shown.sort((a, b) => b.lastModified - a.lastModified);
 }
 
-export type SubHit = { sessionId: string; parentId?: string };
-
-export function searchHitRow<H extends SubHit>(hit: H): H & { session: string; sub?: string } {
-  return hit.parentId ? { ...hit, session: hit.parentId, sub: hit.sessionId } : { ...hit, session: hit.sessionId };
-}
-
-export function searchHitRows<H extends SubHit>(hits: H[]): (H & { session: string; sub?: string })[] {
-  const seen = new Set<string>();
-  return hits.map(searchHitRow).filter((r) => !seen.has(r.session) && !!seen.add(r.session));
-}
-
 // Older chats split by /clear before links were recorded.
 export type ScanSession = {
   sessionId: string;

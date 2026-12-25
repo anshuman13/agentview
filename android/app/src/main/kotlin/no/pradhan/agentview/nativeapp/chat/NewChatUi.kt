@@ -160,14 +160,13 @@ private fun ProjectChip(repos: List<RepoChoice>, repo: String?, onPick: (String?
     if (open) ProjectSheet(repos, repo, onPick, { open = false })
 }
 
-// The projects to pick from, with a search over all of them; all is the name of the row for every one of them.
+// The projects to pick from, with a search over all of them.
 @Composable
-internal fun ProjectSheet(
+private fun ProjectSheet(
     repos: List<RepoChoice>,
     picked: String?,
     onPick: (String?) -> Unit,
-    onDismiss: () -> Unit,
-    all: String? = null
+    onDismiss: () -> Unit
 ) = Sheet(onDismiss, "Project", padded = false) {
     var query by rememberSaveable { mutableStateOf("") }
     var full by rememberSaveable { mutableStateOf(false) }
@@ -184,7 +183,6 @@ internal fun ProjectSheet(
         Modifier.heightIn(min = with(LocalDensity.current) { tallest.toDp() })
             .onSizeChanged { tallest = maxOf(tallest, it.height) }
     ) {
-        if (all != null && query.isBlank()) ChoiceRow(all, checked = picked == null, onClick = { pick(null) })
         shown.forEach { r ->
             ChoiceRow(boldMatches(r.name, query), r.detail, r.key == picked, onClick = { pick(r.key) })
         }

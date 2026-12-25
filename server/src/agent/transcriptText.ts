@@ -36,3 +36,12 @@ export function newestHits(hits: MessageHit[], max: number) {
 
 // The run id a Workflow tool result reports.
 export const RUN_ID = /Run ID: (wf_[\w-]+)/;
+
+const LINK = /!?\[([^\]]*)\]\([^)]*\)/g;
+const LEAD = /^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm;
+// Code marks, bold, struck and italic pairs. A lone * or _ stays: it is a wildcard or part of a name.
+const MARKS = /`+|\*\*|__|~~|(?<!\S)[*_](?=\S[^*_]*[*_])|(?<=\S)[*_](?=[\s.,;:!?)]|$)/g;
+
+// A found message without its Markdown marks, on one line.
+export const plainLine = (text: string) =>
+  text.replace(LINK, '$1').replace(LEAD, '').replace(MARKS, '').replace(/\s+/g, ' ').trim();

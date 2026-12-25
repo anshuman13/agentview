@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs';
-import type { SavedSession } from '../../../shared/protocol.js';
+import { rootOf, type SubLinks } from '../../../shared/chat/subChats.js';
+import type { BinnedSession, SavedSession } from '../../../shared/protocol.js';
 import { askCwd } from '../../../shared/workspace/mekk.js';
 import { provider, providerIds, strategyOf } from './registry.js';
 import { taskSessions } from './taskSessions.js';
 import type { OtherChat } from './claude/sessions/search.js';
-import { newestHits } from './transcriptText.js';
+import { newestHits, plainLine } from './transcriptText.js';
 import type { MessageHit, Transcripts } from './types.js';
 
 const moved = <T extends SavedSession>(s: T): T => ({ ...s, cwd: askCwd(s.cwd) });
@@ -15,6 +16,53 @@ export async function searchAll(words: string[], max = 50, stores = transcriptSt
   if (!words.length) return [];
   const hits = (await Promise.all(stores.map((t) => t.search(words, max).catch(() => [] as MessageHit[])))).flat();
   return newestHits(hits, max);
+}
+
+// Enough for the newest hit of every chat, also for a word that is in all of them.
+export const EVERY_CHAT = 10_000;
+
+// The newest hit of each chat, with the chat it is in. A chat split by /clear is one chat.
+export function hitChats(hits: MessageHit[], list: SavedSession[], bin: BinnedSession[], links: SubLinks) {
+  const archived = new Map(bin.map((b) => [b.sessionId, b]));
+  const byId = new Map(list.map((x) => [x.sessionId, x]));
+  const seen = new Set<string>();
+  return hits.flatMap((h) => {
+    const old = archived.get(h.sessionId);
+    const chat = old ?? byId.get(h.sessionId);
+    const row = rootOf(links, h.sessionId);
+    if (!chat || seen.has(row)) return [];
+    seen.add(row);
+    const parent = links[h.sessionId] && { parentId: row };
+    return [
+      {
+        ...h,
+        text: plainLine(h.text),
+        title: chat.title,
+        cwd: chat.cwd ?? '',
+        ...parent,
+        ...(old && { archived: true }),
+      },
+    ];
+  });
+}
+
+// The archived chats, each once: its sessions after a /clear are part of it, and it was used when the last of them was.
+export function binRows(bin: BinnedSession[], links: SubLinks): BinnedSession[] {
+  const ids = new Set(bin.map((b) => b.sessionId));
+  const rows = new Map<string, BinnedSession>();
+  const rowId = (b: BinnedSession) => {
+    const root = rootOf(links, b.sessionId);
+    return ids.has(root) ? root : b.sessionId;
+  };
+  for (const b of bin) if (rowId(b) === b.sessionId) rows.set(b.sessionId, { ...b });
+  for (const b of bin) {
+    const row = rows.get(rowId(b));
+    if (!row || row.sessionId === b.sessionId) continue;
+    row.lastModified = Math.max(row.lastModified, b.lastModified);
+    if (b.failed) row.failed ??= b.failed;
+    if (b.unmerged) row.unmerged = true;
+  }
+  return [...rows.values()];
 }
 
 export async function listAll(stores = transcriptStores()): Promise<SavedSession[]> {

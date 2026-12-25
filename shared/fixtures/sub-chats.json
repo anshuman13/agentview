@@ -102,25 +102,6 @@
       "expected": ["p"]
     }
   ],
-  "searchHitRows": [
-    {
-      "name": "a hit in a sub-chat opens the parent at the sub-chat",
-      "hits": [{ "sessionId": "t2", "parentId": "a", "text": "found in task 2" }],
-      "expected": [{ "sessionId": "t2", "parentId": "a", "text": "found in task 2", "session": "a", "sub": "t2" }]
-    },
-    {
-      "name": "several hits in one group show as one row with the first snippet",
-      "hits": [
-        { "sessionId": "t2", "parentId": "a", "text": "best" },
-        { "sessionId": "a", "text": "second" },
-        { "sessionId": "b", "text": "other chat" }
-      ],
-      "expected": [
-        { "sessionId": "t2", "parentId": "a", "text": "best", "session": "a", "sub": "t2" },
-        { "sessionId": "b", "text": "other chat", "session": "b" }
-      ]
-    }
-  ],
   "linkOlder": [
     {
       "name": "a single chain",

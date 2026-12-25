@@ -1,4 +1,4 @@
-// A question over the whole window: what is asked, one sentence, Cancel and one filled button named for the act. Enter
+// A question over the whole window: what is asked, one sentence, Cancel and one filled button named for the act. What nothing brings back has Cancel filled. Enter
 // answers it unless it deletes something, Escape or a click beside it cancels, Tab goes between the two buttons, and the
 // focus returns to where it was. With a field it asks for a text in place of the sentence. A view draws it with `children` for as long as it asks.
 use std::rc::Rc;
@@ -33,6 +33,7 @@ pub struct Dialog {
     text: SharedString,
     act: SharedString,
     deletes: bool,
+    for_good: bool,
     field: Option<Entity<InputState>>,
     yes: Act,
     no: Act,
@@ -43,6 +44,12 @@ impl Dialog {
     pub fn deletes(mut self) -> Self {
         self.deletes = true;
         self
+    }
+
+    // Nothing brings it back: Cancel is the filled button, and the act a red outline.
+    pub fn for_good(mut self) -> Self {
+        self.for_good = true;
+        self.deletes()
     }
 
     // Asks for a text, which has the keys. The view hears its Enter.
@@ -66,6 +73,7 @@ pub fn dialog(
         text: text.into(),
         act: act.into(),
         deletes: false,
+        for_good: false,
         field: None,
         yes: Box::new(yes),
         no: Box::new(no),
@@ -114,6 +122,7 @@ impl RenderOnce for Dialog {
         let deletes = self.deletes;
         let focus = c.focus;
         let fill = if deletes { c.err } else { c.primary };
+        let for_good = self.for_good;
         let buttons = div()
             .flex()
             .justify_end()
@@ -121,6 +130,13 @@ impl RenderOnce for Dialog {
             .pt(tokens::SPACE_12)
             .child(
                 kit::button("dialog-cancel", "Cancel", &c)
+                    .when(for_good, |d| {
+                        d.bg(c.primary)
+                            .border_color(c.primary)
+                            .text_color(c.on_primary)
+                            .font_weight(FontWeight::MEDIUM)
+                            .hover(|d| d.opacity(0.9))
+                    })
                     .track_focus(&cancel)
                     .focus_visible(move |d| d.border_color(focus))
                     .on_click({
@@ -139,11 +155,11 @@ impl RenderOnce for Dialog {
                     .px(tokens::SPACE_12)
                     .rounded(tokens::R_CONTROL)
                     .border_1()
-                    .border_color(fill)
-                    .bg(fill)
+                    .border_color(if for_good { c.border_card } else { fill })
+                    .bg(if for_good { c.surf_bg } else { fill })
                     .text_size(tokens::TEXT_SMALL)
                     .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.on_primary)
+                    .text_color(if for_good { c.err } else { c.on_primary })
                     .whitespace_nowrap()
                     .cursor_pointer()
                     .hover(|d| d.opacity(0.9))

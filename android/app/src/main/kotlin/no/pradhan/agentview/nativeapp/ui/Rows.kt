@@ -107,6 +107,9 @@ sealed interface RowLead {
     // What kind of thing the row opens, such as a source under an answer.
     data class Icon(val name: String) : RowLead
 
+    // The square of a row you pick; the row takes the tap.
+    data class Tick(val on: Boolean) : RowLead
+
     data object Blank : RowLead
 
     // The title starts at the page's edge, on a page without rings or times.
@@ -168,7 +171,11 @@ fun ItemRow(
 }
 
 private fun RowScope.leadPlace(lead: RowLead) =
-    if (lead is RowLead.Icon) Modifier.align(Alignment.CenterVertically) else Modifier.alignByBaseline()
+    if (lead is RowLead.Icon || lead is RowLead.Tick) {
+        Modifier.align(Alignment.CenterVertically)
+    } else {
+        Modifier.alignByBaseline()
+    }
 
 @Composable
 private fun Swiped(start: RowSwipe?, end: RowSwipe?, row: @Composable () -> Unit) {
@@ -255,6 +262,9 @@ private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifi
             AvIcon(lead.name, null, Tokens.iconMd, tint = av.fgMuted)
         }
         is RowLead.Sign -> SignLead(lead.sign)
+        is RowLead.Tick -> Box(modifier.width(Tokens.ringText).padding(start = Tokens.listPad)) {
+            TickMark(lead.on)
+        }
         is RowLead.Ring -> RingTap(lead.state, onTap = onRing, label = ringLabel)
     }
 }

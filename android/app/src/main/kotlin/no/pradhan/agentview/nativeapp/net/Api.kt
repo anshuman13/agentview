@@ -9,6 +9,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
@@ -16,6 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import no.pradhan.agentview.nativeapp.app.NoticeRemote
 import no.pradhan.agentview.nativeapp.chat.ROW_WINDOW
 import no.pradhan.agentview.nativeapp.codex.AssistantRemote
@@ -177,15 +179,36 @@ class Api(
         call(url("/api/sessions?id=${enc(sessionId)}&archive${if (only) "&only" else ""}").delete())
     }
 
-    suspend fun deleteChat(sessionId: String) { call(url("/api/sessions?id=${enc(sessionId)}&purge").delete()) }
-
     suspend fun restore(sessionId: String) {
         call(url("/api/sessions/restore?id=${enc(sessionId)}").post("".toRequestBody()))
     }
 
     suspend fun bin() = list("/api/sessions/bin", BinnedSession.serializer())
 
-    suspend fun emptyBin() { call(url("/api/sessions/bin").delete()) }
+    // The names of those with work that is not merged; without ids of every archived one.
+    suspend fun unmerged(ids: List<String>?): List<String> {
+        val some = ids?.let { url("/api/sessions/bin").post(binOf("unmerged", it)) }
+        val body = call(some ?: url("/api/sessions/unmerged"), long).decodeToString()
+        return protocolJson.decodeFromString(ListSerializer(BinnedSession.serializer()), body).map { it.title }
+    }
+
+    suspend fun restoreChats(ids: List<String>) { call(url("/api/sessions/bin").post(binOf("restore", ids)), long) }
+
+    // For good; without ids every archived one. unmerged: also those with work that is not merged.
+    suspend fun deleteChats(ids: List<String>?, unmerged: Boolean) {
+        val req = if (ids == null) {
+            url("/api/sessions/bin${if (unmerged) "?unmerged=1" else ""}").delete()
+        } else {
+            url("/api/sessions/bin").post(binOf("delete", ids, unmerged))
+        }
+        call(req, long)
+    }
+
+    private fun binOf(op: String, ids: List<String>, unmerged: Boolean = false) = buildJsonObject {
+        put("op", op)
+        putJsonArray("ids") { ids.forEach { add(it) } }
+        if (unmerged) put("unmerged", true)
+    }.toString().toRequestBody(json)
 
     // The assistant hub's rows are pulled by version and pushed as per-column changes.
     suspend fun assistantChanges(

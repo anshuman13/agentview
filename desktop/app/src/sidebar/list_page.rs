@@ -77,6 +77,58 @@ fn state_el(state: Option<RowState>, c: &Colors) -> Div {
     }
 }
 
+// The way back to the chat, then the page's name, and a new chat in the project.
+pub(super) fn head(sidebar: &Entity<Sidebar>, name: &str, new: Option<Stateful<Div>>, c: &Colors) -> Div {
+    let sidebar = sidebar.clone();
+    let back = kit::crumb("chats-back", "Sessions", c)
+        .flex_none()
+        .on_click(move |_, _, cx| sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx)));
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .h(HEAD_H)
+        .px(tokens::SPACE_16)
+        .border_b_1()
+        .border_color(c.border)
+        .child(back)
+        .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(c.fg_strong)
+                .child(name.to_owned()),
+        )
+        .children(new)
+}
+
+// The page's title over what it lists.
+pub(super) fn column(name: &str, body: impl IntoElement, c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .max_w(COLUMN_W + tokens::SPACE_24 * 2.)
+        .mx_auto()
+        .px(tokens::SPACE_24)
+        .pt(px(32.))
+        .pb(px(48.))
+        .child(
+            div()
+                .mb(tokens::SPACE_8)
+                .text_size(px(24.))
+                .line_height(px(32.))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(c.fg_strong)
+                .child(name.to_owned()),
+        )
+        .child(body)
+}
+
 impl ListPage {
     pub fn new(sidebar: Entity<Sidebar>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx));
@@ -91,7 +143,7 @@ impl ListPage {
                         p.show(project, window, cx);
                         Top::default().put(&p.scroll);
                     }
-                    if page.lists_chats() {
+                    if matches!(page, Page::Needs | Page::Project) {
                         cx.notify();
                     }
                 }),
@@ -138,41 +190,6 @@ impl ListPage {
         spot.top.put(&self.scroll);
         cx.notify();
         true
-    }
-
-    // The way back to the chat, then the page's name, and a new chat in the project.
-    fn head(&self, name: &str, project: Option<&str>, c: &Colors, cx: &Context<Self>) -> Div {
-        let new = project.map(|cwd| {
-            let cwd = cwd.to_owned();
-            kit::primary("project-new", "New chat", "", c)
-                .on_click(cx.listener(move |p, _, _, cx| p.sidebar.update(cx, |s, cx| s.new_in(&cwd, cx))))
-        });
-        let back = kit::crumb("chats-back", "Sessions", c)
-            .flex_none()
-            .on_click(cx.listener(|p, _, _, cx| {
-                p.sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx));
-            }));
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_12)
-            .h(HEAD_H)
-            .px(tokens::SPACE_16)
-            .border_b_1()
-            .border_color(c.border)
-            .child(back)
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child(name.to_owned()),
-            )
-            .children(new)
     }
 
     fn opens(id: &str, cx: &Context<Self>) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
@@ -278,32 +295,17 @@ impl Render for ListPage {
             Some(cwd) => self.project_table(cwd, &c, cx),
             None => self.needs_table(&c, cx),
         };
-        let column = div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .max_w(COLUMN_W + tokens::SPACE_24 * 2.)
-            .mx_auto()
-            .px(tokens::SPACE_24)
-            .pt(px(32.))
-            .pb(px(48.))
-            .child(
-                div()
-                    .mb(tokens::SPACE_8)
-                    .text_size(px(24.))
-                    .line_height(px(32.))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child(name.clone()),
-            )
-            .child(table);
-        let page = kit::page("chats-scroll", column).track_scroll(&self.scroll);
+        let new = project.map(|cwd| {
+            kit::primary("project-new", "New chat", "", &c)
+                .on_click(cx.listener(move |p, _, _, cx| p.sidebar.update(cx, |s, cx| s.new_in(&cwd, cx))))
+        });
+        let page = kit::page("chats-scroll", column(&name, table, &c)).track_scroll(&self.scroll);
         keys::over(div().id("chats-page"), "ChatLists", Some(&self.scroll))
             .track_focus(&self.focus)
             .flex()
             .flex_col()
             .size_full()
-            .child(self.head(&name, project.as_deref(), &c, cx))
+            .child(head(&self.sidebar, &name, new, &c))
             .child(div().flex_1().min_h_0().child(page))
     }
 }

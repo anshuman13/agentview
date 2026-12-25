@@ -1,4 +1,4 @@
-// The Sessions list: first the chats that need you, then the projects with their chats, and the Bin.
+// The Sessions list: first the chats that need you, then the projects with their chats, and the link to all of them.
 use std::rc::Rc;
 
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -12,7 +12,7 @@ use super::projects::{self, Group};
 use super::rules::{self, Mark, NEEDS_ROWS, NeedsRow, RowState, short};
 use super::{OpenSelected, Page, Sidebar, Stand, live_of, now, parts, row_menu};
 use crate::needs;
-use crate::net::{Binned, SavedSession};
+use crate::net::SavedSession;
 use crate::protocol::LiveChat;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
@@ -36,7 +36,7 @@ pub(super) struct Listing<'a> {
     pub personal: Option<bool>,
 }
 
-fn last_used(chat: &SavedSession, live: Option<&LiveChat>) -> f64 {
+pub(super) fn last_used(chat: &SavedSession, live: Option<&LiveChat>) -> f64 {
     live.map_or(0.0, |l| l.last_active as f64).max(chat.last_modified)
 }
 
@@ -541,15 +541,16 @@ impl Sidebar {
             .searching
             .then(|| parts::search(&self.filter, &c).mb(tokens::SPACE_4));
         let base = div().flex().flex_col().child(title).children(search);
+        let all = parts::link("all-chats", "All chats", &c)
+            .debug_selector(|| "all-chats".into())
+            .on_click(cx.listener(|s, _, _, cx| s.open_page(Page::AllChats, cx)));
         if self.saved.is_empty() && needs.is_none() {
-            return base
-                .children(self.nothing_el(&c, cx))
-                .children(self.bin_el(&q, now, &c, cx));
+            return base.children(self.nothing_el(&c, cx)).child(all.mt(tokens::SPACE_12));
         }
         base.children(needs)
             .child(parts::heading("Projects", &c).children(personal.map(|p| Self::switch(p, &c, cx))))
             .child(list)
-            .children(self.bin_el(&q, now, &c, cx))
+            .child(all)
     }
 
     // Without chats: they are on their way, there are none, or they did not load.
@@ -580,67 +581,12 @@ impl Sidebar {
         cx.notify();
     }
 
-    // The Bin fold: binned chats with the time left and a Restore button.
-    fn bin_el(&self, q: &str, now: f64, c: &Colors, cx: &Context<Self>) -> Option<Div> {
-        let shown: Vec<&Binned> = self
-            .bin
-            .iter()
-            .filter(|b| q.is_empty() || b.title.to_lowercase().contains(q))
-            .collect();
-        if shown.is_empty() {
-            return None;
+    // These are archived no longer, before the server's list says so.
+    // Without `ids` all of them.
+    pub(super) fn unlist(&mut self, ids: Option<&[String]>) {
+        if let Some(bin) = &mut self.bin {
+            bin.retain(|b| ids.is_some_and(|ids| !ids.contains(&b.session_id)));
         }
-        let open = self.bin_open;
-        let rows = shown.into_iter().filter(|_| open).map(|b| {
-            let id = b.session_id.clone();
-            parts::chat_row(SharedString::from(format!("bin-{id}")), px(30.), tokens::SPACE_6)
-                .hover(|d| d.bg(c.list_hover))
-                .child(parts::chat_lines(
-                    parts::chat_title(&b.title).text_color(c.fg_muted),
-                    None,
-                    c,
-                ))
-                .child(
-                    div()
-                        .relative()
-                        .flex_none()
-                        .child(
-                            parts::chat_time(projects::bin_left(b, now), c)
-                                .group_hover(kit::ROW_GROUP, |s| s.opacity(0.)),
-                        )
-                        .child(
-                            div()
-                                .absolute()
-                                .right_0()
-                                .top(px(1.))
-                                .invisible()
-                                .group_hover(kit::ROW_GROUP, |s| s.visible())
-                                .child(
-                                    parts::act(SharedString::from(format!("bin-restore-{id}")), "discard", c)
-                                        .tip("Restore")
-                                        .on_click(cx.listener(move |s, _, _, cx| s.restore(id.clone(), cx))),
-                                ),
-                        ),
-                )
-        });
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .mt(tokens::SPACE_8)
-                .pt(tokens::SPACE_4)
-                .border_t_1()
-                .border_color(c.border)
-                .child(
-                    parts::section("bin", "Bin", Some(open), c)
-                        .text_color(c.fg_muted)
-                        .on_click(cx.listener(|s, _, _, cx| {
-                            s.bin_open = !s.bin_open;
-                            cx.notify();
-                        })),
-                )
-                .children(rows),
-        )
     }
 
     pub(super) fn restore(&mut self, id: String, cx: &mut Context<Self>) {
@@ -649,7 +595,7 @@ impl Sidebar {
             let done = cx.background_spawn(async move { api.restore(&id).map(|_| id) }).await;
             let _ = this.update(cx, |s, cx| match done {
                 Ok(id) => {
-                    s.bin.retain(|b| b.session_id != id);
+                    s.unlist(Some(&[id]));
                     s.edited(cx);
                 }
                 Err(e) => s.say(format!("Not restored: {e}"), None, cx),

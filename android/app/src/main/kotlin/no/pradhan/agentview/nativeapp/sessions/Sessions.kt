@@ -21,10 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.loadBin
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.menu.NoMac
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
+import no.pradhan.agentview.nativeapp.sessions.all.AllChats
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -41,7 +41,9 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 
 // Where you are in Sessions: its list is the start, and a page you open is put on top.
+// All chats, with the search field ready to type in or not.
 private const val SEARCH = "search"
+private const val ALL = "all"
 private const val NEEDS = "needs"
 
 // With the folder of the project after it.
@@ -55,10 +57,7 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, modifier: Modifier = Modifier) 
     val rows = rememberSessionRows(hub, dialogs, onOpen)
     val offline by hub.shell.offline.collectAsStateWithLifecycle()
     val beside by hub.shell.chatShows.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
-        hub.refreshWorkspace()
-        hub.loadBin()
-    }
+    LaunchedEffect(Unit) { hub.refreshWorkspace() }
     val back = { pages = pages.dropLast(1) }
     BackHandler(pages.isNotEmpty()) { back() }
     Column(modifier.fillMaxSize()) {
@@ -72,7 +71,7 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, modifier: Modifier = Modifier) 
             else -> if (page.startsWith(PROJECT)) {
                 ProjectPage(rows, page.removePrefix(PROJECT), back) { pages = pages + it }
             } else {
-                SessionSearch(rows, back, page.removePrefix(SEARCH).ifEmpty { null })
+                AllChats(rows, back, focus = page == SEARCH)
             }
         }
     }
@@ -104,7 +103,6 @@ private fun SessionsBody(
     val refresh: () -> Unit = {
         scope.launch {
             refreshing = true
-            hub.loadBin()
             hub.refreshWorkspace(force = true)?.join()
             refreshing = false
         }
@@ -130,7 +128,7 @@ private fun Chats(rows: SessionRows, list: ChatList, onPage: (String) -> Unit) =
         group("Working", list.working) { rows.Listed(it) }
         group("Earlier", list.earlier) { rows.Listed(it) }
         items(list.projects, key = { "more-$it" }) { MoreRow("All in ${folderName(it)}", { onPage(PROJECT + it) }) }
-        item(key = "all") { MoreRow("All chats", { onPage(SEARCH) }) }
+        item(key = "all") { MoreRow("All chats", { onPage(ALL) }) }
     }
 
 private fun LazyListScope.group(title: String, list: List<SessionEntry>, row: @Composable (SessionEntry) -> Unit) {
@@ -170,7 +168,7 @@ private fun ColumnScope.ProjectPage(
 ) {
     val chats = remember(rows.live, rows.ws, project) { sessionGroups(rows.live, rows.ws).inProject(project) }
     PageHeader(folderName(project), onBack) {
-        IconBtn("search", "Search", { onPage(SEARCH + project) })
+        IconBtn("search", "Search", { onPage(SEARCH) })
         if (!rows.hub.readOnly) IconBtn("add", "New chat", { rows.dialogs.shown = SessionDialog.New(project) })
     }
     if (chats.isEmpty()) return EmptyState("No chats yet", small = false)

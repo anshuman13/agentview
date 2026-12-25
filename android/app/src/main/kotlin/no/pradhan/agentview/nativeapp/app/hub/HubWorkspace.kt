@@ -146,39 +146,22 @@ private fun Hub.restore(sessionId: String, row: SavedSession?, pinned: Boolean) 
     loadBin()
 }
 
-private const val RESTORE_FAILED = "Could not restore the chat. It is still in the bin."
+private const val RESTORE_FAILED = "Could not restore the chat. It is still archived."
 
 fun Hub.loadBin() {
     val from = origin.value
-    viewModelScope.launch { attempt { api.bin() }.onSuccess { if (from == origin.value) bin.value = it } }
-}
-
-fun Hub.restoreFromBin(sessionId: String) {
-    if (readOnly) return
     viewModelScope.launch {
-        val ok = attempt { api.restore(sessionId) }.isSuccess
-        notify(if (ok) "Chat restored" else RESTORE_FAILED)
-        if (ok) {
-            bin.value = bin.value.filterNot { it.sessionId == sessionId }
-            refreshWorkspace(force = true)
-            loadBin()
-        }
+        val read = attempt { api.bin() }
+        if (from != origin.value) return@launch
+        read.onSuccess { bin.value = it }
+        binFailed.value = read.isFailure
     }
 }
 
-fun Hub.deleteFromBin(sessionId: String) {
-    if (readOnly) return
-    viewModelScope.launch {
-        val ok = attempt { api.deleteChat(sessionId) }.isSuccess
-        notify(if (ok) "Chat deleted" else "Could not delete the chat. It is still in the bin.")
-        if (ok) bin.value = bin.value.filterNot { it.sessionId == sessionId }
-    }
-}
-
-fun Hub.emptyBin() = write("Could not empty the bin") {
-    api.emptyBin()
-    bin.value = emptyList()
-}
+// For sessions/all/ArchivedDeeds.kt, which says how they end.
+internal suspend fun Hub.unmerged(ids: List<String>?) = api.unmerged(ids)
+internal suspend fun Hub.restoreChats(ids: List<String>) = api.restoreChats(ids)
+internal suspend fun Hub.deleteChats(ids: List<String>?, unmerged: Boolean) = api.deleteChats(ids, unmerged)
 
 fun Hub.pin(sessionId: String, on: Boolean, undo: Boolean = false): Unit = write(
     "Could not ${if (on) "pin" else "unpin"} the chat. Try again."

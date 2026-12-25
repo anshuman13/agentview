@@ -92,13 +92,3 @@ internal fun withBuilds(rows: List<SessionEntry>): List<SessionEntry> {
     val under = rows.filter { hosts[it.key] != null }.groupBy { hosts.getValue(it.key)!!.key }
     return rows.filter { hosts[it.key] == null }.map { it.copy(builds = under[it.key].orEmpty()) }
 }
-
-// The chats of a project (null for every one) that match the words, newest first. Nothing until one of them is given.
-fun foundChats(groups: SessionGroups, query: String, project: String?): List<SessionEntry> {
-    val words = queryWords(query)
-    if (words.isEmpty() && project == null) return emptyList()
-    return groups.all.filter { e ->
-        (project == null || e.project == project) &&
-            (words.isEmpty() || chatMatches(words, e.chat.title, e.row, e.place))
-    }.sortedByDescending { it.at }
-}

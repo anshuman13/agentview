@@ -91,6 +91,7 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.sharedHttp
 import no.pradhan.agentview.nativeapp.net.viewCmd
 import no.pradhan.agentview.nativeapp.sessions.Workspace
+import no.pradhan.agentview.nativeapp.sessions.all.ArchivedDeeds
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
@@ -246,8 +247,10 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // The last read of them failed and there are none from before.
     val chatsFailed = MutableStateFlow(false)
 
-    // The archived chats the server keeps for BIN_MS (/api/sessions/bin), shown at the end of the Sessions list.
-    val bin = MutableStateFlow<List<BinnedSession>>(emptyList())
+    // The archived chats (/api/sessions/bin) for the All chats page; null until they are read.
+    val bin = MutableStateFlow<List<BinnedSession>?>(null)
+    val binFailed = MutableStateFlow(false)
+    val archived = ArchivedDeeds(this)
 
     // The services hidden on the MCP page (/api/mcp/groups); the counts leave them out.
     val mcpGroups = MutableStateFlow<Map<String, String>>(emptyMap())

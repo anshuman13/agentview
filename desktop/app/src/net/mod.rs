@@ -31,4 +31,4 @@ pub use sessions::SavedSession;
 pub use sse::{BACKOFF_SECONDS, SseItem, SseParser, backoff_ms};
 pub use stream::{EventStream, StreamEvent};
 pub use terms::{TermEvent, TermInfo, TermSocket, clear_frame, input_frame, resize_frame};
-pub use workspace::{Binned, Repo, Worktree};
+pub use workspace::{Binned, MessageHit, Repo, Worktree};

@@ -13,7 +13,7 @@ use super::rules::{ChatAct, chat_menu};
 use super::{OpenSelected, SelectNext, SelectPrev, Sidebar};
 use crate::theme::{Colors, icons, kit};
 
-// How long Undo stands. The Bin still has the chat after that.
+// How long Undo stands. All chats still has the chat after that.
 const UNDO_FOR: Duration = Duration::from_secs(8);
 
 #[derive(Clone)]
@@ -93,7 +93,7 @@ pub struct Note {
 }
 
 impl Sidebar {
-    // `saved` or the bin changed here: a read that began before is asked for again.
+    // The saved or the archived chats changed here: a read that began before is asked for again.
     pub(super) fn edited(&mut self, cx: &mut Context<Self>) {
         self.edits += 1;
         self.poll.update(cx, |p, cx| p.due(cx));

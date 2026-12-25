@@ -29,6 +29,7 @@ vi.mock('../agent/claude/sessions/savedChat.js', () => ({
   savedEvents: mocks.savedEvents,
   firstCommit: mocks.firstCommit,
 }));
+const realAllChats = { ...(await import('../agent/allChats.js')) };
 const real = {
   '../workspace/worktrees.js': { ...(await import('../workspace/worktrees.js')) },
   '../agent/claude/sessions/sessions.js': { ...(await import('../agent/claude/sessions/sessions.js')) },
@@ -37,8 +38,10 @@ const real = {
   '../agent/subChats.js': { ...(await import('../agent/subChats.js')) },
   '../agent/spawned.js': { ...(await import('../agent/spawned.js')) },
   '../agent/claude/sessions/savedChat.js': realSavedChat,
-  '../agent/claude/sessions/search.js': { ...(await import('../agent/claude/sessions/search.js')) },
-  '../agent/allChats.js': { ...(await import('../agent/allChats.js')) },
+  '../agent/claude/sessions/search.js': {
+    ...(await import('../agent/claude/sessions/search.js')),
+  },
+  '../agent/allChats.js': realAllChats,
   '../workspace/terminal.js': { ...(await import('../workspace/terminal.js')) },
 };
 afterAll(() => {
@@ -86,6 +89,7 @@ vi.mock('../agent/spawned.js', () => ({
 }));
 vi.mock('../agent/claude/sessions/search.js', () => ({ searchMessages: mocks.searchMessages }));
 vi.mock('../agent/allChats.js', () => ({
+  ...realAllChats,
   searchAll: (words: string[]) => mocks.searchMessages(words),
   listAll: async () => (await mocks.listSessions()).map((s: { summary: string }) => ({ title: s.summary, ...s })),
   markMissing: <T>(list: T[]) => list,
@@ -162,6 +166,40 @@ describe('routes', () => {
       { op: 'delete', unmerged: true },
       { op: 'delete', sessions: ['s'], unmerged: false },
     ]);
+  });
+
+  it('restores the chats it can and says why one stays archived', async () => {
+    mocks.listBin.mockResolvedValue([{ sessionId: 'b', title: 'Shop' }]);
+    mocks.restoreSessions.mockImplementation(async ([id]: string[]) => {
+      if (id === 'b') throw new Error('the disk is full');
+    });
+    const notify = vi.fn();
+    const deps = {
+      host: {
+        req: async () => undefined,
+        notify,
+      } as unknown as RouteDeps['host'],
+    };
+    const body = JSON.stringify({ op: 'restore', ids: ['a', 'b', 'c'] });
+    expect(await call('POST', '/api/sessions/bin', body, deps)).toMatchObject({
+      code: 409,
+      json: {
+        error: 'Could not restore Shop: the disk is full',
+        failed: [{ sessionId: 'b', title: 'Shop', why: 'the disk is full' }],
+      },
+    });
+    expect(notify.mock.calls.map(([n]) => n.sessions)).toEqual([['a'], ['c']]);
+    mocks.restoreSessions.mockReset();
+  });
+
+  it('never deletes every archived chat when no chat is named', async () => {
+    const req = vi.fn();
+    const deps = {
+      host: { req, notify: () => undefined } as unknown as RouteDeps['host'],
+    };
+    expect((await call('POST', '/api/sessions/bin', JSON.stringify({ op: 'delete', ids: [] }), deps)).code).toBe(400);
+    expect((await call('POST', '/api/sessions/bin', JSON.stringify({ op: 'delete' }), deps)).code).toBe(400);
+    expect(req).not.toHaveBeenCalled();
   });
 
   it('marks the row of a sub-chat as unread, tells the host and lists the mark on the row only', async () => {

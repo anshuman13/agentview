@@ -1,5 +1,6 @@
 // The activity bar and the sidebar beside it: the Mordin view (hub pages), GitHub pull requests, Sessions (what needs you,
 // then the chats by project).
+mod all;
 mod folders;
 mod list_page;
 pub mod parts;
@@ -9,6 +10,7 @@ mod rules;
 mod sessions;
 
 use crate::theme::kit::Tip as _;
+pub use all::AllChats;
 use folders::Places;
 pub use folders::chat_place;
 use projects::Stand;
@@ -48,7 +50,7 @@ fn list_w(window: Pixels) -> Pixels {
 }
 
 // The page rows in sidebar order with their titles.
-pub const PAGES: [(Page, &str); 23] = [
+pub const PAGES: [(Page, &str); 24] = [
     (Page::Home, "Home"),
     (Page::Tasks, "Tasks"),
     (Page::Meetings, "Meetings"),
@@ -72,6 +74,7 @@ pub const PAGES: [(Page, &str); 23] = [
     (Page::Design, "Design system"),
     (Page::Sketches, "Sketches"),
     (Page::Needs, "Needs you"),
+    (Page::AllChats, "All chats"),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,6 +104,8 @@ pub enum Page {
     Sketches,
     // Every chat that waits for you.
     Needs,
+    // Any chat, also an archived one.
+    AllChats,
     // Every chat of one project, `Sidebar::project`. Not a page to go to by name.
     Project,
 }
@@ -132,6 +137,7 @@ impl Page {
             Page::Changes => "changes",
             Page::Sketches => "sketches",
             Page::Needs => "needs",
+            Page::AllChats => "all-chats",
             Page::Project => "project",
         }
     }
@@ -155,7 +161,7 @@ impl Page {
 
     // A list of chats, with the Sessions list beside it.
     pub fn lists_chats(self) -> bool {
-        matches!(self, Page::Needs | Page::Project)
+        matches!(self, Page::Needs | Page::AllChats | Page::Project)
     }
 
     // The Board and Projects show the same tasks, with one list of them at the side.
@@ -254,8 +260,10 @@ pub struct Sidebar {
     _places: Entity<Every>,
     // The personal projects show instead of those of work.
     personal: bool,
-    bin: Vec<Binned>,
-    bin_open: bool,
+    // The archived chats, None until they are read.
+    bin: Option<Vec<Binned>>,
+    // The last read of them failed.
+    bin_failed: bool,
     ws_panel: bool,
     // The chat last opened here, shown before its init arrives.
     opened: Option<String>,
@@ -285,7 +293,7 @@ pub struct Sidebar {
     poll: Entity<Every>,
     live: Vec<Saved>,
     now: Now,
-    // The ages and days left as last drawn, which change by themselves.
+    // The ages as last drawn, which change by themselves.
     ages: Vec<String>,
     // Counts what changed in `saved` since a read of it began, which may not have that change yet.
     edits: u64,
@@ -447,8 +455,8 @@ impl Sidebar {
             places: Places::default(),
             _places: places,
             personal: false,
-            bin: Vec::new(),
-            bin_open: false,
+            bin: None,
+            bin_failed: false,
             ws_panel: false,
             opened: None,
             saved: Vec::new(),
@@ -488,13 +496,16 @@ impl Sidebar {
                     cx.notify();
                 }
                 s.keep_lists(pins, mutes, cx);
-                if s.bin != bin {
-                    s.bin = bin;
+                if s.bin_failed != bin.is_err() {
+                    s.bin_failed = bin.is_err();
+                    cx.notify();
+                }
+                if let Some(bin) = bin.ok().filter(|b| s.bin.as_ref() != Some(b)) {
+                    s.bin = Some(bin);
                     cx.notify();
                 }
                 let now = now();
-                let saved = s.saved.iter().map(|c| projects::ago(now - c.last_modified));
-                let ages = saved.chain(s.bin.iter().map(|b| projects::bin_left(b, now))).collect();
+                let ages = s.saved.iter().map(|c| projects::ago(now - c.last_modified)).collect();
                 if s.ages != ages {
                     s.ages = ages;
                     cx.notify();
@@ -600,7 +611,6 @@ impl Sidebar {
         json!({
             "saved": rows.collect::<Vec<_>>(),
             "needsYou": needs.collect::<Vec<_>>(),
-            "bin": self.bin.iter().map(|b| &b.title).collect::<Vec<_>>(),
             "renaming": self.renaming.as_ref().map(|r| r.text(cx)),
             "menu": self.menu_of,
             "note": self.note.as_ref().map(|n| &n.text),
@@ -711,6 +721,9 @@ impl Sidebar {
         if page.is_hub() {
             self.view = View::Codex;
             self.ws_panel = page.has_board() && self.board.is_some();
+        }
+        if page == Page::AllChats {
+            self.poll.update(cx, |p, cx| p.due(cx));
         }
         if page.lists_chats() {
             (self.view, self.ws_panel) = (View::Sessions, false);

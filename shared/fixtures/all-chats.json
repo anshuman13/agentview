@@ -1,0 +1,146 @@
+{
+  "groups": [
+    {
+      "name": "today and the last 7 days are open, older months are closed",
+      "now": "2026-12-25T10:00:00",
+      "chats": [
+        "2026-12-25T09:55:00",
+        "2026-12-25T00:01:00",
+        "2026-12-24T23:59:00",
+        "2026-12-18T00:01:00",
+        "2026-12-17T23:59:00",
+        "2026-12-01T00:00:00",
+        "2026-11-30T23:59:00",
+        "2026-01-01T00:00:00",
+        "2025-12-31T23:59:00",
+        "2024-03-04T08:00:00"
+      ],
+      "expected": [
+        { "label": "Today", "open": true, "rows": 2 },
+        { "label": "Last 7 days", "open": true, "rows": 2 },
+        { "label": "December", "open": false, "rows": 2 },
+        { "label": "2026, January to November", "open": false, "rows": 2 },
+        { "label": "2025", "open": false, "rows": 1 },
+        { "label": "2024", "open": false, "rows": 1 }
+      ]
+    },
+    {
+      "name": "the newest group is open when nothing is recent, as with archived chats",
+      "now": "2026-12-25T10:00:00",
+      "chats": ["2026-12-14T10:00:00", "2026-12-02T10:00:00", "2026-11-20T10:00:00", "2025-10-04T10:00:00"],
+      "expected": [
+        { "label": "December", "open": true, "rows": 2 },
+        { "label": "2026, January to November", "open": false, "rows": 1 },
+        { "label": "2025", "open": false, "rows": 1 }
+      ]
+    },
+    {
+      "name": "one earlier month stands alone",
+      "now": "2026-02-03T10:00:00",
+      "chats": ["2026-01-12T10:00:00"],
+      "expected": [{ "label": "2026, January", "open": true, "rows": 1 }]
+    },
+    {
+      "name": "the last 7 days go over the new year",
+      "now": "2026-01-03T10:00:00",
+      "chats": ["2025-12-28T10:00:00", "2025-12-20T10:00:00"],
+      "expected": [
+        { "label": "Last 7 days", "open": true, "rows": 1 },
+        { "label": "2025", "open": false, "rows": 1 }
+      ]
+    },
+    { "name": "no chats", "now": "2026-01-03T10:00:00", "chats": [], "expected": [] }
+  ],
+  "used": [
+    { "now": "2026-12-25T10:00:00", "at": "2026-12-25T09:59:40", "expected": "now" },
+    { "now": "2026-12-25T10:00:00", "at": "2026-12-25T09:55:00", "expected": "5m" },
+    { "now": "2026-12-25T10:00:00", "at": "2026-12-25T00:30:00", "expected": "9h" },
+    { "now": "2026-12-25T10:00:00", "at": "2026-12-24T23:00:00", "expected": "24 Dec" },
+    { "now": "2026-12-25T10:00:00", "at": "2026-03-04T10:00:00", "expected": "4 Mar" },
+    { "now": "2026-12-25T10:00:00", "at": "2025-03-04T10:00:00", "expected": "4 Mar 2025" }
+  ],
+  "found": {
+    "chats": [
+      { "id": "asks", "title": "Tax on repairs", "at": 5, "state": "needs" },
+      { "id": "works", "title": "Price rules", "at": 4, "state": "running" },
+      { "id": "failed", "title": "Tax report", "at": 3, "state": "failed" },
+      { "id": "old", "title": "Invoice with two TAX rates", "at": 2, "archived": true },
+      { "id": "older", "title": "First calendar", "at": 1, "archived": true }
+    ],
+    "hits": [
+      { "sessionId": "later-part", "parentId": "older", "text": "Two tax rates can wait" },
+      { "sessionId": "works", "text": "The tax rules moved" },
+      { "sessionId": "gone", "text": "tax of a chat that is deleted" }
+    ],
+    "cases": [
+      { "name": "All leaves the archived ones out", "filter": "All", "query": " ", "expected": ["asks", "works", "failed"] },
+      { "name": "Needs you", "filter": "Needs you", "query": "", "expected": ["asks"] },
+      { "name": "Working", "filter": "Working", "query": "", "expected": ["works"] },
+      { "name": "Failed", "filter": "Failed", "query": "", "expected": ["failed"] },
+      { "name": "Archived", "filter": "Archived", "query": "", "expected": ["old", "older"] },
+      {
+        "name": "a search in All finds names and what was said, also in archived chats",
+        "filter": "All",
+        "query": "tax",
+        "expected": ["asks", "works: The tax rules moved", "failed", "old", "older: Two tax rates can wait"]
+      },
+      {
+        "name": "a search keeps to the filter",
+        "filter": "Archived",
+        "query": "tax",
+        "expected": ["old", "older: Two tax rates can wait"]
+      },
+      {
+        "name": "every word stands in the name, in any order",
+        "filter": "All",
+        "query": "rates  invoice",
+        "hits": false,
+        "expected": ["old"]
+      }
+    ]
+  },
+  "question": [
+    {
+      "name": "one chat",
+      "count": 1,
+      "unmerged": [],
+      "title": "Delete this chat for good?",
+      "text": "It can’t be restored after this. The files it changed in your project stay."
+    },
+    {
+      "name": "several",
+      "count": 2,
+      "unmerged": [],
+      "title": "Delete 2 chats for good?",
+      "text": "They can’t be restored after this. The files they changed in your project stay."
+    },
+    {
+      "name": "all of them",
+      "count": null,
+      "unmerged": [],
+      "title": "Delete all archived chats for good?",
+      "text": "They can’t be restored after this. The files they changed in your project stay."
+    },
+    {
+      "name": "one with unmerged work",
+      "count": 1,
+      "unmerged": ["Shop"],
+      "title": "Delete this chat for good?",
+      "text": "“Shop” has changes that are not merged, and they are deleted too. It can’t be restored after this. The files it changed in your project stay."
+    },
+    {
+      "name": "two with unmerged work",
+      "count": 3,
+      "unmerged": ["Shop", "Prices"],
+      "title": "Delete 3 chats for good?",
+      "text": "“Shop” and “Prices” have changes that are not merged, and they are deleted too. They can’t be restored after this. The files they changed in your project stay."
+    },
+    {
+      "name": "many with unmerged work",
+      "count": null,
+      "unmerged": ["A", "B", "C", "D", "E"],
+      "title": "Delete all archived chats for good?",
+      "text": "“A”, “B”, “C” and 2 more have changes that are not merged, and they are deleted too. They can’t be restored after this. The files they changed in your project stay."
+    }
+  ]
+}
