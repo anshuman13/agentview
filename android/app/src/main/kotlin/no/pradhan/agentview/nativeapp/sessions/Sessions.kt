@@ -110,7 +110,7 @@ private fun SessionsBody(
     val list = remember(rows.live, rows.ws) { chatList(sessionGroups(rows.live, rows.ws), System.currentTimeMillis()) }
     PullToRefresh(refreshing, refresh, modifier) {
         when {
-            !list.empty -> Chats(rows, list, onPage)
+            !list.empty -> Chats(rows, list, refresh.takeIf { failed && !offline }, onPage)
             offline -> OfflineChats(rows)
             failed -> LoadFailed(refresh)
             read -> NoChats(rows)
@@ -119,8 +119,9 @@ private fun SessionsBody(
     }
 }
 
+// With onRetry only the open chats are there: the saved ones did not load.
 @Composable
-private fun Chats(rows: SessionRows, list: ChatList, onPage: (String) -> Unit) =
+private fun Chats(rows: SessionRows, list: ChatList, onRetry: (() -> Unit)?, onPage: (String) -> Unit) =
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
         group("Needs you", list.needs.rows) { rows.NeedsRow(it) }
         if (list.needs.more) item(key = "more-needs") { MoreRow("All that need you", { onPage(NEEDS) }) }
@@ -128,6 +129,7 @@ private fun Chats(rows: SessionRows, list: ChatList, onPage: (String) -> Unit) =
         group("Working", list.working) { rows.Listed(it) }
         group("Earlier", list.earlier) { rows.Listed(it) }
         items(list.projects, key = { "more-$it" }) { MoreRow("All in ${folderName(it)}", { onPage(PROJECT + it) }) }
+        if (onRetry != null) item(key = "failed") { LoadFailed(onRetry, small = true) }
         item(key = "all") { MoreRow("All chats", { onPage(ALL) }) }
     }
 
@@ -183,8 +185,8 @@ private fun NoChats(rows: SessionRows) = EmptyState("No chats yet", small = fals
 }
 
 @Composable
-private fun LoadFailed(onRetry: () -> Unit) =
-    EmptyState("The chats could not be loaded.", small = false) { Button("Retry", onRetry) }
+private fun LoadFailed(onRetry: () -> Unit, small: Boolean = false) =
+    EmptyState("The chats could not be loaded.", small = small) { Button("Retry", onRetry) }
 
 // Without the server: the chats this phone keeps a copy of.
 @Composable

@@ -31,6 +31,8 @@ function pack(n: number, said: string[]) {
   fs.mkdirSync(sub, { recursive: true });
   fs.writeFileSync(path.join(sub, 'agent-1.jsonl'), '{}\n');
   fs.writeFileSync(gz(n), Bun.gzipSync(`${said.map(line).join('\n')}\n`));
+  // The date of a file has parts of a millisecond.
+  fs.utimesSync(gz(n), (AT + 0.386) / 1000, (AT + 0.386) / 1000);
 }
 
 beforeAll(async () => {
@@ -60,7 +62,7 @@ describe('a chat packed months ago', () => {
         title: 'Calendar for repairs',
         cwd: '/shop',
         lastModified: AT + 2000,
-        deletedAt: expect.any(Number),
+        deletedAt: AT,
       },
     ]);
     expect(await bin.archivedAs(id(1))).toEqual({});
@@ -86,6 +88,14 @@ describe('a chat packed months ago', () => {
     expect(fs.existsSync(gz(1))).toBe(false);
     const list = await all.listAll(await claude());
     expect(list.map((s) => [s.sessionId, s.lastModified])).toEqual([[id(1), AT + 2000]]);
+  });
+
+  it('keeps its date when it is archived again, also when its file was changed', async () => {
+    const now = new Date();
+    fs.utimesSync(path.join(project(), `${id(1)}.jsonl`), now, now);
+    await (await import('../../archive.js')).archiveChats([id(1)]);
+    expect((await bin.listBin()).map((b) => b.lastModified)).toEqual([AT + 2000]);
+    await bin.restoreSessions([id(1)]);
   });
 
   it('keeps its packed copy and says why when it can not be restored', async () => {

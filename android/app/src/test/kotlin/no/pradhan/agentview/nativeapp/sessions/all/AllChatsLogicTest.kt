@@ -67,6 +67,14 @@ class AllChatsLogicTest {
         }
     }
 
+    @Test fun theFoundWordsStandAtTheStartOfTheLine() {
+        val text = "…shows a week with free and full days, and two tax rates can wait until later"
+        assertEquals("…days, and two tax rates can wait until later", hitLine(text, "two tax rates"))
+        assertEquals("…days, and two tax rates can wait until later", hitLine(text, "rates two"))
+        assertEquals("Two tax rates can wait", hitLine("Two tax rates can wait", "tax"))
+        assertEquals("Nothing of it", hitLine("Nothing of it", "tax"))
+    }
+
     @Test fun theQuestionNamesTheChatsWithUnmergedWork() {
         for (c in fx.list("question")) {
             val got = deleteQuestion(c.getValue("count").jsonPrimitive.intOrNull, c.texts("unmerged"))

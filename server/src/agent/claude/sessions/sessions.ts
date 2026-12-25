@@ -86,15 +86,13 @@ export function ownBranch(tail: string) {
   return undefined;
 }
 
-const ownTail = (all: SDKSessionInfo[]) =>
-  Promise.all(
-    all
-      .filter((x) => x.cwd)
-      .map(async (x) => {
-        const tail = await readTail(x);
-        return { ...x, lastModified: lastMessageTime(tail) ?? x.lastModified, gitBranch: ownBranch(tail) };
-      }),
-  );
+// Used when its last message was: a restore or a new title changes the date of the file.
+async function withTail(x: SDKSessionInfo) {
+  const tail = await readTail(x);
+  return { ...x, lastModified: lastMessageTime(tail) ?? x.lastModified, gitBranch: ownBranch(tail) };
+}
+
+const ownTail = (all: SDKSessionInfo[]) => Promise.all(all.filter((x) => x.cwd).map(withTail));
 
 export function savedSession(x: SDKSessionInfo, summary?: string): SavedSession {
   const firstPrompt = x.firstPrompt?.replace(/\s+/g, ' ').trim().slice(0, 300);
@@ -115,7 +113,7 @@ export function savedSession(x: SDKSessionInfo, summary?: string): SavedSession 
 
 export const sessionInfo = async (id: string) => {
   const x = await getSessionInfo(id);
-  return x ? savedSession(x) : null;
+  return x ? savedSession(await withTail(x)) : null;
 };
 
 export async function renameClaude(id: string, title: string) {

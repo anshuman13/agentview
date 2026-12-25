@@ -544,8 +544,11 @@ impl Sidebar {
         let all = parts::link("all-chats", "All chats", &c)
             .debug_selector(|| "all-chats".into())
             .on_click(cx.listener(|s, _, _, cx| s.open_page(Page::AllChats, cx)));
-        if self.saved.is_empty() && needs.is_none() {
-            return base.children(self.nothing_el(&c, cx)).child(all.mt(tokens::SPACE_12));
+        if self.saved.is_empty() && (self.failed || needs.is_none()) {
+            return base
+                .children(needs)
+                .children(self.nothing_el(&c, cx))
+                .child(all.mt(tokens::SPACE_12));
         }
         base.children(needs)
             .child(parts::heading("Projects", &c).children(personal.map(|p| Self::switch(p, &c, cx))))
@@ -553,7 +556,7 @@ impl Sidebar {
             .child(all)
     }
 
-    // Without chats: they are on their way, there are none, or they did not load.
+    // Without saved chats: they are on their way, there are none, or they did not load.
     fn nothing_el(&self, c: &Colors, cx: &Context<Self>) -> Option<Div> {
         if self.failed {
             let retry = kit::button("sessions-retry", "Retry", c).on_click(cx.listener(|s, _, _, cx| s.load_saved(cx)));

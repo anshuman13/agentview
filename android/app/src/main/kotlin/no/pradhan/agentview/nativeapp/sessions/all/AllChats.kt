@@ -246,7 +246,7 @@ private fun ChatRow(rows: SessionRows, chat: AnyChat, filter: Filter, query: Str
     val deeds = rows.hub.archived
     val picked = deeds.picked
     val archived = "Archived".takeIf { chat.archived && filter == Filter.All }
-    val line = listOfNotNull(archived, chat.hit?.text).joinToString(" · ")
+    val line = listOfNotNull(archived, chat.hit?.let { hitLine(it.text, query) }).joinToString(" · ")
     val canPick = filter == Filter.Archived && !rows.hub.readOnly
     ItemRow(
         chat.title.ifBlank { UNTITLED },

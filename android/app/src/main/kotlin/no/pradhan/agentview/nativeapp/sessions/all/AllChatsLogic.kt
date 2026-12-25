@@ -72,6 +72,18 @@ fun found(chats: List<AnyChat>, hits: List<MessageHit>, query: String, filter: F
         .filter { it.hit != null || matchesWords(words, it.title) }
 }
 
+private const val BEFORE_HIT = 12
+
+// The found line from just before the words, since a phone shows only the start of it.
+fun hitLine(text: String, query: String): String {
+    val places = (listOf(query.trim()) + queryWords(query)).map { text.indexOf(it, ignoreCase = true) }
+    // All the words together, else the first one that is there.
+    val at = places.first().takeIf { it >= 0 } ?: places.filter { it >= 0 }.minOrNull() ?: 0
+    if (at <= BEFORE_HIT) return text
+    val space = text.indexOf(' ', at - BEFORE_HIT)
+    return "…" + text.substring(if (space in 0 until at) space + 1 else at - BEFORE_HIT)
+}
+
 // open is how it stands until you fold it yourself.
 data class TimeGroup<T>(val label: String, val open: Boolean, val rows: List<T>)
 

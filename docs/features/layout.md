@@ -34,7 +34,8 @@ bottom, and the terminal opens over it.
   at the sign says its name and since when. Only one you put off has a second line. The builds a chat started fold under it; those that run, wait on
   you or have news show even when folded. The title has a search
   over the names of chats and projects, which shows every match, and a plus with New chat here (⌘N), the repos without chats and Other folder,
-  and at the foot is a link to [All chats](#all-chats). Up and Down move over the listed rows, Enter opens. The footer has Help, which opens the palette
+  and at the foot is a link to [All chats](#all-chats). Up and Down move over the listed rows, Enter opens. When the saved chats can't be
+  loaded, that is said with Retry under Needs you. The footer has Help, which opens the palette
 - **Projects** are repos: the chats of a repo's worktrees stand under it (`sidebar/folders.rs`). Work or Personal stands beside the name of the group when there
   are both. Pointing at a project shows a plus for a new chat in it and ···, which a right-click opens too: the folder with its branch and "2 uncommitted", and each worktree
   with that or "Merged". A click on one starts a chat there
@@ -205,7 +206,7 @@ On the phone:
   in one group only. A tap opens it, one that needs you at its question
 - A row is its sign, its title, its project and its age. The sign is the chat's own or that of a build it started, whichever
   asks most of you. One you put off has "Later, 14:00" and Answer now
-- Without the Mac the page has the chats it had, or else those saved on this phone. A failed load says so with Retry
+- Without the Mac the page has the chats it had, or else those saved on this phone. A failed load says so with Retry, under the open chats if there are any
 - A long press opens a sheet with Rename, Pin, Mute and Archive, as on the Mac (`sessions/ChatAct.kt`, cases in `shared/fixtures/chat-menu.json`).
   Archive happens at once and a line at the bottom offers Undo; it is off for a chat that works or waits for you. A row swipes right to pin and
   left to archive. A running or waiting chat only swipes right, and nothing swipes or opens in read-only mode
@@ -223,6 +224,7 @@ texts in `shared/fixtures/all-chats.json`).
   newest group are open, and the older ones are closed
 - **Search** finds chats with every word in their name, and from 3 letters also those where it was said, archived ones too
   (`GET /api/sessions/search`). The chats found stand in one list, the last used first, with the line that was found.
+  On the phone that line starts just before the words.
   A click opens the chat at that line, which stands out for 3 seconds (`transcript/found.rs`, phone `chat/old/`; cases in
   `shared/fixtures/found-line.json`). Older messages load until it is there. On the Mac a line from before a `/clear` can't be shown,
   and it says to open the chat on the phone

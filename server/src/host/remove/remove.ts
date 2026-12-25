@@ -13,6 +13,7 @@ import {
   isPacked,
   listBin,
   noteInBin,
+  packedText,
 } from '../../agent/claude/sessions/bin.js';
 import { unpin } from '../../agent/claude/sessions/pins.js';
 import { forgetMarks } from '../../agent/claude/sessions/seen.js';
@@ -100,7 +101,9 @@ const PASTE = /\.mekk\/pastes\/([\w.-]+)/g;
 // The files you attached, but not one that another chat names, such as a copy of this chat.
 async function removePastes(ids: string[]) {
   const files = ids.flatMap((id) => transcriptStores().flatMap((t) => t.path(id) ?? []));
-  const texts = await Promise.all(files.map((f) => readFile(f, 'utf8').catch(() => '')));
+  const read = files.map((f) => readFile(f, 'utf8').catch(() => ''));
+  // A packed chat that was never opened has no other copy.
+  const texts = await Promise.all([...read, ...ids.map(packedText)]);
   const names = new Set(texts.flatMap((t) => [...t.matchAll(PASTE)].map((m) => m[1])));
   for (const name of names) {
     const file = path.join(os.homedir(), '.mekk', 'pastes', name);

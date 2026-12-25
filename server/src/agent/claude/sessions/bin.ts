@@ -6,7 +6,7 @@ import { jsonFile, readJson } from '../../../../../shared/node/json.js';
 import { claudeTranscript } from './chatMentions.js';
 import { withoutKeys } from '../../../../../shared/util.js';
 import { taskSessions } from '../../taskSessions.js';
-export { isPacked } from './packed.js';
+export { isPacked, packedText } from './packed.js';
 import { dropPacked, isPacked, listPacked, packedFolders, packedIds, unpack } from './packed.js';
 
 // half: its messages are being deleted, so it can't come back.

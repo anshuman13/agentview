@@ -50,6 +50,12 @@ export const packedFolders = (id: string) =>
 
 const textOf = async (p: Packed) => (await unzip(await readFile(p.file))).toString('utf8');
 
+// What a packed chat holds, empty for one that is damaged or not packed.
+export async function packedText(id: string) {
+  const p = packedFiles().find((x) => x.id === id);
+  return p ? textOf(p).catch(() => '') : '';
+}
+
 type Line = Omit<MessageHit, 'sessionId'> & { low: string };
 type Known = { chat: BinnedSession; lines: Line[] };
 
@@ -94,7 +100,8 @@ async function readAll() {
     const sig = `${st.size}:${st.mtimeMs}`;
     let hit = known.get(p.file);
     if (hit?.sig !== sig) {
-      hit = { sig, read: readPacked(p, st.mtimeMs) };
+      // Whole, since the phone reads no decimals.
+      hit = { sig, read: readPacked(p, Math.floor(st.mtimeMs)) };
       known.set(p.file, hit);
     }
     all.push(await hit.read);

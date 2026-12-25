@@ -123,20 +123,21 @@ impl RenderOnce for Dialog {
         let focus = c.focus;
         let fill = if deletes { c.err } else { c.primary };
         let for_good = self.for_good;
+        // One or the other: gpui stops on a second hover style.
+        let cancel_button = if for_good {
+            kit::primary("dialog-cancel", "Cancel", "", &c)
+                .border_1()
+                .border_color(c.primary)
+        } else {
+            kit::button("dialog-cancel", "Cancel", &c)
+        };
         let buttons = div()
             .flex()
             .justify_end()
             .gap(tokens::SPACE_8)
             .pt(tokens::SPACE_12)
             .child(
-                kit::button("dialog-cancel", "Cancel", &c)
-                    .when(for_good, |d| {
-                        d.bg(c.primary)
-                            .border_color(c.primary)
-                            .text_color(c.on_primary)
-                            .font_weight(FontWeight::MEDIUM)
-                            .hover(|d| d.opacity(0.9))
-                    })
+                cancel_button
                     .track_focus(&cancel)
                     .focus_visible(move |d| d.border_color(focus))
                     .on_click({
@@ -249,6 +250,7 @@ mod tests {
     struct Page {
         field: FocusHandle,
         deletes: bool,
+        for_good: bool,
         asks: bool,
         said: Vec<&'static str>,
     }
@@ -267,7 +269,11 @@ mod tests {
                 let yes = cx.listener(|p: &mut Self, _, _, cx| p.say("yes", cx));
                 let no = cx.listener(|p: &mut Self, _, _, cx| p.say("no", cx));
                 let d = dialog("ask", "Delete it?", "It is gone after this.", "Delete", yes, no);
-                if self.deletes { d.deletes() } else { d }
+                match (self.for_good, self.deletes) {
+                    (true, _) => d.for_good(),
+                    (_, true) => d.deletes(),
+                    _ => d,
+                }
             });
             div()
                 .size_full()
@@ -292,13 +298,15 @@ mod tests {
             (true, "tab enter", &["no"]),
             (true, "tab tab enter", &["yes"]),
         ];
-        for (deletes, keys, said) in cases {
+        let for_good = cases.iter().filter(|c| c.0).map(|c| (true, c));
+        for (for_good, &(deletes, keys, said)) in cases.iter().map(|c| (false, c)).chain(for_good) {
             let (page, cx) = cx.add_window_view(|window, cx| {
                 let field = cx.focus_handle();
                 field.focus(window, cx);
                 Page {
                     field,
                     deletes,
+                    for_good,
                     asks: true,
                     said: vec![],
                 }

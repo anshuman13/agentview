@@ -192,6 +192,18 @@ describe('a delete', () => {
     expect(fs.readdirSync(at('.mekk/pastes'))).toEqual(['shared.png']);
   });
 
+  it('removes the files attached to a packed chat that was never opened', async () => {
+    const chat = id(8).replace('8888', '5a5a');
+    file('.mekk/pastes/packed.png', 'x');
+    const text = `See ${at('.mekk/pastes/packed.png')} and ${at('.mekk/pastes/shared.png')}`;
+    const line = { type: 'user', uuid: chat, sessionId: chat, cwd: shop, message: { role: 'user', content: text } };
+    fs.mkdirSync(at('.mekk/transcripts/-shop'), { recursive: true });
+    fs.writeFileSync(at(`.mekk/transcripts/-shop/${chat}.jsonl.gz`), Bun.gzipSync(JSON.stringify(line)));
+    expect(await remove.deleteChats([chat])).toEqual({ unmerged: [], failed: [] });
+    expect(traces(chat)).toEqual([]);
+    expect(fs.readdirSync(at('.mekk/pastes'))).toEqual(['shared.png']);
+  });
+
   it('leaves nothing of a Codex and an OpenRouter chat', async () => {
     await archive.archiveChats([CODEX, ROUTER]);
     expect(await remove.deleteChats([CODEX, ROUTER])).toEqual({ unmerged: [], failed: [] });
