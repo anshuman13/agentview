@@ -900,8 +900,11 @@ test('a plan for the night asks its check, a command and a question first, and t
   expect(brief).toContain('"Which colour?" The user decided: Blue, like the logo');
   const run = runs.activeFor(chat.id) as ChatRun;
   expect(liveList().find((c) => c.id === chat.id)).toMatchObject({ pending: 1, quiet: 1 });
+  // The mutes are read before a push goes out.
+  await Bun.sleep(20);
   expect(pushed).not.toHaveBeenCalled();
   tellHeld(run, false);
+  await until(() => expect(pushed).toHaveBeenCalled());
   expect(pushed.mock.calls.map(([title, , text]) => [title, text])).toEqual([
     ['Claude needs you in shop', expect.stringMatching(/^Can it run this command\? ./)],
   ]);
