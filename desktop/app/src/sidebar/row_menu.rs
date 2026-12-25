@@ -246,7 +246,7 @@ impl Sidebar {
         if let Some(id) = note.archived.clone() {
             let undo = kit::toast_action("chat-undo", "Undo").on_click(cx.listener(move |s, _, _, cx| {
                 s.note = None;
-                s.restore(id.clone(), cx);
+                s.undo_archive(id.clone(), cx);
                 cx.notify();
             }));
             return Some(kit::toast(note.text.clone(), undo, window, c).into_any_element());

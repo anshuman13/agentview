@@ -123,12 +123,12 @@ function couldNot(what: string, left: Deleted['failed']) {
 }
 
 // Takes each chat back with the builds it started. One that fails stays archived and leaves the others alone.
-async function restoreRows(d: RouteDeps, rows: string[]) {
+async function restoreRows(d: RouteDeps, rows: string[], undo = false) {
   const left: Deleted['failed'] = [];
   for (const row of rows) {
     const ids = await rowOf(row);
     try {
-      await restoreSessions(ids);
+      await restoreSessions(ids, undo);
       d.host.notify({ op: 'restored', sessions: ids });
     } catch (err) {
       const title = (await listBin()).find((b) => ids.includes(b.sessionId))?.title ?? '';
@@ -206,8 +206,9 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       return left.length ? couldNot('restore', left) : { ok: true };
     }, binBody),
     'ANY /api/sessions/bin': entry(async () => binRows(await listBin(), await listLinks())),
-    'POST /api/sessions/restore': entry(async ({ url }) => {
-      const [left] = await restoreRows(d, [url.searchParams.get('id') ?? '']);
+    // undo=1: the Undo of an Archive.
+    'POST /api/sessions/restore': entry(async ({ url: { searchParams: q } }) => {
+      const [left] = await restoreRows(d, [q.get('id') ?? ''], q.get('undo') === '1');
       return left ? failed(409, left.why) : { ok: true };
     }),
     'ANY /api/sessions': entry(async () => {

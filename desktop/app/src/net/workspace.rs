@@ -11,6 +11,7 @@ const SEARCH_WAIT: Duration = Duration::from_secs(60);
 // The server takes them one by one, with their worktrees.
 const DELETE_WAIT: Duration = Duration::from_mins(30);
 const BIN: &str = "/api/sessions/bin";
+const RESTORE: &str = "/api/sessions/restore";
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
@@ -123,7 +124,13 @@ impl Api {
     }
 
     pub fn restore(&self, id: &str) -> Result<(), String> {
-        self.json_call("POST", "/api/sessions/restore", &[("id", id)], &Value::Null, WAIT)
+        self.json_call("POST", RESTORE, &[("id", id)], &Value::Null, WAIT)
+            .map(|_| ())
+    }
+
+    // Right after Archive: the chat goes back to its place, where a restored one comes first.
+    pub fn undo_archive(&self, id: &str) -> Result<(), String> {
+        self.json_call("POST", RESTORE, &[("id", id), ("undo", "1")], &Value::Null, WAIT)
             .map(|_| ())
     }
 }

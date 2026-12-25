@@ -179,8 +179,9 @@ class Api(
         call(url("/api/sessions?id=${enc(sessionId)}&archive${if (only) "&only" else ""}").delete())
     }
 
-    suspend fun restore(sessionId: String) {
-        call(url("/api/sessions/restore?id=${enc(sessionId)}").post("".toRequestBody()))
+    // undo: right after Archive, so the chat goes back to its place, where a restored one comes first.
+    suspend fun restore(sessionId: String, undo: Boolean = false) {
+        call(url("/api/sessions/restore?id=${enc(sessionId)}${if (undo) "&undo=1" else ""}").post("".toRequestBody()))
     }
 
     suspend fun bin() = list("/api/sessions/bin", BinnedSession.serializer())

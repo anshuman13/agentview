@@ -102,6 +102,19 @@ describe('a chat you restored', () => {
     expect(await archived(Date.now() + ARCHIVE_MS + 60_000)).toBe(true);
   });
 
+  it('keeps the time it had when you undo an archive, also that of an earlier restore', async () => {
+    const [never, before] = [id(1, 1), id(2, 1)];
+    await archive.archiveChats([before]);
+    await bin.restoreSessions([before]);
+    const was = await bin.restoredAt();
+    await archive.archiveChats([never, before]);
+    await bin.restoreSessions([never, before], true);
+    expect(await bin.restoredAt()).toEqual(was);
+    expect(was[never]).toBeUndefined();
+    const binned = await bin.binnedIds();
+    expect([never, before].some((s) => binned.has(s))).toBe(false);
+  });
+
   it('counts as used when you took it back, unless it was used after that', () => {
     const chat = (sessionId: string, lastModified: number) => ({
       sessionId,

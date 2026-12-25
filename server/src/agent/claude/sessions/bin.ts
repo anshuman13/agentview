@@ -96,7 +96,8 @@ export const helperWorktrees = async (id: string) => {
 };
 
 // Every packed one is put back before anything is taken out of the bin, so a failure leaves all of them archived.
-export async function restoreSessions(ids: string[]) {
+// undo: right after Archive, so the chat keeps the time it had and stands where it was.
+export async function restoreSessions(ids: string[], undo = false) {
   const archived = await binnedIds();
   const mine = ids.filter((id) => archived.has(id));
   if (!mine.length) return;
@@ -104,10 +105,11 @@ export async function restoreSessions(ids: string[]) {
     throw new Error('Part of this chat is deleted already');
   await readable(mine);
   const now = Date.now();
-  await restored.update((all) => ({
-    ...Object.fromEntries(Object.entries(all).filter(([, at]) => now - at < ARCHIVE_MS)),
-    ...Object.fromEntries(mine.map((id) => [id, now])),
-  }));
+  if (!undo)
+    await restored.update((all) => ({
+      ...Object.fromEntries(Object.entries(all).filter(([, at]) => now - at < ARCHIVE_MS)),
+      ...Object.fromEntries(mine.map((id) => [id, now])),
+    }));
   await store.update((list) => list.filter((b) => !mine.includes(b.sessionId)));
   for (const id of mine) await dropPacked(id);
 }

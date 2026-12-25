@@ -160,11 +160,11 @@ fun Hub.archive(sessionId: String, build: Boolean = false) = write(
     workspace.value = workspace.value.let { w -> w.copy(saved = w.saved.filter { it.sessionId != sessionId }) }
     refreshWorkspace(force = true)
     loadBin()
-    undoable.tryEmit(Undoable("Chat archived") { restore(sessionId, row, pinned) })
+    undoable.tryEmit(Undoable("Chat archived") { undoArchive(sessionId, row, pinned) })
 }
 
-private fun Hub.restore(sessionId: String, row: SavedSession?, pinned: Boolean) = write(RESTORE_FAILED) {
-    api.restore(sessionId)
+private fun Hub.undoArchive(sessionId: String, row: SavedSession?, pinned: Boolean) = write(RESTORE_FAILED) {
+    api.restore(sessionId, undo = true)
     if (row != null) workspace.value = withRestored(workspace.value, row, pinned)
     if (pinned) attempt { api.pin(sessionId, true) }
     if (row == null) refreshWorkspace(force = true)

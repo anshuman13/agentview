@@ -592,10 +592,12 @@ impl Sidebar {
         }
     }
 
-    pub(super) fn restore(&mut self, id: String, cx: &mut Context<Self>) {
+    pub(super) fn undo_archive(&mut self, id: String, cx: &mut Context<Self>) {
         let api = self.store.read(cx).api();
         cx.spawn(async move |this, cx| {
-            let done = cx.background_spawn(async move { api.restore(&id).map(|_| id) }).await;
+            let done = cx
+                .background_spawn(async move { api.undo_archive(&id).map(|_| id) })
+                .await;
             let _ = this.update(cx, |s, cx| match done {
                 Ok(id) => {
                     s.unlist(Some(&[id]));
