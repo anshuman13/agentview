@@ -12,6 +12,7 @@ import type { AnswerDeps } from './answer.js';
 import { type JobCard, newCard, type RoutineCard, whenWords } from './card.js';
 import { JOB_ALLOWED } from './jobRun.js';
 import { JOB_MS, jobRunner } from './jobs.js';
+import { keepPhoto } from './photos.js';
 import { routineTaps } from './routines.js';
 import { answerer } from './thread.js';
 import { guard } from './tools.js';
@@ -20,7 +21,7 @@ type Options = Parameters<AnswerDeps['ask']>[2];
 type Handlers = Record<string, { handler: (a: unknown, extra: unknown) => Promise<{ content: { text: string }[] }> }>;
 type Call = {
   account: string;
-  prompt: string;
+  prompt: unknown;
   options: Options;
   ms: number;
   signal: AbortSignal;
@@ -58,7 +59,7 @@ const answers = (text: string): Script =>
   };
 
 function fake(script: Script) {
-  const ask = (account: string, prompt: string, options: Options, ms: number, _job: unknown, signal: AbortSignal) => {
+  const ask = (account: string, prompt: unknown, options: Options, ms: number, _job: unknown, signal: AbortSignal) => {
     const { codex } = options.mcpServers as unknown as { codex: { instance: { _registeredTools: Handlers } } };
     const tools = codex.instance._registeredTools;
     const tool = async (name: string, input: unknown) => (await tools[name].handler(input, {})).content[0].text;
@@ -194,6 +195,23 @@ describe('a job', () => {
     expect(card('j')).toMatchObject({ ask: null, said: [{ reply: 'Ask them for a smaller room' }] });
     expect(String(fields('j').sources)).not.toContain('made-up');
     expect(JSON.parse(String(fields('j').sources))).toHaveLength(1);
+  });
+
+  it('looks at the photo of an answer, and says so when it is gone', async () => {
+    job('j');
+    await settled(asks());
+    const data = Buffer.from('shelf').toString('base64');
+    const name = await keepPhoto(data, 'image/jpeg');
+    const gone = '00000000-0000-4000-8000-000000000000.jpg';
+    tap('j', { state: 'asked', answer: `This lock [Image: ${name}] [Image: ${gone}] [Image: ../assistant.db]` });
+    await settled(answers('Here.'));
+    const [words, , image] = calls[1].prompt as Record<string, unknown>[];
+    expect(words.text).toContain(
+      'This lock (Photo 1, below) (a photo that could not be opened) [Image: ../assistant.db]',
+    );
+    expect(image).toEqual({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } });
+    expect(calls[1].prompt).toHaveLength(3);
+    expect(fields('j')).toMatchObject({ state: 'done', answer: 'Here.' });
   });
 
   it('asks again after Stop and Try again at its question, without a run', async () => {

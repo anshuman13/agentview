@@ -103,8 +103,12 @@ private fun readUri(ctx: Context, uri: Uri) = ctx.contentResolver.openInputStrea
 }
 
 @Composable
-fun PhotoButton(hub: Hub, onUploading: (Int) -> Unit, onPath: (String) -> Unit) =
-    IconBtn("device-camera", "Take photo", rememberAttach(hub, onUploading, onPath = onPath).takePhoto)
+fun PhotoButton(hub: Hub, onUploading: (Int) -> Unit, keep: suspend (ByteArray) -> String?, onMark: (String) -> Unit) =
+    IconBtn(
+        "device-camera",
+        "Take photo",
+        rememberAttach(hub, onUploading, { _, _, bytes -> keep(bytes) }, onPath = onMark).takePhoto
+    )
 
 private suspend fun Hub.attachBytes(name: String, mime: String, bytes: ByteArray) =
     attach(name, mime, bytes)?.let { attachMark(mime, it) }

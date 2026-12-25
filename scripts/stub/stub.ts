@@ -1230,6 +1230,7 @@ const GET: Record<string, (u: URL) => unknown> = {
       : [],
   '/api/chat/subchats': () => [],
   '/api/assistant/changes': (u) => hubSync(JSON.stringify({ since: Number(u.searchParams.get('since')) })),
+  '/api/assistant/photo': () => ({ name: '00000000-0000-4000-8000-000000000001.jpg' }),
   '/api/assistant/transcripts/search': searchTranscripts,
   '/api/assistant/transcript': (u) => transcript(u) ?? json({ error: 'No transcript' }, 404),
   '/api/board': boardInfo,

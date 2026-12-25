@@ -147,8 +147,8 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
 - **A question that failed** says why, and when a usage limit ends. It has Try again, as a stopped one has, while no other
   question runs
 - **A longer job** is one card (`JobCard.kt`, `RowCardView.kt`) with its steps, which are done and Stop. It asks with
-  "Waiting for you", up to two choices and Stop beside its title. Meanwhile the box answers it, as the Answer chip shows; a tap on
-  the chip makes the text a task or a question again. The result has Open, and Make a task until one is made. A failed or stopped
+  "Waiting for you", up to two choices and Stop beside its title. Meanwhile the box answers it, also with a photo in it,
+  as the Answer to Mordin chip shows; a tap on the chip goes to Ask something new and Task. The result has Open, and Make a task until one is made. A failed or stopped
   job has Try again. Work on code has Start session, which opens a new session on the Mac with the text filled in; when it
   comes beside a result the button is in the open result. A job holds back neither questions nor Mordin's next card
 - **A proposed routine** (`RoutineCard.kt`) has its name, its time in words and when it tells you, with Change and Start. Nothing is
@@ -165,7 +165,7 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
 
 Text that ends in ? or starts with what, how, can and the like is a question; anything else becomes a task
 (`shared/fixtures/question.json`, on the phone `codex/AskModeLogic.kt`). On the desktop a question opens a new chat, on the
-phone it goes to the thread, and only one with a photo opens a chat. A chat gets
+phone it goes to the thread, and only one with a photo opens a chat, unless a job waits for an answer. A chat gets
 the open items and the recent meetings' commitments (work), or the next days of personal meetings (personal), in the
 guessed profile. Typed text shows the Task or Ask the agent and Work or Personal chips, and a tap switches each; on the
 desktop an empty bar shows one recipe on Home and Tasks, none elsewhere: Prep
@@ -178,7 +178,9 @@ stays; the chat opens once the server has it.
 On the phone the bar is under the thread and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as
 Add task reads it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type. Under
 Tasks the message after it has Undo, and a question goes to the Mordin tab. A photo or a canned question from / is
-always for Claude unless you tap the chip. Messages show above the bar and above a chat's composer, also with the
+always for Claude unless you tap the chip or a job waits for the photo. A photo stays on the phone until Send
+(`codex/overview/AskPhoto.kt`) and goes before the words. When it does not arrive, both stay in the box under "Not sent" with
+the reason and Retry. Messages show above the bar and above a chat's composer, also with the
 keyboard open. On the desktop a new task is undated.
 
 The phone's bar also has a mic. Phone dictation keeps listening through pauses until tapped again, or a minute without a

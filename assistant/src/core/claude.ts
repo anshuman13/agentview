@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { query, type Options } from '@anthropic-ai/claude-agent-sdk';
+import { query, type Options, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { Account } from '../../../shared/protocol.js';
 import { getMeta, setMeta } from './db.js';
 import { ymd } from '../../../shared/util.js';
@@ -141,9 +141,15 @@ export function connectedServers(account: Account) {
   });
 }
 
+type Content = SDKUserMessage['message']['content'];
+
+async function* message(content: Content): AsyncGenerator<SDKUserMessage> {
+  yield { type: 'user', parent_tool_use_id: null, session_id: '', message: { role: 'user', content } };
+}
+
 export async function* ask(
   account: Account,
-  prompt: string,
+  prompt: Content,
   options: Options,
   timeoutMs = ASK_TIMEOUT_MS,
   jobId?: string,
@@ -169,7 +175,7 @@ export async function* ask(
     abortController.abort();
   }, timeoutMs);
   const q = query({
-    prompt,
+    prompt: typeof prompt === 'string' ? prompt : message(prompt),
     options: {
       persistSession: false,
       settingSources: [],

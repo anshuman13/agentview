@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.codex.thread
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import no.pradhan.agentview.nativeapp.chat.composer.IMAGE_MARK
 import no.pradhan.agentview.nativeapp.codex.AskMode
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.askMode
@@ -120,9 +119,8 @@ fun waitingJob(rows: List<Row>, profile: String?): Row? = rows
     .filter { (profile == null || it.profile == profile) && jobData(it).ask != null }
     .maxByOrNull { it.times["state"] ?: it.updatedAt }
 
-// Typed text is the answer until the chip is tapped. Only a chat can look at a photo.
-fun answersJob(text: String, picked: AskMode?, job: Row?) =
-    job != null && picked == null && !IMAGE_MARK.containsMatchIn(text)
+// What is in the box is the answer until the chip is tapped.
+fun answersJob(picked: AskMode?, job: Row?) = job != null && picked == null
 
 // A tap on the chip. While a job waits it goes round: the answer, what the text reads as, the other one.
 fun nextPick(text: String, picked: AskMode?, job: Row?): AskMode? {

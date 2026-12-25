@@ -26,6 +26,7 @@ import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.net.URLEncoder
+import java.util.Base64
 
 // until is when the usage limit that caused it ends, reason the server's own word for why.
 class ApiError(message: String, val code: Int = 0, val until: Long? = null, val reason: String? = null) :
@@ -220,6 +221,18 @@ class Api(
             put("text", text)
         }
         return call(url("/api/assistant/gmail/reply").post(body.toString().toRequestBody(json)), long).decodeToString()
+    }
+
+    // Where the hub has it, for an answer to a job.
+    suspend fun jobPhoto(file: File, mime: String): String {
+        val body = withContext(Dispatchers.IO) {
+            buildJsonObject {
+                put("mime", mime)
+                put("data", Base64.getEncoder().encodeToString(file.readBytes()))
+            }.toString()
+        }
+        val answer = call(url("/api/assistant/photo").post(body.toRequestBody(json)), slow).decodeToString()
+        return protocolJson.parseToJsonElement(answer).jsonObject["name"]!!.jsonPrimitive.content
     }
 
     suspend fun changeDraft(profile: String, id: String, draft: String, text: String): String {

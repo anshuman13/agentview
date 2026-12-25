@@ -65,6 +65,7 @@ import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.board.BoardPlace
 import no.pradhan.agentview.nativeapp.codex.board.SketchChanges
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
+import no.pradhan.agentview.nativeapp.codex.overview.AskSend
 import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
 import no.pradhan.agentview.nativeapp.codex.setup.SetupState
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
@@ -258,6 +259,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     fun setCodexDraft(text: String) { saved["codexDraft"] = text }
 
     val codexUploads = MutableStateFlow(0)
+    val askSend = MutableStateFlow(AskSend())
 
     val api = Api({ origin.value }, client)
 

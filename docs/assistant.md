@@ -116,6 +116,8 @@ row then changes its `kind`. An app that does not know the new kind skips the ro
   of running time; waiting for you does not count. Its own tools only change its card: `show_steps`, `ask_me` and `offer_session`.
 - To ask you something a job ends its run with its notes on the card and `state` `waiting`. The phone answers by writing the choice or the
   typed text in `answer` with `state` `asked`, and a new run goes on from the notes. A job asks at most 3 times, and not in its last 5 minutes.
+- A photo in an answer goes first with `POST /photo` (`thread/photos.ts`), which keeps it 90 days in `photos` beside the database and
+  gives its name. The answer names it as `[Image: <name>]`, and each later run of the job sees the photo. One that is gone is said to be.
 - Stop writes `stopped` and Try again writes `asked`, as for a question. A job stopped while it waited asks its question again. A job that a
   restart cut off starts again once; a second cut fails it.
 - Work on code is not run. It gives a `job` that is `done` with a `session` to start on the Mac.

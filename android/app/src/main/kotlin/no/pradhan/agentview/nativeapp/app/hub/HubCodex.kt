@@ -68,21 +68,24 @@ fun Hub.askCodex(question: String, profile: String): Boolean {
         return false
     }
     if (asking) return false
-    asking = true
-    notify("Opening a new Ask chat")
     viewModelScope.launch {
-        try {
-            val id = sendCodex(question, profile)?.first
-            if (id == null) {
-                notify("The Ask chat did not open, the question was not sent")
-            } else {
-                link.value = DeepLink(chat = id)
-            }
-        } finally {
-            asking = false
-        }
+        if (!openAsk(question, profile)) notify("The Ask chat did not open, the question was not sent")
     }
     return true
+}
+
+// False when the chat did not open, so nothing was sent.
+internal suspend fun Hub.openAsk(question: String, profile: String): Boolean {
+    if (asking) return false
+    asking = true
+    notify("Opening a new Ask chat")
+    try {
+        val id = sendCodex(question, profile)?.first
+        if (id != null) link.value = DeepLink(chat = id)
+        return id != null
+    } finally {
+        asking = false
+    }
 }
 
 // The finished answer to a question put to a new Ask chat, or a failure that says why there is none.

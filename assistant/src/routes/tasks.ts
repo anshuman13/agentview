@@ -20,7 +20,8 @@ import {
   saveAutopilot,
 } from '../slack/autopilot.js';
 import { errText } from '../../../shared/util.js';
-import { body, readJson, send, type HubCtx, type Routes } from './http.js';
+import { keepPhoto } from '../thread/photos.js';
+import { body, fail, readJson, send, type HubCtx, type Routes } from './http.js';
 
 function taskAction(act: typeof finishTask) {
   return ({ res, url, getDb }: HubCtx) => {
@@ -49,6 +50,17 @@ export const taskRoutes: Routes = {
       send(c.res, 200, await parseTask(data.text.trim()));
     } catch (err) {
       send(c.res, 502, { error: errText(err) });
+    }
+  },
+
+  // A photo for an answer to a job. The answer then names it as [Image: <name>].
+  'POST /photo': async (c) => {
+    const data = await body<{ mime?: unknown; data?: unknown }>(c, 5_000_000);
+    if (!data) return;
+    try {
+      send(c.res, 200, { name: await keepPhoto(data.data, data.mime) });
+    } catch (err) {
+      fail(c.res, err);
     }
   },
 

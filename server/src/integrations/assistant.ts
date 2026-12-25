@@ -49,6 +49,7 @@ const ROUTES: Record<string, Route> = {
   'GET /history': { timeout: 30_000, params: [always('who')] },
   'POST /sync': { timeout: 30_000, body: true },
   'POST /parse': { timeout: 30_000, body: true },
+  'POST /photo': { timeout: 60_000, body: true },
   'POST /autopilot': { timeout: 30_000, body: true },
   'POST /autopilot/leave': { timeout: 30_000, params: [always('id')] },
   'POST /calendar/block': { timeout: 120_000, body: true },

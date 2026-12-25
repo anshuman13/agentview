@@ -19,11 +19,12 @@ enum class AskMode(val label: String) {
     val other get() = if (this == Ask) Task else Ask
 }
 
-// What Send does with the ask box's text; a tap on the chip wins over the rule.
-fun askMode(text: String, picked: AskMode?) = picked ?: if (isQuestion(text)) AskMode.Ask else AskMode.Task
+// What Send does with the ask box's text; a tap on the chip wins over the rule. A photo is something to look at.
+fun askMode(text: String, picked: AskMode?) =
+    picked ?: if (IMAGE_MARK.containsMatchIn(text) || isQuestion(text)) AskMode.Ask else AskMode.Task
 
 // Where the text goes: a task and its card, a question in the thread, a new chat, which can look at a photo, or a job
-// that waits for an answer (thread/JobCard.kt).
+// that waits for an answer, which can look at one too (thread/JobCard.kt).
 enum class SendTo { Task, Thread, Chat, Answer }
 
 fun sendTo(text: String, mode: AskMode) = when {

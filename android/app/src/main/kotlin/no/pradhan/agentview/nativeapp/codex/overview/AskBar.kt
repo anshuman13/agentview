@@ -23,6 +23,7 @@ import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.codexProfile
+import no.pradhan.agentview.nativeapp.app.hub.openAsk
 import no.pradhan.agentview.nativeapp.chat.composer.PhotoButton
 import no.pradhan.agentview.nativeapp.chat.composer.appendWord
 import no.pradhan.agentview.nativeapp.chat.voice.Dictation
@@ -48,6 +49,8 @@ import no.pradhan.agentview.nativeapp.codex.thread.jobTitle
 import no.pradhan.agentview.nativeapp.codex.thread.nextPick
 import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
 import no.pradhan.agentview.nativeapp.codex.thread.waitingJob
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipTone
 import no.pradhan.agentview.nativeapp.ui.Group
@@ -91,12 +94,12 @@ fun AskBar(
     val ops = remember(hub) { ThreadOps(hub.codex) }
     val running = remember(st.thread, profile, st.reached) { runningQuestion(st.thread, profile, st.reached) }
     val box = rememberBox(hub, st, text, pickedMode, profile, from)
-    // A canned question or a photo is for Claude, whatever its words are.
+    // A canned question is for Claude, whatever its words are.
     val fill = { t: String ->
         pickedMode = AskMode.Ask
         hub.setCodexDraft(t)
     }
-    val send = { way: SendTo -> sendText(hub, st, ops, box, way, target, from) }
+    val send = { way: SendTo -> Sender(hub, st, ops, target, from).send(box, way) }
     val usual = { if (send(box.to)) tabAfter(box.to, from)?.let(onTab) }
     Column(modifier.aboveSnacks(hub.shell.snackFloor)) {
         if (!blank) {
@@ -106,10 +109,11 @@ fun AskBar(
             }
         }
         AskRecipes(text, fill)
+        NotSent(hub, text, usual)
         if (box.changes != null) {
-            AskField(hub, text, box.to, placeholder, fill, null, changeDraft(hub, box.changes, text, send))
+            AskField(hub, text, box.to, placeholder, null, changeDraft(hub, box.changes, text, send))
         } else {
-            AskField(hub, text, box.to, box.placeholder(placeholder), fill, stopOf(ops, running, box), usual)
+            AskField(hub, text, box.to, box.placeholder(placeholder), stopOf(ops, running, box), usual)
         }
     }
 }
@@ -118,12 +122,13 @@ fun AskBar(
 // the thread answers or changes either.
 private data class Box(val text: String, val picked: AskMode?, val job: HubRow?, val draft: OpenDraft?) {
     private val mode = askMode(text, picked)
-    private val answers = answersJob(text, picked, job)
+    private val answers = answersJob(picked, job)
     val to = if (answers) SendTo.Answer else sendTo(text, mode)
     val changes = draft?.takeIf { changesDraft(text, picked, true) }
     val chip = when {
-        answers -> "Answer"
+        answers -> "Answer to Mordin"
         changes != null -> "Change draft"
+        job != null && mode == AskMode.Ask -> "Ask something new"
         else -> mode.label
     }
     val next get() = if (job != null) nextPick(text, picked, job) else nextPick(text, picked, draft != null)
@@ -154,25 +159,34 @@ private fun rememberBox(
 private fun stopOf(ops: ThreadOps, running: HubRow?, box: Box): (() -> Unit)? =
     running?.takeIf { showsStop(box.text, box.to, true) }?.let { q -> { ops.stop(q) } }
 
-// False when it was not saved; the text then stays in the box.
-private fun sendText(
-    hub: Hub,
-    st: CodexState,
-    ops: ThreadOps,
-    box: Box,
-    to: SendTo,
-    profile: String,
-    from: Tab
-): Boolean {
-    val text = box.text
-    val sent = when (to) {
-        SendTo.Task -> addTask(hub, ops, text, profile, from)
-        SendTo.Thread -> ops.ask(text.trim(), profile)
-        SendTo.Chat -> hub.askCodex(askIn(st, text.trim(), profile), profile)
-        SendTo.Answer -> ops.answer(box.job, text)
+// Sends what is in the box, for the tab it stands on.
+private class Sender(val hub: Hub, val st: CodexState, val ops: ThreadOps, val profile: String, val from: Tab) {
+    // False when it was not saved, or a photo goes first; the text then stays in the box.
+    fun send(box: Box, to: SendTo): Boolean {
+        val text = box.text
+        if (hasPhoto(text)) {
+            hub.sendWithPhotos(text, to) { words -> withPhoto(box, to, words) }
+            return false
+        }
+        val sent = when (to) {
+            SendTo.Task -> addTask(hub, ops, text, profile, from)
+            SendTo.Thread -> ops.ask(text.trim(), profile)
+            SendTo.Chat -> hub.askCodex(question(text), profile)
+            SendTo.Answer -> ops.answer(box.job, text)
+        }
+        if (sent) clearBox(hub, text)
+        return sent
     }
-    if (sent) clearBox(hub, text)
-    return sent
+
+    private fun question(text: String) = askIn(st, text.trim(), profile)
+
+    // The words of a text whose photo has arrived. Why not when they did not go.
+    private suspend fun withPhoto(box: Box, to: SendTo, words: String): String? = when (to) {
+        SendTo.Task -> "It could not be saved".takeUnless { addTask(hub, ops, words, profile, from) }
+        SendTo.Answer -> "Mordin no longer waits for this answer".takeUnless { ops.answer(box.job, words) }
+        SendTo.Chat, SendTo.Thread ->
+            "The Ask chat did not open".takeUnless { hub.openAsk(question(words), profile) }
+    }
 }
 
 // Null while the draft is being changed or goes out. send takes a text that was not about the draft its usual way.
@@ -180,6 +194,20 @@ private fun changeDraft(hub: Hub, draft: OpenDraft, text: String, send: (SendTo)
     if (draft.reply.busy) return null
     return {
         hub.replies.change.write(draft, text.trim()) { way -> if (way == null) clearBox(hub, text) else send(way) }
+    }
+}
+
+@Composable
+private fun NotSent(hub: Hub, text: String, onRetry: () -> Unit) {
+    val send by hub.askSend.collectAsStateWithLifecycle()
+    val why = send.failed?.takeIf { send.text == text } ?: return
+    Row(
+        Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("Not sent: $why", Modifier.weight(1f), style = Type.subheadline, color = av.err)
+        Button("Retry", onRetry, size = ButtonSize.Sm)
     }
 }
 
@@ -229,25 +257,25 @@ private fun AskField(
     text: String,
     to: SendTo,
     placeholder: String,
-    onPhoto: (String) -> Unit,
     onStop: (() -> Unit)?,
     onSend: (() -> Unit)?
 ) {
     val uploading by hub.codexUploads.collectAsStateWithLifecycle()
-    val ready = text.isNotBlank() && uploading == 0 && onSend != null
+    val sending by hub.askSend.collectAsStateWithLifecycle()
+    val ready = text.isNotBlank() && uploading == 0 && !sending.busy && onSend != null
     val dictation = remember { Dictation() }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         verticalAlignment = Alignment.Bottom
     ) {
-        PhotoButton(hub, { n -> hub.codexUploads.update { it + n } }) { mark ->
-            onPhoto(appendWord(hub.codexDraft.value, "$mark "))
+        PhotoButton(hub, { n -> hub.codexUploads.update { it + n } }, hub::keepAskPhoto) { mark ->
+            hub.setCodexDraft(appendWord(hub.codexDraft.value, "$mark "))
         }
         TextField(
             text,
             hub::setCodexDraft,
             Modifier.weight(1f),
-            placeholder = if (uploading > 0) "Uploading image…" else placeholder,
+            placeholder = if (uploading > 0) "Adding the photo…" else placeholder,
             maxLines = MAX_LINES,
             pill = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
