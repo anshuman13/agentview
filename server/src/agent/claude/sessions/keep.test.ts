@@ -6,6 +6,7 @@ import { ARCHIVE_MS } from '../../../../../shared/protocol.js';
 import { stubEnv, unstubAllEnvs } from '../../../../../testing.js';
 
 let home: string;
+let archive: typeof import('../../archive.js');
 let bin: typeof import('./bin.js');
 let pins: typeof import('./pins.js');
 let sessions: typeof import('./sessions.js');
@@ -32,6 +33,7 @@ beforeAll(async () => {
     fs.mkdirSync(cwd);
     for (const n of [1, 2, 3]) transcript(cwd, id(p, n));
   }
+  archive = await import('../../archive.js');
   bin = await import('./bin.js');
   pins = await import('./pins.js');
   sessions = await import('./sessions.js');
@@ -52,14 +54,14 @@ describe('no chat is lost', () => {
   it('lists every transcript in three projects in Sessions or the Bin', async () => {
     const all = PROJECTS.flatMap((p) => [1, 2, 3].map((n) => id(p, n))).sort();
     expect(await listed()).toEqual(all);
-    for (const p of PROJECTS) await pins.removeChat(id(p, 2), false);
+    await archive.archiveChats(PROJECTS.map((p) => id(p, 2)));
     expect((await bin.listBin()).map((b) => b.sessionId).sort()).toEqual(PROJECTS.map((p) => id(p, 2)));
     expect(await listed()).toEqual(all);
   });
 
   it('keeps a binned chat pinned, so Restore brings it back pinned', async () => {
     await pins.pin(id(1, 3));
-    expect(await pins.removeChat(id(1, 3), false)).toEqual({ purged: false });
+    expect(await archive.archiveChats([id(1, 3)])).toEqual([id(1, 3)]);
     expect(await pins.listPins()).toContain(id(1, 3));
     await bin.restoreSessions([id(1, 3)]);
     expect((await bin.listBin()).map((b) => b.sessionId)).not.toContain(id(1, 3));
@@ -68,7 +70,7 @@ describe('no chat is lost', () => {
 
   it('drops the pin when a chat is deleted for good', async () => {
     await pins.pin(id(2, 3));
-    expect(await pins.removeChat(id(2, 3), true)).toEqual({ purged: true });
+    await pins.removeChat(id(2, 3));
     expect(await pins.listPins()).not.toContain(id(2, 3));
   });
 });

@@ -175,11 +175,13 @@ The rules both clients or the server apply:
 - **Bin**: Archive moves a chat to the bin for 7 days. After that its transcript and subagent folder move to
   `~/.mekk/transcripts/<cwd-slug>/<id>.jsonl.gz`; Delete for good and Empty bin delete them instead
   (`server/src/agent/claude/sessions/bin.ts`). Hours left follow `shared/fixtures/bin-left.json`
+- **Archive is the same for Claude, Codex and OpenRouter chats** (`agent/archive.ts`): it only adds an entry to `~/.mekk/bin.json`, and
+  every list leaves out what is in there. Undo and Restore take the entry out. Codex's own archive is not used.
 - **An archived chat can be read.** It opens without its agent, a message to it is refused, and an open one stands in no list
   (`archived` on the session and the live chat, `until` is the day it goes). The search finds archived chats too and marks them.
   A packed one gets its messages back beside Claude's other chats when it opens. Its packed copy goes only once it is restored, so a
   restore that fails leaves it as it was and says why (`packed.ts`)
-- **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats,
+- **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats, Codex threads that Mekk never ran,
   open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`). A chat you restore counts its week
   from that day (`~/.mekk/restored.json`)
 - **Worktrees**: deleting a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's

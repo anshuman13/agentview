@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { deleteSession, getSessionInfo } from '@anthropic-ai/claude-agent-sdk';
-import { ARCHIVE_MS, BIN_MS, type BinnedSession } from '../../../../../shared/protocol.js';
+import { ARCHIVE_MS, BIN_MS, type BinnedSession, type SavedSession } from '../../../../../shared/protocol.js';
 import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { jsonFile, readJson } from '../../../../../shared/node/json.js';
@@ -71,29 +71,23 @@ export async function readable(ids: string[]) {
   for (const id of ids) await unpack(id);
 }
 
-export const removeSession = async (id: string, purge: boolean) => {
-  const ours = await forgetThread(id);
-  if (ours || isCodexId(id)) await codexArchive(id);
-  if (ours) return { purged: true };
-  let purged = true;
-  await store.update(async (list) => {
-    const info = await getSessionInfo(id);
-    if (!info) return list.filter((b) => b.sessionId !== id);
-    if (purge) {
-      await deleteSession(id, { dir: info.cwd });
-      return list.filter((b) => b.sessionId !== id);
-    }
-    purged = false;
-    const entry = {
-      sessionId: id,
-      title: info.summary,
-      cwd: info.cwd ?? '',
-      lastModified: info.lastModified,
-      deletedAt: Date.now(),
-    };
-    return [...list.filter((b) => b.sessionId !== id), entry];
-  });
-  return { purged };
+export const binChats = (chats: SavedSession[], now = Date.now()) =>
+  store.update((list) => [
+    ...list.filter((b) => !chats.some((s) => s.sessionId === b.sessionId)),
+    ...chats.map(({ sessionId, title, cwd, lastModified }) => ({
+      sessionId,
+      title,
+      cwd,
+      lastModified,
+      deletedAt: now,
+    })),
+  ]);
+
+export const removeSession = async (id: string) => {
+  if ((await forgetThread(id)) || isCodexId(id)) await codexArchive(id);
+  const info = await getSessionInfo(id);
+  if (info) await deleteSession(id, { dir: info.cwd });
+  await store.update((list) => list.filter((b) => b.sessionId !== id));
 };
 
 export const helperWorktrees = async (id: string) => {

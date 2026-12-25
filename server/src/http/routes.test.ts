@@ -12,6 +12,7 @@ const mocks = {
   createWorktree: vi.fn(),
   listSessions: vi.fn(),
   removeChat: vi.fn(),
+  archiveChats: vi.fn(async (ids: string[]) => ids),
   listBin: vi.fn(),
   listTerminals: vi.fn(),
   listLinks: vi.fn(async (): Promise<object> => ({})),
@@ -60,6 +61,7 @@ vi.mock('../agent/claude/sessions/sessions.js', () => ({
   renameClaude: vi.fn(async () => false),
   fileTail: vi.fn(),
 }));
+vi.mock('../agent/archive.js', () => ({ archiveChats: mocks.archiveChats }));
 vi.mock('../agent/claude/sessions/pins.js', () => ({ removeChat: mocks.removeChat, pinsRoute: vi.fn() }));
 vi.mock('../agent/claude/sessions/bin.js', () => ({
   listBin: mocks.listBin,
@@ -128,7 +130,6 @@ beforeEach(() => {
 
 describe('routes', () => {
   it("removes the worktrees of a deleted chat's subagents at once, and stops its build", async () => {
-    mocks.removeChat.mockResolvedValue({ purged: false });
     mocks.helperWorktrees.mockImplementation(async (id: string) =>
       id === 's' ? [{ path: '/r/.claude/worktrees/agent-a', branch: 'worktree-agent-a' }] : [],
     );
@@ -200,7 +201,7 @@ describe('routes', () => {
 
   it('does not delete one build while it is running', async () => {
     mocks.groupOf.mockResolvedValue(['b', 'b2']);
-    mocks.removeChat.mockClear();
+    mocks.archiveChats.mockClear();
     const closeByUser = vi.fn();
     const deps = (state: string) =>
       ({
@@ -212,8 +213,7 @@ describe('routes', () => {
     expect(r.code).toBe(409);
     expect(r.json).toEqual({ error: 'This build is running. Stop it first.' });
     expect(closeByUser).not.toHaveBeenCalled();
-    expect(mocks.removeChat).not.toHaveBeenCalled();
-    mocks.removeChat.mockResolvedValue({ purged: false });
+    expect(mocks.archiveChats).not.toHaveBeenCalled();
     expect((await call('DELETE', '/api/sessions?id=b&archive&only', undefined, deps('paused'))).json).toEqual({
       purged: false,
     });

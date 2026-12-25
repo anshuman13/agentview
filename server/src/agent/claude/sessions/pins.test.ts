@@ -31,14 +31,14 @@ describe('pins', () => {
   it('removing a chat for good drops its mute too', async () => {
     await mutes.mute('m');
     await mutes.mute('n');
-    await pins.removeChat('m', true);
+    await pins.removeChat('m');
     expect(await mutes.listMutes()).toEqual(['n']);
   });
 
   it('removing a chat drops only its pin', async () => {
     await pins.pin('x');
     await pins.pin('y');
-    await pins.removeChat('x', true);
+    await pins.removeChat('x');
     expect(await pins.listPins()).toEqual(['y', 'b', 'a']);
   });
 });

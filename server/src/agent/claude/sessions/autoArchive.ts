@@ -1,8 +1,10 @@
 import { ARCHIVE_MS } from '../../../../../shared/protocol.js';
-import { listBin, restoredAt } from './bin.js';
+import { binnedIds, restoredAt } from './bin.js';
 import { log } from '../../../log.js';
-import { listPins, removeChat } from './pins.js';
-import { listSessions } from './sessions.js';
+import { listPins } from './pins.js';
+import { listAll } from '../../allChats.js';
+import { archiveChats } from '../../archive.js';
+import { codexSessions } from '../../codex/threads.js';
 import { listLinks } from '../../subChats.js';
 import { listSpawned } from '../../spawned.js';
 import { rootOf, type SubLinks } from '../../../../../shared/chat/subChats.js';
@@ -42,19 +44,23 @@ export const idleChats = (
 };
 
 export async function archivePass(busy: Set<string>, close: (sessionId: string) => Promise<void>, now = Date.now()) {
-  const [list, pins, bin, links, spawned, restored] = await Promise.all([
-    listSessions({ limit: 1000 }),
+  const [all, threads, pins, binned, links, spawned, restored] = await Promise.all([
+    listAll(),
+    codexSessions(),
     listPins(),
-    listBin(),
+    binnedIds(),
     listLinks(),
     listSpawned(),
     restoredAt(),
   ]);
+  // Codex also lists the threads that Mekk never ran. Those stay as they are.
+  const ours = new Set(threads.map((x) => x.sessionId));
+  const list = all.filter((x) => x.provider !== 'codex' || ours.has(x.sessionId));
   // The week of a chat you took back begins that day.
   const used = list.map((x) => ({ ...x, lastModified: Math.max(x.lastModified, restored[x.sessionId] ?? 0) }));
-  for (const id of idleChats(used, new Set([...busy, ...pins, ...bin.map((b) => b.sessionId)]), links, now, spawned)) {
+  for (const id of idleChats(used, new Set([...busy, ...pins, ...binned]), links, now, spawned)) {
     await close(id);
-    await removeChat(id, false);
+    await archiveChats([id], list);
   }
 }
 

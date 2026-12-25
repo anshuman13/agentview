@@ -10,6 +10,7 @@ import { isProvider, provider, providerOf, providerOptions, strategyOf } from '.
 import { cancelSignIn, sendSignInCode, signInView, startSignIn } from '../agent/signIn.js';
 import { mcpGroups, setMcpGroup } from '../agent/mcpGroups.js';
 import { binnedIds, emptyBin, helperWorktrees, listBin, restoreSessions } from '../agent/claude/sessions/bin.js';
+import { archiveChats } from '../agent/archive.js';
 import { mutesRoute } from '../agent/mutes.js';
 import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
@@ -76,6 +77,26 @@ const sketchAsk = ({ searchParams: q }: URL): SketchAsk => ({
   screen: q.get('screen') ?? '',
 });
 
+// Archives a chat with its sub-chats and builds, or deletes them for good (purge).
+async function removeRow(d: RouteDeps, { searchParams: q }: URL) {
+  // only: one build of a row, with its sub-chats, and not the chat that started it.
+  const row = q.get('id') ?? '';
+  const only = q.has('only');
+  const ids = await (only ? groupOf(row) : rowOf(row));
+  const chats = ids.map((id) => d.bySession(id)).filter((c) => c !== undefined);
+  // Deleting one build never ends a build that is still running.
+  if (only && d.runs().some((r) => r.kind === 'build' && r.state === 'running' && chats.includes(r.chatId)))
+    return failed(409, 'This build is running. Stop it first.');
+  await stopBuilds(d, ids);
+  for (const chat of chats) await d.closeByUser(chat);
+  for (const id of ids) for (const w of await helperWorktrees(id)) await removeHelperWorktree(w);
+  const purge = q.has('purge');
+  if (purge) for (const id of ids) await removeChat(id);
+  const archived = purge ? [] : await archiveChats(ids);
+  void deleteTrees(ids).catch((err) => log('worktree', 'could not remove the worktree of a deleted chat', err));
+  return { purged: !archived.length };
+}
+
 export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   // Pins and mutes are the same on every device, so a change goes to all of them.
   const kept = async <T>(method: string, done: Promise<T>) => {
@@ -87,28 +108,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'ANY /api/runs': entry(() => d.runs()),
     // A host still on older code does not know the op and answers nothing.
     'GET /api/crons': entry(async () => (await d.host.req<ChatCron[] | undefined>({ op: 'crons' })) ?? []),
-    'DELETE /api/sessions': entry(async ({ url }) => {
-      const results = [];
-      // only: one build of a row, with its sub-chats, and not the chat that started it.
-      const row = url.searchParams.get('id') ?? '';
-      const ids = await (url.searchParams.has('only') ? groupOf(row) : rowOf(row));
-      // Deleting one build never ends a build that is still running.
-      const chats = ids.map((id) => d.bySession(id)).filter(Boolean);
-      if (
-        url.searchParams.has('only') &&
-        d.runs().some((r) => r.kind === 'build' && r.state === 'running' && chats.includes(r.chatId))
-      )
-        return failed(409, 'This build is running. Stop it first.');
-      await stopBuilds(d, ids);
-      for (const id of ids) {
-        const opened = d.bySession(id);
-        if (opened) await d.closeByUser(opened);
-        for (const w of await helperWorktrees(id)) await removeHelperWorktree(w);
-        results.push(await removeChat(id, url.searchParams.has('purge')));
-      }
-      void deleteTrees(ids).catch((err) => log('worktree', 'could not remove the worktree of a deleted chat', err));
-      return results[0];
-    }),
+    'DELETE /api/sessions': entry(({ url }) => removeRow(d, url)),
     'POST /api/sessions/rename': entry(
       async ({ url, body }) => {
         const id = url.searchParams.get('id');

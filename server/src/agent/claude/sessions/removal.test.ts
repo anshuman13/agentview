@@ -6,10 +6,8 @@ const ROOT = path.resolve(import.meta.dir, '../../../../..');
 const DIRS = ['server/src', 'assistant/src', 'shared'];
 const CALL = /\b(removeSession|removeChat|deleteSession)\(/g;
 
-// The user's Delete (openRoutes), the week-idle auto-archive and the Bin's expiry or Empty (bin.ts, through pins.ts)
-// are the only removers.
+// The user's Delete (openRoutes) and the Bin's Empty (bin.ts, through pins.ts) are the only removers.
 const ALLOWED: Record<string, string[]> = {
-  'server/src/agent/claude/sessions/autoArchive.ts': ['removeChat'],
   'server/src/agent/claude/sessions/bin.ts': ['deleteSession', 'deleteSession'],
   'server/src/agent/claude/sessions/pins.ts': ['removeSession'],
   'server/src/http/openRoutes.ts': ['removeChat'],
@@ -25,7 +23,7 @@ const files = (dir: string): string[] =>
 const removers = (src: string) => [...src.matchAll(CALL)].map((m) => m[1]);
 
 describe('chat removal', () => {
-  it('has no caller beyond Delete, auto-archive and the Bin', () => {
+  it('has no caller beyond Delete and the Bin', () => {
     const found = Object.fromEntries(
       DIRS.flatMap(files).flatMap((f) => {
         const calls = removers(readFileSync(path.join(ROOT, f), 'utf8'));
