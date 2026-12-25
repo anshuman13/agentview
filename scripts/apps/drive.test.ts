@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, expect, test } from 'bun:test';
-import { type Driven, runSteps, told } from './drive';
+import { told } from './answer';
+import { type Driven, runSteps } from './drive';
 import { macCrash } from './mac';
 import { crashIn } from './phone';
 import { parseSteps } from './steps';

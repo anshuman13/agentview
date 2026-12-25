@@ -14,6 +14,9 @@ const FILE = path.join(DIR, 'state.json');
 
 export type Ports = { port: number; mac: number; phone: number };
 
+// What launch was asked to open: a page or chat, and the stub's states in their order.
+export type Start = { page?: string; states: string[] };
+
 // `build` is the hash of the Mac app's source, or of the APK that is installed.
 export type Launched = {
   // Its own port, for the states, and the one each app talks to.
@@ -21,6 +24,8 @@ export type Launched = {
   mac?: Proc & { bridge: number; build: string };
   emulator?: Proc & { port: number };
   phone?: { bridge: number; build: string };
+  // Of the stub that runs, all launches together.
+  start?: Start;
 };
 
 export const load = (): Launched => (existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {});

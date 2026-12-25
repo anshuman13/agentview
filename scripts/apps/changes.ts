@@ -21,7 +21,7 @@ function shown(screen: string): Shown[] {
 }
 
 // A running time: "6m 9s", "2.4s", "0:09".
-const CLOCK = /(?:\d+(?:\.\d+)?\s?(?:ms|h|m|s|min|sec)(?![a-z])\s?)+|\d+:\d\d/gi;
+export const CLOCK = /(?:\d+(?:\.\d+)?\s?(?:ms|h|m|s|min|sec)(?![a-z])\s?)+|\d+:\d\d/gi;
 
 // What a screen says, the same while only a clock on it runs. Without places, since a clock moves the text beside it.
 export const timeless = (screen: string) =>

@@ -1,18 +1,22 @@
 // Drive: runs steps in the apps that launch opened, both apps at the same time, and says what each step changed.
 import { parseArgs } from 'node:util';
+import { answerOf, newMistakes, type Result, told } from './answer';
 import { changes, timeless } from './changes';
 import { serialOf } from './emulator';
+import { openAfresh } from './launch';
 import { macBridge, macCrash, macLog, startMac } from './mac';
 import { killPhone, phoneBridge, phoneCrash, startPhone } from './phone';
 import { isAlive, stop } from './processes';
-import { type Launched, load } from './state';
+import { fileOf, writeSaved } from './saved';
+import { type Launched, load, type Start } from './state';
 import { type App, parseSteps, type Step, STEPS } from './steps';
-import { answers, setState, type Write, writesOf } from './stub';
+import { answers, setState, writesOf } from './stub';
 import { Usage } from './usage';
 
-export const USAGE = `usage: apps.ts drive ["<steps for both>"] [--mac "<steps>"] [--phone "<steps>"]
+export const USAGE = `usage: apps.ts drive ["<steps for both>"] [--mac "<steps>"] [--phone "<steps>"] [--save <name>]
 ${STEPS}
-  steps are parted by ; and a text with a ; in it stands in quotes: 'click "Allow"; type hello; key Enter'`;
+  steps are parted by ; and a text with a ; in it stands in quotes: 'click "Allow"; type hello; key Enter'
+  --save opens the apps again as launch did, with empty data, runs the steps there and keeps them for retest`;
 
 // What Drive needs of one running app.
 export type Driven = {
@@ -24,18 +28,6 @@ export type Driven = {
   connected: () => Promise<boolean>;
   // The stub's own port.
   stub: number;
-};
-
-export type Result = {
-  step: string;
-  seconds: number;
-  said: string;
-  changes: string[];
-  writes: Write[];
-  // What the screen still waited for.
-  unrest?: string;
-  // Why the app's steps end here.
-  problem?: string;
 };
 
 export function driven(launched: Launched, app: App): Driven {
@@ -113,7 +105,17 @@ async function act({ act: a }: Step, on: Driven): Promise<string> {
   }
 }
 
-async function one(step: Step, before: string, on: Driven): Promise<[Result, string]> {
+// The text on the screen and, in a saved run, its layout mistakes.
+type Screen = { text: string; layout: string[] };
+
+async function look(on: Driven, saved: boolean): Promise<Screen> {
+  const text = await on.bridge('read');
+  // Behind a system dialog the phone has no answer, and says so.
+  const layout = saved ? await on.bridge('inspect').catch(message) : '';
+  return { text, layout: layout.split('\n').filter(Boolean) };
+}
+
+async function one(step: Step, before: Screen, on: Driven, saved: boolean): Promise<[Result, Screen]> {
   const began = performance.now();
   const sent = (await writesOf(on.stub)).length;
   const result: Result = { step: step.text, seconds: 0, said: '', changes: [], writes: [] };
@@ -122,8 +124,9 @@ async function one(step: Step, before: string, on: Driven): Promise<[Result, str
     result.said = await act(step, on);
     const waits = await rest(on, step.act.kind === 'restore' || step.act.kind === 'restart');
     if (waits) result.unrest = waits;
-    after = await on.bridge('read');
-    result.changes = changes(before, after);
+    after = await look(on, saved);
+    result.changes = changes(before.text, after.text);
+    result.layout = newMistakes(before.layout, after.layout);
   } catch (e) {
     result.problem = message(e);
   }
@@ -149,68 +152,98 @@ export async function answered(on: Driven, word: string): Promise<string> {
   throw new Error(`${dead}, start it again with: bun scripts/apps.ts launch --${on.app}\n${crash}`.trim());
 }
 
-// In their order, up to the first that misses.
-export async function runSteps(steps: Step[], on: Driven) {
+async function runFrom(screen: Screen, steps: Step[], on: Driven, saved: boolean) {
   const results: Result[] = [];
-  let screen = await answered(on, 'read');
+  let before = screen;
   for (const step of steps) {
-    const [result, after] = await one(step, screen, on);
-    screen = after;
+    const [result, after] = await one(step, before, on, saved);
+    before = after;
     results.push(result);
     if (result.problem) break;
   }
   return results;
 }
 
-const LONGEST_BODY = 600;
-function sentLine({ method, path, body, refused }: Write): string {
-  const cut = body.length > LONGEST_BODY ? `${body.slice(0, LONGEST_BODY)}…` : body;
-  return `sent ${method} ${path}${refused ? ` (refused with ${refused})` : ''} ${cut}`.trim();
+// In their order, up to the first that misses.
+export const runSteps = async (steps: Step[], on: Driven) =>
+  runFrom({ text: await answered(on, 'read'), layout: [] }, steps, on, false);
+
+// The same for a saved run, whose first result is the screen before the steps.
+export async function runSaved(steps: Step[], on: Driven): Promise<Result[]> {
+  await answered(on, 'read');
+  const began = performance.now();
+  const unrest = await rest(on, false);
+  const screen = await look(on, true);
+  const seconds = (performance.now() - began) / 1000;
+  const shown = { changes: changes('', screen.text), layout: screen.layout, writes: [] };
+  const start: Result = { step: 'the start', seconds, said: '', ...shown, ...(unrest && { unrest }) };
+  return [start, ...(await runFrom(screen, steps, on, true))];
 }
 
-export function told(app: App, n: number, r: Result): string {
-  const lines = [
-    r.said,
-    ...(r.problem ? [`stopped: ${r.problem}`] : []),
-    ...(r.unrest ? [`not at rest: ${r.unrest}`] : []),
-    ...(r.problem || r.changes.length ? r.changes : ['no text changed']),
-    ...r.writes.map(sentLine),
-  ];
-  const inside = lines.filter(Boolean).flatMap((line) => line.split('\n'));
-  return [`${app} ${n}: ${r.step} (${r.seconds.toFixed(1)} s)`, ...inside.map((line) => `  ${line}`)].join('\n');
+type Plan = { app: App; steps: Step[] }[];
+
+// One app after the other: at the same time, which one the stub hears first would change the answers.
+export async function runAfresh(launched: Launched, start: Start, plan: Plan) {
+  const apps = plan.map(({ app }) => app);
+  await openAfresh(launched, start, apps);
+  const ran: { app: App; results: Result[] }[] = [];
+  for (const { app, steps } of plan) ran.push({ app, results: await runSaved(steps, driven(launched, app)) });
+  return ran;
 }
 
-function plan(args: string[]): [App, Step[]][] {
+function options(args: string[]): { plan: Plan; save?: string } {
   try {
     const { values, positionals } = parseArgs({
       args,
       allowPositionals: true,
-      options: { mac: { type: 'string' }, phone: { type: 'string' } },
+      options: { mac: { type: 'string' }, phone: { type: 'string' }, save: { type: 'string' } },
     });
+    if (values.save !== undefined) fileOf(values.save);
     const both = positionals.join('; ');
-    const of = (app: App): [App, Step[]] => [app, parseSteps(app, [both, values[app]].filter(Boolean).join('; '))];
-    const steps = [of('mac'), of('phone')].filter(([, s]) => s.length);
-    if (!steps.length) throw new Error('no steps');
-    return steps;
+    const of = (app: App) => ({ app, steps: parseSteps(app, [both, values[app]].filter(Boolean).join('; ')) });
+    const plan = [of('mac'), of('phone')].filter(({ steps }) => steps.length);
+    if (!plan.length) throw new Error('no steps');
+    return { plan, save: values.save };
   } catch (e) {
     throw new Usage(message(e));
   }
 }
 
+// `results` are those of the steps alone.
+function toldAll(app: App, steps: Step[], results: Result[]): string[] {
+  const missed = steps.length - results.length;
+  const lines = results.map((r, i) => told(app, i + 1, r));
+  if (missed) lines.push(`${app}: ${missed} more ${missed === 1 ? 'step' : 'steps'} not done`);
+  if (results.at(-1)?.problem) process.exitCode = 1;
+  return lines;
+}
+
+async function driveAndSave(launched: Launched, plan: Plan, name: string): Promise<string> {
+  const { start } = launched;
+  if (!start) throw new Error('nothing to start from, open the apps first with: bun scripts/apps.ts launch');
+  const ran = await runAfresh(launched, start, plan);
+  const apps = ran.map(({ app, results }, i) => ({
+    app,
+    steps: plan[i].steps.map((s) => s.text),
+    answers: results.map(answerOf),
+  }));
+  writeSaved(name, { start, apps });
+  const lines = ran.flatMap(({ app, results }, i) => toldAll(app, plan[i].steps, results.slice(1)));
+  return [...lines, `saved, run them again with: bun scripts/apps.ts retest ${name}`].join('\n');
+}
+
 export async function driveWord(args: string[]): Promise<string> {
-  const steps = plan(args);
+  const { plan, save } = options(args);
   const launched = load();
-  const apps = steps.map(([app, own]) => ({ app, own, on: driven(launched, app) }));
+  if (save) return driveAndSave(launched, plan, save);
+  const apps = plan.map(({ app, steps }) => ({ app, steps, on: driven(launched, app) }));
   const ran = await Promise.all(
-    apps.map(async ({ app, own, on }) => {
-      const results = await runSteps(own, on).catch((e) => message(e));
-      if (typeof results === 'string') return { ok: false, lines: [`${app}: ${results}`] };
-      const missed = own.length - results.length;
-      const lines = results.map((r, i) => told(app, i + 1, r));
-      if (missed) lines.push(`${app}: ${missed} more ${missed === 1 ? 'step' : 'steps'} not done`);
-      return { ok: !results.at(-1)?.problem, lines };
+    apps.map(async ({ app, steps, on }) => {
+      const results = await runSteps(steps, on).catch(message);
+      if (typeof results !== 'string') return toldAll(app, steps, results);
+      process.exitCode = 1;
+      return [`${app}: ${results}`];
     }),
   );
-  if (ran.some((r) => !r.ok)) process.exitCode = 1;
-  return ran.flatMap((r) => r.lines).join('\n');
+  return ran.flat().join('\n');
 }

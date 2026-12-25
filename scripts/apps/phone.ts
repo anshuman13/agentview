@@ -1,8 +1,8 @@
 // The phone app: the debug build on this worktree's emulator, reached through its test connection.
 import path from 'node:path';
 import { freePort, local, testPort } from './address';
-import { adb, SDK } from './emulator';
-import { run, until } from './processes';
+import { adb, SDK, serialOf } from './emulator';
+import { isAlive, run, until } from './processes';
 import { buildOf, type Launched, REPO, save } from './state';
 
 const PKG = 'no.pradhan.agentview.native';
@@ -76,6 +76,14 @@ export async function startPhone(serial: string, bridge: number, stub: number, l
 }
 
 export const killPhone = (serial: string) => adb(serial, ['shell', 'am', 'force-stop', PKG]);
+
+// Takes the app off with its data. The next launch installs it with its permissions, which clearing would take away.
+export async function clearPhone(launched: Launched) {
+  const { emulator, phone } = launched;
+  delete launched.phone;
+  save(launched);
+  if (phone && isAlive(emulator)) await adb(serialOf(emulator.port), ['uninstall', PKG]);
+}
 
 // The app's first crash since it was started: its message and the calls that led to it.
 export const phoneCrash = async (serial: string) =>

@@ -3,10 +3,11 @@ import { mkdirSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { local } from './address';
 import { openEmulator } from './emulator';
-import { buildMac, macBridge, openMac } from './mac';
-import { buildPhone, openPhone, phoneBridge, phoneLink } from './phone';
-import { stop } from './processes';
-import { DIR, forget, type Launched, load } from './state';
+import { buildMac, clearMac, macBridge, openMac } from './mac';
+import { buildPhone, clearPhone, openPhone, phoneBridge, phoneLink } from './phone';
+import { isAlive, stop } from './processes';
+import { DIR, forget, type Launched, load, type Start, save } from './state';
+import type { App } from './steps';
 import { openStub, setState } from './stub';
 import { Usage } from './usage';
 
@@ -48,13 +49,26 @@ const unrest = (settled: Promise<string>) =>
   );
 
 export async function launchWord(args: string[]): Promise<string> {
-  const { page, states, mac, phone } = options(args);
+  const { mac, phone, ...start } = options(args);
   const launched = load();
-  if (page === 'stop') {
+  if (start.page === 'stop') {
     const said = await stopAll(launched);
     forget();
     return said;
   }
+  return openApps(launched, start, [...(mac ? ['mac' as const] : []), ...(phone ? ['phone' as const] : [])]);
+}
+
+// Only these apps, on a new stub and with empty data, so that the same start shows the same screens.
+export async function openAfresh(launched: Launched, start: Start, apps: App[]): Promise<string> {
+  await Promise.all([stop(launched.stub), clearMac(launched), clearPhone(launched)]);
+  return openApps(launched, start, apps);
+}
+
+async function openApps(launched: Launched, { page, states: asked }: Start, apps: App[]): Promise<string> {
+  const [mac, phone] = [apps.includes('mac'), apps.includes('phone')];
+  // The chats with a build on the engine are not in an idle stub's list.
+  const states = page && /^b\d$/.test(page) && !asked.includes('builds') ? ['builds', ...asked] : asked;
   // A name the phone does not know is said before anything compiles.
   if (phone && page) phoneLink(page);
   const began = performance.now();
@@ -62,11 +76,11 @@ export async function launchWord(args: string[]): Promise<string> {
   const at = page ? ` on ${page}` : '';
 
   const ready = (async () => {
+    const earlier = isAlive(launched.stub) ? launched.start : undefined;
     const ports = await openStub(launched);
-    const { port } = ports;
-    // The chats with a build on the engine are not in an idle stub's list.
-    if (page && /^b\d$/.test(page)) await setState(port, 'builds');
-    for (const state of states) await setState(port, state);
+    for (const state of states) await setState(ports.port, state);
+    launched.start = { page: page ?? earlier?.page, states: [...(earlier?.states ?? []), ...states] };
+    save(launched);
     return ports;
   })();
   const onMac = async () => {

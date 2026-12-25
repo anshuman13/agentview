@@ -36,6 +36,13 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
   in its place (`~`), and the requests that app sent. An icon counts as text; a text that only moved does not. A step that
   misses lists the texts that show and ends that app's steps, a crash comes with its message and stack, and both exit
   with 1. A screen that never came to rest says what it waits for, and the steps go on.
+- `drive --save <name> "<steps>"` keeps the steps and their answers in `.retest/` of this worktree, and
+  `bun scripts/apps.ts retest <name>` runs them again, after a fix for example, and names each step that answers
+  differently, or says that nothing changed. Both open the apps anew from what `launch` was given (page and states), with
+  a new stub and empty data, so give all steps from there, a state set by an earlier `drive` too. An app without steps is
+  closed.
+- A saved run does one app after the other, Mac first, and also keeps the screen before the first step and the layout
+  mistakes each step brings. Ids, times and places are no difference, so a changed duration is not found either.
 - `bun scripts/apps.ts inspect` lists the layout mistakes on the screen each running app shows: text that is cut or
   overlaps, and what is partly outside the screen. Text shortened with an ellipsis comes apart, since it can be meant.
   An app without mistakes says so in one line. Mistakes exit with 0, an app that gives no answer with 1.

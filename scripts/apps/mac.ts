@@ -10,6 +10,7 @@ import { DIR, type Launched, REPO, save, sourceHash } from './state';
 export const WINDOW = { width: 1440, height: 900 };
 
 const LOG = path.join(DIR, 'mac.log');
+const DATA = path.join(DIR, 'mac');
 const COPY = path.join(DIR, 'agentview');
 const NEWER = `${COPY}.new`;
 const DESKTOP = path.join(REPO, 'desktop');
@@ -61,11 +62,10 @@ function settings(data: string, server: string) {
 // Starts the copy with the data it had. The one before it must be gone.
 export async function startMac(launched: Launched, build: string, stub: number): Promise<number> {
   const bridge = launched.mac?.bridge ?? (await freePort());
-  const data = path.join(DIR, 'mac');
-  settings(data, local(stub));
+  settings(DATA, local(stub));
   const env = {
     AGENTVIEW_SERVER: local(stub),
-    AGENTVIEW_DATA_DIR: data,
+    AGENTVIEW_DATA_DIR: DATA,
     AGENTVIEW_BRIDGE_PORT: String(testPort(bridge)),
     AGENTVIEW_HIDDEN: '1',
     // Counts as shown, or the hidden window would hold back what it draws.
@@ -90,6 +90,12 @@ export async function openMac(launched: Launched, build: string, stub: number): 
   // Moved into place: macOS can stop a program whose file was written over.
   if (existsSync(NEWER)) renameSync(NEWER, COPY);
   return startMac(launched, build, stub);
+}
+
+// Ends the copy and removes its data.
+export async function clearMac(launched: Launched) {
+  await stop(launched.mac);
+  rmSync(DATA, { recursive: true, force: true });
 }
 
 // What this run of the app printed.
