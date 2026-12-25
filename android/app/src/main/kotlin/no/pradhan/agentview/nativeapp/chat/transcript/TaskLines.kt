@@ -40,6 +40,7 @@ import no.pradhan.agentview.nativeapp.chat.running.workTime
 import no.pradhan.agentview.nativeapp.codex.memory.MemorySheet
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ChatSign
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.SignIcon
@@ -190,6 +191,30 @@ internal fun Working(hub: Hub, view: ChatView, cwd: String) {
         WorkArc(Modifier.size(Tokens.icon), av.needsYou)
         Text(line.text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
         line.since?.let { Text(workTime(now - it), style = Type.footnote, color = av.fgMuted) }
+    }
+}
+
+// What the last turn finished, under its reply, and the way to the rest.
+@Composable
+internal fun FinishedThings(titles: List<String>, onAllWork: () -> Unit) = Column(
+    Modifier.fillMaxWidth().padding(top = Tokens.sp4)
+) {
+    Divider(color = av.border, thickness = Tokens.hairline)
+    Column(Modifier.padding(top = Tokens.sp4)) {
+        titles.forEach { title ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = Tokens.touchSm).semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
+            ) {
+                SignIcon(ChatSign.Ready, label = "Done")
+                Text(title, Modifier.weight(1f), style = Type.body, color = av.fg)
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClick = onAllWork),
+            contentAlignment = Alignment.CenterStart
+        ) { Text("All work", style = Type.body, color = av.fgMuted) }
     }
 }
 

@@ -703,6 +703,7 @@ impl Shell {
     // Fields save when they lose the focus, which a quit or another Mac does not wait for.
     fn save_typed(&mut self, cx: &mut Context<Self>) {
         self.drafts.update(cx, |d, _| d.write());
+        self.transcript.update(cx, |t, cx| t.save_place(cx));
         self.hub.update(cx, |h, _| h.quitting = true);
         self.tasks.update(cx, |p, cx| p.save_typed(cx));
         self.meetings.update(cx, |p, cx| p.save_typed(cx));

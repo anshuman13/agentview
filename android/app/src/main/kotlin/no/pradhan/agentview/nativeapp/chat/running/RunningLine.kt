@@ -40,7 +40,7 @@ import no.pradhan.agentview.nativeapp.ui.select
 internal fun Running(hub: Hub, talk: ChatTalk, withChats: Boolean) {
     val work = talk.work
     val reading = rememberReading(hub)
-    val here = talk.view.events.isNotEmpty()
+    val here = talk.view.events.isNotEmpty() && !rememberUnderReply(hub, talk)
     val elsewhere = withChats && work.elsewhere.isNotEmpty()
     if (!here && !elsewhere) return
     val needsYou = work.needsHere || (elsewhere && work.needsElsewhere)
@@ -54,6 +54,13 @@ internal fun Running(hub: Hub, talk: ChatTalk, withChats: Boolean) {
             if (elsewhere) Elsewhere(work) { talk.panels.chats = true }
         }
     }
+}
+
+// Under the last reply stands a way to All work of its own.
+@Composable
+private fun rememberUnderReply(hub: Hub, talk: ChatTalk): Boolean {
+    val waits by hub.store.state.select { waitedCommand(it.session) != null }
+    return !talk.running && !waits && !talk.work.needsHere && talk.view.finished.isNotEmpty()
 }
 
 @Composable

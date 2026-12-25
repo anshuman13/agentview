@@ -315,8 +315,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val findRequest = MutableStateFlow<FindRequest?>(null)
     val shell = ShellState()
 
-    // Where each chat was being read, for the way back from an agent, build or side chat over it.
-    val places = ChatPlaces()
+    // Where each chat was being read, for when it opens again, also after a restart.
+    val places = ChatPlaces(PrefsKeyValue(prefs)) { draftKeyOf(it) }
 
     // Where you are and the way back, kept when Android stops the app.
     private val _history = MutableStateFlow(historyOf(saved[HISTORY_KEY]))
@@ -386,7 +386,10 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     fun leftAt(chat: String) = prefs.getLong("seen:$chat", 0L)
 
-    fun leftChat(chat: String) = prefs.edit().putLong("seen:$chat", System.currentTimeMillis()).apply()
+    fun leftChat(chat: String) {
+        prefs.edit().putLong("seen:$chat", System.currentTimeMillis()).apply()
+        places.save()
+    }
 
     // Set by the launch intent to check the screens without changing anything on the server beyond viewing a chat.
     var readOnly: Boolean

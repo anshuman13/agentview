@@ -63,6 +63,7 @@ struct Bench<'a> {
     store: Entity<Store>,
     root: Entity<Root>,
     frames: Frames,
+    dir: std::path::PathBuf,
 }
 
 impl<'a> Bench<'a> {
@@ -80,6 +81,7 @@ impl<'a> Bench<'a> {
         });
         let (s, f) = (store.clone(), frames.clone());
         let dir = std::env::temp_dir().join(format!("agentview-redraws-{}", uuid::Uuid::new_v4()));
+        let kept = dir.clone();
         let (root, cx) = cx.add_window_view(move |window, cx| {
             let sidebar = cx.new(|cx| Sidebar::new(s.clone(), window, cx));
             let drafts = cx.new(|_| Drafts::open(&dir));
@@ -102,6 +104,7 @@ impl<'a> Bench<'a> {
             store,
             root,
             frames,
+            dir: kept,
         };
         let now = jiff::Timestamp::now().as_millisecond();
         let events: Vec<Value> = (0..40)
@@ -408,8 +411,47 @@ fn a_chat_opens_where_it_was_left(cx: &mut TestAppContext) {
     assert_eq!(top(&mut b), None);
     show(&mut b, "c1");
     assert_eq!(top(&mut b), left);
+    // The app starts again on the same files.
+    let (store, dir) = (b.store.clone(), b.dir.clone());
+    std::fs::create_dir(&dir).unwrap();
+    let root = b.root.clone();
+    b.cx.update(|window, cx| {
+        root.read(cx).transcript.clone().update(cx, |t, cx| t.save_place(cx));
+        let drafts = cx.new(|_| Drafts::open(&dir));
+        let again = cx.new(|cx| Transcript::new(store, drafts, window, cx));
+        root.update(cx, |r, cx| {
+            r.transcript = again;
+            cx.notify();
+        });
+    });
+    b.pass(500);
+    assert_eq!(top(&mut b), left);
+    std::fs::remove_dir_all(&b.dir).unwrap();
     show(&mut b, "c2");
     assert_eq!(top(&mut b), None);
+}
+
+#[gpui_kit::test]
+fn a_chat_opens_at_the_reply_that_came_since(cx: &mut TestAppContext) {
+    let mut b = Bench::new(cx);
+    let long = "A line of text.\n\n".repeat(100);
+    let show = |b: &mut Bench, id: &str, text: &str| {
+        let ask = json!({ "kind": "user", "id": "u1", "text": "go", "at": 1 });
+        let step = json!({ "kind": "tool_use", "id": "s1", "name": "mcp__agentview__set_status",
+            "input": { "text": "Working", "done": "Price list" }, "at": 2 });
+        let said = json!({ "kind": "assistant", "id": "a1", "text": text, "at": 3 });
+        b.say(&json!({ "type": "init", "state": {
+            "session": { "id": id, "cwd": "/tmp/repo", "running": false }, "events": [ask, step, said], "earlier": 0,
+        } }));
+        b.pass(500);
+    };
+    let top = |b: &mut Bench| b.root.read_with(b.cx, |r, cx| r.transcript.read(cx).top(cx));
+    show(&mut b, "c2", &long);
+    assert_eq!(top(&mut b), Some(("a1".to_owned(), px(0.))));
+    // All of it is on screen, with what was finished under it.
+    show(&mut b, "c3", "Done.");
+    assert_eq!(top(&mut b), None);
+    assert!(b.cx.debug_bounds("all-work").is_some());
 }
 
 #[gpui_kit::test]

@@ -47,7 +47,7 @@ pub use start::rules::permitted;
 use transcript::found::Lit;
 use transcript::learned::LearnedLine;
 use transcript::marked::Marked;
-use transcript::place::{Place, Seek};
+use transcript::place::{Places, Seek, lasting_id};
 use transcript::row::RowView;
 use waiting::page::WaitingPage;
 use waiting::{Ask, ShowAll, TakenBack, Waiting};
@@ -107,6 +107,8 @@ pub struct Transcript {
     // How much of the list shows.
     tall: Rc<Cell<Pixels>>,
     rows: Vec<Row>,
+    // When the event of each row was.
+    ats: Vec<i64>,
     // The rows drawn so far, by key.
     views: HashMap<String, Fitted<RowView>>,
     // Of the sketches the chats opened.
@@ -121,7 +123,14 @@ pub struct Transcript {
     // A row opened or closed: whether the list is at its end is known once it has laid out.
     resized: bool,
     // Where each chat of this session was left.
-    places: HashMap<String, Place>,
+    places: Places,
+    // The open chat's lasting id, and its save to come.
+    session: String,
+    saving: Option<Task<()>>,
+    // When it was left at its end, until it opens.
+    opens: Option<i64>,
+    // What its last turn finished, under the reply.
+    finished: Rc<[String]>,
     // The row the open chat goes back to, until it is on screen.
     seek: Option<Seek>,
     // What a search found in the open chat, until its message is loaded, and the row that stands out for it.
@@ -204,7 +213,7 @@ impl Transcript {
             cx.subscribe(&store, |t, _, changed: &Changed, cx| t.follow(changed, cx)),
             cx.observe(&scroller, |t, scroller, cx| {
                 let latest = !scroller.read(cx).is_scrolled_up();
-                t.scrolled(latest);
+                t.scrolled(latest, cx);
                 t.composer.update(cx, |c, cx| c.scrolled(!latest, cx));
                 let latest = latest && t.seek.is_none() && t.sought.is_none();
                 t.store.update(cx, |s, _| s.chats.at_latest = latest);
@@ -234,6 +243,7 @@ impl Transcript {
             wide: px(0.),
             tall: Rc::default(),
             rows: Vec::new(),
+            ats: Vec::new(),
             views: HashMap::new(),
             pictures: cx.new(|_| Pictures::default()),
             chat: String::new(),
@@ -241,7 +251,11 @@ impl Transcript {
             open: HashSet::new(),
             held: None,
             resized: false,
-            places: HashMap::new(),
+            places: Places::open(|name| drafts.read(cx).beside(name)),
+            session: String::new(),
+            saving: None,
+            opens: None,
+            finished: Rc::default(),
             seek: None,
             sought: None,
             lit: None,
@@ -479,8 +493,10 @@ impl Transcript {
             return;
         }
         let chat = store.chat_id().to_owned();
-        let left = (chat != self.chat).then(|| self.leave(&chat, cx));
         let session = &store.chats.session;
+        let lasting = lasting_id(session);
+        let left = (chat != self.chat).then(|| self.leave(lasting, cx));
+        self.session = lasting.to_owned();
         let running = session.running == Some(true);
         let shown = (
             running || running::rules::command(session).is_some(),
@@ -536,6 +552,17 @@ impl Transcript {
         let all = std::mem::replace(&mut self.shown, shown) != self.shown || changed.all;
         let old: HashMap<String, Row> = self.rows.drain(..).map(|r| (r.key.clone(), r)).collect();
         self.rows = new;
+        let events = &entity.read(cx).chats.events;
+        self.ats = self.rows.iter().map(|r| events[r.event].at()).collect();
+        let ends = !self.shown.0 && self.rows.last().is_some_and(|r| r.kind == Kind::Reply);
+        let finished: Rc<[String]> = if ends {
+            transcript::fold::finished(&entity.read(cx).chats.events).into()
+        } else {
+            Rc::default()
+        };
+        if std::mem::replace(&mut self.finished, finished) != self.finished && !self.rows.is_empty() {
+            self.remeasure(self.rows.len() - 1, cx);
+        }
         self.views.retain(|key, _| self.rows.iter().any(|r| r.key == *key));
         let events = &entity.read(cx).chats.events;
         let mut anew = Vec::new();
@@ -855,7 +882,8 @@ impl Render for Transcript {
         let running = running.then(|| self.running.element(self.wide));
         let waiting = self.waiting.view.read(cx).shows();
         let waiting = waiting.then(|| self.waiting.element(self.wide));
-        let way_in = (!self.work.read(cx).is_open() && !self.empty(cx)).then(|| work::way_in(&self.work, &c));
+        let way_in = (!self.work.read(cx).is_open() && !self.empty(cx) && self.finished.is_empty())
+            .then(|| work::way_in(&self.work, &c));
         let next = next::line(&self.store, &c, cx);
         let later = later::line(&self.store, &self.drafts, &c, cx);
         let full = full::line(&self.store, &c, cx).filter(|_| archived.is_none());
@@ -879,6 +907,7 @@ impl Render for Transcript {
         let working = (self.shown.0 && !stands).then(|| self.working.clone());
         let (last, under) = (self.rows.len().checked_sub(1), working.clone());
         let working = working.filter(|_| last.is_none());
+        let (finished, work) = (self.finished.clone(), self.work.clone());
         let list = MessageScroller::new("transcript", self.scroller.clone(), move |ix, _, cx| {
             let row = this.update(cx, |t, cx| t.row(ix, cx));
             let under = under.clone().filter(|_| last == Some(ix));
@@ -888,6 +917,9 @@ impl Render for Transcript {
                 .mx_auto()
                 .child(row)
                 .children(under.map(|w| div().pb(tokens::SPACE_12).child(w)))
+                .when(last == Some(ix) && !finished.is_empty(), |d| {
+                    d.child(transcript::timeline::finished(&finished, &work, &c))
+                })
                 .into_any_element()
         })
         .scrollbar(scrollbar)

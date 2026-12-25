@@ -12,6 +12,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.hitBeforeLoaded
+import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlace
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.attempt
@@ -112,6 +113,19 @@ fun Hub.loadFound(find: FindRequest) {
         }
         loadingEarlier.value = false
         find.loading = false
+    }
+}
+
+// Loads older messages until those a chat was left at are there.
+suspend fun Hub.loadPlace(chat: String, place: ChatPlace) {
+    loadingEarlier.first { !it }
+    loadingEarlier.value = true
+    try {
+        loadUntil(chat) { events ->
+            events.any { it.id == place.turn } || (events.firstOrNull()?.at ?: Long.MAX_VALUE) <= place.at
+        }
+    } finally {
+        loadingEarlier.value = false
     }
 }
 

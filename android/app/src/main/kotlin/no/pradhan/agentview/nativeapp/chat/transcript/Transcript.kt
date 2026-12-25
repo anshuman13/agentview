@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -54,6 +55,7 @@ import no.pradhan.agentview.nativeapp.app.hub.rewind
 import no.pradhan.agentview.nativeapp.chat.ChatFinds
 import no.pradhan.agentview.nativeapp.chat.ChatLoading
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
+import no.pradhan.agentview.nativeapp.chat.allwork.openAllWork
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.BuildCard
 import no.pradhan.agentview.nativeapp.chat.build.ChangeReview
@@ -146,7 +148,6 @@ fun Transcript(
             }?.key
         }
     }
-    val away = remember(view.events.size, seen) { doneWhileAway(view.events, seen.first, seen.second) }
     val listState = rememberSaveable(chatId, saver = LazyListState.Saver) { LazyListState() }
     val loading by hub.loadingEarlier.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -171,15 +172,15 @@ fun Transcript(
         }
     }
     val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled, nearTop)
-    val open = remember(items, newId, newKey) { if (openAtNew(items, newId) != null) newKey else null }
     val pin = remember(chatId) { mutableStateOf(false) }
     val waits by hub.store.state.select { waitedCommand(it.session) != null }
     val works = running || waits
+    val open = remember(items, seen, works) { opensAt(items, view.ats, seen.first, works) }
     val lead = (if (failed != null) 1 else 0) + (if (works) 1 else 0)
     TrackPrompt(listState, list, lead, atBottom, onPrompt)
     FollowNewest(hub, view, list, listState, stick, pin, atBottom, chatId, open, lead)
-    NotePlace(hub.places, chatId, list, listState, atBottom)
-    ReturnToPlace(hub, chatId, list, listState, settled, lead) { stick.value = false }
+    NotePlace(hub.places, chatId, list, view.ats, listState, atBottom)
+    ReturnToPlace(hub, chatId, PlaceList(list, view.ats, listState, lead), settled) { stick.value = !it }
     JumpToTurn(hub, jump, list, listState, stick, pin, lead)
     val leaveLatest = {
         stick.value = false
@@ -223,22 +224,13 @@ fun Transcript(
                 }
             }
             transcriptRows(
-                hub,
-                view,
                 list,
                 newKey,
-                away,
-                chatId,
-                cwd,
-                running,
-                canRewind,
-                canFork,
-                fresh,
-                aloud,
-                onOpenAgent,
-                onOpenSteps,
-                learned,
-                finds.found.value
+                RowsAbout(
+                    hub, chatId, cwd, running, canFork, fresh, aloud, onOpenAgent, onOpenSteps, learned,
+                    finds.found.value, view.days, view.docCards, if (canRewind) view.rewinds else emptyMap(),
+                    view.answers, view.openAnswer, view.lastReply, if (works) emptyList() else view.finished
+                )
             )
             if (earlier > 0) {
                 item(key = "earlier") {
@@ -282,49 +274,74 @@ fun Transcript(
     }
 }
 
-private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, away: List<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit, learned: List<Learned>, found: Found?) {
-    // Fields that keep their identity while a reply streams, so the rows do not capture the view, which does not.
-    val days = view.days
-    val docCards = view.docCards
-    val rewinds = view.rewinds
-    val answers = view.answers
-    val openAnswer = view.openAnswer
-    val lastReply = view.lastReply
+// What every row is drawn with. Its fields stay equal while a reply streams, unlike the view, so only the row that
+// grows is drawn again.
+@Immutable
+private data class RowsAbout(
+    val hub: Hub,
+    val chatId: String,
+    val cwd: String,
+    val running: Boolean,
+    val canFork: Boolean,
+    val fresh: FreshReplies,
+    val aloud: ReadAloud,
+    val onOpenAgent: (String) -> Unit,
+    val onOpenSteps: (String) -> Unit,
+    val learned: List<Learned>,
+    val found: Found?,
+    val days: Map<String, String>,
+    val docCards: Set<String>,
+    val rewinds: Map<String, Item.User>,
+    val answers: Set<String>,
+    val openAnswer: String?,
+    val lastReply: String?,
+    val finished: List<String>
+)
+
+private fun LazyListScope.transcriptRows(list: List<FoldRow>, newKey: String?, about: RowsAbout) {
     itemsIndexed(list, key = { _, r -> r.key }, contentType = { _, r ->
         (r as? FoldRow.Row)?.it?.let {
             it::class
         } ?: r::class
     }) { i, r ->
         Column(Modifier.gap(gapAbove(list.getOrNull(i + 1), r))) {
-            val it = (r as? FoldRow.Row)?.it
-            it?.let { row -> days[row.id]?.let { DayDivider(it) } }
-            if (r.key == newKey) NewLine(away)
-            when {
-                r is FoldRow.Fold -> TaskLines(hub, r, cwd, running && r.last, onOpenSteps)
-                it == null -> {}
-                else -> {
-                    val born = remember(it.id) { fresh.take(it.id) }
-                    FoundIn(found, it.id) {
-                        ItemRow(
-                            hub,
-                            it,
-                            chatId,
-                            cwd,
-                            !running,
-                            onOpenAgent,
-                            if (!running && canRewind) rewinds[it.id] else null,
-                            card = it.id in docCards,
-                            answer = it.id in answers && (!running || it.id != openAnswer),
-                            fork = canFork && !running && it.id in answers,
-                            fresh = born,
-                            last = it.id == lastReply,
-                            aloud = aloud
-                        )
-                    }
-                }
+            about.days[r.key]?.let { DayDivider(it) }
+            if (r.key == newKey) NewLine()
+            when (r) {
+                is FoldRow.Fold -> TaskLines(about.hub, r, about.cwd, about.running && r.last, about.onOpenSteps)
+                is FoldRow.Row -> SaidRow(about, r.it)
             }
-            if (i == 0) LearnedLines(hub, learned)
+            if (i == 0) {
+                if (about.finished.isNotEmpty()) {
+                    FinishedThings(about.finished) { about.hub.openAllWork(about.chatId) }
+                }
+                LearnedLines(about.hub, about.learned)
+            }
         }
+    }
+}
+
+@Composable
+private fun SaidRow(about: RowsAbout, it: Item) {
+    val running = about.running
+    val born = remember(it.id) { about.fresh.take(it.id) }
+    val answer = it.id in about.answers
+    FoundIn(about.found, it.id) {
+        ItemRow(
+            about.hub,
+            it,
+            about.chatId,
+            about.cwd,
+            !running,
+            about.onOpenAgent,
+            if (running) null else about.rewinds[it.id],
+            card = it.id in about.docCards,
+            answer = answer && (!running || it.id != about.openAnswer),
+            fork = about.canFork && !running && answer,
+            fresh = born,
+            last = it.id == about.lastReply,
+            aloud = about.aloud
+        )
     }
 }
 
@@ -391,41 +408,16 @@ private fun rememberSeen(hub: Hub, chatId: String): Pair<Long, Long> {
     return seen
 }
 
-// Where the unread part starts, with what was finished meanwhile; a tap lists it.
+// Where the unread part starts.
 @Composable
-private fun NewLine(done: List<String>) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    if (done.isEmpty()) {
-        NewRule("New")
-        return
-    }
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Hide" else "Show") { open = !open }) {
-        NewRule(plural(done.size, "thing") + " done", Modifier.heightIn(min = Tokens.touch), open)
-        if (open) {
-            Column(Modifier.padding(bottom = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-                done.forEach { line ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                        AvIcon("check", null, Tokens.iconSm, tint = av.fgMuted)
-                        Text(line, Modifier.weight(1f), style = Type.footnote, color = av.fg)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NewRule(label: String, modifier: Modifier = Modifier, open: Boolean? = null) {
+private fun NewLine() {
     Row(
-        modifier.fillMaxWidth().padding(vertical = Tokens.sp4),
+        Modifier.fillMaxWidth().padding(vertical = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        Divider(Modifier.weight(1f), color = av.err, thickness = Tokens.hairline)
-        Text(label, style = Type.label, color = av.err, fontWeight = FontWeight.SemiBold)
-        if (open != null) {
-            AvIcon(if (open) "chevron-up" else "chevron-down", null, Tokens.iconSm, tint = av.err)
-        }
+        Divider(Modifier.weight(1f), color = av.border, thickness = Tokens.hairline)
+        Text("New", style = Type.label, color = av.fgMuted, fontWeight = FontWeight.SemiBold)
     }
 }
 

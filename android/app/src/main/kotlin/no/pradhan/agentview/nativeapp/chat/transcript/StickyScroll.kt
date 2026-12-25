@@ -86,15 +86,15 @@ internal fun TrackPrompt(
 private suspend fun LazyListState.scrollToTop(index: Int) {
     scrollToItem(index)
     val size = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size ?: return
-    scrollToItem(
-        index,
-        size - (layoutInfo.viewportSize.height - layoutInfo.beforeContentPadding - layoutInfo.afterContentPadding)
-    )
+    scrollToItem(index, overScreen(size))
 }
 
+private fun LazyListState.overScreen(size: Int) =
+    size - (layoutInfo.viewportSize.height - layoutInfo.beforeContentPadding - layoutInfo.afterContentPadding)
+
 // Keeps the newest row in view while the user is at the bottom, and jumps to a turn or a just-sent message.
-// A chat opens once with the New line (the row `open`) at the top, held there while the row grows until the reader
-// drags.
+// A chat opens once with the reply that came since (the row `open`) at the top, held there while the row grows until
+// the reader drags.
 @Composable
 internal fun FollowNewest(
     hub: Hub,
@@ -162,7 +162,10 @@ internal fun FollowNewest(
         if (at < 0) return@LaunchedEffect
         val index = at + lead
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size }.collect { size ->
-            if (size != null && pin.value && !stick.value) listState.scrollToTop(index)
+            // A size can arrive while the list lays out, so the move waits for the next time it does.
+            if (size != null && pin.value && !stick.value) {
+                listState.requestScrollToItem(index, listState.overScreen(size))
+            }
         }
     }
     var lastSent by remember { mutableStateOf<String?>(null) }

@@ -131,6 +131,11 @@ impl Drafts {
         }
     }
 
+    // A file of this app beside the drafts.
+    pub fn beside(&self, name: &str) -> PathBuf {
+        self.path.with_file_name(name)
+    }
+
     pub fn prompts(&self) -> &[String] {
         &self.prompts
     }

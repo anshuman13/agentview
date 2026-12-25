@@ -60,6 +60,16 @@ private fun stepsByTurn(events: List<ChatEvent>, starts: Set<String>): Map<Strin
     return out
 }
 
+private const val FINISHED = 4
+
+// What the last turn finished, in words, for under its reply: the last four at most. The desktop's `finished` runs the
+// same cases (`shared/fixtures/finished.json`).
+fun finishedOf(events: List<ChatEvent>): List<String> {
+    val turn = events.drop(maxOf(0, lastTurnAt(events)))
+    val tasks = stepsByTurn(turn, emptySet())[""] ?: return emptyList()
+    return tasks.done.map { it.title.removeSuffix(".") }.distinct().takeLast(FINISHED)
+}
+
 // Each prompt's latest thinking line.
 private fun thoughtsByTurn(events: List<ChatEvent>, starts: Set<String>): Map<String, String> {
     val out = HashMap<String, String>()

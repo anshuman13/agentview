@@ -88,13 +88,14 @@ import no.pradhan.agentview.nativeapp.chat.transcript.diagramSummary
 import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabelOf
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreRunsOf
+import no.pradhan.agentview.nativeapp.chat.transcript.finishedOf
 import no.pradhan.agentview.nativeapp.chat.transcript.foldTurns
 import no.pradhan.agentview.nativeapp.chat.transcript.goBack
 import no.pradhan.agentview.nativeapp.chat.transcript.lookedAt
 import no.pradhan.agentview.nativeapp.chat.transcript.needsEarlier
 import no.pradhan.agentview.nativeapp.chat.transcript.newMarker
 import no.pradhan.agentview.nativeapp.chat.transcript.newReplies
-import no.pradhan.agentview.nativeapp.chat.transcript.openAtNew
+import no.pradhan.agentview.nativeapp.chat.transcript.opensAt
 import no.pradhan.agentview.nativeapp.chat.transcript.planStep
 import no.pradhan.agentview.nativeapp.chat.transcript.proposalState
 import no.pradhan.agentview.nativeapp.chat.transcript.rememberedOf
@@ -506,25 +507,27 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun openAtNew() {
-        for (c in cases("open-at-new")) {
-            val items = c.getValue("rows").jsonArray.map { it.jsonObject }.map { r ->
-                if (r.str("kind") == "assistant") {
-                    Item.Assistant(
-                        r.str("id"),
-                        "",
-                        r.getValue("streaming").jsonPrimitive.boolean
-                    )
-                } else {
-                    Item.System(r.str("id"), "")
-                }
-            }
-            val newId = c.getValue("newId").takeIf { it !is JsonNull }?.jsonPrimitive?.content
+    @Test fun opensAtCases() {
+        for (c in cases("opens-at")) {
+            val events = c.getValue("events").jsonArray.map { it.decode<ChatEvent>() }
             assertEquals(
                 c.str("name"),
-                c["expected"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content,
-                openAtNew(items, newId)
+                c.getValue("expected").jsonPrimitive.contentOrNull,
+                opensAt(
+                    buildTranscript(events),
+                    events.associate { it.id to it.at },
+                    c.getValue("left").jsonPrimitive.long,
+                    c.getValue("running").jsonPrimitive.boolean
+                )
             )
+        }
+    }
+
+    @Test fun finishedCases() {
+        for (c in cases("finished")) {
+            val events = c.getValue("events").jsonArray.map { it.decode<ChatEvent>() }
+            val shown = c.getValue("shown").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(c.str("name"), shown, finishedOf(events))
         }
     }
 

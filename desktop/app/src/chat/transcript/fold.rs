@@ -30,6 +30,8 @@ const CARD_TOOLS: [&str; 4] = [
     OPEN_TOOL,
 ];
 
+const FINISHED: usize = 4;
+
 const DENIED: [&str; 6] = [
     "The user doesn't want to proceed",
     "User denied this action",
@@ -139,6 +141,19 @@ fn turn_of(events: &[ChatEvent]) -> Turn {
         }
     }
     t
+}
+
+// What the last turn finished, in words, for under its reply: the last four at most.
+pub fn finished(events: &[ChatEvent]) -> Vec<String> {
+    let from = events.iter().rposition(|e| starts(e, false)).unwrap_or(0);
+    let mut out: Vec<String> = Vec::new();
+    for title in turn_of(&events[from..]).done {
+        let title = title.strip_suffix('.').unwrap_or(&title);
+        if !out.iter().any(|t| t == title) {
+            out.push(title.to_owned());
+        }
+    }
+    out.split_off(out.len().saturating_sub(FINISHED))
 }
 
 // The rows of a chat with their steps folded. `live` says its last turn still runs, `open` holds the keys of open folds.
@@ -369,6 +384,19 @@ mod tests {
                 let done: Vec<_> = tasks.into_iter().filter(|t| t.done).map(|t| t.title).collect();
                 assert_eq!(fold.done, done, "{}", c.name);
             }
+        }
+    }
+
+    #[test]
+    fn finished_cases() {
+        #[derive(Deserialize)]
+        struct Case {
+            name: String,
+            events: Vec<ChatEvent>,
+            shown: Vec<String>,
+        }
+        for c in serde_json::from_value::<Vec<Case>>(fixture("finished")).unwrap() {
+            assert_eq!(finished(&c.events), c.shown, "{}", c.name);
         }
     }
 

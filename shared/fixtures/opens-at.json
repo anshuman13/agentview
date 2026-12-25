@@ -1,0 +1,8 @@
+[
+  { "name": "a reply came since you left", "events": [{ "kind": "user", "id": "u1", "text": "go", "at": 100 }, { "kind": "assistant", "id": "a1", "text": "Done", "streaming": false, "at": 200 }], "left": 150, "running": false, "expected": "a1" },
+  { "name": "a chat you never opened", "events": [{ "kind": "user", "id": "u1", "text": "go", "at": 100 }, { "kind": "assistant", "id": "a1", "text": "Done", "streaming": false, "at": 200 }], "left": 0, "running": false, "expected": "a1" },
+  { "name": "you saw the reply", "events": [{ "kind": "user", "id": "u1", "text": "go", "at": 100 }, { "kind": "assistant", "id": "a1", "text": "Done", "streaming": false, "at": 200 }], "left": 250, "running": false, "expected": null },
+  { "name": "it still works", "events": [{ "kind": "user", "id": "u1", "text": "go", "at": 100 }, { "kind": "assistant", "id": "a1", "text": "Looking", "streaming": false, "at": 200 }], "left": 0, "running": true, "expected": null },
+  { "name": "a newer message has no reply", "events": [{ "kind": "assistant", "id": "a1", "text": "Done", "streaming": false, "at": 200 }, { "kind": "user", "id": "u2", "text": "more", "at": 300 }], "left": 0, "running": false, "expected": null },
+  { "name": "no messages", "events": [], "left": 0, "running": false, "expected": null }
+]

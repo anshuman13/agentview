@@ -15,6 +15,7 @@ use super::marked::behind;
 use super::rows::{PlanStep, reason};
 use crate::chat::composer::file_rules::{mark_name, sent_files};
 use crate::chat::running::now::Now;
+use crate::chat::work::AllWork;
 use crate::chat::{Row, Transcript};
 use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
@@ -240,6 +241,42 @@ pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, mark: Option<&Foc
             }))
         })
         .into_any_element()
+}
+
+// What the last turn finished, under its reply, and the way to the rest.
+pub fn finished(titles: &[String], work: &Entity<AllWork>, c: &Colors) -> Div {
+    let (work, hover) = (work.clone(), c.fg_strong);
+    div()
+        .mx(tokens::SPACE_16)
+        .mt(tokens::SPACE_4)
+        .mb(tokens::SPACE_12)
+        .pt(tokens::SPACE_12)
+        .border_t_1()
+        .border_color(c.border)
+        .children(titles.iter().map(|title| {
+            div()
+                .flex()
+                .items_start()
+                .gap(tokens::SPACE_8)
+                .py(px(5.))
+                .line_height(px(18.))
+                .text_color(c.fg)
+                .child(div().flex_none().pt(px(1.)).child(icon("sign-ready", px(16.), c.ok)))
+                .child(div().flex_1().min_w_0().child(title.clone()))
+        }))
+        .child(
+            div()
+                .id("all-work")
+                .debug_selector(|| "all-work".into())
+                .flex()
+                .items_center()
+                .min_h(LINE_H)
+                .text_color(c.fg_muted)
+                .cursor_pointer()
+                .hover(move |d| d.text_color(hover))
+                .child("All work")
+                .on_click(move |_, window, cx| work.update(cx, |w, cx| w.show(window, cx))),
+        )
 }
 
 // A proposed plan: its title and what you said to it; open (`text`), the plan under it.

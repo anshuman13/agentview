@@ -85,8 +85,8 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   returns to the end, and text that comes in meanwhile does not move what you read; older messages load at the top. When a page of
   them fails, a line over the first message says why; only its Retry asks again. Text cut at the top fades out under
   the header
-- **Place**: a chat opens where you left it, for as long as the app runs: the same row at the top, loading older pages
-  until it is there, and the lines you opened still open. A chat left at its end opens at its end (`transcript/place.rs`)
+- **Place**: a chat opens where you left it (Where a chat opens, below): the same row at the top, loading older pages
+  until it is there. The lines you opened are still open for as long as the app runs (`transcript/place.rs`)
 - **A failed turn** ends with what happened ("<Provider> stopped: ...", or the text alone when it names the agent) and Retry,
   which sends the last prompt again, not a message that waits. A build that tries again by itself has no Retry (`transcript/retry.rs`)
 - **New chat** (⌘N, `start/`, `store/fresh.rs`): one box in the middle of the page. Under it are the project, whether the
@@ -333,8 +333,11 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   top (`chat/chats/`)
 - A swipe left on the chat title goes to the next of these chats, right to the previous one, also from the low line shown
   while reading. It passes each chat once before it starts over (`stepChat` in `ChatsLogic.kt`)
-- A red New line marks the first reply since you last saw the chat, and a chat with a finished reply after it opens there.
-  When the agent reported finished tasks meanwhile it says "3 things done", and a tap lists them (`doneWhileAway`). Leaving the app counts as leaving the chat
+- **Where a chat opens**, in both apps: where you left it, also after a restart. Left at its end, it opens at the start of
+  the reply that came since (`shared/fixtures/opens-at.json`). Under the last reply stand the last four things its turn
+  finished, and All work for the rest (`shared/fixtures/finished.json`); the All work line above the box is then gone.
+  The Mac keeps the places in `gpui-places.json`, the phone in its preferences (`transcript/place.rs`, `ChatPlace.kt`)
+- A New line marks the first reply since you last saw the chat. Leaving the app counts as leaving the chat
 - A long press on a prompt opens a menu headed "Sent 5m" with Use again. Day dividers separate the days
 - "Find in chat" searches the loaded prompts and replies, with Load earlier when there is no hit
 - The composer shows "No update for Ns" when nothing has arrived for 30 s. The link reopens by itself after 50 s

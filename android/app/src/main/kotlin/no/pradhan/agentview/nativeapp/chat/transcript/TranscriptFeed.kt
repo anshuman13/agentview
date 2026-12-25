@@ -43,6 +43,12 @@ class ChatView(
     // The reply that shows its buttons: the newest one, until a newer prompt.
     val lastReply: String? = items.lastOrNull { it is Item.User || it is Item.Assistant }?.id
 
+    // What stands under the last reply once nothing runs.
+    val finished: List<String> by lazy {
+        val last = items.lastOrNull { it !is Item.Step || !isNoise(it.use.name) }
+        if (last is Item.Assistant && !last.streaming) finishedOf(events) else emptyList()
+    }
+
     fun withItem(
         events: List<ChatEvent>,
         items: List<Item>,

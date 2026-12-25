@@ -247,11 +247,6 @@ class WorkFoldTest {
         )
     }
 
-    private fun status(done: String): ChatEvent {
-        val input = JsonObject(mapOf("done" to JsonPrimitive(done)))
-        return tool("mcp__agentview__set_status", input)
-    }
-
     @Test
     fun theHeaderNamesThePromptAboveTheTopRow() {
         val old = user()
@@ -265,22 +260,5 @@ class WorkFoldTest {
         assertEquals(old.id, promptAbove(list, list.lastIndex, cut = true)?.id)
         assertEquals(null, promptAbove(list, list.size))
         assertEquals(null, promptAbove(list, -1))
-    }
-
-    @Test
-    fun theNewLineCountsWhatWasDoneWhileAway() {
-        val before = status("Read the code.")
-        val events = listOf(
-            before,
-            status("Fixed the list."),
-            status("Fixed the list"),
-            status(""),
-            status("From a helper").copy(parent = "x"),
-            status("Ran the tests"),
-            status("After opening")
-        )
-        val opened = events[5].at
-        assertEquals(listOf("Fixed the list", "Ran the tests"), doneWhileAway(events, before.at, opened))
-        assertEquals(emptyList<String>(), doneWhileAway(events, 0, opened))
     }
 }

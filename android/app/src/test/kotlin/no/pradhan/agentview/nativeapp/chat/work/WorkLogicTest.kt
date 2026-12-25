@@ -6,11 +6,14 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlace
+import no.pradhan.agentview.nativeapp.chat.transcript.ChatPlaces
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.placeAt
+import no.pradhan.agentview.nativeapp.chat.transcript.rowOf
 import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.FakeKv
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.SavedSession
@@ -237,5 +240,25 @@ class WorkLogicTest {
         )
         assertEquals(ChatPlace("a2", 12, "u2"), placeAt(list, "a2", 12))
         assertNull(placeAt(list, "working", 0))
+    }
+
+    @Test fun aPlaceIsThereAfterARestart() {
+        val kv = FakeKv()
+        val ats = mapOf("a2" to 300L, "u2" to 200L, "u1" to 100L)
+        val list = listOf(
+            FoldRow.Row(Item.Assistant("a2", "", false)),
+            FoldRow.Row(Item.User("u2", "", 0, false, false)),
+            FoldRow.Row(Item.User("u1", "", 0, false, false))
+        )
+        ChatPlaces(kv) { "session" }.apply {
+            note("chat", placeAt(list, "u2", 12, ats))
+            save()
+        }
+        // The server gave the chat a new id.
+        val place = ChatPlaces(kv) { "session" }.of("chat after")!!
+        assertEquals(ChatPlace("u2", 12, "u2", 200), place)
+        assertEquals(1, rowOf(list, place, ats))
+        assertEquals("a new id is found by its time", 1, rowOf(list, place.copy(key = "x", at = 210), ats))
+        assertEquals("not loaded yet", -1, rowOf(list, place.copy(key = "x", at = 50), ats))
     }
 }
