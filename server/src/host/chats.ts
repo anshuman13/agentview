@@ -6,7 +6,8 @@ import { savedChat } from '../agent/allChats.js';
 import { resolveRoute, provider, rememberProvider, transcriptPath } from '../agent/registry.js';
 import { archivedAs, readable, restoreSessions } from '../agent/claude/sessions/bin.js';
 import { AgentSession } from '../session/session.js';
-import { phoneAlarm } from './phoneAlarm.js';
+import { lookAtPage } from './app/openPage.js';
+import { phoneAlarm } from './app/phoneAlarm.js';
 import { READY, firstSentence } from '../session/build/runs.js';
 import { groupOf, latestOf, linkSubChat, rootOf } from '../agent/subChats.js';
 import { linkSide, linkSpawned, spawnedOf } from '../agent/spawned.js';
@@ -187,6 +188,7 @@ export async function createChat(
   chat.startPlan = (slug, how) => startPlan(chat, slug, how);
   chat.builds = chatBuilds(chat);
   chat.phoneAlarm = phoneAlarm;
+  chat.lookAtPage = (picture) => lookAtPage(chat.id, picture);
   await chat.loadHistory();
   if (resume && !fork) {
     chat.mode.load(resume);

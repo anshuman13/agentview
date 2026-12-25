@@ -33,12 +33,17 @@ export type RouteReply = { status: number; body: unknown } | { status: number; t
 // A JSON object body whose handler checks the fields itself.
 export const objectBody = z.record(z.string(), z.unknown());
 
-export type Entry<C> = { run: (c: C) => unknown; body?: boolean | string | z.ZodType };
+// max: the most bytes a body may have, 1 MB without it.
+export type Entry<C> = { run: (c: C) => unknown; body?: boolean | string | z.ZodType; max?: number };
 export type Prefix<C> = Entry<C> & { prefix: string };
-export function entry<C, S extends z.ZodType>(run: (c: C & { body: z.output<S> }) => unknown, body: S): Entry<C>;
+export function entry<C, S extends z.ZodType>(
+  run: (c: C & { body: z.output<S> }) => unknown,
+  body: S,
+  max?: number,
+): Entry<C>;
 export function entry<C>(run: Entry<C>['run'], body?: boolean | string): Entry<C>;
-export function entry<C>(run: Entry<C>['run'], body?: Entry<C>['body']): Entry<C> {
-  return { run, body };
+export function entry<C>(run: Entry<C>['run'], body?: Entry<C>['body'], max?: number): Entry<C> {
+  return { run, body, max };
 }
 
 export const currentChat = (d: Pick<RouteDeps, 'chats' | 'lastViewed'>, url: URL) =>

@@ -249,6 +249,8 @@ export class AgentSession implements AgentHost {
 
   phoneAlarm: AgentHost['phoneAlarm'] = async () => 'No phone connected: tell the user to open Mekk on the phone';
 
+  lookAtPage?: AgentHost['lookAtPage'];
+
   openFile(file: string, line?: number) {
     this.emit({ type: 'open_file', path: file, ...(line && { line }) });
   }

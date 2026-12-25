@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'bun:test';
-import { advanceTimersByTimeAsync } from '../../../testing.js';
-import { alarmPhone, type Client } from '../http/clients.js';
+import { advanceTimersByTimeAsync } from '../../../../testing.js';
+import { alarmPhone, type Client } from '../../http/clients.js';
 import { ALARM_WAIT_MS, alarmResult, phoneAlarm } from './phoneAlarm.js';
-import { apis } from './state.js';
+import { apis } from '../state.js';
 
 afterEach(() => {
   apis.clear();
@@ -45,6 +45,7 @@ describe('alarmPhone', () => {
       app: false,
       readOnly: false,
       opened: 0,
+      used: 0,
       ...c,
     }) as Client;
 

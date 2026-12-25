@@ -69,12 +69,17 @@ const COMMANDS: Record<ClientMessage['type'], true> = {
   new_session: true,
   mcp_status: true,
   phone_alarm_result: true,
+  look_at_page_result: true,
   usage: true,
   context_usage: true,
   mcp_reconnect: true,
   mcp_toggle: true,
   restart: true,
 };
+// A picture of the open page is 2 MB before base64.
+const MAX_COMMAND = 3_000_000;
+// What an app sends by itself to answer a question of an agent.
+export const APP_ANSWERS = new Set<ClientMessage['type']>(['phone_alarm_result', 'look_at_page_result']);
 const commandBody = z.looseObject({
   type: z.string().refine((t) => Object.hasOwn(COMMANDS, t), 'Unknown command'),
 });
@@ -91,38 +96,43 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         (d.chats().has(url.searchParams.get('chat') ?? '') ? (url.searchParams.get('chat') ?? undefined) : undefined);
       return d.openEvents(req, url, asked ?? current(url)?.id ?? '', Boolean(asked));
     }),
-    'POST /api/cmd': entry(async ({ req, url, body }) => {
-      const msg = body as ClientMessage;
-      const client = d.streams.get(url.searchParams.get('cid') ?? '');
-      if (
-        !client &&
-        !d.chats().has(url.searchParams.get('chat') ?? '') &&
-        msg.type !== 'new_session' &&
-        msg.type !== 'phone_alarm_result'
-      )
-        return failed(409, 'No stream for this command');
-      const taken = d.handleCommand(
-        client ?? {
-          send: () => undefined,
-          sendRaw: () => undefined,
-          view: current(url)?.id ?? '',
-          phone: isPhone(url.searchParams.get('client'), req.headers.get('user-agent') ?? undefined),
-          app: false,
-          readOnly: false,
-          opened: 0,
-        },
-        msg,
-        url.searchParams.get('chat') || undefined,
-      );
-      try {
-        await taken;
-      } catch (err) {
-        const text = errText(err);
-        // Only a host that is away is worth sending the same again to.
-        return failed(text.startsWith('The agent host') ? 503 : 409, text);
-      }
-      return { ok: true };
-    }, commandBody),
+    'POST /api/cmd': entry(
+      async ({ req, url, body }) => {
+        const msg = body as ClientMessage;
+        const client = d.streams.get(url.searchParams.get('cid') ?? '');
+        if (
+          !client &&
+          !d.chats().has(url.searchParams.get('chat') ?? '') &&
+          msg.type !== 'new_session' &&
+          !APP_ANSWERS.has(msg.type)
+        )
+          return failed(409, 'No stream for this command');
+        const taken = d.handleCommand(
+          client ?? {
+            send: () => undefined,
+            sendRaw: () => undefined,
+            view: current(url)?.id ?? '',
+            phone: isPhone(url.searchParams.get('client'), req.headers.get('user-agent') ?? undefined),
+            app: false,
+            readOnly: false,
+            opened: 0,
+            used: 0,
+          },
+          msg,
+          url.searchParams.get('chat') || undefined,
+        );
+        try {
+          await taken;
+        } catch (err) {
+          const text = errText(err);
+          // Only a host that is away is worth sending the same again to.
+          return failed(text.startsWith('The agent host') ? 503 : 409, text);
+        }
+        return { ok: true };
+      },
+      commandBody,
+      MAX_COMMAND,
+    ),
   };
 }
 

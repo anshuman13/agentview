@@ -13,7 +13,8 @@ export type HostLine =
   | { n: number; ok: false; error: string }
   | { chat: string | null; m: ServerMessage }
   | { closed: string }
-  | { alarm: { id: string; time: string; day?: string; label?: string } };
+  | { alarm: { id: string; time: string; day?: string; label?: string } }
+  | { page: { id: string; chat: string; picture?: true } };
 
 // Newline-delimited JSON. Lines are handled synchronously in order, so a reply and the broadcasts after it keep their order.
 export function lines(sock: Socket, on: (v: unknown) => void) {

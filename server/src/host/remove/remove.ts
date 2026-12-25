@@ -1,5 +1,4 @@
 import { readFile, rm } from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import { BIN_MS, type BinnedSession } from '../../../../shared/protocol.js';
 import { errText } from '../../../../shared/util.js';
@@ -32,6 +31,7 @@ import { laterStore } from '../../session/later.js';
 import { forgetModes } from '../../session/mode.js';
 import { forgetTrees } from '../../workspace/chatTree.js';
 import { isUnmerged, removeWork } from '../../workspace/chatWork.js';
+import { PASTES } from '../../workspace/pastes.js';
 import { closeByUser } from '../chats.js';
 import { allBuilds, forgetBuild, runnerOf } from '../engine.js';
 import { runs } from '../listing.js';
@@ -108,7 +108,7 @@ async function removePastes(ids: string[]) {
   const texts = await Promise.all([...read, ...ids.map(packedText)]);
   const names = new Set(texts.flatMap((t) => [...t.matchAll(PASTE)].map((m) => m[1])));
   for (const name of names) {
-    const file = path.join(os.homedir(), '.mekk', 'pastes', name);
+    const file = path.join(PASTES, name);
     if (!(await Bun.file(file).exists())) continue;
     if (!(await searchAll([name])).some((h) => !ids.includes(h.sessionId))) await rm(file, { force: true });
   }

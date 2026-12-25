@@ -11,6 +11,7 @@ import { chatSearchTool } from './chats.js';
 import { DATA_RULES, dataFindTool, dataWriteTool } from './data.js';
 import { FINANCE_RULES, financeTool } from './finance.js';
 import { findingsTool } from './findings.js';
+import { LOOK_AT_PAGE_RULES, lookAtPageTool } from './lookAtPage.js';
 import { OPEN_FILE_RULES, openFileTool } from './openFile.js';
 import { PHONE_ALARM_RULES, phoneAlarmTool } from './phoneAlarm.js';
 import { planTool } from './plan.js';
@@ -26,6 +27,7 @@ import { WIKI_RULES, wikiPageTool, wikiProposeTool, wikiRetireTool, wikiSearchTo
 export const TOOLS: Tool[] = [
   statusTool,
   openFileTool,
+  lookAtPageTool,
   wikiSearchTool,
   wikiPageTool,
   wikiProposeTool,
@@ -67,6 +69,7 @@ export const toolInstructions = (plans: boolean) =>
   [
     HOST_RULES,
     OPEN_FILE_RULES,
+    LOOK_AT_PAGE_RULES,
     STATUS_RULES,
     REPLY_RULES,
     WRITING_RULES,

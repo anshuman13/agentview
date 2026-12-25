@@ -976,6 +976,8 @@ export type ServerMessage =
     }
   // To one phone app: set this alarm. The phone answers with phone_alarm_result.
   | { type: 'phone_alarm'; id: string; time: string; day?: string; label?: string }
+  // To the app that shows this chat: which page is open beside it. It answers with look_at_page_result.
+  | { type: 'look_at_page'; id: string; chat: string; picture?: true }
   | { type: 'error'; text: string };
 
 export type BusyWhy = 'turn running' | 'background agent' | 'build task running' | 'waiting for approval';
@@ -1275,6 +1277,17 @@ export type ClientMessage =
     }
   | { type: 'mcp_status' }
   | { type: 'phone_alarm_result'; id: string; ok: boolean; notified?: boolean; weekday?: string; error?: string }
+  // page: its name, such as "Finance, Portfolio". picture: a PNG or JPEG under 2 MB in base64. note: what the picture
+  // lacks, or why there is none. error: why the page can't be read.
+  | {
+      type: 'look_at_page_result';
+      id: string;
+      page?: string;
+      text?: string;
+      picture?: string;
+      note?: string;
+      error?: string;
+    }
   | { type: 'usage' }
   | { type: 'context_usage' }
   | { type: 'mcp_reconnect'; name: string }

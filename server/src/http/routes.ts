@@ -36,9 +36,9 @@ function parseWith(schema: z.ZodType, raw: string) {
   return r.data;
 }
 
-async function bodyOf(body: Entry<Ctx>['body'], req: Request) {
-  if (body instanceof z.ZodType) return parseWith(body, await readBody(req));
-  if (body === true || body === req.method) return parseObject(await readBody(req));
+async function bodyOf({ body, max }: Pick<Entry<Ctx>, 'body' | 'max'>, req: Request) {
+  if (body instanceof z.ZodType) return parseWith(body, await readBody(req, max));
+  if (body === true || body === req.method) return parseObject(await readBody(req, max));
   return null;
 }
 
@@ -62,7 +62,7 @@ function find<C>(table: Record<string, Entry<C>>, prefixes: Prefix<C>[], method:
 const errorStatus = (err: unknown) => (err instanceof BadRequest || err instanceof NotFound ? err.status : 500);
 
 async function runEntry<C extends Ctx>(e: Entry<C>, c: C, req: Request, w: ReturnType<typeof writers>) {
-  c.body = await bodyOf(e.body, req);
+  c.body = await bodyOf(e, req);
   const out = await e.run(c);
   if (out instanceof Response) return out;
   if (!isReply(out)) return w.json(out);

@@ -220,6 +220,8 @@ export interface AgentHost {
   // Writes the plan of a build and returns what the tool says. Throws why a plan is refused.
   readonly plans?: { write(input: Record<string, unknown>): Promise<string> };
   builds?: ChatBuilds;
+  // Reads the page the user has open beside this chat and returns what the tool says.
+  lookAtPage?: (picture: boolean) => Promise<string>;
   phoneAlarm(a: { time: string; day?: string; label?: string }): Promise<string>;
   setSession(patch: Partial<SessionInfo>): void;
   noteFile(rel: string, source: 'tool' | 'watcher'): void;

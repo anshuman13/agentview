@@ -20,6 +20,8 @@ export type Client = {
   app: boolean;
   readOnly: boolean;
   opened: number;
+  // When it last sent a command, 0 for never.
+  used: number;
 };
 
 // The phone app that came to the foreground last and may write: the later one wins a tie on opened.
@@ -27,6 +29,12 @@ export function alarmPhone(clients: Iterable<Client>) {
   let best: Client | undefined;
   for (const c of clients) if (c.app && !c.readOnly && (!best || c.opened >= best.opened)) best = c;
   return best;
+}
+
+// The app that shows the chat, the one used last when there are several.
+export function pageClient(clients: Iterable<Client>, chat: string) {
+  const showing = [...clients].filter((c) => c.view === chat && !c.readOnly);
+  return showing.sort((a, b) => b.used - a.used || b.opened - a.opened).at(0);
 }
 
 // What the host last told this process about its chats.

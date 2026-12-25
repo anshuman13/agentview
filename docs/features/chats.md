@@ -28,6 +28,15 @@ Claude have the time only). Both clients show them under the transcript with the
 The first line of each non-empty top-level thinking block (at most 200 characters) is sent as a `thinking` event.
 Redacted blocks arrive empty and Codex chats send none.
 
+## The open page
+
+`look_at_page` (`server/src/agent/tools/lookAtPage.ts`, `server/src/host/app/openPage.ts`) lets a chat read the page you
+have open beside it. The agent calls it only when your message points at something it does not know; nothing about the
+page is sent with a message. The server asks the app that shows this chat, the one used last when there are several, and
+waits 5 seconds. The answer is the name of the page and at most 20,000 characters of text. A picture is saved in
+`~/.mekk/pastes`, so it goes when the chat is [deleted](delete.md). When no app answers, the tool says so in one sentence and the chat
+asks you. A chat that runs by itself can't use it, and what was read is not logged.
+
 ## Desktop
 
 - **Transcript** (`desktop/app/src/chat/`): each turn is its prompt, its work and the reply. An older turn's work is

@@ -332,10 +332,10 @@ test('a task sent 3 times with its box unticked pauses the run', async () => {
   expect(run.state).toBe('paused');
   expect(run.why).toBe('Needs you: a task was sent 3 times and is not done');
   expect(enqueue.mock.calls.filter((c) => c[0].includes('Build run, task 1 of 1'))).toHaveLength(3);
-  // Resume starts the count again.
+  // Resume starts the count again. Its clear goes out once the spec is read.
+  const before = enqueue.mock.calls.length;
   loop.control('resume');
-  await tick();
-  await new Promise((r) => setTimeout(r, 20));
+  await calls(enqueue, before + 1);
   s.state.session.sessionId = 'again';
   await loop.record('progress', false);
   await tick();

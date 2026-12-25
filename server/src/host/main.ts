@@ -7,7 +7,8 @@ import { provider } from '../agent/registry.js';
 import { ownProfile } from '../chrome/launch.js';
 import { errText } from '../../../shared/util.js';
 import { chatCrons } from '../../../shared/chat/crons.js';
-import { alarmResult } from './phoneAlarm.js';
+import { pageResult } from './app/openPage.js';
+import { alarmResult } from './app/phoneAlarm.js';
 import { command } from './commands.js';
 import { connection } from './connection.js';
 import {
@@ -207,6 +208,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return;
     case 'alarm_result':
       return alarmResult(req);
+    case 'page_result':
+      return pageResult(req);
     case 'viewers':
       return setViewers(req.counts, req.last);
     case 'restart':

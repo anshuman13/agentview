@@ -24,7 +24,8 @@ import { peerMacs } from './http/macs.js';
 import type { AttentionItem, ClientMessage, ServerMessage } from '../../shared/protocol.js';
 import type { HostLine } from './socket.js';
 import { Ring, frame } from './http/stream.js';
-import { alarmPhone, createClients, type Client, type Live } from './http/clients.js';
+import { APP_ANSWERS } from './http/chatRoutes.js';
+import { alarmPhone, createClients, pageClient, type Client, type Live } from './http/clients.js';
 import { createRoutes, writers } from './http/routes.js';
 import { Peer, type SocketData } from './peer.js';
 import { allowedPeer, allowedRequest, appOrigin, listenOn, requester } from '../../shared/node/access.js';
@@ -91,6 +92,7 @@ const host = new Host(PORT, PROJECT, {
   push: (l) => {
     if ('closed' in l) return closeTerminals(l.closed);
     if ('alarm' in l) return sendAlarm(l.alarm);
+    if ('page' in l) return askPage(l.page);
     if (l.m.type === 'live') live.chats = new Map(l.m.chats.map((c) => [c.id, c]));
     if (l.m.type === 'restarting') Object.assign(live, { restarting: true, waitingOn: l.m.waitingOn });
     if (l.m.type === 'restart_cancelled') Object.assign(live, { restarting: false, waitingOn: undefined });
@@ -143,6 +145,15 @@ function sendAlarm(a: Extract<HostLine, { alarm: unknown }>['alarm']) {
   else
     host.req({ op: 'alarm_result', id: a.id, ok: false, error: 'no phone' }).catch(() => {
       /* the host may be restarting; the phone tool then times out on its own */
+    });
+}
+
+function askPage(p: Extract<HostLine, { page: unknown }>['page']) {
+  const client = pageClient(clients, p.chat);
+  if (client) client.sendRaw(JSON.stringify({ type: 'look_at_page', ...p } satisfies ServerMessage));
+  else
+    host.req({ op: 'page_result', id: p.id, away: true }).catch(() => {
+      /* the host may be restarting; the tool then times out on its own */
     });
 }
 
@@ -289,7 +300,8 @@ function openSocket(ws: Peer, data: SocketData) {
 function openEvents(req: Request, url: URL, chat: string, found = true) {
   const cid = url.searchParams.get('cid') || randomUUID();
   // A tab that reopens its stream replaces the old one, which may be a half-open socket that would count as a viewer for hours.
-  streams.get(cid)?.close?.();
+  const before = streams.get(cid);
+  before?.close?.();
   // Bytes the socket has not taken yet count against this; a write past it that does not drain for a minute means
   // a half-open socket (a phone that left the VPN), which is no viewer.
   let out!: ReadableStreamDefaultController<Uint8Array>;
@@ -341,6 +353,7 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
     app: url.searchParams.get('client') === 'phone',
     readOnly: url.searchParams.get('readonly') === '1',
     opened: Date.now(),
+    used: before?.used ?? 0,
   };
   clients.add(client);
   touchDesktop(client);
@@ -390,7 +403,10 @@ function newSession(client: Client, msg: Extract<ClientMessage, { type: 'new_ses
 const ANSWERED = new Set<ClientMessage['type']>(['prompt', 'queue', 'steer', 'answer', 'permission', 'later']);
 
 function handleCommand(client: Client, msg: ClientMessage, target?: string): Promise<unknown> | undefined {
-  touchDesktop(client);
+  if (!APP_ANSWERS.has(msg.type)) {
+    touchDesktop(client);
+    client.used = Date.now();
+  }
   const fail = (err: unknown) => client.send({ type: 'error', text: errText(err) });
   switch (msg.type) {
     case 'close':
@@ -417,6 +433,11 @@ function handleCommand(client: Client, msg: ClientMessage, target?: string): Pro
     case 'phone_alarm_result': {
       const { type, ...r } = msg;
       host.req({ op: 'alarm_result', ...r }).catch(fail);
+      break;
+    }
+    case 'look_at_page_result': {
+      const { type, ...r } = msg;
+      host.req({ op: 'page_result', ...r }).catch(fail);
       break;
     }
     default: {

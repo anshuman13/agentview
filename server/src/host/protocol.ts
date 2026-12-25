@@ -74,6 +74,8 @@ export type HostRequest =
   | { op: 'mcp_login'; id: string; name: string }
   | { op: 'rewind_preview'; id: string; prompt: string }
   | { op: 'alarm_result'; id: string; ok: boolean; notified?: boolean; weekday?: string; error?: string }
+  // The page the user has open beside the chat. away: no app shows the chat.
+  | ({ op: 'page_result'; away?: true } & Omit<Extract<ClientMessage, { type: 'look_at_page_result' }>, 'type'>)
   | { op: 'viewers'; counts: Record<string, number>; last: string }
   | { op: 'desktop'; at: number }
   | { op: 'prs_changed'; cwd: string }

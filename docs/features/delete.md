@@ -29,7 +29,7 @@ A new store that is keyed by a chat goes in this list and in `removeChat`.
 | `~/.codex` | The thread's files, through Codex's own `thread/delete`. Without Codex on this Mac Mekk deletes the files |
 | `~/.mekk/openrouter-private/chats/` | The journal of an OpenRouter chat |
 | `~/.mekk/transcripts/` | A packed chat |
-| `~/.mekk/pastes/` | The files you attached, unless another chat names them |
+| `~/.mekk/pastes/` | The files you attached and the pictures of the page you had open, unless another chat names them |
 | `~/.mekk/builds/`, `runs.json`, `task-sessions.json`, `held-notifications.json` | Its builds with the sessions of their tasks, and its runs |
 | `~/.mekk/reviews/` | Its setting to review each turn, and the texts Undo needs |
 | Lists in `~/.mekk/` | `bin`, `restored`, `pins`, `mutes`, `seen`, `turn-ends`, `summaries`, `subchats`, `spawned`, `added-dirs`, `codex-chats`, `chat-providers`, `chat-accounts`, `chat-modes`, `chat-trees`, `later`, `restore` (all `.json`), and `~/.mekk-last.json` |
