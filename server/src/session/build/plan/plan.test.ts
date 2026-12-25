@@ -321,6 +321,24 @@ describe('a changed plan', () => {
   });
 });
 
+it('does not start while a note on a drawing is not sent', async () => {
+  await written();
+  const pin = (text: string) => ({ state: 'filled' as const, x: 40, y: 10, under: 'Approve', text });
+  const put = (notes: ReturnType<typeof pin>[]) => act({ op: 'notes', screen: 'list', version: 1, notes });
+  await put([pin('Make it grey')]);
+  const waits = 'Build all waits until your note is sent or removed';
+  expect((await view()).waits).toBe(waits);
+  expect(await approve()).toBe(waits);
+  expect((await view()).approved).toBeUndefined();
+  await put([pin('Make it grey'), pin('Larger')]);
+  expect(await approve()).toBe('Build all waits until your notes are sent or removed');
+  // Not by itself either.
+  plans.next = { auto: true };
+  expect(await write({ slug: 'refunds', title: 'Money back' })).not.toContain('started by itself');
+  await put([]);
+  expect(await approve()).toBe('ok');
+});
+
 it('starts for the night with the stop time and what to look for, and else stops when all is built', async () => {
   const started: object[] = [];
   const chat = { startPlan: async (_: string, how: object) => void started.push(how) };

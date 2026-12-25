@@ -73,6 +73,12 @@ fun planFeedback(paragraphs: List<String>, notes: Map<Int, String>, on: String =
     return if (parts.isEmpty()) "" else "Comments on $on:\n\n" + parts.joinToString("\n\n")
 }
 
+// shared/build/comments.ts unsentWait: why Build all waits, null when nothing is unsent.
+fun unsentWait(n: Int, word: String = "comment"): String? {
+    if (n == 0) return null
+    return "Build all waits until your ${if (n == 1) "$word is" else "${word}s are"} sent or removed"
+}
+
 // The reason that goes with a refusal: the comments on a plan, then what was typed.
 fun refusal(comments: String, note: String): String =
     listOf(comments, note.trim()).filter(String::isNotEmpty).joinToString("\n\n")

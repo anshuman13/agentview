@@ -1,7 +1,8 @@
 // The states of a build on the stub's open chat, for POST /stub/build. The flow comes from the server's own rule, so a
 // state shows what a real spec, run and list of agents would.
 import { buildFlow } from '../../shared/build/flow';
-import type { ChatRun, LiveAgent, PendingRequest } from '../../shared/protocol';
+import { commentsText, specWaits } from '../../shared/build/comments';
+import type { ChatRun, LiveAgent, PendingRequest, SpecComment } from '../../shared/protocol';
 
 const MIN = 60_000;
 // Longer than two lines, with the requirements a real spec names after a task.
@@ -321,7 +322,9 @@ export function buildState(state: State, chats: { id: string }[], session: objec
     task: TASKS[22],
     proofs,
     ...more,
+    comments: unsent,
   } as unknown as ChatRun;
+  run.waits = specWaits(run);
   const agents: LiveAgent[] = helpers.map((n, i) => ({
     id: `helper${n}`,
     description: `Task ${n}: ${TASKS[n - 1]}`,
@@ -365,8 +368,23 @@ export function buildState(state: State, chats: { id: string }[], session: objec
   };
 }
 
+// Your comments on the spec that are not sent. A new state starts without them.
+let unsent: SpecComment[] = [];
+export const dropComments = () => {
+  unsent = [];
+};
+// Keeps them, or sends them: then it returns your message.
+export function takeComments(cmd: { comments?: SpecComment[]; send?: boolean }) {
+  unsent = cmd.comments ?? unsent;
+  if (!cmd.send || !unsent.length) return null;
+  const text = commentsText(unsent, '.mekk/specs/new-look.md');
+  dropComments();
+  return { id: `comments${Date.now()}`, kind: 'user', text, at: Date.now() };
+}
+
 // The state a command from the window leads to, none when it changes nothing.
 export function buildAfter(cmd: { type?: string; op?: string }) {
+  if (cmd.type === 'run' && unsent.length) return null;
   if (cmd.type === 'permission' || cmd.type === 'answer') return 'working';
   if (cmd.type === 'run') return cmd.op === 'resume' ? 'working' : 'paused';
   return cmd.type === 'interrupt' ? 'paused' : null;

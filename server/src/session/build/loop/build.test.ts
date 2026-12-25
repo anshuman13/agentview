@@ -18,6 +18,7 @@ function fake(reset: number | null) {
       buildFor: () => (run.state === 'done' ? undefined : run),
       update: (_: string, p: Partial<ChatRun>) => Object.assign(run, p),
       end: () => undefined,
+      list: () => [run],
     },
   };
   return { loop: new BuildLoop(s as unknown as AgentSession), run, s };
@@ -601,6 +602,23 @@ describe('Stop pauses the build', () => {
     const { loop, run } = await building({ state: 'paused', why: 'Approve the spec: Build all', phase: 'spec' });
     loop.pause();
     expect(run.why).toBe('Approve the spec: Build all');
+  });
+
+  test('Build all does not start while a comment on the spec is not sent', async () => {
+    const waiting = { state: 'paused', why: 'Approve the spec: Build all', phase: 'spec' } as const;
+    const comments = [{ about: 'It lists all shops.', text: 'Only the open ones' }];
+    const { loop, run, s, settle, sent } = await building({ ...waiting, comments });
+    s.state.session.running = false;
+    const waits = 'Build all waits until your comment is sent or removed';
+    expect(() => loop.control('resume')).toThrow(waits);
+    // The approve_build tool of the chat that started it.
+    expect(loop.designActs.approve()).toBe(waits);
+    await settle();
+    expect(run).toMatchObject(waiting);
+    expect(sent()).toEqual([]);
+    run.comments = [];
+    loop.control('resume');
+    expect(run.state).toBe('running');
   });
 });
 

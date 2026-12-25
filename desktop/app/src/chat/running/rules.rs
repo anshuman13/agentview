@@ -164,10 +164,11 @@ pub fn build_tasks(b: &SpawnedBuild) -> String {
     }
 }
 
-// The last round. While the spec waits or is written that is the agent's own summary, whose count can be old.
+// Why Build all waits, else the last round. While the spec waits or is written that is the agent's own summary, whose count can be old.
 pub fn build_round(b: &SpawnedBuild) -> String {
     match b.state.as_str() {
-        "approval" | "spec" => String::new(),
+        "approval" => b.waits.clone().unwrap_or_default(),
+        "spec" => String::new(),
         _ => b.round.clone().unwrap_or_default(),
     }
 }
@@ -179,6 +180,7 @@ pub fn build_needs(b: &SpawnedBuild) -> bool {
 // What a click on the build's button does, while its chat is open.
 pub fn build_act(b: &SpawnedBuild) -> Option<Act> {
     let (op, label) = match b.state.as_str() {
+        "approval" if b.waits.is_some() => return None,
         "approval" => ("resume", "Build all"),
         "paused" | "needs" => ("resume", "Resume"),
         "running" => ("pause", "Pause"),
@@ -215,7 +217,7 @@ fn build_item(b: &SpawnedBuild, chats: &Chats) -> Item {
         .as_ref()
         .and_then(|id| chats.builds.iter().find(|r| r.id == *id));
     let task = run.and_then(|r| r.task.as_deref()).map_or("", plain_name);
-    let rest = if task.is_empty() {
+    let rest = if task.is_empty() || b.waits.is_some() {
         build_meta(b)
     } else {
         joined(&[&build_tasks(b), task])

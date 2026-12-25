@@ -134,7 +134,7 @@ private fun StartNight(page: BuildPage, plan: BuildPlan, night: NightSet) = Card
             if (taken) page.pick("") else sending = false
         }
     }
-    val free = plan.waits == null && !page.hub.readOnly
+    val free = page.notes.waits(plan) == null && !page.hub.readOnly
     Button("Cancel", { page.night(false) }, enabled = !sending)
     Button(
         "Start",

@@ -166,9 +166,22 @@ pub fn phase(run: &BuildRun) -> Option<&'static str> {
 pub enum Act {
     // Goes on, with the button's label.
     Resume(&'static str),
+    // Sends so many comments on the spec, which Build all waits for.
+    Send(usize),
     // The answer is given beside the chat, on the design or the built screens.
     Design,
     Review,
+}
+
+impl Act {
+    pub fn label(self) -> String {
+        match self {
+            Self::Resume(label) => label.into(),
+            Self::Send(n) => format!("Send {}", plural(n, "comment")),
+            Self::Design => "Show design".into(),
+            Self::Review => "Review changes".into(),
+        }
+    }
 }
 
 // The row over the list while the build does not simply run.
@@ -275,12 +288,17 @@ pub fn notice(run: &BuildRun, flow: &BuildFlow, asks: bool) -> Option<Notice> {
     };
     Some(match run.why.as_str() {
         w if w.starts_with("Approve the spec") => Notice {
-            act: Some(Act::Resume("Build all")),
+            act: Some(match run.waits {
+                Some(_) => Act::Send(run.comments.len()),
+                None => Act::Resume("Build all"),
+            }),
             needs: true,
-            start: run.design.is_some(),
+            start: run.design.is_some() && run.waits.is_none(),
             ..resume(
                 format!("Ready to build · {}", plural(flow.total as usize, "task")),
-                "Nothing starts before you say so.".into(),
+                run.waits
+                    .clone()
+                    .unwrap_or_else(|| "Nothing starts before you say so.".into()),
             )
         },
         w if w.starts_with("Waiting for the 5-hour reset") => quiet(
@@ -378,6 +396,9 @@ fn clock(ms: i64) -> String {
 
 // The line above the box while the list is closed, after "Build 22 of 35".
 pub fn strip(run: &BuildRun, flow: &BuildFlow) -> String {
+    if let Some(waits) = &run.waits {
+        return waits.clone();
+    }
     if let Some(n) = notice(run, flow, false) {
         if run.why == BLOCKED && !n.sub.is_empty() {
             let task = n.title.trim_end_matches(" is blocked");
@@ -650,6 +671,24 @@ mod tests {
         );
         assert_eq!(said("paused", BLOCKED, false), Stand::Blocked);
         assert_eq!(said("done", "you stopped it", false), Stand::Done);
+    }
+
+    #[test]
+    fn build_all_waits_for_unsent_comments() {
+        let waits = "Build all waits until your comment is sent or removed";
+        let waiting = json!({
+            "state": "paused",
+            "why": "Approve the spec: Build all",
+            "design": { "slug": "refunds", "path": null, "at": 1 },
+            "comments": [{ "about": "It lists all shops.", "text": "Only the open ones" }],
+            "waits": waits,
+        });
+        let f = flow(LANES);
+        let run = run(waiting);
+        let n = notice(&run, &f, false).unwrap();
+        assert_eq!((n.act, n.sub.as_str(), n.start), (Some(Act::Send(1)), waits, false));
+        assert_eq!(Act::Send(1).label(), "Send 1 comment");
+        assert_eq!(strip(&run, &f), waits);
     }
 
     #[test]

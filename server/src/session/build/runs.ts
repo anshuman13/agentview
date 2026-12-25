@@ -4,6 +4,7 @@ import { roundOf } from '../../../../shared/workspace/edits.js';
 import { addTokens } from '../../../../shared/usage/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../../shared/protocol.js';
 import { ANSWERED, APPROVE, BLOCKED, FAILED, REPEATED, RETRYING } from '../../../../shared/build/build.js';
+import { specWaits } from '../../../../shared/build/comments.js';
 import { CHOOSE_PATH, LOOK_AT_BUILT, LOOK_AT_DESIGN } from '../../../../shared/build/design.js';
 
 export const WAITING = 'waiting for your approval';
@@ -58,6 +59,7 @@ export function roundResult(text: string, { failed = false } = {}): { outcome: R
 const NEEDS_YOU = [WAITING, APPROVE, BLOCKED, FAILED, REPEATED, CHOOSE_PATH, LOOK_AT_DESIGN, LOOK_AT_BUILT];
 
 const mark = (r: ChatRun) => {
+  r.waits = r.state === 'done' ? undefined : specWaits(r);
   r.needsYou =
     r.state !== 'done' &&
     (Boolean(r.asked) || r.review === 'pending' || (r.state === 'paused' && NEEDS_YOU.includes(r.why)));
@@ -209,6 +211,7 @@ export class Runs {
         | 'base'
         | 'sessions'
         | 'check'
+        | 'comments'
       >
     >,
   ) {

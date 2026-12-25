@@ -154,7 +154,7 @@ private fun runningBuild(b: SpawnedBuild, f: RunningFacts): RunningBuild {
     val asks = f.chats.any { it.id == b.chatId && it.waits }
     val task = f.runs.lastOrNull { it.id == b.runId }?.task?.let(::plainTitle).orEmpty()
     val status = if (asks && !row.needs) "Needs you" else row.status
-    val rest = if (task.isEmpty()) listOf(row.meta) else listOf(taskText(b), task)
+    val rest = if (task.isEmpty() || b.waits != null) listOf(row.meta) else listOf(taskText(b), task)
     return RunningBuild(row, (listOf(status) + rest).filter { it.isNotEmpty() }.joinToString(" · "), row.needs || asks)
 }
 

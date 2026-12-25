@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { endsByItself } from '../../../../../shared/build/build.js';
+import { specWaits } from '../../../../../shared/build/comments.js';
 import { CHOOSE_PATH, LOOK_AT_BUILT, type DesignPath } from '../../../../../shared/build/design.js';
 import type { ChatRun, DesignAct } from '../../../../../shared/protocol.js';
 import { errText } from '../../../../../shared/util.js';
@@ -56,6 +57,7 @@ export class DesignActs {
       throw new Error('Wait for this turn to end, or stop it');
     if (act.op === 'path') {
       if (run.phase !== 'spec' && run.phase !== 'design') throw new Error('The build has started');
+      if (specWaits(run)) throw new Error('Send or remove your comments on the spec first');
       return this.loop.take(run, act.path);
     }
     if (act.op === 'accept' || act.op === 'back') return this.look(run, act);
@@ -120,6 +122,8 @@ export class DesignActs {
   // The approve tool of the chat that started the build: goes on with whatever waits. Returns what stays open.
   approve() {
     const run = this.run;
+    const waits = run && specWaits(run);
+    if (waits) return waits;
     if (run?.why === CHOOSE_PATH && !run.design?.path) return 'you choose in its chat whether it starts with a design';
     if (run?.why === LOOK_AT_BUILT && !this.s.state.session.running) {
       this.compare.acceptAll(run);

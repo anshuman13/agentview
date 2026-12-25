@@ -140,7 +140,7 @@ fn said(b: &Build) -> Option<Said> {
     // Review changes stays in the list: the line of a finished build says that it is.
     let start = notice.as_ref().is_some_and(|n| n.start) && !open && !b.acting;
     let act = notice.and_then(|n| match n.act {
-        Some(act @ Act::Resume(_)) if !open && !b.acting => Some((act, n.primary)),
+        Some(act @ (Act::Resume(_) | Act::Send(_))) if !open && !b.acting => Some((act, n.primary)),
         _ => None,
     });
     Some(Said {
@@ -219,12 +219,9 @@ impl BuildLine {
             Mark::Rest => dot(c.fg_muted),
         };
         let act = s.act.map(|(act, primary)| {
-            let Act::Resume(label) = act else {
-                return Button::new("build-line-act");
-            };
             let build = self.build.clone();
             Button::new("build-line-act")
-                .label(label)
+                .label(act.label())
                 .debug_selector(|| "build-line-act".into())
                 .xsmall()
                 .when(primary, |b| b.primary())

@@ -2,6 +2,9 @@ import { expect, it, vi } from 'bun:test';
 import type { AgentSession } from '../session/session.js';
 import { Approvals } from '../session/approvals.js';
 import type { ClientMessage, ServerState } from '../../../shared/protocol.js';
+import { APPROVE } from '../../../shared/build/build.js';
+import { Runs } from '../session/build/runs.js';
+import { unsentOn } from '../session/build/specComments.js';
 import { command } from './commands.js';
 
 it('starts a build once when its message is sent again with the same id', () => {
@@ -45,4 +48,35 @@ it('hands the agent a note with a refusal and a typed answer, and takes a refusa
     behavior: 'allow',
     updatedInput: { answers },
   });
+});
+
+it('keeps comments on a spec until they are sent as one message', async () => {
+  const runs = new Runs();
+  const spec = 'specs/shops.md';
+  const init = { kind: 'build', sessionId: 's', chatId: 'c', title: 't', what: 'w', cwd: '/w/app' } as const;
+  const id = runs.start({ ...init, spec });
+  runs.update(id, { state: 'paused', why: APPROVE });
+  const sent: string[] = [];
+  let works = false;
+  const queueNext = async (text: string) => {
+    if (!works) throw new Error('the agent is gone');
+    sent.push(text);
+  };
+  const chat = { id: 'c', runs, state: { session: {} }, queueNext } as unknown as AgentSession;
+  const comments = [{ about: 'It lists all shops.', text: 'Only the open ones' }];
+  const waits = 'Build all waits until your comment is sent or removed';
+  await command(chat, { type: 'comments', run: id, comments });
+  expect(runs.get(id)).toMatchObject({ comments, waits });
+  // Another chat cannot start that spec past them either.
+  expect(unsentOn(runs, '/w/app', spec)).toBe(waits);
+  expect(unsentOn(runs, '/w/app', 'specs/other.md')).toBeUndefined();
+
+  await expect(command(chat, { type: 'comments', run: id, send: true }) as Promise<unknown>).rejects.toThrow('gone');
+  expect(runs.get(id)?.waits).toBe(waits);
+  works = true;
+  await command(chat, { type: 'comments', run: id, send: true });
+  await command(chat, { type: 'comments', run: id, send: true });
+  expect(sent).toEqual([`Comments on ${spec}:\n\n> It lists all shops.\nOnly the open ones`]);
+  expect(runs.get(id)?.waits).toBeUndefined();
+  expect(unsentOn(runs, '/w/app', spec)).toBeUndefined();
 });

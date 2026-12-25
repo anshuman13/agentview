@@ -265,6 +265,8 @@ data class SpawnedBuild(
     val done: Int = 0,
     val total: Int = 0,
     val round: String? = null,
+    // Why Build all has to wait.
+    val waits: String? = null,
     // The full path of the build's spec, for Open spec.
     val spec: String? = null,
     val provider: String? = null,
@@ -312,7 +314,13 @@ data class ChatRun(
     val design: RunDesign? = null,
     // It runs on the build engine, so Hub.engineBuild has all of it.
     val engine: Boolean = false,
+    // Your comments on the spec that are not sent, and why Build all waits for them.
+    val comments: List<SpecComment> = emptyList(),
+    val waits: String? = null
 )
+
+@Serializable
+data class SpecComment(val about: String = "", val text: String = "")
 
 @Serializable
 data class Edits(val add: Int = 0, val del: Int = 0)
@@ -646,6 +654,23 @@ fun retryCmd() = cmd("retry")
 fun runCmd(run: String, op: String) = cmd("run") {
     put("run", run)
     put("op", op)
+}
+
+// Your unsent comments on a build's spec, by paragraph. The server keeps them, or sends them to the build's chat.
+fun commentsCmd(run: String, comments: Map<String, String>, send: Boolean = false) = cmd("comments") {
+    put("run", run)
+    put(
+        "comments",
+        JsonArray(
+            comments.map { (about, text) ->
+                buildJsonObject {
+                    put("about", about)
+                    put("text", text)
+                }
+            }
+        )
+    )
+    if (send) put("send", true)
 }
 
 // note is the reason that goes with a refusal.

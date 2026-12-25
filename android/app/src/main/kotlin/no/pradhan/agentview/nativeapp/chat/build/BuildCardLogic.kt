@@ -26,16 +26,19 @@ data class BuildCardText(
     val spec: String? = null
 )
 
+private fun canGoOn(b: SpawnedBuild) = b.state in RESUMABLE && b.waits == null
+
 private fun resumeOf(b: SpawnedBuild): BuildCardResume? =
-    if (b.chatId != null && b.runId != null && b.state in RESUMABLE) {
+    if (b.chatId != null && b.runId != null && canGoOn(b)) {
         BuildCardResume(b.chatId, b.runId, if (b.state == "approval") "Build all" else "Resume")
     } else {
         null
     }
 
-// web roundOf: the last round, left out while the spec waits or is written, since that round's line is the spec
+// Why Build all waits, else the last round, left out while the spec waits or is written: that round's line is the spec
 // agent's own summary, whose task count can be stale beside the count read from the spec's task lines.
-private fun roundOf(b: SpawnedBuild) = if (b.state == "approval" || b.state == "spec") "" else b.round.orEmpty()
+private fun roundOf(b: SpawnedBuild) =
+    b.waits ?: if (b.state == "approval" || b.state == "spec") "" else b.round.orEmpty()
 
 private val RESUMABLE = setOf("approval", "paused", "needs")
 

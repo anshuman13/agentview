@@ -37,6 +37,7 @@ import {
   taskBrief,
   type BuildStep,
 } from './briefs.js';
+import { specWaits } from '../../../../../shared/build/comments.js';
 import { CHOOSE_PATH, LOOK_AT_BUILT, LOOK_AT_DESIGN, type DesignPath } from '../../../../../shared/build/design.js';
 import { COMPARING, NO_DESIGN, recompareBrief, relistBrief } from './designBriefs.js';
 import { checkBrief, endLine, recapBrief } from './recap.js';
@@ -60,6 +61,7 @@ import { samplesSince } from '../../../usage/store.js';
 import { after } from '../../wakeups.js';
 import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from '../runs.js';
 import { answered, prove, startWork, unproven } from './proof.js';
+import { unsentOn } from '../specComments.js';
 import { uncommitted } from '../commits.js';
 import { readCheck } from './finalCheck.js';
 import { tidyHelpers } from './tidy.js';
@@ -176,6 +178,8 @@ export class BuildLoop {
     const existing = this.run;
     if (!args.spec && !args.request) return this.change(args);
     if (s.state.session.running) return s.system('Wait for this turn to end, then start the build');
+    const unsent = args.spec && unsentOn(s.runs, s.cwd, args.spec);
+    if (unsent) return s.system(unsent, true);
     // Build all on the spec a run is waiting on approves it.
     if (existing && args.spec && existing.spec === args.spec && existing.why === APPROVE) return this.resume();
     if (existing) return s.system('This chat already has a build run; stop it first');
@@ -520,6 +524,8 @@ export class BuildLoop {
   private resume() {
     const run = this.run;
     if (!run) return;
+    const waits = specWaits(run);
+    if (waits) throw new Error(waits);
     if (run.why === CHOOSE_PATH) {
       if (run.design?.path) this.takePath(run, run.design.path);
       else this.s.system('Choose first whether this build starts with a design');

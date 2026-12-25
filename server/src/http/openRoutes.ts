@@ -307,6 +307,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
             total: tasks.length,
             ...(round && { round }),
             ...(run?.needsYou && run.why && { why: run.why }),
+            ...(run?.waits && { waits: run.waits }),
             ...(spec && { spec }),
             ...(provider && { provider }),
             ...(live?.model && { model: live.model }),

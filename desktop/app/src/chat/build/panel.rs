@@ -8,7 +8,7 @@ use gpui_kit::*;
 
 use super::Build;
 use super::helpers::most;
-use super::rules::{self, Act, DONE_SHOWN, Notice, Stand};
+use super::rules::{self, DONE_SHOWN, Notice, Stand};
 use super::task::muted;
 use crate::protocol::{BuildFlow, FlowState, FlowTask};
 use crate::shell::frames;
@@ -393,13 +393,8 @@ impl Build {
     // One state of the whole build, with its one main action.
     fn notice(&self, n: Notice, c: &Colors, cx: &Context<Self>) -> Div {
         let act = n.act.map(|act| {
-            let label = match act {
-                Act::Resume(label) => label,
-                Act::Design => "Show design",
-                Act::Review => "Review changes",
-            };
             Button::new("build-act")
-                .label(label)
+                .label(act.label())
                 .debug_selector(|| "build-act".into())
                 .small()
                 .when(n.primary, |b| b.primary())

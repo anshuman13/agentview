@@ -348,6 +348,9 @@ export type FinalCheck = {
 };
 
 // One build or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
+// A comment on a paragraph of a spec.
+export type SpecComment = { about: string; text: string };
+
 export type ChatRun = {
   id: string;
   kind: 'job' | 'build';
@@ -416,6 +419,9 @@ export type ChatRun = {
   setHelpers?: number;
   // A build on the engine. Its chat is the one that started it, and GET /api/build/run has all of it.
   engine?: true;
+  // Your comments on the spec that are not sent yet, and why Build all waits for them.
+  comments?: SpecComment[];
+  waits?: string;
 };
 
 // What a task or a build asks you, with what each answer leads to. Without answers you write one.
@@ -1105,6 +1111,8 @@ export type SpawnedBuild = {
   round?: string;
   // What a build that needs you waits for.
   why?: string;
+  // Why Build all has to wait.
+  waits?: string;
   // The full path of the build's spec, for Open spec.
   spec?: string;
   provider?: Provider;
@@ -1188,6 +1196,8 @@ export type ClientMessage =
   | { type: 'set_dirs'; dirs: string[] }
   | { type: 'review'; id: string; action: 'keep' | 'undo'; file?: string; hunk?: number }
   | { type: 'run'; run: string; op: RunOp }
+  // Your unsent comments on the spec of a build, in place of those kept before. send: they go to its chat as one message.
+  | { type: 'comments'; run: string; comments?: SpecComment[]; send?: boolean }
   | { type: 'interrupt' }
   | { type: 'rewind'; id: string }
   | { type: 'stop_task'; toolUseId: string }

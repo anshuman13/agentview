@@ -51,6 +51,11 @@
    "expected": ""
   }
  ],
+ "unsent": [
+  {"name": "one comment", "n": 1, "word": "comment", "expected": "Build all waits until your comment is sent or removed"},
+  {"name": "more notes", "n": 2, "word": "note", "expected": "Build all waits until your notes are sent or removed"},
+  {"name": "nothing waits", "n": 0, "word": "comment", "expected": ""}
+ ],
  "blocked": [
   {
    "rule": "Bash(rm -rf \\(x\\) \\\\y)",

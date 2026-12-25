@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.workspace
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +41,9 @@ import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.hub.searchFiles
 import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.app.text
+import no.pradhan.agentview.nativeapp.chat.composer.unsentWait
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatImage
+import no.pradhan.agentview.nativeapp.chat.work.unsentOn
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
@@ -358,18 +361,29 @@ private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
         ItemRow(t.text, { shown = t }, RowLead.Ring(if (t.doing) RingState.Working else RingState.Task))
     }
     if (few < left.size) MoreRow("Show ${left.size - few} more", { all = true })
-    if (left.isNotEmpty() && !hub.readOnly) {
-        Button("Build all", {
-            hub.track("action:buildAll")
-            hub.askChat("/build $path")
-        }, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
-    }
+    if (left.isNotEmpty() && !hub.readOnly) BuildAllTasks(hub, path)
     shown?.let { t ->
         val start = {
             hub.track("action:startTask")
             hub.askChat(startTaskPrompt(t, path))
         }
         TaskSheet(t, { shown = null }, start.takeIf { !t.doing && !hub.readOnly })
+    }
+}
+
+// Off while an open build of this spec has comments that are not sent.
+@Composable
+private fun BuildAllTasks(hub: Hub, path: String) {
+    val waits by hub.store.state.select(path) { unsentWait(unsentOn(it.runs, path)) }
+    Column(
+        Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        waits?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
+        Button("Build all", {
+            hub.track("action:buildAll")
+            hub.askChat("/build $path")
+        }, enabled = waits == null)
     }
 }
 

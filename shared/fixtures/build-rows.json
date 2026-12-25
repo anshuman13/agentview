@@ -26,5 +26,14 @@
       { "sessionId": "s7", "chatId": "c7", "title": "dark-mode", "status": "Waiting for approval", "needs": true, "meta": "5 tasks", "spec": "/w/app/.mekk/specs/dark-mode.md", "resume": { "chat": "c7", "run": "r7", "label": "Build all" } },
       { "sessionId": "s8", "chatId": "c8", "title": "login", "status": "Needs you", "needs": true, "meta": "Task 2 of 3 · blocked The emulator is offline", "resume": { "chat": "c8", "run": "r8", "label": "Resume" } }
     ]
+  },
+  {
+    "name": "Build all is off while a comment on the spec is not sent",
+    "builds": [
+      { "chatId": "c9", "sessionId": "s9", "runId": "r9", "title": "dark-mode", "state": "approval", "done": 0, "total": 5, "waits": "Build all waits until your comment is sent or removed", "spec": "/w/app/.mekk/specs/dark-mode.md" }
+    ],
+    "expected": [
+      { "sessionId": "s9", "chatId": "c9", "title": "dark-mode", "status": "Waiting for approval", "needs": true, "meta": "5 tasks · Build all waits until your comment is sent or removed", "spec": "/w/app/.mekk/specs/dark-mode.md", "resume": null }
+    ]
   }
 ]

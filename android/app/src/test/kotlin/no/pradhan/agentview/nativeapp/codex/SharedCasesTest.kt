@@ -52,6 +52,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.planFeedback
 import no.pradhan.agentview.nativeapp.chat.composer.planParagraphs
 import no.pradhan.agentview.nativeapp.chat.composer.rememberPrompt
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
+import no.pradhan.agentview.nativeapp.chat.composer.unsentWait
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
@@ -589,6 +590,10 @@ class SharedCasesTest {
                 "notes"
             ).jsonObject.entries.associate { it.key.toInt() to it.value.jsonPrimitive.content }
             assertEquals(c.str("name"), c.str("expected"), planFeedback(strings(c.getValue("paragraphs")), notes))
+        }
+        for (c in f.getValue("unsent").jsonArray.map { it.jsonObject }) {
+            val wait = unsentWait(c.getValue("n").jsonPrimitive.int, c.str("word"))
+            assertEquals(c.str("name"), c.str("expected"), wait.orEmpty())
         }
         for (c in f.getValue(
             "blocked"

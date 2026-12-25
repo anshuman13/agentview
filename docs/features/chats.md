@@ -227,6 +227,9 @@ rewind, the agents and memory lists, a running subagent's progress and the conte
   while it works (`TaskFeed.kt`)
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments
+- **Build all waits for your comments**: the server keeps the unsent ones on the build's run (`session/build/specComments.ts`)
+  and refuses to start while there is one, from every screen, both apps and `/build` in another chat. Build all is off
+  with the reason, and the Mac has Send in its place. Notes on a plan's drawings hold Build all in the same way
 - **Ask on the side**, on a reply's menu and in the + menu, sends a question to a copy of the chat (`/subtask`) and leaves
   the draft alone. In the side chat, Use in main chat puts its reply in the main composer
 - **Chats sheet**: the other open chats, from the right part of the running line: needs you (the longest wait first),

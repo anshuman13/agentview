@@ -54,7 +54,7 @@ import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
 import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
-import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
+import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState, dropComments, takeComments } from './build';
 import { deployAct, deployJob, deployStatus } from './deploy';
 import { cardSketch, linkable, setSketch, sketchPage, sketchWrite, taskImage } from './boardSketches';
 import { DESIGN_STATES, DesignBuild } from './design';
@@ -389,6 +389,7 @@ function scriptBuild(name: string) {
   if (!designs && !BUILD_STATES[name])
     return json({ error: `body: ${[...Object.keys(BUILD_STATES), ...DESIGN_STATES].join(', ')}` }, 400);
   build = name;
+  dropComments();
   design?.close();
   design = designs ? new DesignBuild(name, showBuild) : null;
   return showBuild();
@@ -406,6 +407,11 @@ let due = Promise.resolve();
 function buildCommand(body: string) {
   const cmd = JSON.parse(body || '{}');
   if (design) return design.command(cmd);
+  if (build && cmd.type === 'comments') {
+    const event = takeComments(cmd);
+    if (event) send({ type: 'event', event });
+    return void showBuild();
+  }
   const next = build && buildAfter(cmd);
   if (next) due = Bun.sleep(50).then(() => void scriptBuild(next));
 }
