@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { deleteSession, getSessionInfo } from '@anthropic-ai/claude-agent-sdk';
-import { BIN_MS, type BinnedSession } from '../../../../../shared/protocol.js';
+import { ARCHIVE_MS, BIN_MS, type BinnedSession } from '../../../../../shared/protocol.js';
 import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { jsonFile, readJson } from '../../../../../shared/node/json.js';
@@ -13,6 +13,10 @@ import { taskSessions } from '../../taskSessions.js';
 import { dropPacked, isPacked, listPacked, packedIds, unpack } from './packed.js';
 
 const store = jsonFile<BinnedSession[]>(path.join(os.homedir(), '.mekk', 'bin.json'), []);
+
+// When you took each chat back. Kept for the week in which it counts.
+const restored = jsonFile<Record<string, number>>(path.join(os.homedir(), '.mekk', 'restored.json'), {});
+export const restoredAt = () => restored.read();
 
 export const archiveTranscript = async (id: string) => {
   const file = claudeTranscript(id);
@@ -115,9 +119,15 @@ export const emptyBin = async () => {
 
 // Every packed one is put back before anything is taken out of the bin, so a failure leaves all of them archived.
 export async function restoreSessions(ids: string[]) {
-  await readable(ids);
-  await store.update((list) =>
-    list.some((b) => ids.includes(b.sessionId)) ? list.filter((b) => !ids.includes(b.sessionId)) : list,
-  );
-  for (const id of ids) await dropPacked(id);
+  const archived = await binnedIds();
+  const mine = ids.filter((id) => archived.has(id));
+  if (!mine.length) return;
+  await readable(mine);
+  const now = Date.now();
+  await restored.update((all) => ({
+    ...Object.fromEntries(Object.entries(all).filter(([, at]) => now - at < ARCHIVE_MS)),
+    ...Object.fromEntries(mine.map((id) => [id, now])),
+  }));
+  await store.update((list) => list.filter((b) => !mine.includes(b.sessionId)));
+  for (const id of mine) await dropPacked(id);
 }

@@ -88,6 +88,25 @@ describe('a pinned chat', () => {
   });
 });
 
+describe('a chat you restored', () => {
+  it('stays for 7 days without use, and is then archived again', async () => {
+    const cwd = path.join(home, 'repo5');
+    fs.mkdirSync(cwd);
+    transcript(cwd, id(5, 1), Date.now() - 2 * ARCHIVE_MS);
+    transcript(cwd, id(5, 2), Date.now() + 2 * ARCHIVE_MS);
+    const { archivePass } = await import('./autoArchive.js');
+    const archived = async (now?: number) => {
+      await archivePass(new Set(), async () => undefined, now);
+      return (await bin.binnedIds()).has(id(5, 1));
+    };
+    expect(await archived()).toBe(true);
+    await bin.restoreSessions([id(5, 1)]);
+    expect(await archived()).toBe(false);
+    expect(await archived(Date.now() + ARCHIVE_MS - 60_000)).toBe(false);
+    expect(await archived(Date.now() + ARCHIVE_MS + 60_000)).toBe(true);
+  });
+});
+
 describe('a project whose folder is gone', () => {
   it('still lists its chats, marked missing', async () => {
     fs.rmSync(path.join(home, 'repo3'), { recursive: true });

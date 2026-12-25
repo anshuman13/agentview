@@ -180,7 +180,8 @@ The rules both clients or the server apply:
   A packed one gets its messages back beside Claude's other chats when it opens. Its packed copy goes only once it is restored, so a
   restore that fails leaves it as it was and says why (`packed.ts`)
 - **Auto-archive**: once an hour the server archives every chat idle for 7 days (`ARCHIVE_MS`), except pinned chats,
-  open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`)
+  open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`). A chat you restore counts its week
+  from that day (`~/.mekk/restored.json`)
 - **Worktrees**: deleting a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's
   branch goes too unless it has commits the checkout lacks
 - **Pins and mutes** are kept in `~/.mekk/pins.json` and `mutes.json`, and a change goes to every device at once (the `pins`

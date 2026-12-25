@@ -1,5 +1,5 @@
 import { ARCHIVE_MS } from '../../../../../shared/protocol.js';
-import { listBin } from './bin.js';
+import { listBin, restoredAt } from './bin.js';
 import { log } from '../../../log.js';
 import { listPins, removeChat } from './pins.js';
 import { listSessions } from './sessions.js';
@@ -41,21 +41,18 @@ export const idleChats = (
     .flatMap(([, g]) => g.map((x) => x.sessionId));
 };
 
-export async function archivePass(busy: Set<string>, close: (sessionId: string) => Promise<void>) {
-  const [list, pins, bin, links, spawned] = await Promise.all([
+export async function archivePass(busy: Set<string>, close: (sessionId: string) => Promise<void>, now = Date.now()) {
+  const [list, pins, bin, links, spawned, restored] = await Promise.all([
     listSessions({ limit: 1000 }),
     listPins(),
     listBin(),
     listLinks(),
     listSpawned(),
+    restoredAt(),
   ]);
-  for (const id of idleChats(
-    list,
-    new Set([...busy, ...pins, ...bin.map((b) => b.sessionId)]),
-    links,
-    Date.now(),
-    spawned,
-  )) {
+  // The week of a chat you took back begins that day.
+  const used = list.map((x) => ({ ...x, lastModified: Math.max(x.lastModified, restored[x.sessionId] ?? 0) }));
+  for (const id of idleChats(used, new Set([...busy, ...pins, ...bin.map((b) => b.sessionId)]), links, now, spawned)) {
     await close(id);
     await removeChat(id, false);
   }
