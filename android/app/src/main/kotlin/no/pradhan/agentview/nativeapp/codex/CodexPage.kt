@@ -26,3 +26,6 @@ fun tabOf(page: CodexPage): Tab? = CODEX_TABS.firstOrNull { rootOf(it) == page }
 
 // What the header's buttons ask of the page under them, which shows it and then clears it.
 enum class PageAsk { NewRoutine, NewPage, ProposeClaim, Notes, AskLibrary }
+
+// What a Mordin page shows: the page or the route over it, and the key of the task that is open on it.
+class CodexShown(val page: CodexPage, val route: String?, val task: String? = null)

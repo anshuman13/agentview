@@ -43,7 +43,14 @@ selection, not the whole file. What a password or key field holds is left out, a
 Finance. A picture (`page_picture.rs`) has the middle pane alone, without the sidebar and the chat, and is made smaller
 until it fits in 2 MB. A key field and the command of an MCP server are covered in it: a new password or key field needs
 `page_picture::cover`. A web page inside the pane, such as a sketch, is missing, and the answer says so. The chat alone, or
-a search over the page, gives no picture and the reason. The call shows in the transcript as "Looked at" and the page's name, also when the work around it is folded.
+a search over the page, gives no picture and the reason.
+
+The phone tells the page you were on before the chat (`app/OpenPage.kt`), as text only. The list of chats and other chats
+are only the way to it, so they are skipped. Each page tells its own text with `TellPage`; Mordin and the Board are read
+from the rows on the phone (`codex/CodexPageText.kt`). Your own amounts in Finance are never in it. The phone answers only
+while it is in front and shows the chat that asks.
+
+In both apps the call shows in the transcript as "Looked at" and the page's name, also when the work around it is folded.
 
 ## Desktop
 

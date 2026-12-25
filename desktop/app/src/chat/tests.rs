@@ -239,13 +239,12 @@ fn step_labels() {
 
 #[test]
 fn a_look_at_the_open_page_names_the_page() {
-    let l = |result| {
-        let (a, b) = looked_at(result);
-        format!("{a}|{b}")
-    };
-    assert_eq!(l(None), "Looking at|the open page");
-    assert_eq!(l(Some("Looked at Board, a card\nId: a1")), "Looked at|Board, a card");
-    assert_eq!(l(Some("No app is open on this chat")), "Did not see|the open page");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/looked-at.json");
+    let cases: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for c in cases {
+        let (verb, page) = looked_at(c["result"].as_str());
+        assert_eq!(json!([verb, page]), c["line"], "{}", c["name"]);
+    }
 }
 
 #[test]

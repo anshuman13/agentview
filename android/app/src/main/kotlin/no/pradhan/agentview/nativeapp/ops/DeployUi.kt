@@ -22,11 +22,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.delay
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.deployJob
 import no.pradhan.agentview.nativeapp.app.hub.deployStatus
 import no.pradhan.agentview.nativeapp.app.hub.rollbackDeploy
 import no.pradhan.agentview.nativeapp.app.hub.runDeploy
+import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -121,6 +123,12 @@ fun DeployScreen(hub: Hub, onBack: () -> Unit) {
     var env by rememberSaveable(chat, app) { mutableStateOf<String?>(null) }
     val link = openLink()
     val s = load.data
+    TellPage {
+        pageText("Deploy", app) {
+            fact("App", app)
+            fact("Environment", env)
+        }
+    }
     PollDeployJob(hub, job, reload)
 
     Column(Modifier.fillMaxSize()) {

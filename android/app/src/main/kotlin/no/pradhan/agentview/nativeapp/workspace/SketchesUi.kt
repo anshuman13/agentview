@@ -50,11 +50,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.deleteSketch
 import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.hub.renameSketch
 import no.pradhan.agentview.nativeapp.app.hub.sketches
+import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -121,6 +123,12 @@ fun SketchesScreen(hub: Hub, direct: String, onBack: () -> Unit) {
         }
     }
     val file = sketches?.firstOrNull { it.name == open }
+    TellPage {
+        pageText("Sketches", file?.name) {
+            fact("Open sketch", file?.path)
+            if (file == null) list("Sketches", sketches.orEmpty().map { it.name })
+        }
+    }
     val still = motionOff()
     val scroll = rememberScrollState()
     // The list stays composed under the open sketch, so its thumbnail WebViews are not destroyed (which restarted the

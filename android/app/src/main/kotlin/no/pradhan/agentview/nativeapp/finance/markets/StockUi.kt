@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.finance.FinanceData
@@ -34,6 +35,7 @@ import no.pradhan.agentview.nativeapp.finance.holdingRows
 import no.pradhan.agentview.nativeapp.finance.kvTone
 import no.pradhan.agentview.nativeapp.finance.localDay
 import no.pradhan.agentview.nativeapp.finance.nokText
+import no.pradhan.agentview.nativeapp.finance.stockText
 import no.pradhan.agentview.nativeapp.finance.tone
 import no.pradhan.agentview.nativeapp.finance.tradeGap
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
@@ -119,6 +121,7 @@ fun StockScreen(
     var range by rememberSaveable { mutableStateOf("1Y") }
     val log by hub.priceScale.log.collectAsStateWithLifecycle()
     val stock = load.data
+    TellPage { stockText(symbol, stock, range, localDay(System.currentTimeMillis())) }
     var watching by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val watch = {

@@ -89,6 +89,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabelOf
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreRunsOf
 import no.pradhan.agentview.nativeapp.chat.transcript.foldTurns
+import no.pradhan.agentview.nativeapp.chat.transcript.lookedAt
 import no.pradhan.agentview.nativeapp.chat.transcript.needsEarlier
 import no.pradhan.agentview.nativeapp.chat.transcript.newMarker
 import no.pradhan.agentview.nativeapp.chat.transcript.newReplies
@@ -522,6 +523,14 @@ class SharedCasesTest {
                 c["expected"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content,
                 openAtNew(items, newId)
             )
+        }
+    }
+
+    @Test fun lookedAtCases() {
+        for (c in cases("looked-at")) {
+            val l = lookedAt(c["result"]?.jsonPrimitive?.contentOrNull)
+            val line = c.getValue("line").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(c.str("name"), line, listOf(l.verb, l.obj))
         }
     }
 

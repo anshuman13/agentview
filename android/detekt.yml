@@ -59,9 +59,10 @@ Compose:
     # LocalMenuDot tells every page's menu button that something waits behind the menu.
     # LocalOpenSaid tells a line of the conversation that a build's page lies under it, which the line opens.
     # LocalFoundQuery and LocalFoundBlock tell a text deep in a message that a search found it, so its line stands out.
+    # LocalTellPage lets a page say what it shows, for a chat that asks which page was open.
     allowedCompositionLocals:
       ['LocalRowEnd', 'LocalSheetPadded', 'LocalFlatGroups', 'LocalRowFill', 'LocalMenuDot', 'LocalOpenSaid',
-       'LocalFoundQuery', 'LocalFoundBlock']
+       'LocalFoundQuery', 'LocalFoundBlock', 'LocalTellPage']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:

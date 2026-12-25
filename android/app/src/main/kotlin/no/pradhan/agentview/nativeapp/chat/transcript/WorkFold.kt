@@ -97,7 +97,7 @@ sealed interface FoldRow {
 
 data class Claim(val id: String, val text: String, val where: String)
 
-private val CARD_TOOLS = setOf(ALARM_TOOL, BUILD_TOOL, OPEN_TOOL)
+private val CARD_TOOLS = setOf(ALARM_TOOL, BUILD_TOOL, OPEN_TOOL, LOOK_TOOL)
 
 // A turn's reply: its last text, unless a step the timeline shows comes after it while the turn works on.
 private fun replyAt(group: List<Item>): Int {

@@ -151,8 +151,8 @@ class ChatStore(
                 if (s.asks.any { it.id == m.id }) s.asking(s.asks.filter { it.id != m.id }) else s
             }
             is ServerMessage.Error, is ServerMessage.Findings, is ServerMessage.FileChanged,
-            is ServerMessage.PhoneAlarm, is ServerMessage.Restarting, is ServerMessage.RestartCancelled,
-            is ServerMessage.AppUpdate, is ServerMessage.Seen, is ServerMessage.Pins,
+            is ServerMessage.PhoneAlarm, is ServerMessage.LookAtPage, is ServerMessage.Restarting,
+            is ServerMessage.RestartCancelled, is ServerMessage.AppUpdate, is ServerMessage.Seen, is ServerMessage.Pins,
             is ServerMessage.Sketch, is ServerMessage.Other -> {
             }
         }

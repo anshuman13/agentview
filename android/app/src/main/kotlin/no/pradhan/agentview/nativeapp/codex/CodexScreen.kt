@@ -36,9 +36,11 @@ import no.pradhan.agentview.nativeapp.app.NEW_CARD
 import no.pradhan.agentview.nativeapp.app.PROJECT_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.app.Tab
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.codexPlace
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
+import no.pradhan.agentview.nativeapp.app.hub.codexText
 import no.pradhan.agentview.nativeapp.app.hub.go
 import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.app.hub.searchRecent
@@ -216,6 +218,7 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
     val filterKey by hub.codexFilter.collectAsStateWithLifecycle()
     val profile = filterKey.takeIf { it != "all" }
     val nav = rememberCodexNav(hub, page, route, onBack)
+    TellPage { hub.codexText(CodexShown(page, route, nav.editKey)) }
     var refreshing by remember { mutableStateOf(false) }
     val now = rememberCodexNow(hub, st)
     val snack = remember { ToastState() }

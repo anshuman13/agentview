@@ -41,6 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.chat.composer.Attach
@@ -161,6 +162,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     }
     val shown = (open ?: if (listed || data == null) null else nextTrip(data.trips, today())?.id)
         ?.takeIf { id -> data?.trips?.any { it.id == id } == true }
+    TellPage { travelText(data?.trips.orEmpty(), shown) }
     val still = motionOff()
     var filing by remember { mutableIntStateOf(0) }
     // With no trips the server refuses a receipt, so a picked file waits here until New trip is saved.

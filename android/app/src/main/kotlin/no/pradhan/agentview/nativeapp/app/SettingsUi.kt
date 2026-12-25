@@ -58,6 +58,8 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit, start: St
     val up = { if (path == start) onBack() else path = path.substringBeforeLast('/', "") }
     val open = { page: String -> path = if (path.isEmpty()) page else "$path/$page" }
     BackHandler(path != start, up)
+    // Its fields can hold a key, so only the page is told.
+    TellPage { pageText("Settings", path.substringAfterLast('/')) }
     val signing = hub.setup.signing
     if (signing != null) {
         BackHandler(onBack = hub.setup::cancel)

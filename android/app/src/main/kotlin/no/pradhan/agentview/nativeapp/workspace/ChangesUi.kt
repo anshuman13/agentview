@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.branchDiff
 import no.pradhan.agentview.nativeapp.app.hub.branches
@@ -43,6 +44,7 @@ import no.pradhan.agentview.nativeapp.app.hub.commitDiff
 import no.pradhan.agentview.nativeapp.app.hub.git
 import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.hub.saveFile
+import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.codex.autopilot.GitCommit
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.sessions.metaLine
@@ -195,6 +197,16 @@ fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
     val message = rememberSaveable(chat) { mutableStateOf("") }
     val (load, reload) = rememberLoad(chat) { hub.changesStatus() }
     val file = place.file.value
+    TellPage {
+        pageText("Source control", file?.substringAfterLast('/')) {
+            fact("Folder", cwd)
+            fact("Open file", file)
+            fact("Line", place.line.value)
+            // The place of the first one, then the paths.
+            place.pager.value?.let { p -> fact("Open change", p.drop(1).getOrNull(p[0].toInt())) }
+            list("Changed files", load.data?.files.orEmpty().map { it.path }.distinct())
+        }
+    }
     if (file != null) {
         FileScreen(hub, file, onBack = {
             place.file.value = null

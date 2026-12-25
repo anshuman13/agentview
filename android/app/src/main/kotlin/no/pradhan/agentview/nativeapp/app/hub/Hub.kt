@@ -498,6 +498,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (m is ServerMessage.Live) notifier.answered(answeredChats(store.state.value.live, m.chats))
         if (m is ServerMessage.Error) notify(m.text)
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
+        if (m is ServerMessage.LookAtPage) tellOpenPage(m)
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
         if (m is ServerMessage.FileChanged) fileChanged.tryEmit(m.path)
         if (m is ServerMessage.Sketch) sketchDrawn.tryEmit(m)

@@ -5,6 +5,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.app.PageText
+import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.LocalDate
@@ -324,3 +326,18 @@ fun tripAsk(t: Trip, receipts: List<Receipt>, home: String): String = listOf(
     "",
     tripText(t, receipts),
 ).joinToString("\n")
+
+// What a chat reads of Travel: the open trip, or the list of them.
+fun travelText(trips: List<Trip>, open: String?): PageText {
+    val trip = trips.firstOrNull { it.id == open }
+    return pageText("Travel", trip?.name) {
+        if (trip == null) {
+            list("Trips", trips.map { "${it.name} (id ${it.id}, ${it.from} to ${it.to})" })
+            return@pageText
+        }
+        fact("Open trip", trip.name)
+        fact("Id", trip.id)
+        fact("Dates", "${trip.from} to ${trip.to}")
+        fact("Notes", trip.notes)
+    }
+}

@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.finance.markets.DetailScreen
@@ -180,6 +181,7 @@ private fun FinancePages(hub: Hub, now: Long, onBack: () -> Unit) {
     val place = rememberPlace(hub)
     val page = place.page?.takeIf { mine || !it.mine }
     val symbol = place.symbol
+    if (symbol == null) TellPage { financeText(place.tab, page, loads.market.data, loads.world.data) }
     // Keeps where a tab was scrolled to while a page is over it, and a page while a stock is; a page opens at its top.
     val kept = rememberSaveableStateHolder()
     LaunchedEffect(page) { FinancePage.entries.filter { it != page }.forEach { kept.removeState(it.name) } }

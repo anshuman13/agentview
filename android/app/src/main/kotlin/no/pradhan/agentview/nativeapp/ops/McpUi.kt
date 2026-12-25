@@ -24,12 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.mcpConnectors
 import no.pradhan.agentview.nativeapp.app.hub.mcpProbe
 import no.pradhan.agentview.nativeapp.app.hub.openConnectors
 import no.pradhan.agentview.nativeapp.app.hub.quietCommand
 import no.pradhan.agentview.nativeapp.app.hub.refreshMcpGroups
+import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
@@ -118,6 +120,12 @@ fun McpScreen(hub: Hub, onBack: () -> Unit) {
     val listState = rememberLazyListState()
     val still = motionOff()
     val shown = sel?.takeIf { s -> rows.any { mcpKey(it) == s } }
+    // A server's command can have a key in it, so it stays out.
+    TellPage {
+        pageText("MCP servers", rows.firstOrNull { mcpKey(it) == shown }?.name) {
+            if (shown == null) list("Servers", rows.map { it.name })
+        }
+    }
     AnimatedContent(shown, Modifier.fillMaxSize(), transitionSpec = { pushTransition(still) }, label = "mcp") { key ->
         val current = rows.firstOrNull { mcpKey(it) == key }
         if (current != null) {

@@ -301,13 +301,17 @@ private fun ShownPlace(hub: Hub, history: History, twoPane: Boolean, back: () ->
         (kept - keys).forEach(states::removeState)
         kept.clear()
         kept += keys
+        hub.shell.pages.keep(keys)
     }
     val at = history.top
     Box(modifier) {
         if (showsChat(at.route, twoPane)) {
             ChatPanes(hub, history, twoPane, states, back)
         } else {
-            states.SaveableStateProvider(at.key) { PlaceScreen(hub, at, back) }
+            val tell = remember(at.key) { { text: () -> PageText -> hub.shell.pages.tell(at.key, text) } }
+            CompositionLocalProvider(LocalTellPage provides tell) {
+                states.SaveableStateProvider(at.key) { PlaceScreen(hub, at, back) }
+            }
         }
     }
 }

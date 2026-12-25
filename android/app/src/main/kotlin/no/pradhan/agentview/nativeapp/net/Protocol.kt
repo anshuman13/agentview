@@ -556,6 +556,9 @@ sealed interface ServerMessage {
     data class Sketch(val card: String, val slug: String, val screen: String) : ServerMessage
     data class PhoneAlarm(val id: String, val time: String, val day: String?, val label: String) : ServerMessage
 
+    // A chat asks which page was open before it.
+    data class LookAtPage(val id: String, val chat: String, val picture: Boolean) : ServerMessage
+
     // waitingOn is null from an older server, which sends no list.
     data class Restarting(val waitingOn: List<RestartWait>?) : ServerMessage
     data class RestartCancelled(val text: String) : ServerMessage
@@ -567,7 +570,7 @@ sealed interface ServerMessage {
 
 // ServerMessage types the phone reads as Other on purpose.
 // shared/protocolParity.test.ts checks these plus the branches below equal shared/protocol.ts ServerMessage.
-internal val IGNORED = setOf("attention", "status", "open_file", "look_at_page")
+internal val IGNORED = setOf("attention", "status", "open_file")
 
 fun parseMessage(data: String): ServerMessage {
     val o = protocolJson.parseToJsonElement(data).jsonObject
@@ -630,6 +633,7 @@ fun parseMessage(data: String): ServerMessage {
             o["day"]?.jsonPrimitive?.contentOrNull,
             o["label"]?.jsonPrimitive?.contentOrNull ?: ""
         )
+        "look_at_page" -> lookAtPage(o)
         "restarting" -> ServerMessage.Restarting(
             o["waitingOn"]?.takeIf { it is JsonArray }?.let {
                 protocolJson.decodeFromJsonElement(
@@ -644,6 +648,12 @@ fun parseMessage(data: String): ServerMessage {
         else -> ServerMessage.Other(type)
     }
 }
+
+private fun lookAtPage(o: JsonObject) = ServerMessage.LookAtPage(
+    o["id"]!!.jsonPrimitive.content,
+    o["chat"]!!.jsonPrimitive.content,
+    o.flag("picture")
+)
 
 private fun JsonObject.strings(name: String) = getValue(name).jsonArray.map { it.jsonPrimitive.content }
 
@@ -796,6 +806,14 @@ fun phoneAlarmResultCmd(
     }
     if (weekday != null) put("weekday", weekday)
     if (error != null) put("error", error)
+}
+
+// note says why there is no picture.
+fun lookAtPageResultCmd(id: String, page: String, text: String, note: String?) = cmd("look_at_page_result") {
+    put("id", id)
+    put("page", page)
+    put("text", text)
+    if (note != null) put("note", note)
 }
 fun closeCmd(id: String) = cmd("close") { put("id", id) }
 fun openSessionCmd(sessionId: String) = cmd("open_session") { put("sessionId", sessionId) }

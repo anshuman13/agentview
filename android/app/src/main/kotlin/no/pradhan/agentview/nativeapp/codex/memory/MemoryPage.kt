@@ -21,9 +21,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.rememberInMemory
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
+import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
@@ -111,6 +113,14 @@ fun MemoryScreen(hub: Hub, asked: String, onBack: () -> Unit, modifier: Modifier
     val page = rememberMemoryPage(onBack)
     var adding by remember { mutableStateOf(false) }
     AskedMemory(hub, asked, page)
+    TellPage {
+        val open = hub.codex.state.value.facts.firstOrNull { it.key == page.memory }
+        pageText("Memory", if (open != null) "a memory" else page.folder?.substringAfterLast('/')) {
+            fact("Open folder", page.folder)
+            fact("Open memory", open?.let { "${it.text} (id ${it.id}, ${it.profile})" })
+            fact("Search", page.query)
+        }
+    }
     WhileStarted(hub) { hub.codex.sync() }
     val folder = page.folder
     val review = page.review

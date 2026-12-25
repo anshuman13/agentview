@@ -18,12 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.actOnPull
 import no.pradhan.agentview.nativeapp.app.hub.fixPull
 import no.pradhan.agentview.nativeapp.app.hub.newChat
 import no.pradhan.agentview.nativeapp.app.hub.pullDetail
 import no.pradhan.agentview.nativeapp.app.hub.pulls
+import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.sessions.metaLine
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -84,6 +86,7 @@ fun PullsScreen(hub: Hub, onBack: () -> Unit, initial: Int? = null) {
     }
     var open by rememberSaveable(chat) { mutableStateOf(initial) }
     val pr = load.data?.firstOrNull { it.number == open }
+    TellPage { pullsText(load.data.orEmpty(), pr) }
     if (pr != null) {
         PullScreen(hub, pr, onBack = { if (initial != null) onBack() else open = null }, onChanged = refresh)
         return
@@ -141,6 +144,15 @@ private fun PrRow(pr: PullRequest, now: Long, onClick: () -> Unit) {
         time = agoShort(isoMillis(pr.updatedAt), now)
     )
 }
+
+private fun pullsText(all: List<PullRequest>, open: PullRequest?) =
+    pageText("Pull requests", open?.let { "#${it.number}" }) {
+        if (open == null) {
+            list("Pull requests", all.map { "#${it.number} ${it.title}" })
+        } else {
+            fact("Open pull request", "#${open.number} ${open.title}")
+        }
+    }
 
 private class PullUi {
     var busy by mutableStateOf("")

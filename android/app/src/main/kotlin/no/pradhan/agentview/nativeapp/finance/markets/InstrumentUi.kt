@@ -18,9 +18,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.finance.FinanceData
 import no.pradhan.agentview.nativeapp.finance.finance
+import no.pradhan.agentview.nativeapp.finance.instrumentText
 import no.pradhan.agentview.nativeapp.finance.kvTone
 import no.pradhan.agentview.nativeapp.finance.localDay
 import no.pradhan.agentview.nativeapp.finance.tone
@@ -128,6 +130,7 @@ fun DetailScreen(
             onWatched
         )
     }
+    if (page?.status != "ok") TellPage { instrumentText(symbol, page, "1Y", localDay(System.currentTimeMillis())) }
     WhileStarted(page) {
         if (page?.loading == true) {
             delay(SYNC_POLL_MS)
@@ -204,6 +207,7 @@ private fun InstrumentPrice(hub: Hub, page: InstrumentPage) {
     val title = page.row?.symbol?.takeIf { it.isNotEmpty() } ?: page.key
     val n = remember(page) { instrumentNumbers(page.input(), System.currentTimeMillis()) }
     val today = localDay(System.currentTimeMillis())
+    TellPage { instrumentText(page.key, page, range, today) }
     val series = remember(n, range, today) { priceSeries(n.bars, range, today) }
     val value = valueText(page)
     Column {

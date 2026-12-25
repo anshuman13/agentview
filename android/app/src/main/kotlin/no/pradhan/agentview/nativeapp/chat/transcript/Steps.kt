@@ -142,6 +142,14 @@ fun duration(ms: Long): String = when {
 
 const val ALARM_TOOL = "mcp__agentview__phone_alarm"
 const val OPEN_TOOL = "mcp__agentview__open_file"
+const val LOOK_TOOL = "mcp__agentview__look_at_page"
+
+// The line of a look at the open page, by what came back: "Looked at" and the page's name.
+fun lookedAt(result: String?): Label {
+    if (result == null) return Label("Looking at", "the open page")
+    val name = result.lineSequence().first().removePrefix("Looked at ").takeIf { result.startsWith("Looked at ") }
+    return if (name != null) Label("Looked at", name) else Label("Did not see", "the open page")
+}
 
 enum class AlarmTone { Pending, Ok, Error }
 
@@ -248,6 +256,7 @@ fun stepLabel(name: String, input: JsonObject, cwd: String = "", result: ChatEve
         ALARM_TOOL -> return Label("Set", "an alarm")
         BUILD_TOOL -> return Label("Started", "a build")
         OPEN_TOOL -> return Label("Opened", input.s("path"))
+        LOOK_TOOL -> return lookedAt(result?.text)
         "ExitPlanMode" -> return planStep(input.s("plan"), result)
         "EnterPlanMode" -> return Label("Entered", "plan mode")
     }
