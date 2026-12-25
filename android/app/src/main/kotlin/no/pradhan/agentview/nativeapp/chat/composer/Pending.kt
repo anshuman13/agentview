@@ -64,12 +64,12 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
     val p = pending.firstOrNull() ?: return
     Column(Modifier.padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)) {
         key(p.id) {
-            Box(
-                Modifier.heightIn(max = cardMax()).noTaps(!rememberAskReady())
-                    .verticalScroll(rememberScrollState())
-            ) {
+            val still = remember(p) { p is Pending.Permission && p.toolName != "ExitPlanMode" && !ownPage(p) } &&
+                LocalConfiguration.current.screenHeightDp >= STILL_MIN
+            val room = Modifier.heightIn(max = cardMax()).noTaps(!rememberAskReady())
+            Box(if (still) room else room.verticalScroll(rememberScrollState())) {
                 val auto = p is Pending.Permission && canSwitchToAuto(p.toolName, mode, provider)
-                PendingAsk(p, hub, auto)
+                PendingAsk(p, hub, auto, still)
             }
         }
         moreAfter(pending.size - 1)?.let {
@@ -92,12 +92,13 @@ class CardChat(val id: String, val open: () -> Unit)
 
 val LocalCardChat = staticCompositionLocalOf<CardChat?> { null }
 
+// still: the title and the buttons of a permission stay on screen, and only what is between them scrolls.
 @Composable
-fun PendingAsk(p: Pending, hub: Hub, auto: Boolean = false) {
+fun PendingAsk(p: Pending, hub: Hub, auto: Boolean = false, still: Boolean = false) {
     when {
         p is Pending.Question -> QuestionAsk(p, hub)
         p is Pending.Permission && p.toolName == "ExitPlanMode" -> PlanAsk(p, hub)
-        p is Pending.Permission -> PermissionAsk(p, hub, auto)
+        p is Pending.Permission -> PermissionAsk(p, hub, auto, still)
     }
 }
 
@@ -147,7 +148,7 @@ private fun AllowWays(p: Pending.Permission, hub: Hub, auto: Boolean, close: () 
 }
 
 @Composable
-fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
+private fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean, still: Boolean) {
     if (remember(p) { ownPage(p) }) {
         AskCard(p.title, trailing = { MoreWays(p, hub) {} }) { ChangeAsk(p, hub) }
         return
@@ -156,8 +157,13 @@ fun PermissionAsk(p: Pending.Permission, hub: Hub, auto: Boolean = false) {
     var seen by remember(p.id) { mutableStateOf(!p.readFirst) }
     val more = @Composable { MoreWays(p, hub) { close -> if (open == null && seen) AllowWays(p, hub, auto, close) } }
     AskCard(p.title, trailing = more) {
-        if (p.detail.isNotEmpty() && p.detail != p.title) Desc(p.detail)
-        PermissionBody(p) { seen = true }
+        Column(
+            if (still) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier,
+            verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
+        ) {
+            if (p.detail.isNotEmpty() && p.detail != p.title) Desc(p.detail)
+            PermissionBody(p) { seen = true }
+        }
         Decision(p, hub, open, seen)
     }
 }
@@ -290,5 +296,8 @@ fun BlockedAsk(ev: ChatEvent, hub: Hub, modifier: Modifier = Modifier) {
 }
 
 private const val CARD_SHARE = 0.65f
+
+// A phone on its side has no room for still buttons, in dp: there the whole card scrolls.
+private const val STILL_MIN = 480
 private const val LONG_VALUE_CHARS = 160
 private const val LONG_VALUE_LINES = 3

@@ -36,17 +36,16 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.bottomFade
 
 // The command of a request, cut after its first lines. Show all opens it. One that can't be undone has its dangerous
-// part in red, and `onEnd` hears when its last line is on screen.
+// part in red and what it does under it, and `onEnd` hears when the last of that is on screen.
 @Composable
 internal fun CommandBody(p: Pending.Permission, command: String, onEnd: () -> Unit) {
     var whole by remember(p.id) { mutableStateOf(false) }
     var long by remember(p.id) { mutableStateOf(false) }
     // Asked anew each time: whether it is long is known only once it is laid out.
     val ends = { whole || !long }
-    Column {
+    Column(Modifier.onGloballyPositioned { if (ends() && it.endShows()) onEnd() }) {
         Box(
             Modifier
-                .onGloballyPositioned { if (ends() && it.endShows()) onEnd() }
                 .cut(whole) { long = it }
                 .then(if (ends()) Modifier else Modifier.bottomFade())
         ) {
@@ -96,7 +95,7 @@ internal fun LayoutCoordinates.endShows(): Boolean {
 // Only the first lines unless `whole`; `onLong` hears whether there are more.
 private fun Modifier.cut(whole: Boolean, onLong: (Boolean) -> Unit): Modifier = clipToBounds().layout { inside, room ->
     val all = inside.measure(room.copy(maxHeight = Constraints.Infinity))
-    val most = Tokens.scrollMid.roundToPx()
+    val most = Tokens.scrollShort.roundToPx()
     onLong(all.height > most)
     layout(all.width, if (whole) all.height else minOf(all.height, most)) { all.place(0, 0) }
 }

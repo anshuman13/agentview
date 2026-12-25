@@ -100,11 +100,12 @@ class PendingScreenTest {
         }
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(p), "default", fx.hub, "claude") } }
         rule.mainClock.advanceTimeBy(GUARD_MS)
-        rule.onNodeWithText("Allow").assertIsNotEnabled()
+        rule.onNodeWithText("Deny").assertIsDisplayed()
+        rule.onNodeWithText("Allow").assertIsDisplayed().assertIsNotEnabled()
         rule.onNodeWithText("Read to the end").performClick()
         rule.onNodeWithText("Allow").assertIsNotEnabled()
         rule.onNodeWithText("This deletes files.").performScrollTo()
-        rule.onNodeWithText("Allow").performScrollTo().performClick()
+        rule.onNodeWithText("Allow").assertIsDisplayed().performClick()
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", true, read = true)), fx.sent.toList())
     }
@@ -114,8 +115,9 @@ class PendingScreenTest {
             AgentViewTheme("light") { PendingList(listOf(long("echo done")), "default", fx.hub, "claude") }
         }
         rule.mainClock.advanceTimeBy(GUARD_MS)
-        rule.onNodeWithText("Show all").assertExists()
-        rule.onNodeWithText("Allow").performScrollTo().performClick()
+        rule.onNodeWithText("Show all").performClick()
+        rule.onNodeWithText("Deny").assertIsDisplayed()
+        rule.onNodeWithText("Allow").assertIsDisplayed().performClick()
         rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", true)), fx.sent.toList())
     }

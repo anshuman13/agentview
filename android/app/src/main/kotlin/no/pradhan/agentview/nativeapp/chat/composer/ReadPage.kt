@@ -38,15 +38,17 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.DialogBars
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Mono
+import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
@@ -93,8 +95,10 @@ private fun FullScreen(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) = Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    DialogBars()
     Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
-        PageHeader(name, onBack, subtitle = chat.takeIf { it.isNotEmpty() }?.let { { SlotText(it) } })
+        val under = @Composable { OneLine(chat, style = Type.subheadline, color = av.fgMuted) }
+        PageHeader(name, onBack, subtitle = under.takeIf { chat.isNotEmpty() })
         content()
     }
 }

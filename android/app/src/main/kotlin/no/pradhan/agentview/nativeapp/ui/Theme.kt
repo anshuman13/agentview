@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import android.app.Activity
+import android.view.Window
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import no.pradhan.agentview.nativeapp.R
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
@@ -85,18 +87,25 @@ fun AgentViewTheme(theme: String = "", content: @Composable () -> Unit) {
     )
     val view = LocalView.current
     if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).run {
-                isAppearanceLightStatusBars = !dark
-                isAppearanceLightNavigationBars = !dark
-            }
-        }
+        SideEffect { (view.context as Activity).window.barIcons(dark) }
     }
     val selection = TextSelectionColors(handleColor = c.accent, backgroundColor = c.accentSoft)
     CompositionLocalProvider(LocalAv provides c, LocalTextSelectionColors provides selection) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)
     }
+}
+
+private fun Window.barIcons(dark: Boolean) = WindowCompat.getInsetsController(this, decorView).run {
+    isAppearanceLightStatusBars = !dark
+    isAppearanceLightNavigationBars = !dark
+}
+
+// A dialog has its own window, so one over the whole screen sets the colour of the clock and the icons itself.
+@Composable
+fun DialogBars() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    val dark = av === DarkColors
+    SideEffect { window?.barIcons(dark) }
 }
 
 private const val SMALL = 0.875f

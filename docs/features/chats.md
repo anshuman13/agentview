@@ -100,7 +100,8 @@ Redacted blocks arrive empty and Codex chats send none.
   message says it was read to its end (`read` in `shared/protocol.ts`), so an app from before this has to be updated first
 - **Read to the end**: a request that can't be undone shows its dangerous part in red and says what it does under the
   command. Deny is the main button, and Allow is grey until the end of the command was on screen. A long one has Read to
-  the end in the place of Show all. ⌘Y does nothing on it (`waits` in `composer/ask.rs`, phone `chat/composer/CutBody.kt`)
+  the end in the place of Show all. On the phone only the command scrolls: Deny and Allow stay under it. ⌘Y does nothing
+  on a marked one (`waits` in `composer/ask.rs`, phone `chat/composer/CutBody.kt`)
 - **Read the change**: a change of more than 8 lines, or one that needs a second look, shows its files and Read the change
   in the place of Allow, in both apps. The whole change opens as a page, on the Mac at the left of the chat and on the
   phone over the whole screen. Go to the end jumps there, and Allow comes once the last line was on screen; Deny is always
