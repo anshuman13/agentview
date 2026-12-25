@@ -2,6 +2,7 @@
 use std::time::Duration;
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use super::api::{read, reply_text, wrote};
@@ -50,6 +51,21 @@ pub struct SearchReply {
     pub hits: Vec<SearchHit>,
     #[serde(default)]
     pub more: bool,
+    pub error: Option<String>,
+}
+
+// A file's matches: the lines that hold one, how many there are, and the file's mtime as it was searched.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Places {
+    pub path: String,
+    pub mtime: f64,
+    pub lines: Vec<usize>,
+    pub places: usize,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct PlacesReply {
+    pub files: Vec<Places>,
     pub error: Option<String>,
 }
 
@@ -177,9 +193,18 @@ impl Api {
     }
 
     pub fn search(&self, chat: &str, s: &SearchQuery) -> NetResult<SearchReply> {
+        self.searched("/api/search", chat, s)
+    }
+
+    // Every place of a search by file, for a replace.
+    pub fn search_places(&self, chat: &str, s: &SearchQuery) -> NetResult<PlacesReply> {
+        self.searched("/api/search/places", chat, s)
+    }
+
+    fn searched<T: DeserializeOwned>(&self, route: &str, chat: &str, s: &SearchQuery) -> NetResult<T> {
         let on = |b: bool| if b { "1" } else { "" };
         let url = self.url(
-            "/api/search",
+            route,
             &[
                 ("chat", chat),
                 ("q", &s.q),

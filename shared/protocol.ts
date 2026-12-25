@@ -1438,6 +1438,10 @@ export type SearchOptions = {
   exclude?: string;
 };
 export type SearchReply = { hits: SearchHit[]; more: boolean; error?: string };
+// GET /api/search/places: every file with a match, for a replace; lines hold a match each, places counts the matches.
+// mtime is the file's as it was searched, 0 when it changed during the search.
+export type FilePlaces = { path: string; mtime: number; lines: number[]; places: number };
+export type PlacesReply = { files: FilePlaces[]; error?: string };
 // POST /api/format: the formatted text, or the formatter error; none when no formatter fits the file.
 // With formatter, that formatter (an id from the list) when it fits; {path, list: true} answers {formatters}.
 export type FormatReply = { text: string } | { error: string; none?: true };

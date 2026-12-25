@@ -1,4 +1,6 @@
-import type { SearchHit, SearchOptions, SearchReply } from '../../../shared/protocol.js';
+import { stat } from 'node:fs/promises';
+import path from 'node:path';
+import type { FilePlaces, PlacesReply, SearchHit, SearchOptions, SearchReply } from '../../../shared/protocol.js';
 import { matchRanges, searchRegex } from '../../../shared/text/searchQuery.js';
 import { errText } from '../../../shared/util.js';
 import { safeGit } from './git.js';
@@ -37,13 +39,14 @@ export function hitText(full: string, found: [number, number][]): Required<Pick<
   return { text, ranges };
 }
 
-// Search of the chat's folder with VS Code's options; in a repo it skips ignored files. Each hit carries the match
-// ranges in its shown text as a JS RegExp finds them.
-export async function searchFiles(cwd: string, query: string, o: SearchOptions = {}): Promise<SearchReply> {
+type Row = { file: string; line: number; full: string; found: [number, number][] };
+
+// The lines with a match, in the chat's folder with VS Code's options; in a repo it skips ignored files.
+async function matchedLines(cwd: string, query: string, o: SearchOptions): Promise<Iterable<Row> | { error: string }> {
   const q = o.regex ? query : query.trim();
-  if (q.length < 2) return { hits: [], more: false };
+  if (q.length < 2) return [];
   const re = searchRegex(q, o);
-  if ('error' in re) return { hits: [], more: false, error: re.error };
+  if ('error' in re) return re;
   const flags = ['-z', '-n', '-I', '--no-full-name', o.regex ? '-P' : '-F'];
   if (!o.caseSensitive) flags.push('-i');
   if (o.wholeWord) flags.push('-w');
@@ -55,22 +58,51 @@ export async function searchFiles(cwd: string, query: string, o: SearchOptions =
       safeGit(cwd, args(['--no-index', '--exclude-standard']), [0, 1]),
     );
   } catch (e) {
-    return { hits: [], more: false, error: errText(e).split('\n')[0] };
+    return { error: errText(e).split('\n')[0] };
   }
-  const hits: SearchHit[] = [];
-  let more = false;
+  return matchesIn(out, re);
+}
+
+function* matchesIn(out: string, re: RegExp): Iterable<Row> {
   for (const row of out.split('\n')) {
     const [file, line, full] = row.split('\0');
     if (!file || full === undefined) continue;
     const found = matchRanges(full, re);
-    if (!found.length) continue;
-    if (hits.length === MAX_HITS) {
-      more = true;
-      break;
-    }
-    hits.push({ path: file, line: Number(line), ...hitText(full, found) });
+    if (found.length) yield { file, line: Number(line), full, found };
   }
-  return { hits, more };
+}
+
+// The first lines with a match. Each hit carries the match ranges in its shown text as a JS RegExp finds them.
+export async function searchFiles(cwd: string, query: string, o: SearchOptions = {}): Promise<SearchReply> {
+  const rows = await matchedLines(cwd, query, o);
+  if ('error' in rows) return { hits: [], more: false, error: rows.error };
+  const hits: SearchHit[] = [];
+  for (const { file, line, full, found } of rows) {
+    if (hits.length === MAX_HITS) return { hits, more: true };
+    hits.push({ path: file, line, ...hitText(full, found) });
+  }
+  return { hits, more: false };
+}
+
+// Every place the search finds, by file.
+export async function searchPlaces(cwd: string, query: string, o: SearchOptions = {}): Promise<PlacesReply> {
+  const started = Date.now();
+  const rows = await matchedLines(cwd, query, o);
+  if ('error' in rows) return { files: [], error: rows.error };
+  const files = new Map<string, FilePlaces>();
+  for (const { file, line, found } of rows) {
+    const f = files.get(file) ?? { path: file, mtime: 0, lines: [], places: 0 };
+    f.lines.push(line);
+    f.places += found.length;
+    files.set(file, f);
+  }
+  const mtimeOf = async (file: string) => {
+    const mtime = (await stat(path.join(cwd, file)).catch(() => null))?.mtimeMs ?? 0;
+    return mtime > started ? 0 : mtime;
+  };
+  return {
+    files: await Promise.all([...files.values()].map(async (f) => ({ ...f, mtime: await mtimeOf(f.path) }))),
+  };
 }
 
 export const searchOptions = (p: URLSearchParams): SearchOptions => ({

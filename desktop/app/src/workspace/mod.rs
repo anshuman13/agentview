@@ -58,6 +58,10 @@ impl Workspace {
         let history = cx.new(|cx| History::new(api.clone(), window, cx));
         let terminal = cx.new(|cx| Terminal::new(api.clone(), cx));
         let editor = cx.new(|cx| Editor::new(api, dir, window, cx));
+        let texts = editor.clone();
+        search.update(cx, |s, _| {
+            s.unsaved = Box::new(move |chat, path, cx| texts.read(cx).has_unsaved(chat, path));
+        });
         let typed = terminal.read(cx).body.clone();
         let subs = vec![
             // A command or an editor in the terminal may have changed the open files.

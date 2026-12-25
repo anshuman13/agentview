@@ -429,6 +429,14 @@ impl Editor {
         );
     }
 
+    // Whether the chat's file has text only this app has, also while another chat is shown.
+    pub fn has_unsaved(&self, chat: &str, path: &str) -> bool {
+        if chat == self.chat {
+            return self.docs.get(path).is_some_and(Doc::unsaved);
+        }
+        self.hot.chats.get(chat).is_some_and(|c| c.drafts.contains_key(path))
+    }
+
     // Reads the files without unsaved text again, after a replace across files wrote them.
     pub fn reload_clean(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let clean: Vec<String> = self

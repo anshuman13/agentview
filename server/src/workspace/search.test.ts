@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import { gitEnv } from '../../../testing.js';
 import { readFileWithOriginal } from './files.js';
-import { globSpecs, hitText, searchFiles, searchOptions } from './search.js';
+import { globSpecs, hitText, searchFiles, searchOptions, searchPlaces } from './search.js';
 
 describe('searchFiles', () => {
   const tmp = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-search-')));
@@ -52,6 +52,19 @@ describe('searchFiles', () => {
     expect(res.hits.length).toBe(200);
     expect(res.more).toBe(true);
     expect((await searchFiles(tmp, 'a')).hits).toEqual([]);
+  });
+
+  it('counts every place for a replace, past the 200 it shows', async () => {
+    const [many] = (await searchPlaces(tmp, 'hit ')).files;
+    expect([many.path, many.places, many.lines.at(-1)]).toEqual(['many.txt', 250, 250]);
+    const { files } = await searchPlaces(tmp, 'needle');
+    expect(files.map((f) => [f.path, f.lines, f.places])).toEqual([
+      ['notes.md', [1], 1],
+      ['src/a.ts', [2], 1],
+      ['src/deep/b.ts', [1], 2],
+    ]);
+    // The mtime a write of the file is checked against.
+    expect(files[0].mtime).toBe((await readFileWithOriginal(tmp, 'notes.md')).mtime ?? 0);
   });
 
   it('names files from the chat folder inside the repo, and counts globs from it', async () => {

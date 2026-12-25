@@ -93,18 +93,28 @@ under it (`globSpecs` in `server/src/workspace/search.ts`).
 
 ↓ goes from the field to the results, Enter opens one at its line, on a folded file it unfolds it, and Escape goes back to
 the field. ⇧⌘F again selects the old words, so typing replaces them. ⇧⌘H opens Search with the Replace field, Tab goes
-from the words to it, and ⌘Enter there replaces in all files.
+from the words to it, and ⌘Enter there asks to replace in all files.
 
 A match far right in its line shows with the part of the line around it, after an "…" (`hit_text` in `files/rules.rs`). The
 server sends at most 300 characters of a line, also around the match.
 
 `GET /api/search?q=&case=1&word=1&regex=1&include=&exclude=` runs `git grep` and keeps a line only when the JS RegExp from
 `shared/text/searchQuery.ts` matches it. An invalid pattern comes back as `error`; the cap is 200 hits, and `more` says it
-was hit. Results are grouped by file. Replace works per file or for all shown hits with JS replacement rules (`$1` and
-`$&` only with regex on), and names the files it left with the reason. With an empty Replace field it removes the matches.
-It uses the words and choices the shown hits were found with, so its icons are off while a new search waits or runs, and
-after one that failed. Nothing asks before a replace: its line has Undo, which puts back each file that has not changed
-since and names the others. Undo stays until the next replace, another chat or a quit.
+was hit. Results are grouped by file.
+
+While the Replace field is open, `GET /api/search/places` (the same query) counts every match by file, with no cap. The
+button under the field says how many it changes, such as Replace all 5 214, or Remove all with an empty field.
+
+- **One question**: Replace all names the places, the files and the new text. The icon on a file replaces all of that
+  file's places and asks nothing.
+- **Running**: files are written one by one, with the count and Stop. After Stop, Go on does the rest. It runs on while
+  another chat is shown.
+- **Left alone**: a file is named with the reason when it changed since the count, has unsaved text, or could not be
+  read or written.
+- **Undo** puts back each file that has not changed since and names the others. One with unsaved text, or that could not be
+  reached, can be undone again. Undo stays until the chat's next replace or a quit.
+- Replacement rules are those of JS (`$1` and `$&` only with regex on), and each line is matched by itself, as in the
+  search. The button is off while a new search or the count runs, and after one that failed.
 
 ## Formatting
 

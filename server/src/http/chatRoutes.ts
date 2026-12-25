@@ -27,7 +27,7 @@ import { keepingCopy } from '../workspace/undone.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/language/tsserver.js';
 import { PY_FILE, pyRequest } from '../workspace/language/pyright.js';
-import { searchFiles, searchOptions } from '../workspace/search.js';
+import { searchFiles, searchOptions, searchPlaces } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
@@ -186,6 +186,9 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     'ANY /api/files': entry(({ chat }) => listFiles(codeDir(chat))),
     'ANY /api/search': entry(({ url, chat }) =>
       searchFiles(codeDir(chat), url.searchParams.get('q') ?? '', searchOptions(url.searchParams)),
+    ),
+    'GET /api/search/places': entry(({ url, chat }) =>
+      searchPlaces(codeDir(chat), url.searchParams.get('q') ?? '', searchOptions(url.searchParams)),
     ),
     'ANY /api/dir': entry(({ url, chat }) => listDir(codeDir(chat), url.searchParams.get('path') ?? '')),
     'POST /api/fs/create': entry(

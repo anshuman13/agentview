@@ -2,7 +2,6 @@ use std::collections::{HashMap, HashSet};
 
 use super::{
     SearchInput, best_matches, fuzzy_match, hit_text, moved_path, parent_of, replace_lines, search_regex, tree_rows,
-    written,
 };
 use crate::net::TreeEntry;
 
@@ -103,10 +102,9 @@ fn a_hit_far_right_shows_the_line_around_it() {
     );
 }
 
-fn replace(text: &str, q: &str, by: &str, regex: bool, lines: Option<&[usize]>) -> String {
+fn replace(text: &str, q: &str, by: &str, regex: bool, lines: &[usize]) -> (String, usize) {
     let s = SearchInput {
         q,
-        replace: by,
         case: false,
         word: false,
         regex,
@@ -116,54 +114,49 @@ fn replace(text: &str, q: &str, by: &str, regex: bool, lines: Option<&[usize]>) 
 
 #[test]
 fn replace_follows_js_replacement_rules() {
-    assert_eq!(replace("a.b a.b", "a.b", "$&!", false, None), "$&! $&!");
+    let first = |text, q, by, regex| replace(text, q, by, regex, &[1]).0;
+    assert_eq!(first("a.b a.b", "a.b", "$&!", false), "$&! $&!");
     assert_eq!(
-        replace("foo-bar", r"(\w+)-(\w+)", "$2-$1 $$ [$&]", true, None),
+        first("foo-bar", r"(\w+)-(\w+)", "$2-$1 $$ [$&]", true),
         "bar-foo $ [foo-bar]"
     );
-    assert_eq!(replace("ab", r"(a)", "$12", true, None), "a2b");
-    assert_eq!(replace("ab", r"(a)", "$3", true, None), "$3b");
-    assert_eq!(replace("ab", r"(?<x>a)", "<$<x>>", true, None), "<a>b");
-    assert_eq!(replace("xay", "a", "[$`|$']", true, None), "x[x|y]y");
+    assert_eq!(first("ab", r"(a)", "$12", true), "a2b");
+    assert_eq!(first("ab", r"(a)", "$3", true), "$3b");
+    assert_eq!(first("ab", r"(?<x>a)", "<$<x>>", true), "<a>b");
+    assert_eq!(first("xay", "a", "[$`|$']", true), "x[x|y]y");
 }
 
 #[test]
 fn replace_only_on_the_listed_lines() {
     let text = "Foo\nfoo\r\nfoo foo\n";
-    assert_eq!(replace(text, "foo", "x", false, Some(&[1, 3])), "x\nfoo\r\nx x\n");
-    assert_eq!(replace(text, "foo", "x", false, None), "x\nx\r\nx x\n");
+    assert_eq!(replace(text, "foo", "x", false, &[1, 3]), ("x\nfoo\r\nx x\n".into(), 3));
+}
+
+#[test]
+fn replace_reads_each_line_by_itself_as_the_search_does() {
+    let text = "a one\na two\r\na";
+    assert_eq!(replace(text, "^a", "b", true, &[1, 2, 3]).0, "b one\nb two\r\nb");
+    assert_eq!(replace(text, r"a\s.*", "x", true, &[1, 2]).0, "x\nx\r\na");
 }
 
 #[test]
 fn whole_word_and_bad_regex() {
     let s = SearchInput {
         q: "a",
-        replace: "",
         case: true,
         word: true,
         regex: false,
     };
     assert!(search_regex(&s).unwrap().is_match("x a y"));
     assert!(!search_regex(&s).unwrap().is_match("xay"));
+    // A letter outside ASCII ends a word, as in the search.
+    assert!(search_regex(&s).unwrap().is_match("aé"));
     let bad = SearchInput {
         q: "(",
         regex: true,
         ..s
     };
     assert!(search_regex(&bad).is_err());
-}
-
-#[test]
-fn a_replace_names_the_files_it_left() {
-    assert_eq!(written("Replaced", 1, &[]), "Replaced in 1 file");
-    let failed = [
-        ("a.ts".to_owned(), "changed on disk".to_owned()),
-        ("b.ts".to_owned(), "changed on disk".to_owned()),
-    ];
-    assert_eq!(
-        written("Replaced", 0, &failed),
-        "Replaced in 0 files, not in a.ts, b.ts (changed on disk)"
-    );
 }
 
 #[test]
