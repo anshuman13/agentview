@@ -60,7 +60,11 @@ function outOf(r: Exclude<StepReport, { kind: 'look' }>): StepOut {
     return {
       checked: r.checked,
       unchecked: r.unchecked,
-      findings: r.findings.map((f) => ({ serious: f.serious, text: oneLine(f.text) })),
+      findings: r.findings.map(({ serious, text, task }) => ({
+        serious,
+        text: oneLine(text),
+        ...(task && { built: task }),
+      })),
     };
   return { parts: r.parts, left: r.left, unchecked: r.unchecked };
 }

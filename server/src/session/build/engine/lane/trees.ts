@@ -31,7 +31,13 @@ export const needsTree = (b: EngineBuild, task: number) =>
   Boolean(b.build.steps?.some(underway)) ||
   b.build.tasks.some((t) => t.n !== task && t.step !== 'done' && b.bases[t.n] !== undefined && !treeOf(b, t.n));
 
-export const newTree = (b: EngineBuild, task: number): Promise<Tree> => taskTree(b.cwd, nameOf(b, task));
+// chat: the task it goes on from. A session opens only in the folder it worked in, so it gets that one again, unless
+// another task still has it.
+export async function newTree(b: EngineBuild, task: number, chat?: number): Promise<Tree> {
+  const old = chat && (await taskTree(b.cwd, nameOf(b, chat)));
+  const taken = old && (existsSync(old.dir) || Object.values(b.trees ?? {}).some((t) => t.dir === old.dir));
+  return old && !taken ? old : taskTree(b.cwd, nameOf(b, task));
+}
 
 export async function setUp(b: EngineBuild, tree: Tree, base: string) {
   if (existsSync(tree.dir)) {

@@ -138,6 +138,41 @@ describe('the end of a build', () => {
     expect(p.result().findings.map((f) => f.text)).toEqual(['a.ts:1 still pays twice']);
   });
 
+  it('fixes what is wrong in the chat that built it, one fix for each', () => {
+    const p = new End([['a.ts'], ['b.ts']]);
+    const chats = () => p.all.flatMap((c) => (c.kind === 'start' && c.task < 1000 ? [[c.task, c.chat]] : []));
+    p.finish(1);
+    p.finish(2);
+    p.checked(1001);
+    p.handIn({
+      findings: [
+        { serious: true, text: 'a.ts:1 pays twice', built: 1 },
+        { serious: true, text: 'b.ts:1 is slow', built: 2 },
+        { serious: false, text: 'a.ts:2 is wide', built: 1 },
+      ],
+    });
+    p.added();
+    p.finish(3);
+    p.finish(4);
+    expect(p.b.tasks.slice(2).map((t) => [t.text, t.chat])).toEqual([
+      ['Fix from the final check: a.ts:1 pays twice', 1],
+      ['Fix from the final check: b.ts:1 is slow', 2],
+    ]);
+    // What a fix did wrong goes on there too. A chat that is gone is replaced by a new one.
+    p.checked(1003);
+    p.handIn({ findings: [{ serious: true, text: 'a.ts:3 crashes', built: 3 }] });
+    p.added();
+    p.send({ kind: 'session_lost', ...p.live(5), reason: 'gone' });
+    expect(chats()).toEqual([
+      [1, undefined],
+      [2, undefined],
+      [3, 's1.1'],
+      [4, 's2.1'],
+      [5, 's1.1'],
+      [5, undefined],
+    ]);
+  });
+
   it('says whose row a fix is on, and what the review found there', () => {
     const p = new End([['a.ts']], [list()]);
     p.toReview();

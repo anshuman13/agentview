@@ -117,13 +117,19 @@ function launch(d: Draft, t: EngineTask) {
   }
   endTry(d, t, 'lost');
   const n = t.tries.length + 1;
+  // Only its first try: one that is lost or started over gets a new chat.
+  const chat = n === 1 ? lastChat(d.b, t.chat) : undefined;
   t.tries.push({ n, start: d.at });
-  d.commands.push({ kind: 'start', task: t.n, try: n, say });
+  d.commands.push({ kind: 'start', task: t.n, try: n, say, ...(chat && { chat }) });
   const name = d.b.features.find((f) => f.id === t.feature)?.name;
   const merged = t.kind === 'look' ? 'Your features are built or wait for you' : `${name || 'Every task'} is merged`;
   const first = t.kind ? merged : `${plural(d.b.atOnce, 'task')} at once`;
   note(d, `Started ${nameOf(t)}`, n === 1 ? first : startedAgain(t), t.n);
 }
+
+// The session a task ended in, or the last of its fixes that went on from there.
+const lastChat = (b: Build, n?: number) =>
+  b.tasks.flatMap((t) => (n && (t.n === n || t.chat === n) && t.tries.at(-1)?.session) || []).at(-1);
 
 const startedAgain = (t: EngineTask) =>
   t.tries.at(-2)?.result === 'replaced' ? 'You pressed Start over' : 'Its last session could not be resumed';
@@ -171,6 +177,7 @@ function clash(d: Draft, t: EngineTask) {
 
 // Why the task cannot run beside this one.
 function besideWhy(t: EngineTask, o: EngineTask) {
+  if (t.chat && (t.chat === o.chat || t.chat === o.n)) return `Goes on in the chat of task ${o.n}`;
   const file = sharedFile(t.files, o.files);
   if (file) return `Shares ${file} with task ${o.n}`;
   // It can wait for hours, so only a file they both name counts.

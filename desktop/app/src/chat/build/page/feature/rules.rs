@@ -6,6 +6,7 @@ use crate::protocol::{
 };
 
 const REVIEW: &str = "Review";
+const FIX_WAITING: &str = "Fix waiting";
 // The kind of a search for more work.
 pub const LOOK: &str = "look";
 pub const LOOKING: &str = "Looking for more work";
@@ -23,7 +24,7 @@ pub enum Mark {
     Done,
 }
 
-// A row of the feature's list. word: only for what goes on, is paused, left out or needs you.
+// A row of the feature's list. word: only for what goes on, is paused, left out, waits for its fix or needs you.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkRow {
     pub n: u32,
@@ -88,7 +89,7 @@ fn row(n: u32, name: &str, state: TaskState, asks: bool, word: Option<&'static s
         TaskState::Blocked => (Mark::NeedsYou, Some("Needs you")),
         TaskState::Done => (Mark::Done, None),
         TaskState::Aside => (Mark::NotBuilt, word),
-        TaskState::Paused => (Mark::Waiting, word),
+        TaskState::Paused | TaskState::Waiting => (Mark::Waiting, word),
         _ if word.is_some() => (Mark::Working, word),
         _ => (Mark::Waiting, None),
     };
@@ -168,7 +169,7 @@ pub fn sent_back(view: &BuildView, n: u32) -> Vec<&BuildScreen> {
 fn fix_word(state: TaskState) -> Option<&'static str> {
     match state {
         TaskState::Paused | TaskState::Aside => task_word(state),
-        TaskState::Waiting => None,
+        TaskState::Waiting => Some(FIX_WAITING),
         _ => Some("Fixing"),
     }
 }
@@ -190,7 +191,8 @@ fn task_row(view: &BuildView, t: &BuildTask, asks: &[u32]) -> WorkRow {
             word: Some(word),
         };
     }
-    if fix.is_none() && sent_back(view, t.n).is_empty() {
+    // Only a finished task waits for a fix of a screen that was sent back.
+    if fix.is_none() && (t.state != TaskState::Done || sent_back(view, t.n).is_empty()) {
         return row(t.n, name, t.state, asked, task_word(t.state));
     }
     let state = fix.map_or(TaskState::Waiting, |f| f.state);
@@ -286,7 +288,7 @@ fn doing(rows: &[WorkRow]) -> (Mark, &'static str) {
     }
     // Its fix comes after what another feature builds now.
     if review.is_some() && !rows.iter().any(|r| r.mark == Mark::Working) {
-        return (Mark::Waiting, "Fix waiting");
+        return (Mark::Waiting, FIX_WAITING);
     }
     (Mark::Working, "Building")
 }

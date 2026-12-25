@@ -77,7 +77,8 @@ async function commit(cwd: string, files: string[], subject: string) {
 export async function provePiece(b: EngineBuild, n: number, name: string, ms: number, cut: AbortSignal) {
   const { command } = b.build.check;
   const cwd = folderOf(b, n);
-  const base = b.bases[n];
+  // What came before was checked with the piece it belongs to.
+  const base = b.proved?.[n] ?? b.bases[n];
   if (command && base) {
     // A check that knows the variable looks only at what changed since that commit.
     const ran = await runCheck(`export MEKK_SINCE=${base}\n${command}`, cwd, ms, cut);

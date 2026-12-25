@@ -89,6 +89,12 @@ const reviewDoneTool = defineTool({
         z.object({
           serious: z.boolean().describe('It must be fixed before this is used.'),
           text: z.string().min(1).max(500).describe('"<file>:<line> <what fails and when>".'),
+          task: z
+            .number()
+            .int()
+            .min(1)
+            .optional()
+            .describe('The number of the task that built it, from the list of commits. Its agent fixes it.'),
         }),
       )
       .max(30),

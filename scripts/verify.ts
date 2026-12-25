@@ -26,15 +26,24 @@ const names = (...cmd: string[]) =>
     .filter(Boolean);
 
 // On main itself the pushed main is the one to compare with; a branch or worktree compares with the local one.
-// A build gives the commit its task started from. The checks don't get it: the tests of the build engine run checks too.
+// A build gives the commit its last piece ended at. The checks don't get it: the tests of the build engine run checks too.
 const { MEKK_SINCE, ...inherited } = process.env;
-const main = git('rev-parse', '--abbrev-ref', 'HEAD') === 'main' ? 'origin/main' : 'main';
+const onMain = git('rev-parse', '--abbrev-ref', 'HEAD') === 'main';
+const main = onMain ? 'origin/main' : 'main';
+const changedFrom = (commit: string) => names('diff', '--name-only', '--no-renames', commit);
+// What a merge of main brought in was checked there, so a file that is the same as on main does not count.
+function changedSince(commit: string): string[] {
+  const refs = git('for-each-ref', '--format=%(refname)', 'refs/remotes/origin/main', 'refs/heads/main').split('\n');
+  let found = changedFrom(commit);
+  for (const ref of refs.filter((r) => r && !(onMain && r === 'refs/heads/main'))) {
+    const own = new Set(changedFrom(git('merge-base', ref, 'HEAD')));
+    found = found.filter((f) => own.has(f));
+  }
+  return found;
+}
 const untracked = names('ls-files', '--others', '--exclude-standard');
 const changed = [
-  ...new Set([
-    ...names('diff', '--name-only', '--no-renames', MEKK_SINCE ?? git('merge-base', main, 'HEAD')),
-    ...untracked,
-  ]),
+  ...new Set([...(MEKK_SINCE ? changedSince(MEKK_SINCE) : changedFrom(git('merge-base', main, 'HEAD'))), ...untracked]),
 ].sort();
 const files = [...names('ls-files'), ...untracked].filter((f) => existsSync(path.join(root, f)));
 const checks = plan(changed, { files, read: (f) => readFileSync(path.join(root, f), 'utf8') });
@@ -96,7 +105,9 @@ async function run(check: Check): Promise<boolean> {
   closeSync(file);
   groups.delete(child.pid);
   const ok = code === 0;
-  console.log(`${ok ? 'ok    ' : late ? 'LIMIT ' : 'FAILED'} ${check.name} ${seconds(started)}`);
+  // An agent in a build only needs what failed.
+  if (!ok || !MEKK_SINCE)
+    console.log(`${ok ? 'ok    ' : late ? 'LIMIT ' : 'FAILED'} ${check.name} ${seconds(started)}`);
   if (!ok) {
     for (const line of failingLines(readFileSync(log, 'utf8'))) console.log(`  ${line}`);
     console.log(`  Full log: ${log}`);

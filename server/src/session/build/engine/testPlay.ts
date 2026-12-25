@@ -31,7 +31,7 @@ export class Play {
 
   private obey(c: Command) {
     if (c.kind === 'start')
-      this.send({ kind: 'agent_started', task: c.task, try: c.try, session: `s${c.task}.${c.try}` });
+      this.send({ kind: 'agent_started', task: c.task, try: c.try, session: c.chat ?? `s${c.task}.${c.try}` });
     if (c.kind === 'say' || c.kind === 'start' || c.kind === 'resume')
       for (const s of c.say) this.send({ kind: 'said', task: c.task, try: c.try, id: s.id });
     if (c.kind === 'stop' && !c.session)

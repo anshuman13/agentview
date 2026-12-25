@@ -148,7 +148,8 @@ export type StepReport =
       kind: 'review';
       checked: string;
       unchecked: string[];
-      findings: { serious: boolean; text: string }[];
+      // task: the one that built it.
+      findings: { serious: boolean; text: string; task?: number }[];
       screens: ComparedScreen[];
     }
   | {

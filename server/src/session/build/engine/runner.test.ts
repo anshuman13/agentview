@@ -127,6 +127,23 @@ test('three tasks run in turn, each in its own session with one brief', async ()
   await waitFor(() => expect(open.size).toBe(0));
 });
 
+test('a fix goes on in the session that built it, with a brief of its own', async () => {
+  const { tasks } = newBuild(
+    ['One', 'Two', 'Fix'].map((text) => ({ text, files: [] })),
+    1,
+  );
+  Object.assign(tasks[2], { fix: true, chat: 1 });
+  script.push(
+    (a) => a.doTask(),
+    (a) => a.doTask(),
+    (a) => a.doTask('fix.txt'),
+  );
+  start(['One', 'Two', 'Fix'], { tasks });
+  await status('done');
+  expect(prompts.map((p) => p.session)).toEqual(['s1', 's2', 's1']);
+  expect(prompts[2].text).toMatch(/^What you built in this chat .* Task 3 of 3 of a build/);
+});
+
 test('a turn that ends early gets one short line, not the brief', async () => {
   start();
   script.push((a) => a.ends());
@@ -163,6 +180,7 @@ test('an agent gets its subtasks one at a time, and only its own files are commi
   expect(prompts[1].text).toContain('Now build subtask 2, "Second".');
   expect(prompts[2].text).toContain('You are at subtask 2, "Second".');
   expect(git('log', '--reverse', '--format=%s').split('\n').slice(1)).toEqual(['First', 'Second']);
+  expect(onDisk().proved).toEqual({ 1: git('rev-parse', 'HEAD') });
   expect(git('status', '--porcelain')).toBe('?? yours.txt');
   expect(runner.state.tasks[0]).toMatchObject({ ticked: [1, 2], summary: 'Did it in s1\nDid it in s1' });
 });

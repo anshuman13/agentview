@@ -147,6 +147,12 @@ export function stateOf(b: Build, f: EngineFeature): FeatureState {
 export const featureOfScreen = (b: Build, s: EngineScreen) =>
   b.features.find((f) => f.id !== LATER && f.tasks.some((n) => s.tasks.includes(n)));
 
+// The last task that made the screen, apart from the fixes.
+export function madeBy(b: Build, s: EngineScreen, feature?: string) {
+  const own = b.features.find((f) => f.id === feature)?.tasks;
+  return b.tasks.filter((t) => s.tasks.includes(t.n) && !t.fix && (!own || own.includes(t.n))).at(-1)?.n;
+}
+
 // The feature a task without one goes to, last until another is added.
 export function laterOf(b: Build) {
   const last = b.features.find((f) => f.id === LATER);
