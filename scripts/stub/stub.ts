@@ -1427,6 +1427,13 @@ function view(body: string) {
   if (!asked) return;
   viewed = asked;
   send(initMessages(asked)[0]);
+  // The init is c1 as it was before any state was put on it.
+  if (asked === 'c1') sendStates();
+}
+function sendStates() {
+  const other = talks.has('c1') || (script && largeOf(script.into));
+  for (const m of other ? [] : scripted()) send(m);
+  for (const m of build ? buildNow().messages : []) send(m);
 }
 function talkOf(id: string, state?: ServerState) {
   const held = talks.get(id);
