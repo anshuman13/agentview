@@ -36,11 +36,22 @@ import no.pradhan.agentview.nativeapp.ui.plural
 @Serializable data class DeployEnv(
     val name: String,
     val label: String = name,
+    val production: Boolean = false,
     val defaultBranchOnly: Boolean = false,
     val deployed: DeployRecord? = null,
     val latest: DeployRecord? = null,
     val rollbackTo: DeployRecord? = null,
-    val history: List<DeployRecord> = emptyList()
+    val history: List<DeployRecord> = emptyList(),
+    val changes: List<DeployChange> = emptyList()
+)
+
+@Serializable data class DeployChange(val title: String = "", val by: String = "", val at: String = "")
+
+@Serializable data class DeployVersion(
+    val ref: String,
+    val sha: String,
+    val question: String,
+    val detail: String = ""
 )
 
 @Serializable data class DeployHead(val sha: String = "", val branch: String = "")
@@ -63,6 +74,8 @@ import no.pradhan.agentview.nativeapp.ui.plural
 )
 
 fun parseDeploy(body: String): DeployStatus = protocolJson.decodeFromString(DeployStatus.serializer(), body)
+fun parseDeployVersion(body: String): DeployVersion =
+    protocolJson.decodeFromString(DeployVersion.serializer(), body)
 fun parseDeployJob(body: String): DeployJob = protocolJson.decodeFromString(DeployJob.serializer(), body)
 
 private const val SHORT_SHA_LENGTH = 7
@@ -72,7 +85,7 @@ fun shortSha(sha: String) = sha.take(SHORT_SHA_LENGTH)
 fun envMeta(env: DeployEnv, s: DeployStatus, now: Long): String {
     val d = env.deployed ?: return "Nothing deployed"
     return "${d.ref.ifEmpty { s.head.branch }} · ${agoShort(isoMillis(d.at), now, " ago")}" +
-        (if (d.by.isNotEmpty()) " by ${d.by}" else "") + (if (d.sha == s.head.sha) " · HEAD" else "")
+        (if (d.by.isNotEmpty()) " by ${d.by}" else "") + (if (d.sha == s.head.sha) " · up to date" else "")
 }
 
 fun envBadge(env: DeployEnv): Pair<String, BadgeTone>? {
@@ -87,18 +100,20 @@ fun envBadge(env: DeployEnv): Pair<String, BadgeTone>? {
 }
 
 fun deployWarning(env: DeployEnv) = when {
-    "prod" in env.name -> "This is a production environment."
+    env.production -> "This is a production environment."
     env.defaultBranchOnly -> "Only the default branch deploys here."
     else -> null
 }
 
-fun deployBody(app: String, env: String, ref: String) = buildJsonObject {
+// `sha` is the commit the question showed: the server sends no other.
+fun deployBody(app: String, env: String, v: DeployVersion) = buildJsonObject {
     put(
         "app",
         app
     )
     put("env", env)
-    put("ref", ref)
+    put("ref", v.ref)
+    put("sha", v.sha)
 }.toString()
 fun rollbackBody(app: String, env: String, sha: String) = buildJsonObject {
     put(

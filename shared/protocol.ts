@@ -1409,18 +1409,30 @@ export type DeployRecord = {
 export type DeployEnv = {
   name: string;
   label: string;
+  // Customers use it, so only main goes there.
+  production: boolean;
   defaultBranchOnly: boolean;
   deployed: DeployRecord | null;
   latest: DeployRecord | null;
   rollbackTo: DeployRecord | null;
   history: DeployRecord[];
+  // How many changes main has that are not out here, and the newest 50 of them. Null when GitHub cannot say.
+  behind: number | null;
+  changes: DeployChange[];
 };
+
+export type DeployChange = { title: string; by: string; at: string };
+
+// What a deploy would send, and what to ask before it. The run sends `ref` and `sha` back, and is refused once `ref`
+// names another commit.
+export type DeployVersion = { ref: string; sha: string; question: string; detail: string };
 
 export type DeployStatus = {
   apps: string[];
   app: string;
   repo: string;
   serviceUrl: string;
+  // The newest commit of main on GitHub.
   head: { sha: string; branch: string };
   envs: DeployEnv[];
 };

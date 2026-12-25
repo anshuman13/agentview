@@ -1,5 +1,5 @@
 // A question over the whole window: what is asked, one sentence, Cancel and one filled button named for the act. Enter
-// answers it unless it deletes something, Escape or a click beside it cancels, Tab goes between the two buttons, and the
+// answers it unless it deletes something or reaches other people, Escape or a click beside it cancels, Tab goes between the two buttons, and the
 // focus returns to where it was. A view draws it with `children` for as long as it asks.
 use std::rc::Rc;
 
@@ -32,6 +32,8 @@ pub struct Dialog {
     text: SharedString,
     act: SharedString,
     deletes: bool,
+    // Enter presses the filled button without the focus on it.
+    enter: bool,
     yes: Act,
     no: Act,
 }
@@ -40,6 +42,12 @@ impl Dialog {
     // Deletes or drops what cannot be had back at once: the button is red and Enter alone does not press it.
     pub fn deletes(mut self) -> Self {
         self.deletes = true;
+        self.without_enter()
+    }
+
+    // The Enter that opened the question, held or pressed twice, does not answer it.
+    pub fn without_enter(mut self) -> Self {
+        self.enter = false;
         self
     }
 }
@@ -58,6 +66,7 @@ pub fn dialog(
         text: text.into(),
         act: act.into(),
         deletes: false,
+        enter: true,
         yes: Box::new(yes),
         no: Box::new(no),
     }
@@ -98,7 +107,7 @@ impl RenderOnce for Dialog {
             })
         };
         let (yes, no) = (then(self.yes), then(self.no));
-        let deletes = self.deletes;
+        let (deletes, enter) = (self.deletes, self.enter);
         let focus = c.focus;
         let fill = if deletes { c.err } else { c.primary };
         let buttons = div()
@@ -175,7 +184,7 @@ impl RenderOnce for Dialog {
             .on_action(move |_: &Answer, window, cx| {
                 if on_cancel.is_focused(window) {
                     no(window, cx);
-                } else if !deletes || on_act.is_focused(window) {
+                } else if enter || on_act.is_focused(window) {
                     yes(window, cx);
                 }
             })

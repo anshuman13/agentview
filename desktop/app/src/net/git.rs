@@ -142,18 +142,9 @@ pub struct DiffFile {
     pub new: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-pub struct ComparedCommit {
-    pub subject: String,
-    pub at: i64,
-}
-
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Compared {
     pub files: Vec<DiffFile>,
-    // What `b` has and `a` has not, newest first and at most 50.
-    #[serde(default)]
-    pub commits: Vec<ComparedCommit>,
     // The merge base a three-dot compare started from.
     pub from: Option<String>,
     // The commit `b` names; none for the files on disk.

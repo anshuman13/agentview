@@ -248,11 +248,18 @@ only raises the window.
 ## Deploy, Pull requests and MCP servers
 
 **Deploy** (only with `deployUrl` set in `~/.mekk/settings.json`) has a row per environment: what runs there, since
-when and by whom, and "4 commits behind" when HEAD has more, which opens the list of them. Only such a row has a Deploy
-button, and it asks once, with a warning for production. The row's menu has Deploy a branch or commit and Roll back. While
-a deploy runs the row shows its step and how long it has taken, read every 10 s, and the log of one started here stands
-below, polled every 3 s. An app switch shows when the repo has several. On the phone a tap on an
-environment opens a sheet with these actions and the link to its commit, and the log is behind Show the log. Desktop:
+when and by whom, and "4 changes behind" when main has more, which opens the list of them. Only such a row has a Deploy
+button. The row's menu has Deploy a branch or commit and Roll back.
+
+Deploy and a typed branch ask the same question first: what goes, where to, what it replaces and how its checks went. On
+the Mac Enter opens the question and never answers it. The server reads main and the branch from GitHub, so the chat's
+folder and its branch do not matter, and it sends the commit the question showed. When main or the branch moved since,
+nothing is sent and the page shows why, with the new list. Production, and an environment with `default_branch_only`,
+takes only main, also from an older app. An environment is production when its name has `prod` in it, except `preprod`
+and `nonprod`. The rule is in `server/src/integrations/deployVersion.ts`.
+
+While a deploy runs the row shows its step and how long it has taken, read every 10 s, and the log of one started here
+stands below, polled every 3 s. An app switch shows when the repo has several. On the phone a tap on an environment opens a sheet with these actions and the link to its commit, and the log is behind Show the log. Desktop:
 `desktop/app/src/ops/deploy.rs`.
 
 **Pull requests** lists the open ones in the sidebar: waiting for my review, mine, and Other open with those in neither. A group with none is left out. A row shows checks and review state, and a button for the

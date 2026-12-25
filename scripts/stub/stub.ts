@@ -55,7 +55,7 @@ import spawned from './fixtures/spawned.json';
 import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
 import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
-import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
+import { deployAct, deployJob, deployStatus } from './deploy';
 import { cardSketch, linkable, setSketch, sketchPage, sketchWrite, taskImage } from './boardSketches';
 import { DESIGN_STATES, DesignBuild } from './design';
 import { EngineChats } from './engine/chats';
@@ -1249,7 +1249,6 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/board/designs/file': (u) => new Response(sketchPage(u), html),
   '/api/board/image': taskImage,
   '/api/deploy/status': deployStatus,
-  '/api/deploy/run': deployJob,
   '/api/deploy/rollback': deployJob,
   '/api/deploy/job/deploy-1': deployJob,
   '/api/assistant/autopilot': () => ({
@@ -1371,10 +1370,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/compare': (u) => ({
     ...branchDiff,
     files: [...branchDiff.files, ...(u.searchParams.get('b') === 'WORKTREE' ? newFiles() : [])],
-    commits:
-      u.searchParams.get('a') === STAGING
-        ? waitingCommits()
-        : [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
+    commits: [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
   }),
   '/api/gh/prs': pulls,
   '/api/gh/pr/6': () => pullDetail(6),
@@ -1644,6 +1640,9 @@ function stubWord(req: Request, u: URL, body: string) {
   return json({ error: `no such state, use ${Object.keys(SCRIPTS).join(', ')}, fail or signin` }, 404);
 }
 
+// What is refused when something new landed since it was shown.
+const acts = (method: string, u: URL, body: string) => pullAct(method, u.pathname, body) ?? deployAct(method, u, body);
+
 async function recorded(req: Request, app?: string) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
@@ -1666,7 +1665,7 @@ async function recorded(req: Request, app?: string) {
   if (wrote) return json(wrote.body, wrote.status);
   const fix = pullFix(req.method, u.pathname, body);
   if (fix) return json(fix);
-  const act = pullAct(req.method, u.pathname, body);
+  const act = acts(req.method, u, body);
   if (act) return json(act.body, act.status);
   await Bun.sleep(searchWait(u));
   return (

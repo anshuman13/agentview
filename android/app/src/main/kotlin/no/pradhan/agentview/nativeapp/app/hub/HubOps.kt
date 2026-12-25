@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.app.hub
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.McpServer
@@ -11,6 +12,7 @@ import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.ops.DeployJob
 import no.pradhan.agentview.nativeapp.ops.DeployStatus
+import no.pradhan.agentview.nativeapp.ops.DeployVersion
 import no.pradhan.agentview.nativeapp.ops.PrCheck
 import no.pradhan.agentview.nativeapp.ops.PullChat
 import no.pradhan.agentview.nativeapp.ops.PullRequest
@@ -27,12 +29,14 @@ import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
 import no.pradhan.agentview.nativeapp.ops.parseConnectorGroups
 import no.pradhan.agentview.nativeapp.ops.parseDeploy
 import no.pradhan.agentview.nativeapp.ops.parseDeployJob
+import no.pradhan.agentview.nativeapp.ops.parseDeployVersion
 import no.pradhan.agentview.nativeapp.ops.parseMcp
 import no.pradhan.agentview.nativeapp.ops.parsePullChat
 import no.pradhan.agentview.nativeapp.ops.parsePullDetail
 import no.pradhan.agentview.nativeapp.ops.parsePulls
 import no.pradhan.agentview.nativeapp.ops.parseUsage
 import no.pradhan.agentview.nativeapp.ops.rollbackBody
+import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.workspace.dismissBody
 import no.pradhan.agentview.nativeapp.workspace.parseFindings
 
@@ -42,8 +46,32 @@ suspend fun Hub.deployStatus(app: String): DeployStatus = parseDeploy(
     read("/api/deploy/status" + if (app.isNotEmpty()) "?app=${enc(app)}" else "")
 )
 
-fun Hub.runDeploy(app: String, env: String, ref: String, done: (DeployJob?) -> Unit) =
-    write("/api/deploy/run", deployBody(app, env, ref), "Could not start the deploy", ::parseDeployJob, done)
+// What a deploy of `ref` (main when empty) would send, and what to ask first.
+suspend fun Hub.deployVersion(app: String, env: String, ref: String): DeployVersion = parseDeployVersion(
+    read("/api/deploy/version?app=${enc(app)}&env=${enc(env)}&ref=${enc(ref)}")
+)
+
+// Why the server sent nothing goes to `refused` in place of a notice.
+fun Hub.runDeploy(
+    app: String,
+    env: String,
+    v: DeployVersion,
+    refused: (String) -> Unit,
+    done: (DeployJob?) -> Unit
+) {
+    var out: DeployJob? = null
+    var why: String? = null
+    writes.run("Could not start the deploy", {
+        try {
+            out = parseDeployJob(api.post("/api/deploy/run", deployBody(app, env, v), pageChat, slow = true))
+        } catch (e: ApiError) {
+            why = loadErrorText(e.message.orEmpty())
+        }
+    }) {
+        why?.let(refused)
+        done(out)
+    }
+}
 
 fun Hub.rollbackDeploy(app: String, env: String, sha: String, done: (DeployJob?) -> Unit) =
     write("/api/deploy/rollback", rollbackBody(app, env, sha), "Could not start the deploy", ::parseDeployJob, done)

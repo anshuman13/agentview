@@ -7,7 +7,8 @@ use serde_json::{Value, json};
 
 use super::Api;
 use crate::ops::data::{
-    ConnectorGroup, DeployJob, DeployStatus, McpRow, PrCheck, PullChat, PullDetail, PullRequest, UsageReport,
+    ConnectorGroup, DeployJob, DeployStatus, DeployVersion, McpRow, PrCheck, PullChat, PullDetail, PullRequest,
+    UsageReport,
 };
 
 const WAIT: Duration = Duration::from_secs(30);
@@ -120,9 +121,15 @@ impl Api {
         }
     }
 
-    pub fn deploy_run(&self, chat: &str, app: &str, env: &str, reference: &str) -> Result<DeployJob, String> {
-        let body = json!({ "app": app, "env": env, "ref": reference });
-        parse(self.json_call("POST", "/api/deploy/run", &[("chat", chat)], &body, WAIT)?)
+    // What a deploy of `reference` (main when empty) would send, and what to ask first.
+    pub fn deploy_version(&self, chat: &str, app: &str, env: &str, reference: &str) -> Result<DeployVersion, String> {
+        let query = [("chat", chat), ("app", app), ("env", env), ("ref", reference)];
+        parse(self.json_call("GET", "/api/deploy/version", &query, &Value::Null, SLOW)?)
+    }
+
+    pub fn deploy_run(&self, chat: &str, app: &str, env: &str, v: &DeployVersion) -> Result<DeployJob, String> {
+        let body = json!({ "app": app, "env": env, "ref": v.reference, "sha": v.sha });
+        parse(self.json_call("POST", "/api/deploy/run", &[("chat", chat)], &body, SLOW)?)
     }
 
     pub fn deploy_rollback(&self, chat: &str, app: &str, env: &str, sha: &str) -> Result<DeployJob, String> {
