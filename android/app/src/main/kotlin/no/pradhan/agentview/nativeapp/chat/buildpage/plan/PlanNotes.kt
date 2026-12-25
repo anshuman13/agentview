@@ -11,7 +11,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.said
 import no.pradhan.agentview.nativeapp.chat.design.Pin
 import no.pradhan.agentview.nativeapp.chat.design.Spot
 import no.pradhan.agentview.nativeapp.chat.design.nearNote
-import no.pradhan.agentview.nativeapp.chat.design.shows
 import no.pradhan.agentview.nativeapp.chat.design.writtenNotes
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.DesignNote
@@ -27,14 +26,14 @@ internal class SpotNote(val at: ScreenVersion, val n: Int, val old: Int?, privat
     val state get() = note.state
     val under get() = note.under
 
-    fun pin() = Pin(n, note.x, note.y, typed.text)
+    fun pin() = Pin(n, note.x, note.y, typed.text, note.view)
 
     fun within(notes: List<DesignNote>, text: String = typed.text.trim()) =
         writtenNotes(notes, old, note.copy(text = text))
 
     // Whether a tap hits this new pin again.
     fun isAt(at: ScreenVersion, state: String, spot: Spot) =
-        old == null && at == this.at && nearNote(listOf(note), state, spot.x, spot.y, spot.reach) != null
+        old == null && at == this.at && nearNote(listOf(note), state, spot) != null
 }
 
 // What you point at on the drawings of a plan, and what you type about its parts. The notes live on the server until
@@ -70,7 +69,9 @@ internal class PlanNotes(
 
     fun pins(s: PlanScreen, state: String): List<Pin> {
         val at = s.at() ?: return emptyList()
-        val pinned = on(at).mapIndexedNotNull { i, n -> Pin(i + 1, n.x, n.y, n.text).takeIf { n.shows(state) } }
+        val pinned = on(at).mapIndexedNotNull { i, n ->
+            Pin(i + 1, n.x, n.y, n.text, n.view).takeIf { n.state == state }
+        }
         val new = writing?.takeIf { it.at == at && it.old == null && it.state == state }
         return pinned + listOfNotNull(new?.pin())
     }
@@ -82,11 +83,11 @@ internal class PlanNotes(
         if (at == null || now?.isAt(at, state, spot) == true) return
         keep()
         val notes = on(at)
-        val hit = nearNote(notes, state, spot.x, spot.y, spot.reach)
+        val hit = nearNote(notes, state, spot)
         val next = if (hit != null) {
             SpotNote(at, hit + 1, hit, notes[hit])
         } else {
-            SpotNote(at, notes.size + 1, null, DesignNote(state, spot.x, spot.y, spot.under))
+            SpotNote(at, notes.size + 1, null, DesignNote(state, spot.x, spot.y, spot.under, view = spot.view))
         }
         if (now == null && hit == null) {
             next.typed.text = saidOn(part.id).text

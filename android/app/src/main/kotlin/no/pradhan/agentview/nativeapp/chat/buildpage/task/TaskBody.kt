@@ -50,6 +50,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.rememberAsks
 import no.pradhan.agentview.nativeapp.chat.buildpage.returnable
 import no.pradhan.agentview.nativeapp.chat.buildpage.rowsBefore
 import no.pradhan.agentview.nativeapp.chat.buildpage.sentBack
+import no.pradhan.agentview.nativeapp.chat.buildpage.statesOf
 import no.pradhan.agentview.nativeapp.chat.buildpage.workOf
 import no.pradhan.agentview.nativeapp.chat.buildpage.workRow
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
@@ -184,8 +185,9 @@ private fun Screens(page: BuildPage, screens: List<Pair<BuildScreen, Shot>>) = L
     val named = screens.distinctBy { (s) -> s.app }.size < screens.size
     items(screens, key = { (s) -> s.id }) { (s, shot) ->
         val caption = builtName(if (named) s else s.copy(name = if (shot.phone) "Phone" else "Mac"))
-        val states = if (shot.isDrawing) s.drawing?.states.orEmpty().size else 1
-        ShotFigure(page, shot, ShotSize.Large, caption, states, muted = true, onClick = null)
+        ShotFigure(page, shot, ShotSize.Large, caption, statesOf(s, shot), muted = true) {
+            page.open(Body.Picture, s.id)
+        }
     }
 }
 

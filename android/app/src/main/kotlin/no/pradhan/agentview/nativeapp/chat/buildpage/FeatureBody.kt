@@ -83,9 +83,8 @@ private fun Screens(page: BuildPage, build: EngineBuild, screens: List<Pair<Buil
 ) {
     items(screens, key = { (s) -> s.id }) { (s, shot) ->
         val task = build.tasks.firstOrNull { it.n in s.tasks }
-        val states = if (shot.isDrawing) s.drawing?.states.orEmpty().size else 1
         val open = task?.let { t -> { page.open(Body.Task, "${t.n}") } }
-        ShotFigure(page, shot, ShotSize.Look, builtName(s), states, onClick = open)
+        ShotFigure(page, shot, ShotSize.Look, builtName(s), statesOf(s, shot), onClick = open)
     }
 }
 

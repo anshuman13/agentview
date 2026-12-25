@@ -26,10 +26,11 @@ class DesignSpotTest {
     }
 
     @Test fun theTextUnderATapIsOnlyText() {
-        assertEquals("Add \"memory\"", underText("\"Add \\\"memory\\\"\""))
-        assertEquals("", underText("null"))
-        assertEquals("", underText(null))
-        assertEquals("", underText("{\"a\":1}"))
+        assertEquals(Tapped(under = "Add \"memory\""), tapped("{\"under\":\"Add \\\"memory\\\"\",\"view\":\"\"}"))
+        assertEquals(Tapped(stepped = true, view = "whole"), tapped("{\"stepped\":true,\"view\":\"whole\"}"))
+        assertEquals(Tapped(), tapped("null"))
+        assertEquals(Tapped(), tapped(null))
+        assertEquals(Tapped(), tapped("\"a\""))
     }
 
     private class Settings : SketchSettings {

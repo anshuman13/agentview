@@ -21,6 +21,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanTaskBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.PlanTaskBody
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.partOfScreen
 import no.pradhan.agentview.nativeapp.chat.buildpage.plan.planTask
+import no.pradhan.agentview.nativeapp.chat.buildpage.task.BuildPictureBody
 import no.pradhan.agentview.nativeapp.chat.buildpage.task.TaskBar
 import no.pradhan.agentview.nativeapp.chat.buildpage.task.TaskBody
 import no.pradhan.agentview.nativeapp.net.BuildPlan
@@ -84,6 +85,7 @@ private fun buildParts(page: BuildPage, build: EngineBuild, shown: Opened): Page
         }
     }
     Body.Task -> shown.id.toIntOrNull()?.let { n -> workParts(page, build, n) }
+    Body.Picture -> PageParts({ BuildPictureBody(page, build, shown.id, it) }) { TalkBar(page, "") }
     Body.Agent -> shown.id.toIntOrNull()?.let { n ->
         PageParts({ AgentChat(page, build, n, it) }) { AgentBar(page, build, n) }
     }

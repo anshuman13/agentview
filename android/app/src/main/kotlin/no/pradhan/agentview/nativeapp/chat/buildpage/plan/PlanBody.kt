@@ -130,7 +130,7 @@ private fun Looks(page: BuildPage, tasks: List<PlanTask>, drawn: List<Drawn>) = 
 ) {
     items(drawn, key = { it.screen.id }) { d ->
         val task = tasks.firstOrNull { d.screen.id in it.screens }
-        ShotFigure(page, d.shot, ShotSize.Look, d.shot.name(d.screen), d.states().size) {
+        ShotFigure(page, d.shot, ShotSize.Look, d.shot.name(d.screen), d.states()) {
             if (task == null) page.open(Body.Picture, d.screen.id) else page.open(Body.Task, task.n.toString())
         }
     }

@@ -50,15 +50,16 @@ internal data class DesignDoc(
     val width: Int
 )
 
-// Where the shown page is scrolled to and how large it is, which the pins over it follow.
+// Where the shown page is scrolled to, how large it is and what is chosen in it, which the pins over it follow.
 @Stable
 internal class FrameLook {
     var box by mutableStateOf(FrameBox())
+    var view by mutableStateOf("")
 }
 
 // What draws the page under the pins. A screen test has its own, since a web view draws nothing there.
 internal interface DesignFrame {
-    // onSpot is null for a page that is only looked at.
+    // A tap presses a choice of the page, else it is told as a spot. onSpot is null for a small page that takes none.
     @Composable
     fun Show(doc: DesignDoc, look: FrameLook, onSpot: ((Spot) -> Unit)?, modifier: Modifier)
 }
@@ -77,12 +78,13 @@ internal object WebFrame : DesignFrame {
                     DesignWeb(context).apply {
                         guard()
                         onLook = { look.box = it }
-                        onTap { x, y -> spot?.let { tell -> find(x, y, reach, tell) } }
+                        onTap { x, y -> spot?.let { tell -> tapAt(look, x, y, reach, tell) } }
                     }
                 },
                 update = { web ->
                     if (web.tag != doc) {
                         web.tag = doc
+                        look.view = ""
                         web.loadDataWithBaseURL(null, doc.html, "text/html", "utf-8", null)
                     }
                 },
@@ -147,8 +149,8 @@ private fun DesignWeb.guard() {
     }
 }
 
-// The page never gets a tap, only its start and then a cancel: no link opens and no field takes the keyboard. A drag
-// scrolls it and a pinch zooms it.
+// The page never gets a tap, only its start and then a cancel: no link opens and no field takes the keyboard. The app
+// presses a choice of the page itself. A drag scrolls it and a pinch zooms it.
 @SuppressLint("ClickableViewAccessibility")
 private fun DesignWeb.onTap(tap: (Float, Float) -> Unit) {
     val listener = object : GestureDetector.SimpleOnGestureListener() {
@@ -170,21 +172,26 @@ private fun DesignWeb.onTap(tap: (Float, Float) -> Unit) {
     }
 }
 
-// The app's own script runs in the page only for this one read. Its answer is text and nothing else.
-private fun DesignWeb.find(x: Float, y: Float, reach: Float, tell: (Spot) -> Unit) {
+// The app's own script runs in the page only for this one tap. Its answer is text and nothing else.
+private fun DesignWeb.tapAt(shown: FrameLook, x: Float, y: Float, reach: Float, tell: (Spot) -> Unit) {
     if (width == 0 || height == 0) return
     val spot = spotAt(look(), x, y, reach) ?: return
-    evaluateJavascript(underScript(x / width, y / height)) { tell(spot.copy(under = underText(it))) }
+    evaluateJavascript(tapScript(x / width, y / height)) {
+        val done = tapped(it)
+        shown.view = done.view
+        if (!done.stepped) tell(spot.copy(under = done.under, view = done.view))
+    }
 }
 
-internal class Pin(val n: Int, val x: Double, val y: Double, val text: String)
+// view: what was chosen in the page it is on.
+internal class Pin(val n: Int, val x: Double, val y: Double, val text: String, val view: String = "")
 
 // Numbered pins on their spots of the page below. They take no touches: a tap on one goes to the page's own spot.
 @Composable
 internal fun Pins(pins: List<Pin>, look: FrameLook, modifier: Modifier = Modifier) {
     val half = with(LocalDensity.current) { Tokens.sizeRow.toPx() } / 2
     Box(modifier.clipToBounds()) {
-        pins.forEach { pin ->
+        pins.filter { it.view == look.view }.forEach { pin ->
             PinMark(
                 pin.n,
                 Modifier.offset {

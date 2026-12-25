@@ -48,13 +48,13 @@ internal class NoteBook(
     var editing by slot
         private set
 
-    val pins = notes.mapIndexedNotNull { i, n -> Pin(i + 1, n.x, n.y, n.text).takeIf { n.shows(state) } }
+    val pins = notes.mapIndexedNotNull { i, n -> Pin(i + 1, n.x, n.y, n.text, n.view).takeIf { n.state == state } }
 
     // The note whose pin the tap hit, else a new one on that spot.
     fun tap(spot: Spot) {
         if (!canWrite) return
-        val i = nearNote(notes, state, spot.x, spot.y, spot.reach)
-        editing = NoteEdit(i, i?.let { notes[it] } ?: DesignNote(state, spot.x, spot.y, spot.under))
+        val i = nearNote(notes, state, spot)
+        editing = NoteEdit(i, i?.let { notes[it] } ?: DesignNote(state, spot.x, spot.y, spot.under, view = spot.view))
     }
 
     fun open(i: Int) {

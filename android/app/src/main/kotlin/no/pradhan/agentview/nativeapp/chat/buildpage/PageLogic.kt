@@ -68,7 +68,8 @@ private fun isThere(o: Opened, base: Opened, plan: BuildPlan?, build: EngineBuil
         Body.Task -> workAt(build, o.id) != null
         Body.Agent -> workAt(build, o.id)?.hasAgent == true
         Body.Running -> true
-        Body.Plan, Body.Picture -> false
+        Body.Picture -> build.screens.any { it.id == o.id }
+        Body.Plan -> false
     }
 }
 
@@ -115,6 +116,10 @@ fun pageTitle(plan: BuildPlan?, build: EngineBuild?, place: PagePlace): String? 
 private fun openTitle(b: EngineBuild, shown: Opened): String? = when (shown.body) {
     Body.Part -> b.parts.firstOrNull { it.id == shown.id }?.name?.ifEmpty { null }
     Body.Task -> featureTitle(b, shown.id)
+    Body.Picture -> {
+        val part = b.screens.firstOrNull { it.id == shown.id }?.part
+        b.parts.firstOrNull { it.id == part }?.name
+    }
     Body.Agent -> shown.id.toIntOrNull()?.let { workRow(b, it, emptySet()) }?.name
     else -> null
 }

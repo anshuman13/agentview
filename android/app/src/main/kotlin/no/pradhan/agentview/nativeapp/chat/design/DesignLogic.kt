@@ -126,11 +126,10 @@ fun notesOn(s: DesignScreen, version: Int): List<DesignNote> =
 // How far from a pin a tap still opens its note, in percent of the page.
 data class Reach(val x: Double, val y: Double)
 
-// The phone shows a page only as it opens, so a note on another view of it has no pin here.
-fun DesignNote.shows(state: String) = this.state == state && view.isEmpty()
-
-fun nearNote(notes: List<DesignNote>, state: String, x: Double, y: Double, reach: Reach): Int? =
-    notes.indexOfLast { it.shows(state) && abs(it.x - x) <= reach.x && abs(it.y - y) <= reach.y }.takeIf { it >= 0 }
+fun nearNote(notes: List<DesignNote>, state: String, spot: Spot): Int? = notes.indexOfLast {
+    it.state == state && it.view == spot.view &&
+        abs(it.x - spot.x) <= spot.reach.x && abs(it.y - spot.y) <= spot.reach.y
+}.takeIf { it >= 0 }
 
 // The notes with this one written: a new one last, and a note without text goes.
 fun writtenNotes(notes: List<DesignNote>, at: Int?, note: DesignNote): List<DesignNote> {

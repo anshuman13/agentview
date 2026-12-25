@@ -208,6 +208,10 @@ fun builtScreens(chat: String, b: EngineBuild, own: List<BuildScreen>, dark: Boo
     own.mapNotNull { s -> buildShot(chat, b.id, s, dark)?.let { s to it } }
         .sortedBy { (s) -> s.app != PHONE_APP }
 
+// The states its drawing can be shown in.
+fun statesOf(s: BuildScreen, shot: Shot): List<String> =
+    if (shot.isDrawing) s.drawing?.states.orEmpty() else emptyList()
+
 // One that is not built or drawn yet shows the screen as it was.
 fun builtName(s: BuildScreen) = if (s.real == null && s.drawing == null) "${s.name} today" else s.name
 
