@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { hhmm, notesPath } from '../../../../../shared/build/build.js';
@@ -49,15 +50,26 @@ function codePart(b: EngineBuild, t: EngineTask) {
   ];
 }
 
+// Mekk's own script for its two apps. Another project has none and gets no line.
+function appTools(b: EngineBuild, again: boolean) {
+  if (!existsSync(path.join(b.cwd, 'scripts/apps.ts'))) return [];
+  const saved = again
+    ? 'Run the steps an earlier review saved in .retest again with `bun scripts/apps.ts retest <name>`.'
+    : 'Save the steps you test with `drive --save <name>`, so that a later review can run them again.';
+  return [`Open and use the apps with \`bun scripts/apps.ts launch|drive|inspect|compare\`. ${saved}`];
+}
+
 async function screenPart(b: EngineBuild, t: EngineTask) {
   const screens = b.build.screens?.filter((s) => t.due?.includes(s.id)) ?? [];
   if (!screens.length) return [];
   const dir = shotsDir(b, t.n);
   await mkdir(dir, { recursive: true });
   const design = onDisk(path.join(b.home, designDir(b.design ?? '')));
+  const again = stepsOf(b.build, t.feature, 'review').some((s) => s !== t && s.out && !s.out.problem);
   return [
     '',
-    stepsOf(b.build, t.feature, 'review').some((s) => s !== t && s.out && !s.out.problem) ? AGAIN : WHOLE,
+    again ? AGAIN : WHOLE,
+    ...appTools(b, again),
     'Start what it needs once, such as the app, the test server and the emulator, take all pictures in that one run, and stop what you started. Compare each of these screens with its approved design. Trust only what you see.',
     ...screens.map(
       (s) =>
