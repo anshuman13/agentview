@@ -29,6 +29,7 @@ import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.overview.NoTasks
 import no.pradhan.agentview.nativeapp.codex.overview.homeDayOf
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.withEstimate
@@ -74,6 +75,8 @@ private class PlanView(
     val plan: Plan,
     val tasks: Map<String, HubRow>,
     val around: List<Around>,
+    // When the meetings of today start.
+    val meetings: List<Long>,
     val fit: (HubRow, Int) -> Pair<Long, Span>?,
     // The plan after something more was said.
     val again: (Said) -> Plan
@@ -97,7 +100,8 @@ private fun rememberPlan(st: CodexState, profile: String?, now: Long, on: On, de
         val fit = { r: HubRow, min: Int ->
             fitOf(min, r.profile == WORK, on.day(now)) { d -> around(d).map { it.span } }
         }
-        PlanView(on, again(said), tasks.filterKeys { it in ours }, ahead, fit, again)
+        val meetings = (day.before + day.after).filter { it.meeting }.map { it.at }
+        PlanView(on, again(said), tasks.filterKeys { it in ours }, ahead, meetings, fit, again)
     }
 }
 
@@ -125,7 +129,12 @@ private fun PlanList(view: PlanView, does: PlanDoes) {
         PageHeader("", links.pop)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
             PageHeading(on.title)
-            if (view.plan.full == null) PlanRows(view, does) else FullDay(view.plan.full, view, does)
+            when {
+                // The last one is done.
+                view.tasks.isEmpty() -> NoTasks(view.meetings, does.now)
+                view.plan.full == null -> PlanRows(view, does)
+                else -> FullDay(view.plan.full, view, does)
+            }
         }
         val slots = view.plan.slots
         val gone = if (on == On.Today) does.desk.said(on).out.count { it in view.tasks } else 0

@@ -103,7 +103,7 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   - A cross takes a task out, and nobody else moves. Put 4 tasks in my day saves the times and moves those taken out to
     tomorrow without a time. With all of them taken out the button is Put 4 tasks in tomorrow. One Undo takes all of it back, and brings back the plan there was before. What could not be saved stands on All of today with Retry
   - Then the button is Change the plan. When the meetings fill the day, or it is over, the page offers Plan tomorrow instead,
-    which leaves tasks you take out where they are. Without a task it says "No tasks for today." on the Mac
+    which leaves tasks you take out where they are. Without a task it says "No tasks for today."
   - No task starts at 09:00 sharp, which is how a day without a time is saved. A 09:00 that you type is
     saved a second later (`TYPED`), so it shows as a time
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"

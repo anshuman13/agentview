@@ -156,7 +156,7 @@ private fun DayParts(day: HomeDay, st: CodexState, now: Long, does: DayRowDoes, 
 }
 
 @Composable
-private fun NoTasks(meetings: List<Long>, now: Long) = Text(
+internal fun NoTasks(meetings: List<Long>, now: Long) = Text(
     noTasksWords(meetings.sorted(), now),
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
     style = Type.body,
