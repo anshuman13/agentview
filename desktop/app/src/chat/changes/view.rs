@@ -150,7 +150,7 @@ impl Changes {
         };
         let body = column()
             .gap(tokens::SPACE_12)
-            .child(kit::title_bar(change.name(), Some(change.file.path.clone()), c))
+            .child(kit::side_title(change.name(), Some(change.file.path.clone()), c))
             .child(code);
         let page = div()
             .id("change")
@@ -200,7 +200,7 @@ impl Changes {
             .flex_none()
             .pb(px(0.))
             .gap(tokens::SPACE_12)
-            .child(kit::title_bar("All changes", None, c))
+            .child(kit::side_title("All changes", None, c))
             .children(self.failure(c));
         let head = line(c)
             .h(px(32.))

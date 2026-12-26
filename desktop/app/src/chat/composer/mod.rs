@@ -129,6 +129,8 @@ pub struct Composer {
     away: bool,
     // What is read whole beside it. The box says what to change there.
     reads: Option<WeakEntity<AskCard>>,
+    // What the chat changed, or what its review found, is open beside it.
+    checks: bool,
     // The text for a new chat that is on its way, and the chat it was asked from.
     coming: Option<(String, String)>,
     // The transcript is scrolled up, so Jump to latest shows.
@@ -144,6 +146,7 @@ pub struct Composer {
 }
 
 const USUAL: &str = "Write a message";
+const CHANGE: &str = "Say what to change";
 
 impl EventEmitter<Ask> for Composer {}
 
@@ -160,9 +163,9 @@ impl Composer {
         }
     }
 
-    pub fn read_beside(&mut self, reads: Option<WeakEntity<AskCard>>, cx: &mut Context<Self>) {
-        if self.reads != reads {
-            self.reads = reads;
+    pub fn read_beside(&mut self, reads: Option<WeakEntity<AskCard>>, checks: bool, cx: &mut Context<Self>) {
+        if self.reads != reads || self.checks != checks {
+            (self.reads, self.checks) = (reads, checks);
             cx.notify();
         }
     }
@@ -231,6 +234,7 @@ impl Composer {
             aside: false,
             away: false,
             reads: None,
+            checks: false,
             coming: None,
             up: false,
             voice: None,
@@ -1064,14 +1068,17 @@ impl Render for Composer {
         } else if new.is_some() {
             USUAL.to_owned()
         } else if self.reads.is_some() || self.design.read(cx).takes_box(cx) {
-            "Say what to change".to_owned()
+            CHANGE.to_owned()
         } else if asks_why(self.store.read(cx).denied(), &open) {
             "Say why, or what it should do instead".to_owned()
         } else {
             let asked = (!chats.pending.is_empty()).then_some(self.aside);
             let stopped = !running && stopped_last(&chats.events);
             let starts = !running && starts_here(&chats.events);
-            placeholder(asked, session.compacting == Some(true), stopped, starts).to_owned()
+            match placeholder(asked, session.compacting == Some(true), stopped, starts) {
+                USUAL if self.checks => CHANGE.to_owned(),
+                says => says.to_owned(),
+            }
         };
         let attachments = can(session, "attachments");
         let mode = match page {

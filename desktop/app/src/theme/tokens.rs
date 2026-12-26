@@ -11,6 +11,7 @@ pub const TEXT_BODY: Pixels = px(14.);
 pub const TEXT_TITLE: Pixels = px(16.);
 pub const TEXT_READING: Pixels = px(14.);
 pub const TEXT_HEADLINE: Pixels = px(16.);
+pub const TEXT_SIDE_TITLE: Pixels = px(24.);
 pub const TEXT_LARGE_TITLE: Pixels = px(28.);
 pub const CODE: Pixels = px(13.);
 pub const FONT_UI: &str = "Inter";

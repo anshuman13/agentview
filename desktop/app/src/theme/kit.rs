@@ -126,6 +126,15 @@ pub fn body() -> Div {
 // A large title of at most two lines over an optional muted line; actions go on the right with `.child`, or below in a
 // narrow page.
 pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
+    title_of(tokens::TEXT_LARGE_TITLE, title.into(), sub, c)
+}
+
+// `title_bar` for a page that stands beside its chat.
+pub fn side_title(title: impl Into<SharedString>, sub: Option<String>, c: &Colors) -> Div {
+    title_of(tokens::TEXT_SIDE_TITLE, title.into(), sub, c)
+}
+
+fn title_of(size: Pixels, title: SharedString, sub: Option<String>, c: &Colors) -> Div {
     div().flex().flex_wrap().items_center().gap(tokens::SPACE_8).child(
         div()
             .flex()
@@ -135,11 +144,11 @@ pub fn title_bar(title: impl Into<SharedString>, sub: Option<String>, c: &Colors
             .gap(tokens::SPACE_2)
             .child(
                 div()
-                    .text_size(tokens::TEXT_LARGE_TITLE)
+                    .text_size(size)
                     .line_height(px(32.))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
-                    .child(page_title(title.into())),
+                    .child(page_title(title)),
             )
             .children(
                 sub.filter(|s| !s.is_empty())

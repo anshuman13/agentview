@@ -908,7 +908,8 @@ impl Render for Transcript {
             false => paged,
         };
         let read = reads.as_ref().map(Entity::downgrade);
-        self.composer.update(cx, |b, cx| b.read_beside(read, cx));
+        self.composer
+            .update(cx, |b, cx| b.read_beside(read, looks || found, cx));
         // The build's page is drawn again only when it changes itself.
         let page = |w: DefiniteLength| match &reads {
             Some(card) => div().w(w).h_full().flex_none().child(card.clone()).into_any_element(),

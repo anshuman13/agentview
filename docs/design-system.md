@@ -85,6 +85,7 @@ the Settings choice.
 | `TEXT_BODY` | 14px | row labels, fields, menus, running text |
 | `TEXT_TITLE` | 16px | a workbench page or chat title |
 | `TEXT_READING`, `TEXT_HEADLINE` | 14, 16px | replies and documents; headlines on Mordin pages |
+| `TEXT_SIDE_TITLE` | 24px | the title of what a chat changed or a review found, beside the chat (`kit::side_title`) |
 | `TEXT_LARGE_TITLE` | 28px | the title of a Mordin page |
 
 Text is Inter in both apps, weight 400, and 500 for titles and strong text; nothing is bolder. Reply text is pure white in dark. Code uses `FONT_CODE` at `code_size()`, the size set in Settings > Editor, not a constant.

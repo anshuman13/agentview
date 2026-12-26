@@ -142,6 +142,7 @@ pub fn sizes(group: &str) -> Vec<(&'static str, Pixels)> {
             TEXT_READING,
             TEXT_HEADLINE,
             TEXT_TITLE,
+            TEXT_SIDE_TITLE,
             TEXT_LARGE_TITLE,
             CODE,
         ],

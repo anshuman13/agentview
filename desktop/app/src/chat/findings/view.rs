@@ -81,10 +81,15 @@ impl Findings {
     fn header(&self, listed: bool, c: &Colors, cx: &Context<Self>) -> Div {
         let next = || kit::icon("chevron-right", px(12.), c.fg_muted);
         let name = if listed { "All findings" } else { "Findings" };
-        let up = (listed && !self.waiting().is_empty()).then(|| {
-            let up = kit::crumb("findings-one", "Findings", c)
-                .flex_none()
-                .on_click(cx.listener(|w, _, _, cx| w.go(w.at.clone(), cx)));
+        let up = listed.then(|| {
+            // With none that waits there is nothing to go to.
+            let up = match self.waiting().is_empty() {
+                true => div().text_color(c.fg_muted).child("Findings").into_any_element(),
+                false => kit::crumb("findings-one", "Findings", c)
+                    .flex_none()
+                    .on_click(cx.listener(|w, _, _, cx| w.go(w.at.clone(), cx)))
+                    .into_any_element(),
+            };
             div()
                 .flex()
                 .items_center()
@@ -146,7 +151,7 @@ impl Findings {
             // Read whole, so it is not cut as the title of a page is.
             .child(
                 div()
-                    .text_size(tokens::TEXT_LARGE_TITLE)
+                    .text_size(tokens::TEXT_SIDE_TITLE)
                     .line_height(px(32.))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
@@ -210,7 +215,7 @@ impl Findings {
             .flex_none()
             .pb(px(0.))
             .gap(tokens::SPACE_12)
-            .child(kit::title_bar("All findings", None, c))
+            .child(kit::side_title("All findings", None, c))
             .children(find)
             .children(missed)
             .children(self.failure(c));
