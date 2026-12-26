@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.codex.thread
 
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.tasks.NewTask
 
 private val DELETED = mapOf<String, Any?>("deleted" to true)
 private val STARTED = mapOf<String, Any?>("state" to "started")
@@ -22,9 +23,9 @@ class ThreadOps(internal val store: CodexStore, private val now: () -> Long = Sy
     }
 
     // A typed task with its card; null when nothing was saved.
-    fun addTask(text: String, profile: String, at: Long?): Message? {
-        val task = store.capture(text, "open", profile, at) ?: return null
-        val card = newTaskCard(task)
+    fun addTask(new: NewTask, typed: String, profile: String): Message? {
+        val task = store.capture(new.text, "open", profile, new.at, new.extra) ?: return null
+        val card = newTaskCard(task, typed)
         store.add(card)
         return Message(card, task)
     }

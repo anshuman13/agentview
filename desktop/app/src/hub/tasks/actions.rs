@@ -32,6 +32,7 @@ fn one(row: &Row, patch: Value, said: impl Into<String>) -> Deed {
 
 // A new task as it was typed.
 pub fn add(new: Capture, profile: &str, now: i64) -> Deed {
+    let said = new.added(now);
     let words = match &new.repeat {
         Some(rule) => format!("{}\n{rule}", new.title),
         None => new.title,
@@ -44,9 +45,7 @@ pub fn add(new: Capture, profile: &str, now: i64) -> Deed {
         json!({ "tags": new.tags.join(" ") })
     };
     Deed {
-        said: new
-            .at
-            .map_or("Added".into(), |at| format!("Added \u{b7} {}", due_when(at, now))),
+        said,
         changes: vec![Change::added("items", row, tags)],
     }
 }

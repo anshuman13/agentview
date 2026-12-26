@@ -44,8 +44,9 @@ fun newQuestion(text: String, profile: String, now: Long, id: String = UUID.rand
     threadRow(id, profile, now, mapOf("kind" to QUESTION, "text" to text) + ASK_AGAIN)
 
 // The card has the time of its task, so any later edit of the task shows as one.
-fun newTaskCard(task: Row) =
-    threadRow(task.id, task.profile, task.updatedAt, mapOf("kind" to TASK, "item_id" to task.id))
+// typed is what was in the box.
+fun newTaskCard(task: Row, typed: String? = null) =
+    threadRow(task.id, task.profile, task.updatedAt, mapOf("kind" to TASK, "item_id" to task.id, "text" to typed))
 
 // One message of the thread: a question with its answer, the card of a task, a job or a routine, or Mordin's greeting
 // with the day's morning briefs, of which row is the first. opensDay: the first one of its day.

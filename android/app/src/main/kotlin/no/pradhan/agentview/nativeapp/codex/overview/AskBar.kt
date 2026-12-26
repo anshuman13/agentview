@@ -30,17 +30,17 @@ import no.pradhan.agentview.nativeapp.chat.voice.Dictation
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceButton
 import no.pradhan.agentview.nativeapp.codex.AskMode
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.SendTo
-import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.askIn
 import no.pradhan.agentview.nativeapp.codex.askMode
 import no.pradhan.agentview.nativeapp.codex.guessProfile
-import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.sendTo
-import no.pradhan.agentview.nativeapp.codex.sheets.parseCapture
 import no.pradhan.agentview.nativeapp.codex.showsStop
 import no.pradhan.agentview.nativeapp.codex.tabAfter
+import no.pradhan.agentview.nativeapp.codex.tasks.ReadChips
+import no.pradhan.agentview.nativeapp.codex.tasks.SideChip
+import no.pradhan.agentview.nativeapp.codex.tasks.parseNewTask
+import no.pradhan.agentview.nativeapp.codex.tasks.sideOf
 import no.pradhan.agentview.nativeapp.codex.thread.OpenDraft
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadOps
 import no.pradhan.agentview.nativeapp.codex.thread.answersJob
@@ -52,7 +52,6 @@ import no.pradhan.agentview.nativeapp.codex.thread.waitingJob
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipTone
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -83,29 +82,31 @@ fun AskBar(
     val text by hub.codexDraft.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedMode by rememberSaveable { mutableStateOf<AskMode?>(null) }
+    // The words that were read as a time and are none.
+    var off by rememberSaveable { mutableStateOf<String?>(null) }
     val blank = text.isBlank()
     LaunchedEffect(blank) {
         if (blank) {
             picked = null
             pickedMode = null
+            off = null
         }
     }
-    val target = profile ?: picked ?: remember(text, st.meetings) { guessProfile(text, st.meetings, hub.codexProfile) }
     val ops = remember(hub) { ThreadOps(hub.codex) }
     val running = remember(st.thread, profile, st.reached) { runningQuestion(st.thread, profile, st.reached) }
     val box = rememberBox(hub, st, text, pickedMode, profile, from)
+    val target = profile ?: picked ?: guessed(hub, st, box)
     // A canned question is for Claude, whatever its words are.
     val fill = { t: String ->
         pickedMode = AskMode.Ask
         hub.setCodexDraft(t)
     }
-    val send = { way: SendTo -> Sender(hub, st, ops, target, from).send(box, way) }
+    val send = { way: SendTo -> Sender(hub, st, ops, target, from, off).send(box, way) }
     val usual = { if (send(box.to)) tabAfter(box.to, from)?.let(onTab) }
     Column(modifier.aboveSnacks(hub.shell.snackFloor)) {
         if (!blank) {
-            val hint = remember(box, now) { box.hint(now) }
-            AskChips(box.chip, { pickedMode = box.next }, hint) {
-                if (profile == null && box.to != SendTo.Answer) ProfileChip(target) { picked = it }
+            AskChips(box.chip, { pickedMode = box.next }, box.hint) {
+                ReadFrom(box, off, now, { off = it }) { if (profile == null) SideChip(target) { picked = it } }
             }
         }
         AskRecipes(text, fill)
@@ -115,6 +116,21 @@ fun AskBar(
         } else {
             AskField(hub, text, box.to, box.placeholder(placeholder), stopOf(ops, running, box), usual)
         }
+    }
+}
+
+// Work or personal by the words, for a task as Add task has it.
+@Composable
+private fun guessed(hub: Hub, st: CodexState, box: Box) = remember(box, st.meetings) {
+    if (box.to == SendTo.Task) sideOf(box.text, st.meetings) else guessProfile(box.text, st.meetings, hub.codexProfile)
+}
+
+@Composable
+private fun ReadFrom(box: Box, off: String?, now: Long, onOff: (String) -> Unit, side: @Composable () -> Unit) {
+    if (box.adds) {
+        ReadChips(remember(box, off, now) { parseNewTask(box.text, off, now) }, now, onOff, side = side)
+    } else if (box.to != SendTo.Answer) {
+        side()
     }
 }
 
@@ -135,11 +151,8 @@ private data class Box(val text: String, val picked: AskMode?, val job: HubRow?,
 
     fun placeholder(usual: String) = if (job == null) usual else "Answer Mordin"
 
-    fun hint(now: Long) = when {
-        answers -> job?.let { jobTitle(it) }.orEmpty()
-        changes == null && to == SendTo.Task -> parseCapture(text, null, false, now).hint(now)
-        else -> ""
-    }
+    val hint = if (answers) job?.let { jobTitle(it) }.orEmpty() else ""
+    val adds = changes == null && to == SendTo.Task
 }
 
 @Composable
@@ -160,7 +173,14 @@ private fun stopOf(ops: ThreadOps, running: HubRow?, box: Box): (() -> Unit)? =
     running?.takeIf { showsStop(box.text, box.to, true) }?.let { q -> { ops.stop(q) } }
 
 // Sends what is in the box, for the tab it stands on.
-private class Sender(val hub: Hub, val st: CodexState, val ops: ThreadOps, val profile: String, val from: Tab) {
+private class Sender(
+    val hub: Hub,
+    val st: CodexState,
+    val ops: ThreadOps,
+    val profile: String,
+    val from: Tab,
+    val off: String?
+) {
     // False when it was not saved, or a photo goes first; the text then stays in the box.
     fun send(box: Box, to: SendTo): Boolean {
         val text = box.text
@@ -169,7 +189,7 @@ private class Sender(val hub: Hub, val st: CodexState, val ops: ThreadOps, val p
             return false
         }
         val sent = when (to) {
-            SendTo.Task -> addTask(hub, ops, text, profile, from)
+            SendTo.Task -> addTask(text)
             SendTo.Thread -> ops.ask(text.trim(), profile)
             SendTo.Chat -> hub.askCodex(question(text), profile)
             SendTo.Answer -> ops.answer(box.job, text)
@@ -178,11 +198,20 @@ private class Sender(val hub: Hub, val st: CodexState, val ops: ThreadOps, val p
         return sent
     }
 
+    // Under the thread Mordin says that it was added.
+    private fun addTask(typed: String): Boolean {
+        val now = System.currentTimeMillis()
+        val new = parseNewTask(typed, off, now)
+        val added = ops.addTask(new, typed.trim(), profile) ?: return false
+        if (from != Tab.Codex) hub.notify(new.added(now)) { ops.undo(added) }
+        return true
+    }
+
     private fun question(text: String) = askIn(st, text.trim(), profile)
 
     // The words of a text whose photo has arrived. Why not when they did not go.
     private suspend fun withPhoto(box: Box, to: SendTo, words: String): String? = when (to) {
-        SendTo.Task -> "It could not be saved".takeUnless { addTask(hub, ops, words, profile, from) }
+        SendTo.Task -> "It could not be saved".takeUnless { addTask(words) }
         SendTo.Answer -> "Mordin no longer waits for this answer".takeUnless { ops.answer(box.job, words) }
         SendTo.Chat, SendTo.Thread ->
             "The Ask chat did not open".takeUnless { hub.openAsk(question(words), profile) }
@@ -217,26 +246,16 @@ private fun clearBox(hub: Hub, sent: String) {
 }
 
 @Composable
-private fun AskChips(label: String, onMode: () -> Unit, hint: String, profile: @Composable () -> Unit) {
+private fun AskChips(label: String, onMode: () -> Unit, hint: String, read: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Chip(label, onMode)
-        profile()
+        read()
         if (hint.isNotEmpty()) Text(hint, Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
     }
-}
-
-@Composable
-private fun ProfileChip(profile: String, onPick: (String) -> Unit) {
-    val work = profile == WORK
-    Chip(
-        profileLabel(profile),
-        { onPick(if (work) PERSONAL else WORK) },
-        tone = if (work) ChipTone.Work else ChipTone.Personal
-    )
 }
 
 @Composable
@@ -295,12 +314,3 @@ private fun SendButton(label: String, ready: Boolean, onStop: (() -> Unit)?, onS
     } else {
         IconBtn("send", label, onSend, enabled = ready, on = ready)
     }
-
-// Under the thread its card says it was added.
-private fun addTask(hub: Hub, ops: ThreadOps, typed: String, profile: String, from: Tab): Boolean {
-    val now = System.currentTimeMillis()
-    val c = parseCapture(typed, null, false, now)
-    val added = ops.addTask(c.text(), profile, c.at) ?: return false
-    if (from != Tab.Codex) hub.notify("Task · ${c.line(now)}") { ops.undo(added) }
-    return true
-}

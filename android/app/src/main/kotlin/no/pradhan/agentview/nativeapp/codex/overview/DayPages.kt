@@ -19,7 +19,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -32,8 +31,8 @@ import no.pradhan.agentview.nativeapp.codex.plan.On
 import no.pradhan.agentview.nativeapp.codex.plan.PLAN_ROUTE
 import no.pradhan.agentview.nativeapp.codex.plan.noTasksWords
 import no.pradhan.agentview.nativeapp.codex.plan.notSavedWords
+import no.pradhan.agentview.nativeapp.codex.taskUnder
 import no.pradhan.agentview.nativeapp.codex.tasks.End
-import no.pradhan.agentview.nativeapp.codex.tasks.taskLine
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.thread.Leads
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -211,7 +210,7 @@ private fun DayRow(e: DayEntry, row: Row, now: Long, does: DayRowDoes) {
         else -> null
     }
     val done = { does.tasks.done(row, "${taskTitle(row)} is done") }
-    val line = if (does.lines) taskLine(row, End.Time, now, LocalMeetingTitles.current) else null
+    val line = if (does.lines) taskUnder(row, End.Time, now, does.tasks.store) else null
     val start = doneSwipe(done)
     ItemRow(taskTitle(row), open, RowLead.Ring(RingState.Task), line = line, time = time, onRing = done, start = start)
 }

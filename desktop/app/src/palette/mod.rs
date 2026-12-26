@@ -209,7 +209,7 @@ impl Palette {
                 hits: vec![],
             });
             let now = crate::time::now_ms();
-            let reads = parse_capture(query, &local(now)).reads(now).join(" · ");
+            let reads = parse_capture(query, None, &local(now)).reads(now).join(" · ");
             self.shown.push(Row {
                 cmd: found(Kind::Add, format!("{ADD}{query}"), format!("Add task: {query}"), reads),
                 hits: vec![],

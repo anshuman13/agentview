@@ -134,13 +134,18 @@ pub fn moved_words(at: Option<i64>, now: i64) -> String {
     if days == 0 && (z.hour(), z.minute()) == (EVENING, 0) {
         return "Moved to tonight".into();
     }
-    let name = match days {
+    format!("Moved to {}", day_words(at, now, " "))
+}
+
+// "tomorrow 10:00" or "Friday", in the middle of a line. `sep` stands between the day and the time.
+pub fn day_words(at: i64, now: i64, sep: &str) -> String {
+    let name = match days_from(now, at) {
         0 => "today".into(),
         1 => "tomorrow".into(),
         -1 => "yesterday".into(),
-        2..=6 => z.strftime("%A").to_string(),
+        2..=6 => local(at).strftime("%A").to_string(),
         _ => date(at, now),
     };
-    let time = timed(at).then(|| format!(" {}", clock(at)));
-    format!("Moved to {name}{}", time.unwrap_or_default())
+    let time = timed(at).then(|| format!("{sep}{}", clock(at)));
+    format!("{name}{}", time.unwrap_or_default())
 }

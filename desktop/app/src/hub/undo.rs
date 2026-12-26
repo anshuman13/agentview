@@ -98,6 +98,8 @@ pub struct Note {
     pub text: Option<String>,
     changes: Vec<Change>,
     back: Option<Back>,
+    // It offers Go on in place of Undo.
+    goes_on: bool,
 }
 
 impl Note {
@@ -106,6 +108,13 @@ impl Note {
         self.text = Some(text.into());
         self.changes = changes;
         self.back = None;
+        self.goes_on = false;
+    }
+
+    // What was typed is kept, and Go on opens it again.
+    pub fn say_kept(&mut self) {
+        self.say("Your words are kept", Vec::new());
+        self.goes_on = true;
     }
 
     pub fn say_back(&mut self, text: impl Into<String>, back: Option<Back>) {
@@ -121,18 +130,22 @@ impl Note {
         !self.changes.is_empty() || self.back.is_some()
     }
 
-    // Closes the note, taking its changes back first when `undo`.
-    pub fn close(&mut self, undo: bool, hub: &Entity<Hub>, cx: &mut App) {
-        let Self { changes, back, .. } = std::mem::take(self);
-        if undo {
-            if let Some(back) = back {
-                return back(cx);
-            }
-            hub.update(cx, |h, cx| h.take_back(changes, cx));
+    // Closes the note, after a press on its Undo or Go on when `yes`. True for Go on.
+    pub fn close(&mut self, yes: bool, hub: &Entity<Hub>, cx: &mut App) -> bool {
+        let Self {
+            changes, back, goes_on, ..
+        } = std::mem::take(self);
+        if !yes || goes_on {
+            return yes && goes_on;
         }
+        match back {
+            Some(back) => back(cx),
+            None => hub.update(cx, |h, cx| h.take_back(changes, cx)),
+        }
+        false
     }
 
-    // `on_close` gets whether Undo was clicked.
+    // `on_close` gets whether Undo or Go on was clicked.
     pub fn el(
         &self,
         page: &'static str,
@@ -141,16 +154,19 @@ impl Note {
     ) -> Option<Div> {
         let text = self.text.clone()?;
         let undone = Rc::new(on_close);
-        let close = undone.clone();
+        let (close, going) = (undone.clone(), undone.clone());
         let undo = self.can_undo().then(|| {
             kit::action((page, 0usize), "Undo", "history", c).on_click(move |_, window, cx| undone(&true, window, cx))
         });
+        let go_on = self
+            .goes_on
+            .then(|| kit::button((page, 0usize), "Go on", c).on_click(move |_, window, cx| going(&true, window, cx)));
         let close =
             kit::icon_button((page, 1usize), "close", c).on_click(move |_, window, cx| close(&false, window, cx));
         Some(kit::note(
             text,
             c.fg_strong,
-            undo.into_iter().chain([close]).collect(),
+            undo.into_iter().chain(go_on).chain([close]).collect(),
             c,
         ))
     }

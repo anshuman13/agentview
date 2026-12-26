@@ -24,7 +24,7 @@ fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
 fn add_tasks(lines: &[&str], shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<Row> {
     let (hub, tasks) = shell.read_with(cx, |s, _| (s.hub.clone(), s.tasks.clone()));
     for line in lines {
-        let deed = tasks.read_with(cx, |t, _| t.new_task(&format!("{line} tomorrow")));
+        let deed = tasks.read_with(cx, |t, cx| t.new_task(&format!("{line} tomorrow"), cx));
         hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
         cx.run_until_parked();
     }
@@ -113,7 +113,7 @@ fn the_palette_adds_a_task_and_stays_on_the_page(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(page(&shell, cx), "finance");
     let said = state(&shell, cx)["note"].clone();
-    assert!(said.as_str().unwrap().starts_with("Added · "), "{said}");
+    assert_eq!(said, "Added for tomorrow 10:00");
     cx.simulate_keystrokes("cmd-k");
     cx.simulate_input("add task");
     cx.simulate_keystrokes("enter");
@@ -124,6 +124,25 @@ fn the_palette_adds_a_task_and_stays_on_the_page(cx: &mut TestAppContext) {
         (&now["page"], &now["tasks"]["typed"]),
         (&json!("tasks"), &json!("Pay rent"))
     );
+    // Its words are kept when the page is left, and a task that is added takes them away.
+    go(&shell, Page::Finance, cx);
+    assert_eq!(state(&shell, cx)["note"], "Your words are kept");
+    let (hub, tasks) = shell.read_with(cx, |s, _| (s.hub.clone(), s.tasks.clone()));
+    for typed in ["Pay rent", ""] {
+        go(&shell, Page::Tasks, cx);
+        cx.update(|window, cx| tasks.update(cx, |t, cx| t.open_add(window, cx)));
+        cx.run_until_parked();
+        assert_eq!(state(&shell, cx)["tasks"]["typed"], typed);
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+    }
+    let titles = hub.read_with(cx, |h, _| {
+        h.rows("items")
+            .iter()
+            .map(|r| text(r, "title").to_owned())
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(titles.iter().filter(|t| *t == "Pay rent").count(), 1);
 }
 
 #[gpui_kit::test]

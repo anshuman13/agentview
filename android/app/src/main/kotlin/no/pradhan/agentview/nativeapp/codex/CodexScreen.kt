@@ -41,6 +41,7 @@ import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.codexPlace
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.Undoable
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.go
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
@@ -93,9 +94,9 @@ import no.pradhan.agentview.nativeapp.codex.search.SearchRecent
 import no.pradhan.agentview.nativeapp.codex.search.SearchShow
 import no.pradhan.agentview.nativeapp.codex.search.SearchWords
 import no.pradhan.agentview.nativeapp.codex.search.foundTask
-import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.ALL_FIND
+import no.pradhan.agentview.nativeapp.codex.tasks.AddSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.TASKS_ROUTE
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskPicks
@@ -147,7 +148,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.openLink
-import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.select
 
 // What a Mordin screen shows and has open: a page, or a route of ExtraRoutes.kt.
@@ -562,7 +562,11 @@ private fun MordinPage(
         ops,
         runningQuestion(st.thread, profile, st.reached) != null,
         opens::open,
-        { tasks.done(it) },
+        { m ->
+            ops.undo(m)
+            // Its words are in the box again, unless others are.
+            if (hub.codexDraft.value.isBlank()) hub.setCodexDraft(m.row.text.orEmpty())
+        },
         { q -> hub.askCodex(askIn(st, q.text.orEmpty(), q.profile), q.profile) },
         { brief = true },
         rowCards
@@ -690,7 +694,6 @@ private fun CodexSheetsHost(
     snack: ToastState
 ) {
     val scope = rememberCoroutineScope()
-    val show = rememberShowSnack(snack)
     val give: (Row) -> Unit = { r ->
         hub.askCodex(taskChatPrompt(r.id, taskTitle(r), noteOf(r.text.orEmpty()), r.sourceUrl), r.profile)
     }
@@ -710,10 +713,9 @@ private fun CodexSheetsHost(
         }, snack) { nav.editKey = null }
     }
     if (nav.adding) {
-        AddSheet(hub, profile, now, nav.addDay, {
-            nav.adding = false
-        }) { added ->
-            scope.launch { show("Task · $added", null, SNACK_MS) }
+        val day = nav.addDay
+        AddSheet(hub, profile, st.meetings, now, day, { nav.adding = false }) {
+            hub.undoable.tryEmit(Undoable("Your words are kept", SNACK_MS, { nav.add(day) }, "Go on"))
         }
     }
 }

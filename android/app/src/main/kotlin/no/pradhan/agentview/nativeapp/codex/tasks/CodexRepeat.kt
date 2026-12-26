@@ -142,7 +142,12 @@ fun moveRule(text: String?, from: Long?, to: Long?, now: Long): String? {
     return if (next == text) null else next
 }
 
-class Repeat(val title: String, val text: String, val at: Long)
+// words is what was typed for the rule.
+class Repeat(val title: String, val text: String, val at: Long, val words: String = "")
+
+// "every Monday 09:00", for a rule line.
+fun ruleWords(rule: String) = rule.removePrefix("Repeats:").trim().split(' ')
+    .joinToString(" ") { w -> if (w in WEEKDAYS) w.replaceFirstChar { it.uppercase() } else w }
 
 fun parseRepeat(typed: String, now: Long): Repeat? {
     val m = RULE_RE.find(typed) ?: return null
@@ -152,7 +157,7 @@ fun parseRepeat(typed: String, now: Long): Repeat? {
         " "
     ).trim()
     val at = nextAfter(r, now)
-    return if (title.isNotEmpty() && at != null) Repeat(title, ruleLine(r), at) else null
+    return if (title.isNotEmpty() && at != null) Repeat(title, ruleLine(r), at, m.value) else null
 }
 
 fun skipTarget(row: Row, now: Long): Long? {

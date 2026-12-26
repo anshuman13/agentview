@@ -123,6 +123,8 @@ fn read(m: &Captures, now: &Zoned) -> Option<Rule> {
 
 pub struct Repeat {
     pub title: String,
+    // What was typed for the rule.
+    pub words: String,
     pub rule: String,
     pub at: i64,
 }
@@ -137,6 +139,7 @@ pub fn parse_repeat(typed: &str, now: &Zoned) -> Option<Repeat> {
     let at = rule.next_after(now)?;
     (!title.is_empty()).then(|| Repeat {
         title,
+        words: all.as_str().to_string(),
         rule: rule.line(),
         at,
     })
@@ -144,6 +147,19 @@ pub fn parse_repeat(typed: &str, now: &Zoned) -> Option<Repeat> {
 
 pub fn is_repeat(notes: &str) -> bool {
     notes.trim_start().starts_with("Repeats:")
+}
+
+// "every Monday 09:00", for a rule line.
+pub fn rule_words(rule: &str) -> String {
+    let words = rule.trim_start_matches("Repeats:").split_whitespace();
+    let words = words.map(|w| {
+        if WEEKDAYS.contains(&w) {
+            capital(w)
+        } else {
+            w.to_owned()
+        }
+    });
+    words.collect::<Vec<_>>().join(" ")
 }
 
 // "Every Wednesday", for the rule at the top of the notes.

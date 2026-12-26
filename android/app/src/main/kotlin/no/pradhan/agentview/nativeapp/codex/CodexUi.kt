@@ -71,6 +71,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 import no.pradhan.agentview.nativeapp.ui.laterSwipe
+import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.wordMarks
 
 // The task row: check circle, meta line, swipes and the long-press menu.
@@ -126,6 +127,17 @@ data class TaskMetaParts(val extra: String, val preview: String, val origin: Str
 
 // Meeting titles by profile:id for the origin in task meta, provided by CodexScreen.
 val LocalMeetingTitles = compositionLocalOf<(String) -> String?> { { null } }
+
+// What stands under a task on any page.
+@Composable
+fun taskUnder(row: Row, end: End, now: Long, store: CodexStore): String {
+    // Made here, and the hub does not have it.
+    if (row.dirty && row.version == 0L) {
+        val away by store.state.select { it.error != null }
+        if (away) return "Only on this device so far"
+    }
+    return taskLine(row, end, now, LocalMeetingTitles.current)
+}
 
 // Repeats or the checklist count; and a
 // note's first line as its preview, when it has no checklist, no people and is not a bare URL.
@@ -203,7 +215,7 @@ fun TaskRowView(
         rowTitle(row, mark),
         picking?.toggle ?: onOpen,
         rowLead(row, picking),
-        line = rowLine(row, end, now, mark),
+        line = rowLine(row, end, now, mark, actions.store),
         time = endText(row, end, now),
         onRing = ring.takeIf { row.status != "note" },
         ringLabel = checkLabel(row, isClosed(row), picking != null, picking?.selected == true),
@@ -238,10 +250,10 @@ private fun rowTitle(row: Row, mark: String): AnnotatedString {
 }
 
 @Composable
-private fun rowLine(row: Row, end: End, now: Long, mark: String): CharSequence {
+private fun rowLine(row: Row, end: End, now: Long, mark: String, store: CodexStore): CharSequence {
     val snip = if (mark.isBlank()) "" else searchSnip(row, mark)
     if (snip.isNotEmpty()) return bolded(snip, searchPlain(mark))
-    return taskLine(row, end, now, LocalMeetingTitles.current)
+    return taskUnder(row, end, now, store)
 }
 
 // The end of a task's row, red when it says how late the task is.

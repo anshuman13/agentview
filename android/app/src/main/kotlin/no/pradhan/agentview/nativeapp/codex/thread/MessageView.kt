@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.listed
 import no.pradhan.agentview.nativeapp.codex.told.TELL
 import no.pradhan.agentview.nativeapp.codex.told.holds
 import no.pradhan.agentview.nativeapp.codex.told.toldAnswer
@@ -68,7 +68,7 @@ class ThreadDoes(
     val ops: ThreadOps,
     val busy: Boolean,
     val open: (Opens) -> Unit,
-    val onTaskDone: (HubRow) -> Unit,
+    val onUndoTask: (Message) -> Unit,
     val onChat: (HubRow) -> Unit,
     val onBrief: () -> Unit,
     val cards: RowCardDoes
@@ -100,7 +100,7 @@ internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, do
             Asked(m.row.text.orEmpty())
             ToldView(m.row, does)
         }
-        m.task != null -> AddedTask(m, m.task, now, does)
+        m.task != null -> AddedTask(m, m.task, now, all, does)
         m.row.str("kind") in ROW_CARDS -> {
             if (m.row.str("kind") != ROUTINE_RUN) Asked(m.row.text.orEmpty())
             RowCardView(m.row, st, now, does.cards)
@@ -226,17 +226,19 @@ internal fun Sources(rows: List<SourceRow>, onOpen: (Opens) -> Unit) {
     }
 }
 
+// all: the line under it says which profile it has.
 @Composable
-private fun AddedTask(m: Message, task: HubRow, now: Long, does: ThreadDoes) = RowBox {
-    val done = task.status == "done"
-    ItemRow(
-        shownTitle(task),
-        { does.open(Opens.Task(task)) },
-        RowLead.Ring(if (done) RingState.Done else RingState.Task),
-        line = taskLine(task, now),
-        onRing = { does.onTaskDone(task) }.takeIf { task.status == "open" },
-        trailing = { if (canUndo(m, now)) TextAction("Undo") { does.ops.undo(m) } }
-    )
+private fun AddedTask(m: Message, task: HubRow, now: Long, all: Boolean, does: ThreadDoes) {
+    // A card from before the words were kept has none.
+    m.row.text?.let { Asked(it) }
+    SayText(listed(task, now))
+    CompositionLocalProvider(LocalSheetPadded provides true) {
+        ButtonRow {
+            Button("Open", { does.open(Opens.Task(task)) })
+            if (canUndo(m, now)) Button("Undo", { does.onUndoTask(m) }, variant = ButtonVariant.Plain)
+        }
+    }
+    if (all) Text(profileLabel(task.profile), style = Type.meta, color = av.fgMuted)
 }
 
 @Composable

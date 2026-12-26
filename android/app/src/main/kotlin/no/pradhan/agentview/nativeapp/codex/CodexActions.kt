@@ -107,7 +107,7 @@ private fun movedMany(said: String, n: Int) = when {
 }
 
 class TaskActions(
-    private val store: CodexStore,
+    internal val store: CodexStore,
     private val snack: (String, (() -> Unit)?) -> Unit,
     private val now: () -> Long = System::currentTimeMillis
 ) {

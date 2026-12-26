@@ -16,7 +16,7 @@ static ASK_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(what|when|who|whom|why|how|which|where|did|does|is|are|was|were|can|could|should|will|would|summari[sz]e|explain|compare|look up|search|list|show|tell)\b").unwrap()
 });
 static PERSONAL_WORDS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(trip|travel|train|flight|fly|eurostar|hotel|airbnb|holiday|vacation|ferie|reise|museum|tickets?|restaurant|dinner|birthday|family|kids|weekend|booking|upgrade)\b").unwrap()
+    Regex::new(r"(?i)\b(trip|travel|train|flight|fly|eurostar|hotel|airbnb|holiday|vacation|ferie|reise|museum|tickets?|restaurant|dinner|birthday|family|kids|weekend|booking|upgrade|plants?|garden|groceries|dentist|doctor|gym)\b").unwrap()
 });
 static WORK_WORDS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\b(slack|linear|jira|pr|pull request|oncall|on-call|standup|sprint|deploy|incident|ticket|review|roadmap|okr|team|colleague|1:1)\b").unwrap()

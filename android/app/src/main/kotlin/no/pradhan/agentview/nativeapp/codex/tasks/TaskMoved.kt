@@ -103,8 +103,12 @@ fun whenWords(at: Long?, now: Long): String {
 fun movedWords(at: Long?, now: Long): String = when {
     at == null -> "Has no date now"
     isTonight(at, now) -> "Moved to tonight"
-    else -> "Moved to " + listOfNotNull(dayWords(at, now), timeOf(at)).joinToString(" ")
+    else -> "Moved to " + dayTimeWords(at, now)
 }
+
+// "tomorrow 10:00" or "Friday", in the middle of a line. sep stands between the day and the time.
+fun dayTimeWords(at: Long, now: Long, sep: String = " ") =
+    listOfNotNull(dayWords(at, now), timeOf(at)).joinToString(sep)
 
 private fun isTonight(at: Long, now: Long) = daysFrom(at, now) == 0L && hourOf(at) == EVENING && minuteOf(at) == 0
 

@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui_kit::component::Disableable;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Escape, Input};
+use gpui_kit::component::input::Escape;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
@@ -27,6 +27,8 @@ use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 use crate::workspace::files::char_ranges;
 
+// A new task that the hub does not have, while it cannot be reached.
+const ONLY_HERE: &str = "Only on this device so far";
 const COLUMN: Pixels = px(664.);
 // The week's columns take more room, and under this width its days stand under each other.
 const WEEK_W: Pixels = px(844.);
@@ -44,7 +46,6 @@ enum Item {
     Old,
     Find,
     Add,
-    Read,
     Loading,
     Says(&'static str),
     // What to do while there is no task at all.
@@ -82,7 +83,9 @@ impl Tasks {
         let picking = self.picked.is_some() || self.is_old();
         let picked = self.picked.as_ref().is_some_and(|p| p.contains(&k));
         let done = closed(r);
-        let under = row_line(r, end, now, |m| title_of(self.hub.read(cx).rows("meetings"), m));
+        let hub = self.hub.read(cx);
+        let here = hub.only_here(r).then(|| ONLY_HERE.to_owned());
+        let under = here.or_else(|| row_line(r, end, now, |m| title_of(hub.rows("meetings"), m)));
         let title = Some(task_title(r))
             .filter(|t| !t.is_empty())
             .unwrap_or_else(|| "Untitled".into());
@@ -192,17 +195,6 @@ impl Tasks {
         Rc::new(out)
     }
 
-    // What was read from the typed task: its time, repeat, tags and estimate.
-    fn read_el(&self, cx: &App) -> Div {
-        let c = Theme::of(cx).c;
-        let new = self.typed(cx).unwrap_or_default();
-        div()
-            .flex()
-            .flex_wrap()
-            .gap(tokens::SPACE_6)
-            .children(new.reads(now_ms()).into_iter().map(|p| kit::pill(p, c.accent)))
-    }
-
     // The page's name, in its bar and over its rows. All tasks starts with its search instead.
     pub(super) fn title(&self) -> String {
         match self.view {
@@ -241,7 +233,8 @@ impl Tasks {
                 .tip("Search")
                 .on_click(cx.listener(|t, _, window, cx| t.start_search(window, cx)))
         });
-        let add = matches!(self.view, View::First | View::Week | View::All(_)).then(|| {
+        let adds = !self.adding && matches!(self.view, View::First | View::Week | View::All(_));
+        let add = adds.then(|| {
             kit::button("tasks-add", "Add task", &c).on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx)))
         });
         let tick = self.tick_in_bar(cx);
@@ -280,10 +273,6 @@ impl Tasks {
         }];
         if self.adding {
             items.push(Item::Add);
-            let typed = self.typed(cx);
-            if typed.is_some_and(|t| !t.reads(now_ms()).is_empty()) {
-                items.push(Item::Read);
-            }
         }
         let mut cursor = None;
         if hub.reading() {
@@ -357,13 +346,7 @@ impl Tasks {
                 put(lined(el, &c).into_any_element())
             }
             Item::Old => put(self.old_head(cx).into_any_element()),
-            Item::Read => put(self.read_el(cx).py(tokens::SPACE_8).into_any_element()),
-            Item::Add => put(kit::field(&c)
-                .my(tokens::SPACE_8)
-                .gap(tokens::SPACE_4)
-                .child(kit::icon("add", px(14.), c.fg_muted))
-                .child(div().flex_1().child(Input::new(&self.add.input).appearance(false)))
-                .into_any_element()),
+            Item::Add => put(self.add_el(cx).into_any_element()),
             Item::Loading => put(kit::loading_text("tasks-loading", &BARS).into_any_element()),
             Item::Says(text) => {
                 let tone = if text == NO_TASKS { c.fg } else { c.fg_muted };
@@ -558,7 +541,7 @@ impl Tasks {
 impl Render for Tasks {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let close = cx.listener(|t, undo: &bool, _, cx| t.close_note(*undo, cx));
+        let close = cx.listener(|t, yes: &bool, window, cx| t.close_note(*yes, window, cx));
         let note = self.note.el("tasks-note", close, &c);
         let page = match self.task.clone() {
             Some(task) => div().size_full().child(task).children(note),

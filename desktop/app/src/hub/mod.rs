@@ -24,7 +24,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::{App, AppContext, Context, Div, Entity, div};
-use hubstore::sync::{Row, TABLES};
+use hubstore::sync::{Row, TABLES, num};
 use hubstore::{LocalStore, Synced};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -136,6 +136,11 @@ impl Hub {
     // Whether the copy on this Mac was not read yet. One that cannot be opened says why in the message.
     pub fn reading(&self) -> bool {
         self.rev == 0 && self.unsynced.is_none() && (self.ready || self.message == LOCKED)
+    }
+
+    // Whether a row was made here and waits for a hub that cannot be reached.
+    pub fn only_here(&self, row: &Row) -> bool {
+        self.unsynced.is_some() && num(row, "version") == 0 && num(row, "dirty") == 1
     }
 
     // The limit that holds every account back now.
@@ -305,10 +310,6 @@ impl Hub {
 
     pub fn update(&mut self, row: Row, patch: Row, cx: &mut Context<Self>) {
         self.write(vec!["items"], move |s, now| s.update(&row, &patch, now), cx);
-    }
-
-    pub fn capture(&mut self, row: Row, cx: &mut Context<Self>) {
-        self.write(vec!["items"], move |s, _| s.capture(&row), cx);
     }
 
     // A new item and its first edit in one write, so the edit lands after the insert.

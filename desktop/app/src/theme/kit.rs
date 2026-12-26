@@ -490,8 +490,15 @@ impl Render for Ghost {
 
 // A filter chip: muted outline, filled when chosen.
 pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
-    div()
+    chip_still(text, on, c)
         .id(id)
+        .cursor_pointer()
+        .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
+}
+
+// A chip that only says something.
+pub fn chip_still(text: impl Into<SharedString>, on: bool, c: &Colors) -> Div {
+    div()
         .flex()
         .flex_none()
         .items_center()
@@ -500,16 +507,10 @@ pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c
         .rounded_full()
         .border_1()
         .text_size(tokens::TEXT_SMALL)
-        .cursor_pointer()
         .when(on, |d| {
             d.bg(c.fg_strong).border_color(c.fg_strong).text_color(c.surf_bg)
         })
-        .when(!on, |d| {
-            d.border_color(c.border_card)
-                .bg(c.surf_bg)
-                .text_color(c.fg)
-                .hover(|d| d.bg(c.card_hover))
-        })
+        .when(!on, |d| d.border_color(c.border_card).bg(c.surf_bg).text_color(c.fg))
         .child(text.into())
 }
 

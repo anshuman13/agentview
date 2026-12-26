@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import no.pradhan.agentview.nativeapp.codex.sheets.parseCapture
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -15,22 +14,5 @@ class EditorLogicTest {
         assertEquals(AskMode.Ask, askMode("what is due tomorrow", null))
         assertEquals(AskMode.Ask, askMode("call the bank tomorrow 10", AskMode.Ask))
         assertEquals(AskMode.Task, askMode("what is due tomorrow", AskMode.Task))
-        val task = parseCapture("call the bank tomorrow 10", null, false, NOW)
-        assertEquals("call the bank", task.text())
-        assertEquals(NOW + DAY_MS - 30 * MINUTE_MS, task.at)
-        val weekly = parseCapture("water plants every monday 9", null, false, NOW)
-        assertEquals("water plants\nRepeats: every monday 09:00", weekly.text())
-    }
-
-    @Test fun quickAddReadsTheTimeAndLeavesTagsAndDurationsAsTyped() {
-        val timed = parseCapture("#home write doc friday 10:00 30m", null, false, NOW)
-        assertEquals("#home write doc 30m", timed.title)
-        assertEquals(NOW + 6 * DAY_MS - 30 * MINUTE_MS, timed.at)
-        val repeat = parseCapture("water plants every monday 9", null, false, NOW)
-        assertEquals("water plants", repeat.title)
-        assertEquals("Repeats: every monday 09:00", repeat.repeat)
-        val picked = parseCapture("call Ann tomorrow", NOW + 5 * DAY_MS, true, NOW)
-        assertEquals("call Ann tomorrow", picked.title)
-        assertEquals(NOW + 5 * DAY_MS, picked.at)
     }
 }

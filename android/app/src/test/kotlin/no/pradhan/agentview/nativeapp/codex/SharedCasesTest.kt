@@ -151,10 +151,7 @@ import no.pradhan.agentview.nativeapp.codex.memory.chatLearned
 import no.pradhan.agentview.nativeapp.codex.memory.memoryGroups
 import no.pradhan.agentview.nativeapp.codex.memory.memoryMark
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
-import no.pradhan.agentview.nativeapp.codex.sheets.composeDue
 import no.pradhan.agentview.nativeapp.codex.sheets.monthCells
-import no.pradhan.agentview.nativeapp.codex.sheets.quickDays
-import no.pradhan.agentview.nativeapp.codex.sheets.repeatLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
 import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
@@ -2012,26 +2009,6 @@ class SharedCasesTest {
 
     @Test fun dateSheet() {
         val c = Json.parseToJsonElement(File("../../shared/fixtures/date-sheet.json").readText()).jsonObject
-        fun local(s: String) = java.time.LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
-        fun text(e: JsonElement) = (e as? JsonPrimitive)?.contentOrNull
-        for (k in c.getValue(
-            "compose"
-        ).jsonArray.map { it.jsonObject }) assertEquals(
-            k.str("name"),
-            k.nullable("expected")?.jsonPrimitive?.content?.let(::local),
-            composeDue(
-                java.time.LocalDate.parse(k.str("day")),
-                k.nullable("time")?.jsonPrimitive?.content,
-                local(k.str("now"))
-            )
-        )
-        for (k in c.getValue(
-            "quick"
-        ).jsonArray.map { it.jsonObject }) assertEquals(
-            k.str("name"),
-            k.getValue("expected").jsonArray.map { e -> e.jsonArray.map(::text) },
-            quickDays(local(k.str("now"))).map { listOf(it.label, it.day.toString(), it.time) }
-        )
         for (k in c.getValue("month").jsonArray.map { it.jsonObject }) {
             val cells = monthCells(java.time.YearMonth.parse(k.str("month")))
             val lead = k.getValue("lead").jsonPrimitive.int
@@ -2041,9 +2018,6 @@ class SharedCasesTest {
                 listOf(cells.count { it == null }, cells.size - lead, cells[lead]!!.dayOfMonth)
             )
         }
-        for (r in c.getValue(
-            "repeat"
-        ).jsonArray) assertEquals(text(r.jsonArray[1]), repeatLabel(text(r.jsonArray[0])!!))
     }
 
     @Test fun staleClaims() {

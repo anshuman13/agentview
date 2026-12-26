@@ -69,6 +69,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.AskSend
 import no.pradhan.agentview.nativeapp.codex.plan.DayPlan
 import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
 import no.pradhan.agentview.nativeapp.codex.setup.SetupState
+import no.pradhan.agentview.nativeapp.codex.tasks.KeptWords
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.BinnedSession
@@ -147,6 +148,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val board = BoardPlace(PrefsKeyValue(prefs))
 
     val dayPlan = DayPlan(PrefsKeyValue(prefs))
+
+    val newWords = KeptWords(PrefsKeyValue(prefs))
 
     val sketchChanges = SketchChanges(drafts)
 

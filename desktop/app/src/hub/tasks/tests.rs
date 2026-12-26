@@ -12,6 +12,7 @@ use super::repeat::{Cadence, cadence_line, cadence_of, move_rule, next_repeat, p
 use super::rules::{add_check, closed_on, task_origin, toggle_check};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, toggle_token};
 use super::when::{due_when, parse_when, strip_when};
+use crate::hub::ask::rules::guess_profile;
 use crate::hub::rows::finished;
 use crate::time::{at_hour, local, parse};
 
@@ -379,19 +380,27 @@ fn odd_typed_dates_do_not_panic() {
         "kjøp melk i dag 🥛 at 9",
         "~",
     ] {
-        parse_capture(text, &now);
+        parse_capture(text, None, &now);
     }
 }
 
-// The cases with a picked date are the phone's: this app has no date picker beside the line.
+// The phone runs the same sentences, in Add task and in Mordin's box.
 #[test]
 fn quick_add() {
-    for c in list(&fixture("quick-add")).iter().filter(|c| c["pickedAt"].is_null()) {
-        let p = parse_capture(c["text"].as_str().unwrap(), &utc(&c["now"]));
-        let want = &c["expected"];
+    let fx = fixture("quick-add");
+    let now = ms(&fx["now"]).unwrap();
+    for c in list(&fx["cases"]) {
+        let typed = c["text"].as_str().unwrap();
+        let p = parse_capture(typed, c["off"].as_str(), &local(now));
+        let mut want = c["expected"].clone();
+        want["at"] = json!(ms(&want["at"]));
         assert_eq!(
-            json!({ "title": p.title, "at": p.at, "tags": p.tags, "repeat": p.repeat }),
-            json!({ "title": want["title"], "at": utc_ms(&want["at"]), "tags": want["tags"], "repeat": want["repeat"] }),
+            json!({
+                "title": p.title, "at": p.at, "tags": p.tags, "repeat": p.repeat,
+                "profile": guess_profile(typed, &[], "work", now),
+                "when": p.when(now), "added": p.added(now), "listed": p.listed(now),
+            }),
+            want,
             "{}",
             c["name"]
         );

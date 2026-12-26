@@ -64,7 +64,7 @@ private fun plansText(meetings: List<Row>, now: Long): String {
 
 private val PERSONAL_WORDS = Regex(
     "\\b(trip|travel|train|flight|fly|eurostar|hotel|airbnb|holiday|vacation|ferie|reise|museum|tickets?|restaurant|" +
-        "dinner|birthday|family|kids|weekend|booking|upgrade)\\b",
+        "dinner|birthday|family|kids|weekend|booking|upgrade|plants?|garden|groceries|dentist|doctor|gym)\\b",
     RegexOption.IGNORE_CASE
 )
 private val WORK_WORDS = Regex(

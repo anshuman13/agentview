@@ -163,6 +163,19 @@ impl Unsaved {
         }
     }
 
+    // What was chosen beside a kept text.
+    pub fn beside(key: &str, cx: &App) -> Option<String> {
+        let kept = cx.try_global::<Self>()?.get(key)?;
+        Some(kept.typed.clone())
+    }
+
+    pub fn set_beside(key: &str, chosen: Option<&str>, cx: &mut App) {
+        match chosen {
+            Some(text) => cx.default_global::<Self>().put(key, text, ""),
+            None => Self::forget(key, cx),
+        }
+    }
+
     pub fn has(key: &str, cx: &App) -> bool {
         cx.try_global::<Self>().is_some_and(|u| u.get(key).is_some())
     }

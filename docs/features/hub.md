@@ -197,8 +197,9 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
 - **Without a connection** the question stays under "Not sent. Your question is kept here." and goes by itself once Mordin
   answers, also after the app was closed. "Studio does not answer" has the last sync time and Retry, and
   the Offline line at the top stays away meanwhile
-- **A typed task** is a card with its title, time and profile. Its ring is green once done. Undo removes the task and the
-  card, and is there until the task is changed, done or a day old. A card goes when its task is deleted
+- **A typed task** is your words, and under them where the task went: "“Call the bank” is on your list for tomorrow at
+  10:00.", with Open and Undo. Undo puts your words back in the box, and is there until the task is changed, done or a day old.
+  The message goes when its task is deleted
 - **Work and personal**: a message has the profile of the filter, else of the chip, else the guessed one. With the filter
   on only that profile shows. With both, a line under an answer says which it was asked as
 
@@ -213,16 +214,19 @@ desktop an empty bar shows one recipe on Home and Tasks, none elsewhere: Prep
 next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Suggest an order for today, What's
 next or Wrap up my day.
 
+A task is read as Add task reads it ([Tasks](#tasks)): the time and Work or Personal stand over the box while you type, and a
+press on the time takes it off. After it Mordin says where the task went, with Open and Undo, and Undo puts your words
+back.
+
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
 stays; the chat opens once the server has it.
 
-On the phone the bar is under the thread and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as
-Add task reads it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type. Under
-Tasks the message after it has Undo, and a question goes to the Mordin tab. A photo or a canned question from / is
+On the phone the bar is under the thread and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. Under
+Tasks the message after a task has Undo, and a question goes to the Mordin tab. A photo or a canned question from / is
 always for Claude unless you tap the chip or a job waits for the photo. A photo stays on the phone until Send
 (`codex/overview/AskPhoto.kt`) and goes before the words. When it does not arrive, both stay in the box under "Not sent" with
 the reason and Retry. Messages show above the bar and above a chat's composer, also with the
-keyboard open. On the desktop a new task is undated.
+keyboard open.
 
 The phone's bar also has a mic. Phone dictation keeps listening through pauses until tapped again, or a minute without a
 word (`Voice.kt`).
@@ -255,6 +259,12 @@ Both apps have the same pages with the same tasks in the same order (`desktop/ap
   Go through them. That page has them oldest first with ticks, Tick all, and Another day, Drop and Do today for the ticked
   ones. Do today asks once more above ten. One Undo takes the whole answer back, and those that could not be saved
   stay with Retry
+- **Add task** is one line, "call the bank tomorrow 10". It reads a day and a time, a repeat ("every monday 9"), a length (30m)
+  and #tags, and Work or Personal by the words, unless the page shows only one of them (`parse-when.json`, `quick-add.json`,
+  `guess-profile.json`). Under the line stands what it read. A press on the time takes it off, and one on Work changes it
+- The words of a new task are kept until it is added or they are cleared, also when the app closes. Leaving in the middle
+  says "Your words are kept", with Go on
+- Without a connection a new task is on the list at once, with "Only on this device so far"
 - With no tasks at all the page offers Add task and Choose what Mordin reads. When nothing is due it says so
 - A search that leads to a task is kept in the recent searches of [Search](#search)
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
@@ -295,8 +305,6 @@ page, else only on a listed task.
   end once the title or the estimate is edited, and a "~30m" typed in the title replaces it
 - A task due at 00:00 has only a day and shows no time. Moved to today, it still has only the day; a task with a time that
   has passed gets the time it is now
-- Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
-  it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work
 - Repeat has Every day, Every weekday, the weekday and the day of the month it is due, and once set Does not repeat and
   Skip to the next time. Done, also on Home and for a selection, adds the next copy
 - The row menu (the button at the row's end, or a right click) has Open, Select, Move to today when late, Move, Not
@@ -309,9 +317,7 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 
 - A row swipes right for Done and left for the next morning. A long press has Mine and Not mine where they apply, Move to
   today, Move to tomorrow, Select, Make it work or personal and Delete. A selection has Done, Move and Delete
-- The box at the bottom adds a task (Ask bar). The quick-add sheet, with title, description, date and profile, opens from
-  the app's shortcut. Both read "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats
-  (`parse-when.json`)
+- Add task opens from the + of the page and from the app's shortcut. The box at the bottom adds one too (Ask bar)
 - A tap on the title or the note edits it in place. The length ("~30m") is not in the title's field and the repeat rule is not
   in the note, and an edit keeps both
 - Priority, tags, reminders and time spent are not shown. They still sync, and an edit leaves them as they are

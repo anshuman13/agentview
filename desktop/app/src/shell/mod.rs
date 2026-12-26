@@ -600,6 +600,10 @@ impl Shell {
                     s.ask.update(cx, |p, cx| p.asked(sent, window, cx));
                 });
             }),
+            cx.subscribe_in(&ask, window, |s, _, open: &OpenTask, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
+                s.tasks.update(cx, |t, cx| t.open(&open.0, window, cx));
+            }),
             cx.subscribe_in(&finance, window, |s, _, ask: &AskChat, window, cx| {
                 s.ask_chat(ask, window, cx, |s, sent, window, cx| {
                     s.finance.update(cx, |p, cx| p.asked(sent, window, cx));
@@ -805,6 +809,9 @@ impl Shell {
             self.home.update(cx, |h, _| h.left());
         }
         self.note.clear();
+        if left == Page::Tasks && self.tasks.update(cx, |t, cx| t.leave_add(cx)) {
+            self.note.say_kept();
+        }
         // The mic button goes off the screen with the chat, so the microphone closes.
         if !self.chat_in_view(window, cx) {
             let composer = self.transcript.read(cx).composer.clone();
@@ -1125,7 +1132,7 @@ impl Shell {
 
     // Adds a task and stays on the page, which gets the line with its Undo.
     fn add_task(&mut self, typed: &str, cx: &mut Context<Self>) {
-        let deed = self.tasks.read(cx).new_task(typed);
+        let deed = self.tasks.read(cx).new_task(typed, cx);
         if self.page == Page::Tasks {
             return self.tasks.update(cx, |t, cx| t.run(deed, cx));
         }
@@ -1134,8 +1141,11 @@ impl Shell {
         cx.notify();
     }
 
-    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
-        self.note.close(undo, &self.hub, cx);
+    // `yes` is a press on Undo or Go on.
+    fn close_note(&mut self, yes: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.note.close(yes, &self.hub, cx) {
+            self.open_add(window, cx);
+        }
         cx.notify();
     }
 
@@ -1154,9 +1164,9 @@ impl Shell {
     }
 
     // Does what the Undo on screen does, the window's own before the page's.
-    fn undo_last(&mut self, _: &UndoLast, _: &mut Window, cx: &mut Context<Self>) {
+    fn undo_last(&mut self, _: &UndoLast, window: &mut Window, cx: &mut Context<Self>) {
         if self.note.can_undo() {
-            return self.close_note(true, cx);
+            return self.close_note(true, window, cx);
         }
         match self.page {
             Page::Tasks => self.tasks.update(cx, |p, cx| p.undo_last(cx)),
@@ -2026,7 +2036,7 @@ impl Render for Shell {
         } else {
             switcher.read(cx).open.then(|| switcher.into_any_element())
         };
-        let close = cx.listener(|s, undo: &bool, _, cx| s.close_note(*undo, cx));
+        let close = cx.listener(|s, yes: &bool, window, cx| s.close_note(*yes, window, cx));
         let note = self.note.el("shell-note", close, &c);
         let overlay = shown.map(|over| {
             div()

@@ -22,6 +22,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.now
 import no.pradhan.agentview.nativeapp.codex.sendTo
 import no.pradhan.agentview.nativeapp.codex.showsStop
 import no.pradhan.agentview.nativeapp.codex.tabAfter
+import no.pradhan.agentview.nativeapp.codex.tasks.NewTask
+import no.pradhan.agentview.nativeapp.codex.tasks.listed
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -182,9 +184,11 @@ class ThreadTest {
     @Test fun undoRemovesTheTaskAndItsCard() = runTest {
         val s = store(this, null)
         val ops = ThreadOps(s) { now }
-        val added = ops.addTask("Call the bank", PERSONAL, at("10:00", 23))!!
+        val added = ops.addTask(NewTask("Call the bank", at("10:00", 23)), "Call the bank tomorrow 10", PERSONAL)!!
         val st = s.state.value
-        assertEquals("Tomorrow 10:00 · Personal", taskLine(threadOf(st.thread, st.items, null).single().task!!, now))
+        val shown = threadOf(st.thread, st.items, null).single()
+        assertEquals("Call the bank tomorrow 10", shown.row.text)
+        assertEquals("\u201cCall the bank\u201d is on your list for tomorrow at 10:00.", listed(shown.task!!, now))
         ops.undo(added)
         assertTrue(s.state.value.items.single().deleted && s.state.value.thread.single().deleted)
     }

@@ -133,7 +133,7 @@ private fun SheetBody(
     SheetFrame(onDismiss, full, onBack) {
         val drag = Modifier.nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(scroll)
         Column(Modifier.navigationBarsPadding().then(drag).padding(bottom = Tokens.sp8)) {
-            SheetTitle(title, count, action, onBack)
+            if (title.isNotEmpty()) SheetTitle(title, count, action, onBack)
             SelectionContainer {
                 CompositionLocalProvider(LocalSheetPadded provides padded) {
                     Column(

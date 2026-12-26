@@ -4,6 +4,7 @@
 // (j/k or Up/Down, Enter opens, d done, x selects, s moves, Delete, n add, / search, w week, Escape; in the week also
 // Left/Right, with alt to move the task). An opened task takes the keys: d, s and Delete act on it.
 pub(crate) mod actions;
+pub(crate) mod add;
 mod answer;
 mod ask;
 pub(crate) mod capture;
@@ -51,11 +52,10 @@ use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::theme::rest::Rest;
-use crate::time::{local, now_ms};
+use crate::time::now_ms;
 use actions::{Bulk, Deed};
 use answer::{Answers, Went};
 use ask::Told;
-use capture::{Capture, parse_capture};
 use choices::Choices;
 use date::DateDialog;
 use old::Asks;
@@ -152,6 +152,9 @@ pub struct Tasks {
     search: Entity<InputState>,
     add: Field<InputState>,
     adding: bool,
+    // The words of the new task that were read as its time and are none, and the profile picked for it.
+    off: Option<String>,
+    side: Option<String>,
     picked: Option<HashSet<String>>,
     cursor: Option<String>,
     task: Option<Entity<TaskPage>>,
@@ -217,7 +220,7 @@ fn view_of(name: &str) -> View {
 impl Tasks {
     pub fn new(hub: Entity<Hub>, recent: Entity<Recents>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx).placeholder("Find a task"));
-        let add = cx.new(|cx| InputState::new(window, cx).placeholder("New task, like: call Ann friday 10 #home"));
+        let add = cx.new(|cx| InputState::new(window, cx).placeholder("What do you need to do?"));
         let answers = cx.new(|_| Answers::new(hub.clone()));
         let subs = vec![
             cx.observe_in(&hub, window, |t, _, window, cx| {
@@ -242,7 +245,7 @@ impl Tasks {
             cx.subscribe_in(&add, window, |t, _, ev: &InputEvent, window, cx| match ev {
                 InputEvent::PressEnter { .. } => t.capture(window, cx),
                 InputEvent::Blur => t.add.stash(cx),
-                InputEvent::Change => cx.notify(),
+                InputEvent::Change => t.typing(cx),
                 _ => {}
             }),
         ];
@@ -258,6 +261,8 @@ impl Tasks {
             search,
             add: Field::new(add),
             adding: false,
+            off: None,
+            side: None,
             picked: None,
             cursor: None,
             task: None,
@@ -321,15 +326,19 @@ impl Tasks {
         cx.notify();
     }
 
-    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
-        self.note.close(undo, &self.hub, cx);
+    // `yes` is a press on Undo or Go on.
+    fn close_note(&mut self, yes: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.note.close(yes, &self.hub, cx) {
+            self.start_add(window, cx);
+        }
         cx.notify();
     }
 
     // What the shown Undo does, for ⌘Z.
     pub fn undo_last(&mut self, cx: &mut Context<Self>) {
         if self.note.can_undo() {
-            self.close_note(true, cx);
+            self.note.close(true, &self.hub, cx);
+            cx.notify();
         }
     }
 
@@ -354,10 +363,7 @@ impl Tasks {
         if !matches!(view, View::All(_)) {
             self.search.update(cx, |i, cx| i.set_value("", window, cx));
         }
-        if self.adding {
-            self.add.escape(window, cx);
-            self.adding = false;
-        }
+        self.stop_adding(cx);
         // The week opens at the card the list was on.
         if view != View::Week {
             self.cursor = None;
@@ -598,58 +604,6 @@ impl Tasks {
         }
     }
 
-    pub fn start_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.picked.is_some() {
-            return;
-        }
-        self.adding = true;
-        self.list.top();
-        self.add.stash(cx);
-        self.add.fill("task:new".into(), "", window, cx);
-        self.add.input.update(cx, |i, cx| i.focus(window, cx));
-        cx.notify();
-    }
-
-    fn add_key(&mut self, _: &AddTask, window: &mut Window, cx: &mut Context<Self>) {
-        self.start_add(window, cx);
-    }
-
-    // What the add field says so far.
-    fn typed(&self, cx: &App) -> Option<Capture> {
-        let typed = self.add.text(cx).trim().to_string();
-        let mut new = (self.adding && !typed.is_empty()).then(|| parse_capture(&typed, &local(now_ms())))?;
-        // On the page of a day it is for that day.
-        if let View::Day(day) = self.view {
-            new.at = new.at.or(Some(day));
-        }
-        Some(new)
-    }
-
-    fn capture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(new) = self.typed(cx) else { return };
-        self.add.clear(window, cx);
-        self.run(actions::add(new, self.profile(), now_ms()), cx);
-    }
-
-    // The profile a new task gets.
-    fn profile(&self) -> &'static str {
-        let View::All(show) = self.view else { return "work" };
-        show.profile().unwrap_or("work")
-    }
-
-    // What the command menu's typed line adds.
-    pub fn new_task(&self, typed: &str) -> Deed {
-        let now = now_ms();
-        actions::add(parse_capture(typed, &local(now)), self.profile(), now)
-    }
-
-    // The add field from another page, which an open task or a selection would hide.
-    pub fn open_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.picked = None;
-        self.leave_task(cx);
-        self.start_add(window, cx);
-    }
-
     pub fn start_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !matches!(self.view, View::All(_)) {
             self.show(View::All(Show::Open), window, cx);
@@ -685,8 +639,7 @@ impl Tasks {
             self.task = None;
             self.keep_card();
         } else if self.adding {
-            self.add.escape(window, cx);
-            self.adding = false;
+            self.stop_adding(cx);
         } else if self.picked.is_some() {
             self.picked = None;
         } else if self.searching(cx) {
