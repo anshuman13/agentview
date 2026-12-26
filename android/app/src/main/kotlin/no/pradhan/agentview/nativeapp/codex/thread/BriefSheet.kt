@@ -35,6 +35,8 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.RingState
+import no.pradhan.agentview.nativeapp.ui.StateRing
 import no.pradhan.agentview.nativeapp.ui.TallSheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -66,8 +68,9 @@ internal fun BriefSheet(hub: Hub, st: CodexState, profile: String?, now: Long, l
             }
             is BriefView.Quiet ->
                 Text(view.line, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
-            is BriefView.Things -> Things(hub, st, view.lines, now) { line ->
-                links.start(cardOf(line, waits))
+            is BriefView.Things -> {
+                brokenNow(hub, st).firstOrNull()?.let { NotRead(hub, it, now, links.close) }
+                Things(view.lines) { line -> links.start(cardOf(line, waits)) }
             }
         }
     }
@@ -84,18 +87,9 @@ private fun Foot(view: BriefView, links: BriefLinks) {
 }
 
 @Composable
-private fun Things(
-    hub: Hub,
-    st: CodexState,
-    lines: List<BriefLine>,
-    now: Long,
-    onStart: (BriefLine) -> Unit
-) {
-    brokenNow(hub, st).firstOrNull()?.let { NotRead(hub, it, now) }
-    lines.forEach { line ->
-        Thing(line) { onStart(line) }
-        Divider(Modifier.padding(horizontal = Tokens.listPad))
-    }
+private fun Things(lines: List<BriefLine>, onStart: (BriefLine) -> Unit) = lines.forEach { line ->
+    Thing(line) { onStart(line) }
+    Divider(Modifier.padding(horizontal = Tokens.listPad))
 }
 
 @Composable
@@ -112,29 +106,49 @@ private fun Thing(line: BriefLine, onClick: () -> Unit) = Row(
     AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
 }
 
-// What could not be read in the night, with the button that mends it.
+// What could not be read in the night, with the button that mends it. onLeave closes the sheet when that is on another
+// page.
 @Composable
-private fun NotRead(hub: Hub, broken: Card.Broken, now: Long) = Column(
+private fun NotRead(hub: Hub, broken: Card.Broken, now: Long, onLeave: () -> Unit) = Column(
     Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp6),
     verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
-    val (head, line) = notRead(broken, now)
-    val fix = broken.row.button?.takeIf { !hub.readOnly }?.let { it to rememberFix(hub, broken.row, it) }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
-            .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
-            AvIcon("error", null, Tokens.iconSm, tint = av.err)
-            Text(head, Modifier.weight(1f), style = Type.body, color = av.fgMuted)
+    val row = broken.row
+    // How to go on at the Mac. A tap on it brings the button back.
+    var told by remember(row.id) { mutableStateOf<String?>(null) }
+    val next = told
+    if (next != null) {
+        NoteBox(Modifier.clickable(role = Role.Button) { told = null }) {
+            NoteLine(next) { StateRing(RingState.Working) }
         }
-        fix?.let { (action, run) ->
-            val works = hub.setup.busy == broken.row.id
+        return@Column
+    }
+    val (head, line) = notRead(broken, now)
+    NoteBox {
+        NoteLine(head) { AvIcon("error", null, Tokens.iconSm, tint = av.err) }
+        row.button?.takeIf { !hub.readOnly }?.let { action ->
+            val works = hub.setup.busy == row.id
+            val run = rememberFix(hub, row, action, onLeave) { told = it }
             Button(if (works) "Working" else fixLabel(action), run, variant = ButtonVariant.Raised, enabled = !works)
         }
     }
-    val why = hub.setup.failed?.takeIf { it.first == broken.row.id }?.second
+    val why = hub.setup.failed?.takeIf { it.first == row.id }?.second
     if (why != null) Text(why, style = Type.meta, color = av.err)
     if (line.isNotEmpty()) Text(line, style = Type.body, color = av.fgMuted)
+}
+
+@Composable
+private fun NoteBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Column(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken).then(modifier)
+        .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
+    verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) { content() }
+
+@Composable
+private fun NoteLine(text: String, icon: @Composable () -> Unit) = Row(
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    icon()
+    Text(text, Modifier.weight(1f), style = Type.body, color = av.fgMuted)
 }

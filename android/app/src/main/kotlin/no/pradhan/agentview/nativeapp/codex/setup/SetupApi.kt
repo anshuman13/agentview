@@ -6,6 +6,7 @@ import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
 
 private const val SIGN_IN = "/api/signin"
 
@@ -16,6 +17,9 @@ class SetupApi(private val api: Api) {
     suspend fun accounts() = attempt { protocolJson.decodeFromString<ClaudeAccounts>(api.get("/api/setup/accounts")) }
 
     suspend fun run(path: String) = attempt { api.post(path, "") }
+
+    // Opens the connectors of a Claude account on the Mac.
+    suspend fun connectors(account: String) = attempt { api.post("/api/open", openConnectorsBody(account)) }
 
     suspend fun signIn(id: String) = signIn { api.post(SIGN_IN, buildJsonObject { put("id", id) }.toString()) }
 

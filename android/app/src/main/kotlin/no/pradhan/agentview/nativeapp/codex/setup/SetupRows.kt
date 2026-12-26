@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.openConnectors
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -68,9 +67,16 @@ private fun ActionButton(hub: Hub, row: SetupRow, action: SetupAction, onLeave: 
 
 fun fixLabel(action: SetupAction) = if (action.kind == "terminal") "Copy command" else action.label
 
-// What the button of a setup row does, here and on the thread's card.
+// What the button of a setup row does, here, on the thread's card and in the brief. say tells how to go on at the Mac;
+// a sheet that covers the message at the foot says it itself.
 @Composable
-internal fun rememberFix(hub: Hub, row: SetupRow, action: SetupAction, onLeave: () -> Unit = {}): () -> Unit {
+internal fun rememberFix(
+    hub: Hub,
+    row: SetupRow,
+    action: SetupAction,
+    onLeave: () -> Unit = {},
+    say: (String) -> Unit = { hub.notify(it) }
+): () -> Unit {
     val uri = LocalUriHandler.current
     val copy = rememberCopyText()
     return {
@@ -81,9 +87,14 @@ internal fun rememberFix(hub: Hub, row: SetupRow, action: SetupAction, onLeave: 
                 onLeave()
                 hub.link.value = DeepLink(page = "settings", slug = "models")
             }
-            "terminal" -> copy(action.value, "Command", "Run it in a terminal on the Mac")
+            "terminal" -> {
+                copy.quietly(action.value)
+                say("Command copied. Run it in a terminal on the Mac")
+            }
             "post" -> hub.setup.post(row, action.value)
-            "connectors" -> hub.openConnectors(action.value) { if (it) hub.notify("claude.ai opened on the Mac") }
+            "connectors" -> if (hub.writes.allowed()) {
+                hub.setup.connectors(row, action.value) { say("${action.label} on the page that opened on the Mac") }
+            }
             "page" -> {
                 onLeave()
                 hub.link.value = DeepLink(page = "settings", slug = action.value)
