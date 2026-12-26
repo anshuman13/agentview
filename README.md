@@ -25,6 +25,8 @@ you can start work at your desk and answer the agent from anywhere. Mordin, the 
 - **Any agent.** Claude Code, Codex or a model through OpenRouter, in any repo under your workspace folders.
 - **Nothing is lost.** Messages you send while the agent works wait their turn, and survive Stop, a failure, a usage limit and a restart.
 - **What needs you.** One list of questions, permissions and finished chats. Seen on one device is seen on all.
+- **Read before you allow.** Open a whole command, change or plan first, or put the request off until later.
+- **Go back.** Search and restore old chats, return to before any message, or go on from a reply in a new chat.
 - **Memory.** Rules you state in a chat are saved with Undo, shown on their own page and given to every new chat.
 
 ### Builds
