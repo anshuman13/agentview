@@ -151,8 +151,6 @@ import no.pradhan.agentview.nativeapp.codex.memory.chatLearned
 import no.pradhan.agentview.nativeapp.codex.memory.memoryGroups
 import no.pradhan.agentview.nativeapp.codex.memory.memoryMark
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
-import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
-import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
 import no.pradhan.agentview.nativeapp.codex.sheets.composeDue
 import no.pradhan.agentview.nativeapp.codex.sheets.monthCells
 import no.pradhan.agentview.nativeapp.codex.sheets.quickDays
@@ -1077,11 +1075,9 @@ class SharedCasesTest {
                 c.str("expected"),
                 taskChatPrompt(
                     t.nullable("id")?.jsonPrimitive?.content,
-                    t.nullable("status")?.jsonPrimitive?.content,
                     t.nullable("title")?.jsonPrimitive?.content,
                     t.nullable("text")?.jsonPrimitive?.content,
-                    t.nullable("sourceUrl")?.jsonPrimitive?.content,
-                    t.nullable("sameProfile")?.jsonPrimitive?.boolean ?: false
+                    t.nullable("sourceUrl")?.jsonPrimitive?.content
                 )
             )
         }
@@ -1694,29 +1690,6 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun closedMeta() {
-        val note = "Ship it\nClosed by the done check: PR merged https://github.com/org/api/pull/41"
-        fun row(
-            status: String,
-            tags: String,
-            text: String = note
-        ) = item("t", status, null, WORK, "tags" to tags, "text" to text)
-        assertEquals(
-            ClosedMeta("Closed by Mordin · PR merged", "https://github.com/org/api/pull/41"),
-            closedMeta(row("done", "auto-done"))
-        )
-        assertEquals("Closed by Mordin · PR merged", closedMeta(row("dismissed", "auto-done"))?.text)
-        assertEquals(null, closedMeta(row("open", "auto-done")))
-        assertEquals(null, closedMeta(row("done", "keep-open")))
-        assertEquals(ClosedMeta("Closed by Mordin", null), closedMeta(row("done", "auto-done", "Ship it")))
-        val maybe = "Maybe done: replied https://x.slack.com/archives/C1/p1"
-        assertEquals(
-            ClosedMeta("Maybe done · replied", "https://x.slack.com/archives/C1/p1"),
-            closedMeta(row("open", "maybe-done", maybe))
-        )
-        assertEquals(null, closedMeta(row("done", "maybe-done", maybe)))
-    }
-
     @Test fun maybeDone() {
         for (c in cases("maybe-done")) {
             val e = c.nullable("expected")?.jsonObject
@@ -2165,30 +2138,6 @@ class SharedCasesTest {
             assertEquals(c.str("name"), ids("asks"), got.asks.map { it.id })
             assertEquals(c.str("name"), ids("promises"), got.promises.map { it.id })
             assertEquals(c.str("name"), ids("mail"), got.mail.map { it.thread })
-        }
-    }
-
-    @Test fun freeSlot() {
-        fun at(
-            a: JsonElement
-        ) = a.jsonArray.map { it.jsonPrimitive.int }.let { (h, m) ->
-            ZonedDateTime.of(
-                2026,
-                10,
-                30,
-                h,
-                m,
-                0,
-                0,
-                codexZone
-            ).toInstant().toEpochMilli()
-        }
-        fun time(k: String, c: JsonObject) = c.nullable(k)?.let(::at)
-        for (c in cases("free-slot")) {
-            val busy = c.getValue("busy").jsonArray.map { it.jsonArray.let { s -> at(s[0]) to at(s[1]) } }
-            val now = at(c.getValue("now"))
-            assertEquals(c.str("name"), time("afterNext", c), afterNextMeeting(busy, now))
-            assertEquals(c.str("name"), time("freeSlot", c), nextFreeSlot(busy, now))
         }
     }
 

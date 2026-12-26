@@ -500,30 +500,12 @@ fun personMarkdown(
     return out.joinToString("\n\n") + "\n"
 }
 
-class ActionMenu(val notMine: Boolean, val assign: Boolean, val snooze: Boolean)
+class ActionMenu(val notMine: Boolean, val assign: Boolean, val move: Boolean)
 
 // Which menu items a meeting action shows for its status. Delete shows for every status.
 fun actionMenu(status: String): ActionMenu {
     val live = status == "open" || status == "suggested"
     return ActionMenu(live, status == "open", live)
-}
-
-// The More menu keys of a task row wherever it shows, in order; late (due before today) only counts for open and
-// suggested rows.
-fun taskMenu(status: String, late: Boolean): List<String> {
-    val live = status == "open" || status == "suggested"
-    return buildList {
-        add("open")
-        if (live && late) add("moveToday")
-        if (live) {
-            add("snooze")
-            add("tomorrow")
-        }
-        if (status == "done") add("notDone")
-        if (status == "dismissed") add("restore")
-        add("move")
-        add("delete")
-    }
 }
 
 class ActionGroup(val key: String, val rows: List<Row>)

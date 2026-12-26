@@ -19,7 +19,7 @@ import { run, slackConfig } from '../slack/slack.js';
 export const MAX_CHECKS = 40;
 const SEEN = 'donecheck:seen';
 // Rollover moves these every morning; they do not count as the user touching a task.
-const ROLL_FIELDS = new Set(['at', 'rolls', 'rolled_from']);
+const ROLL_FIELDS = new Set(['at', 'rolls', 'rolled_from', 'moves']);
 
 export type CheckTask = {
   id: string;
@@ -54,7 +54,7 @@ export function markChecked(db: Database, ids: string[], now: number) {
 // 30 days, that nobody touched since before today's local midnight,
 // so a task touched any time yesterday is checked this morning, oldest check first. The check's own Maybe done writes
 // to text and tags (at the task's checked time or its rejected entry's time) do not count as a touch.
-// A task the user reopened after the check closed it (tag keep-open) is left alone for 14 days.
+// A task the user reopened after the check closed it (tag keep-open) is left alone.
 export function pickTasks(db: Database, profile: Profile, now: number, max = MAX_CHECKS): CheckTask[] {
   const rows = db
     .prepare(
@@ -76,7 +76,7 @@ export function pickTasks(db: Database, profile: Profile, now: number, max = MAX
     );
   const midnight = dayStart(now);
   return rows
-    .filter((r) => touched(r) < midnight && !keptOpen(r, now))
+    .filter((r) => touched(r) < midnight && !keptOpen(r))
     .sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0))
     .slice(0, max);
 }
@@ -153,7 +153,12 @@ const Check = z.object({
   id: z.string().describe('The task id'),
   verdict: z.enum(['done', 'open', 'unsure']),
   url: z.string().optional().describe('For done: the link from a tool result that shows it was done'),
-  reason: z.string().optional().describe('For done: one short line on what shows it was done'),
+  reason: z
+    .string()
+    .optional()
+    .describe(
+      'For done: one short line on what shows it was done, with the sentence that proves it in quotes when there is one',
+    ),
 });
 export type Verdict = z.infer<typeof Check>;
 
@@ -336,7 +341,7 @@ function noteVerdict(
   r: { tags: string | null; field_times: string | null } | null,
   now: number,
 ) {
-  if (!rejectedNow || !r || keptOpen(r, now)) {
+  if (!rejectedNow || !r || keptOpen(r)) {
     delete kept[v.id];
     return false;
   }

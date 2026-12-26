@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -65,7 +66,7 @@ val REPEATS =
     )
 fun repeatLabel(c: String) = REPEATS.firstOrNull { it.first == c }?.second ?: "Custom"
 
-private fun localDay(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate()
+internal fun localDay(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate()
 
 fun composeDue(day: LocalDate, time: String?, now: Long): Long? {
     if (time != null) return atHour(day, time.substringBefore(':').toInt(), time.substringAfter(':').toInt())
@@ -97,12 +98,11 @@ fun monthCells(month: YearMonth): List<LocalDate?> = List(month.atDay(1).dayOfWe
 
 class DuePick(val at: Long?, val cadence: String = "never")
 
-// web DateSheet: quick days, the month, then Time and Repeat rows. onDone(null) is No date.
+// The date of a new task: quick days, the month, then Time and Repeat rows. onDone(null) is No date.
 @Composable
 fun DateSheet(
     value: DuePick,
     now: Long,
-    cadence: Boolean,
     onDone: (DuePick?) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -143,90 +143,29 @@ fun DateSheet(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val pattern = if (month.year == today.year) "MMMM" else "MMMM yyyy"
-                Text(
-                    month.format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH)),
-                    Modifier.weight(1f).padding(start = Tokens.sp4),
-                    style = Type.headline,
-                    color = av.fg
-                )
-                IconBtn("chevron-left", "Previous month", { month = month.minusMonths(1) })
-                IconBtn("chevron-right", "Next month", { month = month.plusMonths(1) })
-            }
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                        Text(
-                            it,
-                            Modifier.weight(1f),
-                            style = Type.caption,
-                            color = av.fgMuted,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-                val cells = monthCells(month)
-                cells.chunked(DAYS_PER_WEEK).forEach { week ->
-                    Row(Modifier.fillMaxWidth()) {
-                        (week + List(DAYS_PER_WEEK - week.size) { null }).forEach { d ->
-                            Box(Modifier.weight(1f).height(Tokens.touch), contentAlignment = Alignment.Center) {
-                                if (d != null) {
-                                    val on = d == day
-                                    val label = d.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH))
-                                    Box(
-                                        Modifier.size(
-                                            Tokens.touch
-                                        ).clip(
-                                            CircleShape
-                                        ).background(
-                                            if (on) av.primary else androidx.compose.ui.graphics.Color.Transparent
-                                        ).clickable {
-                                            day = d
-                                        }.semantics {
-                                            contentDescription = label
-                                            selected = on
-                                        },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            "${d.dayOfMonth}",
-                                            style = if (d == today) Type.headline else Type.body,
-                                            color = when { on -> av.onPrimary
-                                                d < today -> av.fgFaint
-                                                else -> av.fg }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            MonthDays(month, { month = it }, day, today) { day = it }
             Group {
                 ListRow("Time", leading = { AvIcon("clock") }, trailing = {
                     Text(time ?: "None", style = Type.body, color = av.fgMuted)
                     if (time != null) IconBtn("close", "Clear time", { time = null }) else AvIcon("chevron-right")
                 }, onClick = { pickTime = true })
-                if (cadence) {
-                    Hairline()
-                    var open by remember { mutableStateOf(false) }
-                    Box {
-                        ListRow("Repeat", leading = {
-                            AvIcon("sync")
-                        }, trailing = {
-                            Text(repeatLabel(repeat), style = Type.body, color = av.fgMuted)
-                            AvIcon("chevron-right")
-                        }, onClick = { open = true })
-                        Menu(open, {
-                            open = false
-                        }) {
-                            REPEATS.forEach { (c, l) ->
-                                MenuItem(l, "sync", {
-                                    repeat = c
-                                    open = false
-                                }, checked = c == repeat)
-                            }
+                Hairline()
+                var open by remember { mutableStateOf(false) }
+                Box {
+                    ListRow("Repeat", leading = {
+                        AvIcon("sync")
+                    }, trailing = {
+                        Text(repeatLabel(repeat), style = Type.body, color = av.fgMuted)
+                        AvIcon("chevron-right")
+                    }, onClick = { open = true })
+                    Menu(open, {
+                        open = false
+                    }) {
+                        REPEATS.forEach { (c, l) ->
+                            MenuItem(l, "sync", {
+                                repeat = c
+                                open = false
+                            }, checked = c == repeat)
                         }
                     }
                 }
@@ -253,4 +192,64 @@ fun DateSheet(
             { pickTime = false }
         )
     }
+}
+
+private val DAY_NAME = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
+
+// One month to pick a day from. Without past, the days before today and their months cannot be picked.
+@Composable
+internal fun MonthDays(
+    month: YearMonth,
+    onMonth: (YearMonth) -> Unit,
+    day: LocalDate?,
+    today: LocalDate,
+    past: Boolean = true,
+    onDay: (LocalDate) -> Unit
+) = Column {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val pattern = if (month.year == today.year) "MMMM" else "MMMM yyyy"
+        Text(
+            month.format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH)),
+            Modifier.weight(1f).padding(start = Tokens.sp4),
+            style = Type.headline,
+            color = av.fg
+        )
+        val earlier = past || month > YearMonth.from(today)
+        IconBtn("chevron-left", "Previous month", { onMonth(month.minusMonths(1)) }, enabled = earlier)
+        IconBtn("chevron-right", "Next month", { onMonth(month.plusMonths(1)) })
+    }
+    Row(Modifier.fillMaxWidth()) {
+        listOf("M", "T", "W", "T", "F", "S", "S").forEach {
+            Text(it, Modifier.weight(1f), style = Type.caption, color = av.fgMuted, textAlign = TextAlign.Center)
+        }
+    }
+    monthCells(month).chunked(DAYS_PER_WEEK).forEach { week ->
+        Row(Modifier.fillMaxWidth()) {
+            (week + List(DAYS_PER_WEEK - week.size) { null }).forEach { d ->
+                Box(Modifier.weight(1f).height(Tokens.touch), contentAlignment = Alignment.Center) {
+                    if (d != null) DayCell(d, d == day, today, past || d >= today) { onDay(d) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(day: LocalDate, on: Boolean, today: LocalDate, enabled: Boolean, onClick: () -> Unit) = Box(
+    Modifier.size(Tokens.touch).clip(CircleShape).background(if (on) av.primary else Color.Transparent)
+        .clickable(enabled = enabled, onClick = onClick).semantics {
+            contentDescription = day.format(DAY_NAME)
+            selected = on
+        },
+    contentAlignment = Alignment.Center
+) {
+    Text(
+        "${day.dayOfMonth}",
+        style = if (day == today) Type.headline else Type.body,
+        color = when {
+            on -> av.onPrimary
+            day < today -> av.fgFaint
+            else -> av.fg
+        }
+    )
 }

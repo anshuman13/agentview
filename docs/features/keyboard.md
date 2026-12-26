@@ -118,12 +118,13 @@ All other keys go to the shell.
 | d | Home | Tick the task, with Undo |
 | Tab, Enter | Home | Go to a button or row, press or open it |
 | Escape | Home, All of today and the pages behind it | Back a page; while a reply is written, stop writing |
-| s | Tasks | Snooze |
+| s | Tasks | Open Move; Enter then takes tomorrow |
 | Delete | Tasks | Delete |
-| d / s / Delete | Tasks, a task's sheet open | Act on the task of the sheet: `d` keeps it open and a second `d` opens the task again, the others go on to the next |
-| Enter | A task's sheet | Edit the title, with the caret at its end; the sheet opens with no field focused |
-| Tab / ⇧Tab | A task's sheet | Next or previous field: title, description, new step |
-| Escape | A task's sheet | Leave the field and save, then close the sheet |
+| d / s / Delete | Tasks, a task's page | Act on its task: `d` keeps the page and a second `d` opens the task again, `s` opens Move |
+| Enter | A task's page | Edit the title, with the caret at its end; the page opens with no field focused |
+| Tab / ⇧Tab | A task's page | Next or previous field: title, note, new step |
+| ← / → / ↑ / ↓, Enter | The calendar of Move | Go from day to day, take the day |
+| Escape | A task's page | Leave the field and save, then go back to the list |
 | n | Tasks | Add a task |
 | w | Tasks | The week, and back |
 | Escape | Tasks | Back a page, after what is open or typed there |

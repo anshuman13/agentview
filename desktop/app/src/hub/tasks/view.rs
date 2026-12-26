@@ -1,5 +1,5 @@
 // How the Tasks page draws: the bar with where you are, the title or the search of All tasks, the parts of the page with
-// their rows, the bulk bar and the editor sheet. The week's columns are in week.rs.
+// their rows and the bulk bar. The week's columns are in week.rs, the page of one task in task_view.rs.
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -19,7 +19,6 @@ use super::{TaskDrag, Tasks, pickable};
 use crate::hub::home::{lined, part, row};
 use crate::hub::rows::{key, live, title_of};
 use crate::hub::setup::ShowSettings;
-use crate::hub::sheet_alone;
 use crate::theme::kit::Tip;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -27,7 +26,6 @@ use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 use crate::workspace::files::char_ranges;
 
-const SHEET_W: Pixels = px(380.);
 const COLUMN: Pixels = px(664.);
 // The week's columns take more room, and under this width its days stand under each other.
 const WEEK_W: Pixels = px(844.);
@@ -165,15 +163,24 @@ impl Tasks {
                     actions::to_today(std::slice::from_ref(r), now)
                 }));
             }
-            out.push(entry("Snooze", "history", actions::snooze));
-            out.push(entry("Tomorrow", "calendar", actions::tomorrow));
+            let (me, row) = (cx.entity().downgrade(), r.clone());
+            out.push(Entry::new("Move", "calendar", move |window, cx| {
+                let (me, row) = (me.clone(), row.clone());
+                // The menu gives the keys back first.
+                window.defer(cx, move |window, cx| {
+                    let _ = me.update(cx, |t, cx| t.choose_move(vec![row], window, cx));
+                });
+            }));
         }
         match text(r, "status") {
             "done" => out.push(entry("Not done", "discard", |r, _| actions::reopen(r))),
             "dismissed" => out.push(entry("Restore", "discard", |r, _| actions::restore(r))),
             _ => {}
         }
-        let other = format!("Move to {}", profile_label(other_profile(text(r, "profile"))));
+        let other = format!(
+            "Make it {}",
+            profile_label(other_profile(text(r, "profile"))).to_lowercase()
+        );
         out.push(entry(&other, "arrow-swap", |r, _| actions::move_profile(r)));
         out.push(entry("Delete", "trash", |r, _| actions::remove(r)).danger());
         Rc::new(out)
@@ -191,7 +198,7 @@ impl Tasks {
     }
 
     // The page's name, in its bar and over its rows. All tasks starts with its search instead.
-    fn title(&self) -> String {
+    pub(super) fn title(&self) -> String {
         match self.view {
             View::First | View::Today => "Tasks".into(),
             View::Week => "The week".into(),
@@ -202,17 +209,22 @@ impl Tasks {
         }
     }
 
-    fn head_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let first = self.view == View::First;
-        // This week and Later come from All tasks, a day from the week.
+    // The pages over this one. This week and Later come from All tasks, a day from the week.
+    pub(super) fn path(&self) -> Vec<(String, View)> {
         let over: &[(&str, View)] = match self.view {
             View::First | View::Today => &[],
             View::Week | View::All(_) => &[("Tasks", View::First)],
             View::Day(_) => &[("Tasks", View::First), ("The week", View::Week)],
             View::ThisWeek | View::Later => &[("Tasks", View::First), ("All tasks", View::All(Show::Open))],
         };
-        let backs = over.iter().map(|&(label, view)| {
+        over.iter().map(|(label, view)| ((*label).to_owned(), *view)).collect()
+    }
+
+    fn head_el(&self, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let first = self.view == View::First;
+        let over = self.path();
+        let backs = over.into_iter().map(|(label, view)| {
             kit::crumb(SharedString::from(format!("tasks-crumb-{label}")), label, &c)
                 .on_click(cx.listener(move |t, _, window, cx| t.show(view, window, cx)))
         });
@@ -430,8 +442,15 @@ impl Tasks {
                     .items_center()
                     .gap(tokens::SPACE_8)
                     .child(act("bulk-done", "Done", Bulk::Done))
-                    .child(act("bulk-tomorrow", "Move to tomorrow", Bulk::Tomorrow))
-                    .child(act("bulk-snooze", "Snooze", Bulk::Snooze))
+                    .child(
+                        Button::new("bulk-move")
+                            .label("Move")
+                            .small()
+                            .disabled(!enabled)
+                            .on_click(cx.listener(|t, _, window, cx| {
+                                t.choose_move(t.picked_rows(cx), window, cx);
+                            })),
+                    )
                     .child(act("bulk-delete", "Delete", Bulk::Delete))
                     .child(
                         Button::new("bulk-cancel")
@@ -446,28 +465,14 @@ impl Tasks {
             )
     }
 
-    pub(super) fn sheet_alone(&self) -> bool {
-        self.sheet.is_some() && sheet_alone(self.room, SHEET_W)
-    }
-
-    // The width the list has beside an open sheet.
-    fn list_w(&self) -> Pixels {
-        if self.sheet.is_some() {
-            self.room - SHEET_W
-        } else {
-            self.room
-        }
-    }
-
     // The days of the week stand beside each other, where there is room and no selection.
     pub(super) fn columns_shown(&self) -> bool {
-        self.view == View::Week && self.picked.is_none() && self.list_w() >= COLUMNS_MIN
+        self.view == View::Week && self.picked.is_none() && self.room >= COLUMNS_MIN
     }
 }
 
-impl Render for Tasks {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let c = Theme::of(cx).c;
+impl Tasks {
+    fn list_el(&self, note: Option<Div>, cx: &mut Context<Self>) -> Div {
         let page = self.shows(cx);
         let picked_n = self.picked.as_ref().map(|p| {
             let open: HashSet<String> = live(self.hub.read(cx).rows("items"))
@@ -476,8 +481,6 @@ impl Render for Tasks {
                 .collect();
             p.iter().filter(|k| open.contains(*k)).count()
         });
-        let close = cx.listener(|t, undo: &bool, _, cx| t.close_note(*undo, cx));
-        let note = self.note.el("tasks-note", close, &c);
         let items = self.items(&page, cx);
         let rows = self.list.view(cx.processor(move |t, i: usize, _, cx| {
             let last = i + 1 == items.len();
@@ -507,14 +510,10 @@ impl Render for Tasks {
             .on_action(cx.listener(Self::week_key))
             .child(self.head_el(cx))
             .child(div().flex_1().min_h_0().child(rows));
-        let alone = self.sheet_alone();
-        let (over, beside) = if alone { (note, None) } else { (None, note) };
-        let main = div()
+        div()
             .flex()
             .flex_col()
-            .flex_1()
-            .min_w_0()
-            .h_full()
+            .size_full()
             .child(
                 // The note stays over the list, above the bar of a selection.
                 div()
@@ -524,28 +523,33 @@ impl Render for Tasks {
                     .flex_1()
                     .min_h_0()
                     .child(list)
-                    .children(beside),
+                    .children(note),
             )
-            .children(picked_n.map(|n| self.bulk_el(n, cx)));
+            .children(picked_n.map(|n| self.bulk_el(n, cx)))
+    }
+}
+
+impl Render for Tasks {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let close = cx.listener(|t, undo: &bool, _, cx| t.close_note(*undo, cx));
+        let note = self.note.el("tasks-note", close, &c);
+        let page = match self.task.clone() {
+            Some(task) => div().size_full().child(task).children(note),
+            None => self.list_el(note, cx),
+        };
         div()
             .id("tasks")
-            .flex()
+            .relative()
             .size_full()
             .on_action(cx.listener(|t, _: &Escape, window, cx| t.cancel(window, cx)))
+            // From the list or the open task.
             .on_action(cx.listener(Self::cancel_key))
-            // From the list or the sheet.
             .on_action(cx.listener(Self::done_key))
-            .on_action(cx.listener(Self::snooze_key))
+            .on_action(cx.listener(Self::move_key))
             .on_action(cx.listener(Self::remove_key))
-            .when(!alone, |d| d.child(main))
-            .children(self.sheet.clone().map(|s| {
-                div()
-                    .relative()
-                    .flex_none()
-                    .h_full()
-                    .w(if alone { self.room } else { SHEET_W })
-                    .child(s)
-                    .children(over)
-            }))
+            .child(page)
+            .children(self.choosing.as_ref().map(|c| c.0.clone()))
+            .children(self.dating.as_ref().map(|d| d.0.clone()))
     }
 }

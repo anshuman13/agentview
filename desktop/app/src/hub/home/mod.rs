@@ -19,9 +19,10 @@ mod top;
 mod trouble;
 
 pub use day::late_for;
+pub(crate) use first::sentence;
 pub(crate) use list::{lined, part, row};
 pub use rules::has_time;
-pub use send::draft_of;
+pub use send::{can_reply, draft_of};
 pub use today::due_at;
 
 use std::collections::HashSet;
@@ -39,7 +40,6 @@ use super::plan::Span;
 use super::rows::key;
 use super::setup::Setup;
 use super::tasks::actions::{self, Deed};
-use super::tasks::parts::task_title;
 use super::undo::{Back, Change};
 use crate::format::plural;
 use crate::held::Field;
@@ -282,8 +282,7 @@ impl Home {
     }
 
     fn tick(&mut self, r: &Row, cx: &mut Context<Self>) {
-        let mut deed = actions::done(r, self.hub.read(cx).rows("items"), now_ms());
-        deed.said = deed.said.replacen("Done", &format!("{} is done", task_title(r)), 1);
+        let deed = actions::done(r, self.hub.read(cx).rows("items"), now_ms());
         self.act(deed, cx);
     }
 

@@ -1,12 +1,15 @@
 package no.pradhan.agentview.nativeapp.codex.sheets
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -15,193 +18,170 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextDecoration
 import no.pradhan.agentview.nativeapp.codex.ChangedElsewhere
 import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.NOT_MINE
-import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.addCheck
-import no.pradhan.agentview.nativeapp.codex.canMarkNotDone
-import no.pradhan.agentview.nativeapp.codex.chatSessionOf
 import no.pradhan.agentview.nativeapp.codex.checkItems
-import no.pradhan.agentview.nativeapp.codex.closedMeta
-import no.pradhan.agentview.nativeapp.codex.dueLabel
-import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
-import no.pradhan.agentview.nativeapp.codex.notDonePatch
-import no.pradhan.agentview.nativeapp.codex.otherProfile
-import no.pradhan.agentview.nativeapp.codex.overview.askPerson
-import no.pradhan.agentview.nativeapp.codex.overview.isAsk
-import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.codex.replyDrafts
-import no.pradhan.agentview.nativeapp.codex.search.checkLabel
+import no.pradhan.agentview.nativeapp.codex.overview.asked
 import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.tasks.channelOf
 import no.pradhan.agentview.nativeapp.codex.tasks.editedText
 import no.pradhan.agentview.nativeapp.codex.tasks.estimateOf
+import no.pradhan.agentview.nativeapp.codex.tasks.firstDue
+import no.pradhan.agentview.nativeapp.codex.tasks.fromLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
-import no.pradhan.agentview.nativeapp.codex.tasks.isLive
 import no.pradhan.agentview.nativeapp.codex.tasks.isRepeat
-import no.pradhan.agentview.nativeapp.codex.tasks.minutesText
+import no.pradhan.agentview.nativeapp.codex.tasks.lengthWords
+import no.pradhan.agentview.nativeapp.codex.tasks.longDate
 import no.pradhan.agentview.nativeapp.codex.tasks.noteMarkdown
 import no.pradhan.agentview.nativeapp.codex.tasks.noteOf
 import no.pradhan.agentview.nativeapp.codex.tasks.repeatWords
-import no.pradhan.agentview.nativeapp.codex.tasks.skipTarget
-import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
-import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.textToEdit
 import no.pradhan.agentview.nativeapp.codex.tasks.titleEdit
+import no.pradhan.agentview.nativeapp.codex.tasks.trailOf
+import no.pradhan.agentview.nativeapp.codex.tasks.whenWords
 import no.pradhan.agentview.nativeapp.codex.tasks.withoutEstimate
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
-import no.pradhan.agentview.nativeapp.codex.unrollFor
-import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageFrame
+import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RingTap
+import no.pradhan.agentview.nativeapp.ui.SnackHost
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TickRow
+import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
-// A task's page: the title with its ring, the note, the steps, then one row for every fact that has a value. What is
-// not set is in the More menu, and what you do with the task is at the bottom.
+// A task's page: the title, what was asked or why it is closed (TaskAsk.kt), the note, the steps, then one row for
+// every fact that has a value. Move and Done are at the bottom, the rest is in the menu (TaskChoices.kt).
 
-// The task and what is typed in it. from is the title of the meeting it came from.
+// The task and what is typed in it. latest is the row as it is saved.
 internal class TaskCtx(
     val row: Row,
+    val latest: () -> Row,
     val draft: TaskDraft,
-    val from: String?,
+    val answer: Answering,
     val now: Long,
     val readOnly: Boolean,
-    val actions: TaskActions,
-    val replies: ReplyOps
+    val actions: TaskActions
+) {
+    // Changes one text at once, with Undo, and what is typed in its field with it.
+    fun rewrite(field: HeldField, column: String, said: String, edit: (String) -> String) {
+        draft.save()
+        val text = latest().str(column).orEmpty()
+        if (edit(text) == text) return
+        actions.change(latest(), mapOf(column to edit(text)), said)
+        field.rewritten(edit)
+    }
+}
+
+// What leads out of the page. onClose saves first. meeting is the title of the one it came from.
+internal class TaskMoves(
+    val onClose: () -> Unit,
+    val onGive: () -> Unit,
+    val meeting: String?,
+    val onSource: (() -> Unit)?
 )
 
-// What leads out of the page. onClose saves first; onTidy is null while it runs.
-internal class TaskMoves(
-    val latest: () -> Row,
-    val onClose: () -> Unit,
-    val onAsk: () -> Unit,
-    val onChat: () -> Unit,
-    val onSource: (() -> Unit)?,
-    val onChoose: (TaskChoice) -> Unit,
-    val onTidy: (() -> Unit)? = null,
-    val related: List<Row> = emptyList()
-)
+internal enum class TaskChoice { Menu, Move, Length, Repeat }
 
 // What is being typed in place.
-private enum class TaskEdit { Title, Note, Step }
+internal enum class TaskEdit { Title, Note, Step }
 
 private class Editing(val now: TaskEdit?, val onStart: (TaskEdit) -> Unit, val onLeave: (TaskEdit) -> Unit)
 
-enum class TaskFact { When, Repeat, Estimate, From }
-
-// When always shows; the other rows only with a value.
-fun taskFacts(title: String, text: String, from: String?): List<TaskFact> = TaskFact.entries.filter {
-    when (it) {
-        TaskFact.When -> true
-        TaskFact.Repeat -> isRepeat(text)
-        TaskFact.Estimate -> estimateOf(title) != null
-        TaskFact.From -> from != null
-    }
-}
-
-// Where the task came from: the meeting, the person and the place they wrote, or the kind of link it has.
-fun fromLabel(row: Row, meeting: String?): String? = when {
-    meeting != null -> meeting
-    row.source in PEOPLE_SOURCES && askPerson(row).isNotEmpty() -> "${askPerson(row)} · ${channelOf(row).label}"
-    chatSessionOf(row.sourceUrl) != null || safeHref(row.sourceUrl) != null -> sourceLink(row).label
-    else -> null
-}
-
-private val PEOPLE_SOURCES = setOf("slack", "gmail", "mail")
-
 @Composable
-internal fun TaskPage(c: TaskCtx, m: TaskMoves, reply: @Composable () -> Unit = {}) {
+internal fun TaskPage(c: TaskCtx, m: TaskMoves, snack: ToastState) {
     var edit by remember(c.row.key) { mutableStateOf<TaskEdit?>(null) }
+    var choosing by remember(c.row.key) { mutableStateOf<TaskChoice?>(null) }
+    var moved by remember(c.row.key) { mutableStateOf(false) }
     // A field that goes away also loses its focus, so only the one that is still open closes the edit.
     val e = Editing(edit, { if (!c.readOnly) edit = it }, { if (edit == it) edit = null })
-    PageFrame(m.onClose, menu = { close -> TaskMore(c, m, close) }, buttons = { TaskButtons(c, m) }) {
-        TaskHead(c, m, e)
-        TaskNote(c, e)
-        TaskSteps(c, e)
-        ClosedFact(c.row)
-        reply()
-        TaskFacts(c, m)
+    if (moved && firstDue(c.row) != null) return MovedPage(c) { moved = false }
+    val sending = c.answer.edit.sending != null
+    val menu = @Composable { IconBtn("kebab-vertical", "More", { choosing = TaskChoice.Menu }) }
+    val buttons: @Composable RowScope.() -> Unit = { TaskButtons(c, m) { choosing = TaskChoice.Move } }
+    Box {
+        PageFrame(
+            m.onClose,
+            back = true,
+            end = menu.takeIf { !sending && !isClosed(c.row) } ?: {},
+            buttons = buttons.takeIf { !sending }
+        ) {
+            TaskHead(c, e)
+            Verdict(c)
+            TaskNote(c, e)
+            Answer(c)
+            TaskSteps(c, e)
+            TaskFacts(c, m, { choosing = it }) { moved = true }
+        }
+        val above = if (sending) Tokens.sp6 else Tokens.touch + Tokens.sp6 * 2
+        SnackHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = above))
+    }
+    choosing?.let { choice ->
+        TaskChoices(choice, c, m, { choosing = it }) { e.onStart(TaskEdit.Step) }
     }
 }
 
+// How the task came to the day it is on.
 @Composable
-private fun ColumnScope.TaskHead(c: TaskCtx, m: TaskMoves, e: Editing) {
-    val row = c.row
-    val title = c.draft.title
-    val closed = isClosed(row)
-    Row(Modifier.fillMaxWidth()) {
-        RingTap(
-            taskRing(row),
-            onTap = ringAction(c, m),
-            label = checkLabel(row, closed, picking = false, selected = false),
-            style = Type.title
-        )
-        val place = Modifier.weight(1f).padding(end = Tokens.listPad)
-        if (e.now == TaskEdit.Title) {
-            TitleField(title, place.padding(vertical = Tokens.sp4)) { e.onLeave(TaskEdit.Title) }
-        } else {
-            Text(
-                withoutEstimate(title.typed.ifBlank { shownTitle(row) }),
-                place.heightIn(min = Tokens.touch)
-                    .clickable(enabled = !c.readOnly, onClickLabel = "Edit title") { e.onStart(TaskEdit.Title) }
-                    .padding(vertical = Tokens.sp4).semantics { heading() },
-                style = Type.title,
-                color = if (closed) av.fgMuted else av.fg,
-                textDecoration = if (closed) TextDecoration.LineThrough else null
-            )
+private fun MovedPage(c: TaskCtx, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val trail = trailOf(c.row, taskTitle(c.row), c.now)
+    PageFrame(onBack, back = true) {
+        // Undo of the last move leaves nothing to show.
+        if (trail == null) return@PageFrame
+        Text(trail.heading, InPage.semantics { heading() }, style = Type.title, color = av.fg)
+        Text(trail.says, InPage.padding(vertical = Tokens.sp4), style = Type.body, color = av.fgMuted)
+        trail.rows.forEach { (day, what) ->
+            Row(InPage.padding(vertical = Tokens.sp4)) {
+                Text(day, Modifier.width(Tokens.rowStateW), style = Type.body, color = av.fgMuted)
+                Text(what, Modifier.weight(1f), style = Type.body, color = av.fg)
+            }
         }
     }
-    ChangedElsewhere(title, UnderTitle)
 }
 
-// Text and buttons under the title start where it starts.
-private val UnderTitle = Modifier.fillMaxWidth().padding(start = Tokens.ringText, end = Tokens.listPad)
+internal val InPage = Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad)
 
-// A tap on the ring closes an open task as Done does, and opens a closed one again.
-private fun ringAction(c: TaskCtx, m: TaskMoves): (() -> Unit)? = when {
-    isLive(c.row) -> {
-        { finish(c, m) }
+@Composable
+private fun ColumnScope.TaskHead(c: TaskCtx, e: Editing) {
+    val title = c.draft.title
+    if (e.now == TaskEdit.Title) {
+        TitleField(title, InPage.padding(vertical = Tokens.sp4)) { e.onLeave(TaskEdit.Title) }
+    } else {
+        Text(
+            withoutEstimate(title.typed.ifBlank { shownTitle(c.row) }),
+            Modifier.fillMaxWidth().heightIn(min = Tokens.touch)
+                .clickable(enabled = !c.readOnly, onClickLabel = "Edit title") { e.onStart(TaskEdit.Title) }
+                .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).semantics { heading() },
+            style = Type.title,
+            color = av.fg
+        )
     }
-    isClosed(c.row) -> {
-        { reopen(c) }
-    }
-    else -> null
+    ChangedElsewhere(title, InPage)
 }
-
-private fun finish(c: TaskCtx, m: TaskMoves) {
-    m.onClose()
-    c.actions.done(m.latest())
-}
-
-private fun reopen(c: TaskCtx) = if (c.row.status == "dismissed") c.actions.restore(c.row) else c.actions.reopen(c.row)
 
 @Composable
 private fun TitleField(title: HeldField, modifier: Modifier = Modifier, onLeave: () -> Unit) {
@@ -254,23 +234,30 @@ private fun TypedField(
 private fun ColumnScope.TaskNote(c: TaskCtx, e: Editing) {
     val text = c.draft.text
     val note = noteOf(text.typed)
+    val write = Modifier.fillMaxWidth()
+        .clickable(enabled = !c.readOnly, onClickLabel = "Edit note") { e.onStart(TaskEdit.Note) }
+    val shown = noteMarkdown(note)
     when {
         e.now == TaskEdit.Note -> TypedField(
             textToEdit(text.typed),
             { text.type(editedText(text.typed, it)) },
             "Note",
-            UnderTitle.heightIn(min = Tokens.touch),
+            InPage.heightIn(min = Tokens.touch),
             onLeave = { e.onLeave(TaskEdit.Note) }
         )
+        // What a person wrote stands as they said it.
         note.isNotEmpty() -> Markdown(
-            noteMarkdown(note),
-            UnderTitle.clickable(enabled = !c.readOnly, onClickLabel = "Edit note") { e.onStart(TaskEdit.Note) }
-                .padding(bottom = Tokens.sp6),
-            muted = true
+            if (asked(c.row)) "“$shown”" else shown,
+            write.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
         )
-        e.now != null -> MoreRow("+ Note", { e.onStart(TaskEdit.Note) })
+        !isClosed(c.row) -> Text(
+            "Add a note",
+            write.heightIn(min = Tokens.touch).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            style = Type.body,
+            color = av.fgMuted
+        )
     }
-    ChangedElsewhere(text, UnderTitle)
+    ChangedElsewhere(text, InPage)
 }
 
 // The steps to tick. While the note is typed its lines hold them, so they are not shown twice.
@@ -279,19 +266,10 @@ private fun ColumnScope.TaskSteps(c: TaskCtx, e: Editing) {
     val text = c.draft.text
     if (e.now != TaskEdit.Note) {
         checkItems(text.typed).forEachIndexed { i, step ->
-            TickRow(
-                step.label,
-                step.done,
-                { text.type(toggleCheck(text.typed, i)) },
-                Modifier.padding(start = Tokens.ringText - Tokens.listPad)
-            )
+            TickRow(step.label, step.done, { text.type(toggleCheck(text.typed, i)) })
         }
     }
-    when (e.now) {
-        TaskEdit.Step -> StepField(text) { e.onLeave(TaskEdit.Step) }
-        TaskEdit.Title -> MoreRow("+ Step", { e.onStart(TaskEdit.Step) })
-        else -> {}
-    }
+    if (e.now == TaskEdit.Step) StepField(text) { e.onLeave(TaskEdit.Step) }
 }
 
 // Done on the keyboard adds the step and stays for the next one; an empty one closes the field.
@@ -303,147 +281,84 @@ private fun StepField(text: HeldField, onLeave: () -> Unit) {
         text.type(addCheck(text.typed, label))
         label = ""
     }
-    TypedField(
-        label,
-        { label = it.replace('\n', ' ') },
-        "Step",
-        UnderTitle.padding(vertical = Tokens.sp6),
-        onDone = { if (label.isBlank()) focus.clearFocus() else add() },
-        onLeave = {
-            add()
-            onLeave()
-        }
-    )
-}
-
-// Why the hub's done check closed the task, or thinks it may be done. A tap opens the evidence.
-@Composable
-private fun ClosedFact(row: Row) {
-    val uri = LocalUriHandler.current
-    val closed = closedMeta(row) ?: return
-    val open = closed.url?.let { url ->
-        Modifier.heightIn(min = Tokens.touch).clickable(onClickLabel = "Evidence") { uri.openUri(url) }
-    }
-    Text(
-        closed.text,
-        UnderTitle.then(open ?: Modifier).padding(vertical = Tokens.sp4),
-        style = Type.subheadline,
-        color = if (open == null) av.fgMuted else av.link,
-        textDecoration = if (open == null) null else TextDecoration.Underline
-    )
-}
-
-@Composable
-private fun ColumnScope.TaskFacts(c: TaskCtx, m: TaskMoves) {
-    val title = c.draft.title.typed
-    val text = c.draft.text.typed
-    val from = fromLabel(c.row, c.from)
-    taskFacts(title, text, from).forEach { fact ->
-        Hairline()
-        when (fact) {
-            TaskFact.When -> FactRow("When", dueLabel(c.row.at, c.now)) { m.onChoose(TaskChoice.When) }
-            TaskFact.Repeat -> FactRow("Repeat", repeatWords(text)) { m.onChoose(TaskChoice.Repeat) }
-            TaskFact.Estimate -> FactRow("Estimate", minutesText(estimateOf(title) ?: 0)) {
-                m.onChoose(TaskChoice.Estimate)
-            }
-            TaskFact.From -> FactRow("From", from.orEmpty(), leads = m.onSource != null, onClick = m.onSource)
-        }
-    }
-}
-
-// Ask agent is the longest of the three labels, so it takes a little more than a third.
-private const val ASK_SHARE = 1.25f
-
-@Composable
-private fun RowScope.TaskButtons(c: TaskCtx, m: TaskMoves) {
-    val live = isLive(c.row)
-    if (live) Button("Later", { m.onChoose(TaskChoice.Later) }, Modifier.weight(1f))
-    Button("Ask agent", m.onAsk, Modifier.weight(ASK_SHARE))
-    val (label, act) = when {
-        live -> "Done" to { finish(c, m) }
-        c.row.status == "note" -> "Make task" to {
-            m.onClose()
-            c.actions.toTask(m.latest())
-        }
-        c.row.status == "dismissed" -> "Restore" to { reopen(c) }
-        c.row.status == "done" -> "Not done" to { reopen(c) }
-        else -> return
-    }
-    // One filled button per page: with a drafted reply that is Send.
-    val filled = live && replyDrafts(c.row).isEmpty()
-    Button(label, act, Modifier.weight(1f), if (filled) ButtonVariant.Filled else ButtonVariant.Outlined)
-}
-
-// What is decided less often, what is not set, and what moves the task away.
-@Composable
-private fun ColumnScope.TaskMore(c: TaskCtx, m: TaskMoves, close: () -> Unit) {
-    val copyText = rememberCopyText()
-    val other = otherProfile(c.row.profile)
-    val entries = ownerEntries(c, m) + MenuEntry("Start a chat…", "comment", run = m.onChat) +
-        (if (c.row.status == "open" && !c.readOnly) unsetEntries(c, m) else emptyList()) +
-        draftEntries(c) { copyText(it, "Draft") } +
-        listOfNotNull(
-            if (m.related.isEmpty()) null else MenuEntry("Related", "link") { m.onChoose(TaskChoice.Related) },
-            MenuEntry("Move to ${profileLabel(other)}", "arrow-swap") {
-                c.draft.save()
-                c.actions.move(c.row, other)
-            },
-            MenuEntry("Delete", "trash", danger = true) {
-                m.onClose()
-                c.actions.delete(m.latest())
+    Row(Modifier.fillMaxWidth()) {
+        RingTap(RingState.Task, top = Tokens.sp6)
+        TypedField(
+            label,
+            { label = it.replace('\n', ' ') },
+            "Step",
+            Modifier.weight(1f).padding(top = Tokens.sp6, end = Tokens.listPad, bottom = Tokens.sp6),
+            onDone = { if (label.isBlank()) focus.clearFocus() else add() },
+            onLeave = {
+                add()
+                onLeave()
             }
         )
-    MenuEntries(entries, close)
+    }
 }
 
-private fun unsetEntries(c: TaskCtx, m: TaskMoves): List<MenuEntry> {
-    val skip = if (c.row.at == null) null else skipTarget(c.row, c.now)
-    return listOfNotNull(
-        MenuEntry("Repeat", "sync") { m.onChoose(TaskChoice.Repeat) }.takeUnless { isRepeat(c.draft.text.typed) },
-        MenuEntry("Estimate", "watch") { m.onChoose(TaskChoice.Estimate) }
-            .takeIf { estimateOf(c.draft.title.typed) == null },
-        skip?.let { to ->
-            MenuEntry("Skip to ${whenText(to, c.now, true)}", "debug-step-over") {
-                val patch = mapOf("at" to to) + unrollFor(to, c.now)
-                c.actions.change(c.row, patch, "Skipped · next ${whenText(to, c.now)}")
-            }
-        },
-        MenuEntry(if (m.onTidy == null) "Tidying…" else "Tidy", "wand", enabled = m.onTidy != null) {
-            m.onTidy?.invoke()
+// When always shows while the task is not closed; the other rows only with a value.
+@Composable
+private fun ColumnScope.TaskFacts(c: TaskCtx, m: TaskMoves, onChoose: (TaskChoice) -> Unit, onTrail: () -> Unit) {
+    if (!isClosed(c.row)) {
+        val text = c.draft.text.typed
+        Hairline()
+        FactRow("When", whenWords(c.row.at, c.now)) { onChoose(TaskChoice.Move) }
+        firstDue(c.row)?.let {
+            Hairline()
+            FactRow("First due", longDate(it, c.now), leads = true, onClick = onTrail)
         }
-    )
+        estimateOf(c.draft.title.typed)?.let {
+            Hairline()
+            FactRow("Takes", lengthWords(it)) { onChoose(TaskChoice.Length) }
+        }
+        if (isRepeat(text)) {
+            Hairline()
+            FactRow("Repeats", repeatWords(text)) { onChoose(TaskChoice.Repeat) }
+        }
+    }
+    fromLabel(c.row, m.meeting)?.let {
+        Hairline()
+        FactRow("From", it, leads = m.onSource != null, onClick = m.onSource)
+    }
 }
 
-// Whether the task is yours, and whether the done check was right about it.
-private fun ownerEntries(c: TaskCtx, m: TaskMoves): List<MenuEntry> {
+@Composable
+private fun RowScope.TaskButtons(c: TaskCtx, m: TaskMoves, onMove: () -> Unit) {
     val row = c.row
-    val asked = row.status == "suggested" || row.status == "unassigned"
-    val mine = MenuEntry("Mine", "check") {
-        m.onClose()
-        c.actions.accept(m.latest())
+    val place = Modifier.weight(1f)
+    val move = @Composable { Button("Move", onMove, place) }
+
+    @Composable
+    fun filled(label: String, enabled: Boolean = true, run: () -> Unit) =
+        Button(label, run, place, ButtonVariant.Filled, enabled = enabled)
+    when {
+        isClosed(row) -> Button("Not done", { c.actions.reopen(c.latest()) }, place)
+        answersIt(row) -> {
+            move()
+            filled("Send", c.answer.edit.text(row).isNotBlank()) { c.answer.send(row, c.actions) }
+        }
+        toConfirm(row) -> {
+            Button("Not mine", { notMine(c, m) }, place)
+            filled("Add") { c.actions.accept(c.latest()) }
+        }
+        row.status == "note" -> filled("Make it a task") { c.actions.toTask(c.latest()) }
+        else -> {
+            move()
+            filled("Done") { finish(c, m) }
+        }
     }
-    val notMine = MenuEntry("Not mine", "circle-slash") {
-        m.onClose()
-        c.actions.dismiss(m.latest(), NOT_MINE)
-    }
-    val notDone = MenuEntry("Not done", "discard") {
-        c.draft.save()
-        c.actions.notDone(m.latest())
-        c.draft.text.rewritten { notDonePatch(null, it)["text"] as String }
-    }
-    return listOfNotNull(
-        mine.takeIf { asked },
-        notMine.takeIf { asked || isAsk(row) },
-        notDone.takeIf { canMarkNotDone(row) }
-    )
 }
 
-private fun draftEntries(c: TaskCtx, onCopy: (String) -> Unit): List<MenuEntry> {
-    val draft = c.row.draft?.takeIf { it.isNotBlank() } ?: return emptyList()
-    // Skipping tells the Slack scan why; a mail has no such record.
-    val skips = c.row.source == "slack" && replyDrafts(c.row).isNotEmpty() && !c.readOnly
-    return listOfNotNull(
-        MenuEntry("Copy draft", "copy") { onCopy(draft) },
-        if (skips) MenuEntry("Skip reply", "circle-slash") { c.replies.skip(c.row) } else null
-    )
+// Mordin found it and you have not said yet that it is yours.
+internal fun toConfirm(row: Row) = row.status == "suggested" || row.status == "unassigned"
+
+internal fun finish(c: TaskCtx, m: TaskMoves) {
+    m.onClose()
+    c.actions.done(c.latest())
+}
+
+internal fun notMine(c: TaskCtx, m: TaskMoves) {
+    m.onClose()
+    c.actions.dismiss(c.latest(), NOT_MINE)
 }

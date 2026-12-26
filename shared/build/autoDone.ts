@@ -1,6 +1,5 @@
 export const AUTO_DONE = 'auto-done';
 export const KEEP_OPEN = 'keep-open';
-export const KEEP_OPEN_DAYS = 14;
 // The done check closed a meeting action nobody took: it stays out of Done today and the brief, and Restore puts it back to unassigned.
 export const WAS_UNASSIGNED = 'was-unassigned';
 

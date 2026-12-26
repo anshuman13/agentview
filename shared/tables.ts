@@ -10,6 +10,7 @@ export const TABLES: Record<string, string[]> = {
     'meeting_id',
     'rolls',
     'rolled_from',
+    'moves',
     'rank',
     'draft',
     'spent',
@@ -82,4 +83,4 @@ export const TABLES: Record<string, string[]> = {
   thread: ['kind', 'text', 'at', 'state', 'step', 'answer', 'sources', 'error', 'until', 'tries', 'item_id'],
 };
 
-export const HUB_ONLY = ['rolls', 'rolled_from', 'rank'];
+export const HUB_ONLY = ['rolls', 'rolled_from', 'moves', 'rank'];

@@ -3,13 +3,14 @@ use serde_json::Value;
 
 use crate::sync::{Row, fields};
 
-const PATCHABLE: [&str; 26] = [
+const PATCHABLE: [&str; 27] = [
     "title",
     "text",
     "status",
     "at",
     "rolls",
     "rolled_from",
+    "moves",
     "rank",
     "source",
     "people",

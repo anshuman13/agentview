@@ -79,6 +79,7 @@ pub enum Sheet {
 }
 
 // Asks a new chat the question with the wiki's claims; the shell sends it and shows the chat.
+#[derive(Clone)]
 pub struct AskChat {
     pub text: String,
     pub profile: String,

@@ -365,6 +365,8 @@
     { "name": "the meeting it came from", "row": { "source": "action", "meeting_id": "m1" }, "line": "Shop sync" },
     { "name": "closed by Mordin", "row": { "status": "done", "tags": "auto-done", "text": "- [ ] a" }, "line": "Closed by Mordin" },
     { "name": "done by you", "row": { "status": "done", "text": "- [ ] a" }, "line": null },
+    { "name": "first due on an earlier day goes before what is in it", "row": { "at": "2027-01-13T14:00:00", "rolled_from": "2027-01-04T09:00:00", "text": "- [ ] a" }, "line": "First due 4 January" },
+    { "name": "first due before who asks", "row": { "source": "slack", "people": "Ada Lovelace · DM", "at": "2027-01-15T09:00:00", "rolled_from": "2027-01-12T09:00:00" }, "line": "First due 12 January" },
     { "name": "waiting since a date", "waits": true, "row": { "assignee": "Alan", "assigned": "2027-01-04T10:00:00" }, "line": "Alan, since 4 January" },
     { "name": "waiting since a day this week", "waits": true, "row": { "assignee": "Lin", "assigned": "2027-01-11T10:00:00" }, "line": "Lin, since Monday" },
     { "name": "waiting since yesterday", "waits": true, "row": { "assignee": "Lin", "assigned": "2027-01-12T10:00:00" }, "line": "Lin, since yesterday" },

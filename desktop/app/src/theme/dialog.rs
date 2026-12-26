@@ -112,6 +112,35 @@ fn filled(id: &'static str, label: SharedString, fill: Hsla, c: &Colors) -> Stat
         .child(label)
 }
 
+pub fn card(c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .p(tokens::SPACE_16)
+        .rounded(tokens::R_DIALOG)
+        .border_1()
+        .border_color(c.border_strong)
+        .bg(c.surf_overlay)
+        .shadow_lg()
+}
+
+// Puts a card in the middle of the window over everything else. `layer` hears its keys.
+pub fn over(layer: Stateful<Div>, card: impl IntoElement, window: &Window, c: &Colors) -> Deferred {
+    let size = window.viewport_size();
+    let layer = layer
+        .occlude()
+        .flex()
+        .items_center()
+        .justify_center()
+        .w(size.width)
+        .h(size.height)
+        .font_weight(FontWeight::NORMAL)
+        .whitespace_normal()
+        .bg(c.surf_bg.opacity(0.6))
+        .child(card);
+    deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
+}
+
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = Theme::of(cx).c;
@@ -172,17 +201,9 @@ impl RenderOnce for Dialog {
                         move |_, window, cx| yes(window, cx)
                     }),
             );
-        let card = div()
-            .flex()
-            .flex_col()
+        let card = card(&c)
             .gap(tokens::SPACE_6)
             .w(WIDTH)
-            .p(tokens::SPACE_16)
-            .rounded(tokens::R_DIALOG)
-            .border_1()
-            .border_color(c.border_strong)
-            .bg(c.surf_overlay)
-            .shadow_lg()
             .on_mouse_down_out({
                 let no = no.clone();
                 move |_, window, cx| no(window, cx)
@@ -198,7 +219,6 @@ impl RenderOnce for Dialog {
             .child(buttons);
         let (on_cancel, on_act) = (cancel.clone(), act.clone());
         let escape = no.clone();
-        let size = window.viewport_size();
         let layer = div()
             .id(self.id)
             .key_context(CONTEXT)
@@ -214,18 +234,8 @@ impl RenderOnce for Dialog {
             .on_action(move |_: &NextButton, window, cx| {
                 let next = if cancel.is_focused(window) { &act } else { &cancel };
                 next.focus(window, cx);
-            })
-            .occlude()
-            .flex()
-            .items_center()
-            .justify_center()
-            .w(size.width)
-            .h(size.height)
-            .font_weight(FontWeight::NORMAL)
-            .whitespace_normal()
-            .bg(c.surf_bg.opacity(0.6))
-            .child(card);
-        deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
+            });
+        over(layer, card, window, &c)
     }
 }
 

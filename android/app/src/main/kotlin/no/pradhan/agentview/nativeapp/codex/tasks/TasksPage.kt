@@ -32,6 +32,7 @@ import no.pradhan.agentview.nativeapp.codex.TaskRowView
 import no.pradhan.agentview.nativeapp.codex.chosenRows
 import no.pradhan.agentview.nativeapp.codex.isLateRow
 import no.pradhan.agentview.nativeapp.codex.neverSynced
+import no.pradhan.agentview.nativeapp.codex.sheets.MoveSheet
 import no.pradhan.agentview.nativeapp.codex.thread.Leads
 import no.pradhan.agentview.nativeapp.codex.togglePick
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -288,22 +289,32 @@ private fun BoxScope.PickBar(
     picks: TaskPicks,
     now: Long,
     actions: TaskActions
-) = SelectionBar(
-    chosen.size,
-    { kind ->
-        actions.bulk(chosen, kind)
-        picks.set(null)
-    },
-    { picks.set(null) },
-    Modifier.align(Alignment.BottomCenter),
-    menu = chosen.singleOrNull()?.let { r ->
-        {
-                close ->
-            val leave = {
-                close()
-                picks.set(null)
-            }
-            TaskMenu(r, isLateRow(r, now), leave, actions)
-        }
+) {
+    var moving by remember { mutableStateOf(false) }
+    if (moving) {
+        MoveSheet(now, { at, said ->
+            actions.reschedule(chosen, at, said)
+            picks.set(null)
+        }) { moving = false }
     }
-)
+    SelectionBar(
+        chosen.size,
+        { kind ->
+            actions.bulk(chosen, kind)
+            picks.set(null)
+        },
+        { moving = true },
+        { picks.set(null) },
+        Modifier.align(Alignment.BottomCenter),
+        menu = chosen.singleOrNull()?.let { r ->
+            {
+                    close ->
+                val leave = {
+                    close()
+                    picks.set(null)
+                }
+                TaskMenu(r, isLateRow(r, now), leave, actions)
+            }
+        }
+    )
+}

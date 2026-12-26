@@ -333,9 +333,9 @@ fn escape_from_a_meeting_opened_on_home_shows_home(cx: &mut TestAppContext) {
     assert_eq!(page(&shell, cx), "home");
 }
 
-// The cursor went on to the next task, so a second press ticked that one while the sheet showed the first.
+// The cursor went on to the next task, so a second press ticked that one while the page showed the first.
 #[gpui_kit::test]
-fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
+fn a_second_d_opens_the_task_of_the_page_again(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
     cx.update(|_, cx| {
         cx.bind_keys(bindings());
@@ -352,7 +352,7 @@ fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
             cx.run_until_parked();
             assert_eq!(status(&rows[shown], &shell, cx), want);
             assert_eq!(status(&rows[other], &shell, cx), "open");
-            assert_eq!(state(&shell, cx)["tasks"]["sheet"]["key"], key(&rows[shown]));
+            assert_eq!(state(&shell, cx)["tasks"]["task"]["key"], key(&rows[shown]));
         }
         go(&shell, Page::Home, cx);
     }
@@ -360,7 +360,7 @@ fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
 
 // Enter put the caret in the title, so a `d` meant as Done was typed there and saved.
 #[gpui_kit::test]
-fn a_key_on_an_opened_sheet_never_lands_in_the_title(cx: &mut TestAppContext) {
+fn a_key_on_an_opened_task_never_lands_in_the_title(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
     cx.update(|_, cx| {
         cx.bind_keys(bindings());
@@ -368,8 +368,7 @@ fn a_key_on_an_opened_sheet_never_lands_in_the_title(cx: &mut TestAppContext) {
     });
     let task = add_tasks(&["Buy milk"], &shell, cx).remove(0);
     go(&shell, Page::Tasks, cx);
-    let title = |cx: &mut VisualTestContext| state(&shell, cx)["tasks"]["sheet"]["title"].clone();
-    // Beside the list, and in a window where the sheet covers it.
+    let title = |cx: &mut VisualTestContext| state(&shell, cx)["tasks"]["task"]["title"].clone();
     for width in [1440., 900.] {
         cx.simulate_resize(size(px(width), px(700.)));
         cx.run_until_parked();
@@ -400,6 +399,52 @@ fn a_key_on_an_opened_sheet_never_lands_in_the_title(cx: &mut TestAppContext) {
         now.map(|r| text(&r, "title").to_string()).as_deref(),
         Some("Buy milk and tea")
     );
+}
+
+#[gpui_kit::test]
+fn s_and_enter_move_a_task_to_tomorrow(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        tasks::init(cx);
+    });
+    let task = add_tasks(&["Buy milk"], &shell, cx).remove(0);
+    let due = |cx: &mut VisualTestContext| {
+        let hub = shell.read_with(cx, |s, _| s.hub.clone());
+        hub.read_with(cx, |h, _| {
+            let row = h.rows("items").iter().find(|r| key(r) == key(&task)).cloned();
+            row.and_then(|r| crate::time::at_time(r.get("at")))
+        })
+    };
+    let before = due(cx);
+    go(&shell, Page::Tasks, cx);
+    // In the list, then on the page of the task.
+    for open in ["down", "down enter"] {
+        cx.simulate_keystrokes(open);
+        cx.simulate_keystrokes("s");
+        cx.run_until_parked();
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(
+            due(cx),
+            Some(crate::time::at_hour(crate::time::now_ms(), 1, 9)),
+            "{open}"
+        );
+        assert_eq!(state(&shell, cx)["tasks"]["note"], "Moved to tomorrow", "{open}");
+        cx.simulate_keystrokes("cmd-z");
+        cx.run_until_parked();
+        assert_eq!(due(cx), before, "{open}");
+    }
+    // The calendar gives the keys back to the page.
+    cx.simulate_keystrokes("s down down enter");
+    cx.run_until_parked();
+    assert_eq!(state(&shell, cx)["tasks"]["date"], true);
+    cx.simulate_keystrokes("right down enter");
+    cx.run_until_parked();
+    assert_eq!(due(cx), Some(crate::time::at_hour(crate::time::now_ms(), 7, 9)));
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert_eq!(state(&shell, cx)["tasks"]["task"], Value::Null);
 }
 
 #[gpui_kit::test]

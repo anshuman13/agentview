@@ -36,12 +36,12 @@ class TaskPagesTest {
         e.text?.let { LocalDateTime.parse(it).atZone(codexZone).toInstant().toEpochMilli() }
 
     private fun row(o: JsonObject, id: String = o["id"].text!!): Row {
-        val given = o.filterKeys { it !in setOf("made", "closed", "assigned", "at") }
-        val at = time(o["at"])?.let { JsonPrimitive(it) } ?: JsonNull
+        val given = o.filterKeys { it !in setOf("made", "closed", "assigned", "at", "rolled_from") }
+        val due = listOf("at", "rolled_from").associateWith { k -> time(o[k])?.let(::JsonPrimitive) ?: JsonNull }
         val base = mapOf("title" to id, "status" to "open", "source" to "capture").mapValues { JsonPrimitive(it.value) }
         val times = listOf("made" to "source", "closed" to "status", "assigned" to "assignee")
             .mapNotNull { (k, column) -> time(o[k])?.let { column to it } }
-        return Row("items", id, o["profile"].text ?: "work", 1, times = times.toMap(), f = base + given + ("at" to at))
+        return Row("items", id, o["profile"].text ?: "work", 1, times = times.toMap(), f = base + given + due)
     }
 
     private fun view(page: String) = when (page) {

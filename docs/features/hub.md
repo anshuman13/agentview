@@ -231,24 +231,41 @@ Both apps have the same pages with the same tasks in the same order (`desktop/ap
 - **No date** has the oldest first, with since when each is there. That is the first change of the task, and one from before
   `source` kept its time comes last. **Finished** has a month at a time, and nothing is ever deleted by itself
 - **Waiting on others** holds a task with an `assignee` and an undated one that starts with "Waiting on" or "Waiting for"
-- A row is the ring, the title without its estimate, one line under it and at most one time. The line is the first of: who
-  asks, the steps, the repeat, the meeting it came from, the note. A late task says how late it is, in red
+- A row is the ring, the title without its estimate, one line under it and at most one time. The line is the first of: the
+  day it was first due when it has moved to a later one, who asks, the steps, the repeat, the meeting it came from, the note. A late task says how late it is, in red
 - With no tasks at all the page offers Add task and Choose what Mordin reads. When nothing is due it says so
 - A search that leads to a task is kept in the recent searches of [Search](#search)
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
 
+**A task's page**, the same on both apps (`tasks/task.rs` and `task_view.rs`, on the phone `codex/sheets/TaskPage.kt`):
+
+- It has the title, the note, the steps, then one row for each of When, First due, Takes, Repeats and From that has a
+  value. From opens the meeting, the chat or the message. The buttons are Move and Done
+- The menu has Add a step, Say how long it takes, Repeat, Give it to Mordin, Make it work or personal, and Delete. Add a step
+  opens an empty line that Enter adds, with the next one after it. A length is 15 or 30 minutes, 1 or 2 hours, or half a day
+- **Move** has Tonight 19:00 until then, Tomorrow, Next week, Pick a date and time, and No date. The calendar starts at this month, and
+  a time is optional. The line after it says where the task went, with Undo. The rule of a repeating task moves along
+  (`cadence.json`), and a task you had not confirmed yet is yours with it
+- **First due** is the day the task was due before it moved to a later one. A press shows each move with its day and
+  whether you or Mekk did it (`task-moves.json`). The hub keeps the list in the column `moves` (`shared/tasks/moves.ts`)
+- A question from a person shows who asked, when and where (`task-from.json`), their words and the answer Mordin wrote. You change it in place, and
+  Send waits 5 seconds for Undo
+- **Give it to Mordin** starts a chat with the task as its first message (`task-chat-prompt.json`). It leaves the task open, so you
+  say yourself when it is done
+- A closed task says who closed it, when, and the words Mordin went by, and only has Not done. A task opened that way
+  gets `keep-open`, and Mordin never closes it by itself again
+- A text that another device changed meanwhile shows both and asks which one to keep
+
 **Desktop** (`desktop/app/src/hub/tasks/`): the keys are in [keyboard.md](keyboard.md). They act on the task of the open
-sheet, else only on a listed task.
+page, else only on a listed task.
 
 - In the week a task is dragged to another day, or moved with ⌥← and ⌥→. It keeps its time of day
 - ⌘-click, `x` or Select in the row menu starts a selection. `d`, `s` and Delete then act on all picked rows, and taking out
   the last one ends it
-- A row opens the sheet on the right with no field focused, so a letter never lands in the title: `d`, `s` and Delete act
-  on its task and Enter edits the title. The check in front of the title is Done, or Reopen on a done task; a task to review
-  has Accept and Dismiss. Due (Today, Tomorrow, Next week, No date), Estimate and Repeat are one line each and show their
-  choices on a click. Estimate shows only when the title has one, and Repeat is in the "…" menu, with Delete, until it is
-  set. The note has a frame only while it is typed in. "+ Step" adds a step, and an empty note is "+ Description" at the
-  end. In a narrow page the sheet takes the whole page
+- A row opens the task's page in the middle with no field focused, so a letter never lands in the title: `d`, `s` and Delete
+  act on its task and Enter edits the title. The path at the top and Escape go back to the list at the same place. A chat
+  from the task opens beside it
+- A press on the note writes it, and leaving it saves. A web address shows as a short name and opens on a press
 - The note's field has only the text around the steps and the "Repeats:" line, which have their own rows. A save puts what
   was typed back between them and leaves every other line as it was; text typed right where steps stand goes before them.
   A "- [ ]" line typed in the note becomes a step (`desktop/app/src/hub/tasks/parts.rs`)
@@ -258,10 +275,10 @@ sheet, else only on a listed task.
   has passed gets the time it is now
 - Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
   it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work
-- Repeat has None, Daily, Weekdays, Weekly, Monthly and Skip to the next time. Done, also on Home and for a selection, adds
-  the next copy, and a new due time moves the rule (`cadence.json`)
-- The row menu (the button at the row's end, or a right click) has Open, Select, Move to today when late, Snooze, Tomorrow, Not
-  done or Restore, Move to the other profile and Delete. The week's tasks have it on a right click
+- Repeat has Every day, Every weekday, the weekday and the day of the month it is due, and once set Does not repeat and
+  Skip to the next time. Done, also on Home and for a selection, adds the next copy
+- The row menu (the button at the row's end, or a right click) has Open, Select, Move to today when late, Move, Not
+  done or Restore, Make it work or personal, and Delete. The week's tasks have it on a right click
 - Every action shows a note with Undo, for the last action only; ⌘Z does the same. A task edited again since then keeps that edit
 
 It has no reminders, priority or tag fields, estimate suggestions, time log, focus timer, drafts or History.
@@ -269,23 +286,12 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 **Phone**:
 
 - A row swipes right for Done and left for the next morning. A long press has Mine and Not mine where they apply, Move to
-  today, Snooze, Select, Move to the other profile and Delete. Putting off a task confirms it
+  today, Move to tomorrow, Select, Make it work or personal and Delete. A selection has Done, Move and Delete
 - The box at the bottom adds a task (Ask bar). The quick-add sheet, with title, description, date and profile, opens from
   the app's shortcut. Both read "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats
   (`parse-when.json`)
-- A task's page (`TaskPage.kt`) is the title with its ring, the note as formatted text, the steps to tick, and a draft
-  reply for a task from a person. Then one row for each of When, Repeat, Estimate and From that has a value
-  (`taskFacts`); When always shows. At the bottom are Later, Ask agent and Done
-- A tap on the title or the note edits it in place, and "+ Note" and "+ Step" show only then. The estimate ("~30m") is
-  not in the field and the repeat rule is not in the note, and an edit keeps both. A text that another device changed
-  meanwhile asks which one to keep
-- When and Later open the same choices (`whenChoices`): the free gaps between today's meetings, In 1 hour, In 3 hours,
-  Tonight until 19:00, Tomorrow unless a work task would skip the weekend, Next week, Pick a date (`date-sheet.json`),
-  and No date when one is set
-- The More menu has six entries at most and the rest behind More: what is not set (Repeat, Estimate), Skip to the next time of a repeating task, Tidy (Mordin's parse
-  cleans the title and note and reads a due time), Mine and Not mine, Start a chat, which opens a coding chat with the
-  task as its first message (`task-chat-prompt.json`), Related, Copy draft, Move and Delete
-- Picking a new due time for a repeating task moves its rule with it (`cadence.json`)
+- A tap on the title or the note edits it in place. The length ("~30m") is not in the title's field and the repeat rule is not
+  in the note, and an edit keeps both
 - Priority, tags, reminders and time spent are not shown. They still sync, and an edit leaves them as they are
 
 Rules Mordin and server keep:
@@ -295,13 +301,13 @@ Rules Mordin and server keep:
 - A Slack or Gmail ask is an open task in its source group, one per thread, with its draft and up to 3 `solutions`. A
   dismissed thread is not added again. The Slack scan does not suggest an ask in a DM where I sent the last message
 - A meeting action stays until you add it or say it is not yours, however old the meeting is. Not done on a task the done
-  check closed adds `keep-open` for 14 days
+  check closed adds `keep-open`, which stays
 - A task a chat creates with `data_write` has the source `chat` and a link to that chat
   (`shared/fixtures/chat-session-of.json`)
 - Goal rows and the tasks' `goal` links stay in the database but show nowhere
 
 **Approvals** on the phone: a drafted reply shows the exact text that goes out with Edit and one button that sends it, the
-same in the thread, in Go through and on the task's page (`codex/DraftedReply.kt`). All send through `ReplyEdit.send`, which waits
+same in the thread and in Go through (`codex/DraftedReply.kt`) and on the task's page (`codex/sheets/TaskAsk.kt`). All send through `ReplyEdit.send`, which waits
 5 seconds for Undo. A mail is answered in its own thread, from the account it came to
 ([assistant.md](../assistant.md#changing-a-draft-and-sending-a-mail-reply)). An ask can have up to 3 suggestions
 (`suggestions.json`); Send posts the text as shown. A task or a meeting action to confirm is a row with the ring in the
@@ -349,8 +355,7 @@ Meetings tab, not on All.
 ### Related while writing
 
 On the phone, typing in a task or in a meeting's notes shows up to 3 wiki claims, past meetings and Slack tasks of the
-same profile that share at least two key words with the line. Related in a task's More menu has up to 5 past meetings
-and Slack tasks related to its title and people (`shared/fixtures/related-to-task.json`).
+same profile that share at least two key words with the line.
 
 ### Meetings
 
@@ -396,7 +401,7 @@ and on the person's page, and count as raised once that meeting ends.
 - On a person's and a series' page each group shows 7 rows until Show all. Back from a meeting opened there returns to the
   same scroll place with the same groups open
 - A click on an action opens it on Tasks
-- An action's row menu has Edit (opens it on Tasks), Snooze, Not mine, Assign, New Linear issue, Copy as message and Delete
+- An action's row menu has Edit (opens it on Tasks), Move to tomorrow, Not mine, Assign, New Linear issue, Copy as message and Delete
 - On a meeting's page the row menu of a decision, an open question, or what someone took on has Make task and Raise with a
   person. A pinned text has Make task and Unpin
 - A meeting's row menu has Open, Open calendar, Open series and Copy as Markdown
@@ -443,7 +448,7 @@ To review also has the actions nobody took. There is no Not mine list, and a per
   meeting or an earlier one of its series was recorded in a room. After it the question is in the More menu
 - An event without other people or a call link opens a short Event page
 - An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine, an unassigned one left for Not mine; a long press
-  on the heading confirms or dismisses all of them. A long press on an action has Not mine, Assign, Snooze, Copy as message, New
+  on the heading confirms or dismisses all of them. A long press on an action has Not mine, Assign, Move, Copy as message, New
   Linear issue (opens Linear's form in the browser) and Delete with Undo; a tap opens its task
 - Show links, series and more on a meeting has what was decided and asked before it with related claims, the pinned texts, the links, Add an
   action, Series and people, Unassigned, Others took, Not mine, the Transcript and Ask about this meeting

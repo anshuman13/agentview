@@ -42,14 +42,8 @@ pub enum Cadence {
     Custom,
 }
 
-// The choices of the sheet's Repeat row.
-pub const REPEATS: [(Cadence, &str); 5] = [
-    (Cadence::Never, "None"),
-    (Cadence::Daily, "Daily"),
-    (Cadence::Weekdays, "Weekdays"),
-    (Cadence::Weekly, "Weekly"),
-    (Cadence::Monthly, "Monthly"),
-];
+// How a task can repeat from its menu.
+pub const REPEATS: [Cadence; 4] = [Cadence::Daily, Cadence::Weekdays, Cadence::Weekly, Cadence::Monthly];
 
 fn ordinal(n: i8) -> String {
     let end = match (n % 100, n % 10) {
@@ -196,6 +190,18 @@ pub fn cadence_line(c: Cadence, at: Option<&Zoned>, now: &Zoned) -> Option<Strin
     };
     let time = at.map_or((9, 0), |a| (a.hour(), a.minute()));
     Some(Rule { on, time }.line())
+}
+
+// The same rule in words, without its time: "Every Wednesday", "Every month on the 13th".
+pub fn cadence_words(c: Cadence, at: Option<&Zoned>, now: &Zoned) -> String {
+    let d = at.unwrap_or(now);
+    match c {
+        Cadence::Daily => "Every day".into(),
+        Cadence::Weekdays => "Every weekday".into(),
+        Cadence::Weekly => format!("Every {}", d.strftime("%A")),
+        Cadence::Monthly => format!("Every month on the {}", ordinal(d.day())),
+        Cadence::Never | Cadence::Custom => String::new(),
+    }
 }
 
 pub fn cadence_of(notes: &str, at: Option<&Zoned>, now: &Zoned) -> Cadence {

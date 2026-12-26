@@ -28,6 +28,7 @@ val ITEM_FIELDS = listOf(
     "meeting_id",
     "rolls",
     "rolled_from",
+    "moves",
     "rank",
     "draft",
     "spent",

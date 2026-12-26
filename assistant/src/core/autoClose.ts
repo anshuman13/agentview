@@ -1,8 +1,7 @@
 import type { Database } from 'bun:sqlite';
-import { AUTO_DONE, KEEP_OPEN, KEEP_OPEN_DAYS, WAS_UNASSIGNED } from '../../../shared/build/autoDone.js';
+import { AUTO_DONE, KEEP_OPEN, WAS_UNASSIGNED } from '../../../shared/build/autoDone.js';
 import type { Profile } from './db.js';
 import type { Change } from './sync.js';
-import { DAY } from '../../../shared/time.js';
 
 export type Closable = {
   id: string;
@@ -13,10 +12,8 @@ export type Closable = {
   field_times: string | null;
 };
 
-export function keptOpen(r: Pick<Closable, 'tags' | 'field_times'>, now: number) {
-  const times = JSON.parse(r.field_times ?? '{}') as Record<string, number>;
-  return (r.tags ?? '').split(' ').includes(KEEP_OPEN) && (times.tags ?? 0) > now - KEEP_OPEN_DAYS * DAY;
-}
+// You opened it again after it was closed for you, so only you close it now.
+export const keptOpen = (r: Pick<Closable, 'tags'>) => (r.tags ?? '').split(' ').includes(KEEP_OPEN);
 
 // Closes with the reason and evidence on the task and the auto-done tag, so the app shows "Closed by Mordin" and Undo.
 // The note is stamped just after the text's last change, not now, so a text edit typed offline before the close but
@@ -62,6 +59,6 @@ export function autoClose(
   url: string,
   now: number,
 ): Change | null {
-  if (!row || !from.includes(row.status) || keptOpen(row, now)) return null;
+  if (!row || !from.includes(row.status) || keptOpen(row)) return null;
   return closeChange(row, reason, url, now, 'done');
 }

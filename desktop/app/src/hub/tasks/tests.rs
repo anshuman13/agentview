@@ -2,10 +2,12 @@ use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::capture::parse_capture;
+use super::from::{asked_line, from_label};
+use super::moves::{date, first_due, moved_words, trail, when_words};
 use super::pages::{End, Page, Part, Show, View, page, row_end, row_line, week};
 use super::parts::{join_note, note_of};
 use super::repeat::{Cadence, cadence_line, cadence_of, move_rule, next_repeat, parse_repeat, skip_target};
-use super::rules::{add_check, task_origin, toggle_check};
+use super::rules::{add_check, closed_on, task_origin, toggle_check};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, toggle_token};
 use super::when::{due_when, parse_when, strip_when};
 use crate::time::{local, parse};
@@ -38,6 +40,60 @@ fn old_notes_say_mordin() {
 }
 
 #[test]
+fn why_mordin_closed_a_task() {
+    for c in list(&fixture("closed-by-codex")) {
+        let proof = closed_on(c["tags"].as_str().unwrap(), c["text"].as_str().unwrap());
+        let said = proof.map(|p| json!({ "label": "Closed by Mordin", "reason": p.reason, "url": p.url }));
+        assert_eq!(json!(said), c["expected"], "{}", c["name"]);
+    }
+}
+
+#[test]
+fn a_task_keeps_the_first_day_it_was_due() {
+    let fx = fixture("task-moves");
+    let now = ms(&fx["now"]).unwrap();
+    for c in list(&fx["cases"]) {
+        let mut row = json!({ "at": ms(&c["row"]["at"]), "rolled_from": ms(&c["row"]["rolled_from"]) });
+        if let Some(moves) = c["row"]["moves"].as_array() {
+            let mut moves = moves.clone();
+            for m in &mut moves {
+                for k in ["at", "from", "to"] {
+                    m[k] = json!(ms(&m[k]));
+                }
+            }
+            row["moves"] = json!(json!(moves).to_string());
+        }
+        let row = row.as_object().unwrap();
+        assert_eq!(
+            json!(first_due(row).map(|at| date(at, now))),
+            c["first"],
+            "{}",
+            c["name"]
+        );
+        let page = trail(row, c["title"].as_str().unwrap(), now)
+            .map(|t| json!({ "heading": t.heading, "says": t.says, "rows": t.rows }));
+        assert_eq!(json!(page), c["page"], "{}", c["name"]);
+    }
+    for c in list(&fx["when"]) {
+        let at = ms(&c["at"]);
+        assert_eq!(json!(when_words(at, now)), c["when"]);
+        assert_eq!(json!(moved_words(at, now)), c["said"]);
+    }
+}
+
+#[test]
+fn where_a_task_came_from() {
+    let fx = fixture("task-from");
+    let now = ms(&fx["now"]).unwrap();
+    for c in list(&fx["cases"]) {
+        let row = task(&c["row"]);
+        let meeting = (text(&row, "meeting_id") == "m1").then(|| "Shop sync".to_owned());
+        assert_eq!(json!(from_label(&row, meeting)), c["from"], "{}", c["name"]);
+        assert_eq!(json!(asked_line(&row, now)), c["asked"], "{}", c["name"]);
+    }
+}
+
+#[test]
 fn a_task_with_only_a_day_shows_no_clock_time() {
     let at = |s: &str| parse(s).unwrap();
     let now = at("2026-11-03T12:00");
@@ -59,7 +115,11 @@ fn task(v: &Value) -> Row {
             "closed" => "status",
             "assigned" => "assignee",
             _ => {
-                r[k] = if k == "at" { json!(ms(val)) } else { val.clone() };
+                r[k] = if k == "at" || k == "rolled_from" {
+                    json!(ms(val))
+                } else {
+                    val.clone()
+                };
                 continue;
             }
         };

@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageFrame
 import no.pradhan.agentview.nativeapp.ui.PageSheet
@@ -40,7 +41,7 @@ internal fun MemoryItemPage(f: Row, facts: List<Row>, act: MemoryActs, now: Long
     PageSheet(onClose) {
         PageFrame(
             onClose,
-            menu = { MemoryMenu(f, act, now, it, onClose) },
+            end = { MoreButton { MemoryMenu(f, act, now, it, onClose) } },
             buttons = { if (!act.readOnly) MemoryButtons(f, act, now, onClose) }
         ) {
             Text(

@@ -27,9 +27,8 @@ import no.pradhan.agentview.nativeapp.codex.askIn
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.codex.prepText
-import no.pradhan.agentview.nativeapp.codex.snoozeChoices
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.whenText
+import no.pradhan.agentview.nativeapp.codex.tasks.shiftsAt
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -226,7 +225,7 @@ internal fun ColumnScope.ActionMenu(r: Row, c: MeetingCtx, close: () -> Unit) {
     val uri = LocalUriHandler.current
     var sub by remember(r.key) { mutableStateOf<String?>(null) }
     if (sub == "assign") return AssignItems(r, c, close)
-    if (sub == "snooze") return SnoozeItems(r, c, close)
+    if (sub == "move") return MoveItems(r, c, close)
     val act = !c.hub.readOnly
     val items = actionMenu(r.status.orEmpty())
 
@@ -239,7 +238,7 @@ internal fun ColumnScope.ActionMenu(r: Row, c: MeetingCtx, close: () -> Unit) {
         item("Not mine", "circle-slash") { c.actions.dismiss(r, "Moved to Not mine") }
     }
     if (items.assign && act) MenuItem("Assign", "person", { sub = "assign" })
-    if (items.snooze && act) MenuItem("Snooze", "clock", { sub = "snooze" })
+    if (items.move && act) MenuItem("Move", "calendar", { sub = "move" })
     item("Copy as message", "copy") { copyText(draftFor(r, c.m), "Message") }
     if (r.status == "open") item("New Linear issue", "issues") { uri.openUri(linearIssue(r, c.m)) }
     if (act) {
@@ -264,10 +263,9 @@ private fun ColumnScope.AssignItems(r: Row, c: MeetingCtx, close: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.SnoozeItems(r: Row, c: MeetingCtx, close: () -> Unit) = snoozeChoices(c.now).forEach { s ->
-    val to = s.at(c.now, r.profile)
-    MenuItem("${s.label} · ${whenText(to, c.now)}", "clock", {
+private fun ColumnScope.MoveItems(r: Row, c: MeetingCtx, close: () -> Unit) = shiftsAt(c.now).forEach { shift ->
+    MenuItem(shift.label, "", {
         close()
-        c.actions.snooze(r, to)
+        c.actions.reschedule(listOf(r), shift.at(c.now), shift.said(c.now))
     })
 }

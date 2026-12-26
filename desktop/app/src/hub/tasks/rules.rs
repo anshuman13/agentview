@@ -2,12 +2,10 @@
 // `shared/fixtures` lists.
 use std::sync::LazyLock;
 
-use hubstore::sync::KEEP_OPEN;
+use hubstore::sync::{AUTO_DONE, KEEP_OPEN};
 use regex::Regex;
 
-use crate::time::{at_clock, at_hour, day_start, local};
-
-const DAY_MS: i64 = 86_400_000;
+use crate::time::{at_clock, at_hour, day_start};
 
 // Where a task came from: its meeting's title, or "Slack · <person>".
 // `said` is the task's title: a person it names stands there only.
@@ -41,18 +39,53 @@ pub fn task_origin(
 
 const MAYBE: &str = "maybe-done";
 const MAYBE_LINE: &str = "Maybe done: ";
+const CLOSED_LINE: &str = "Closed by the done check: ";
 
-// `shared/build/autoDone.ts`: why a task may be done already, without its link. None when nothing says so.
-pub fn maybe_done(tags: &str, notes: &str) -> Option<String> {
-    if !tags.split(' ').any(|t| t == MAYBE) {
-        return None;
-    }
-    let line = notes.lines().rev().find_map(|l| l.strip_prefix(MAYBE_LINE));
+// Whether the hub's done check wrote the line, which has its own place on the page.
+pub fn is_done_check(line: &str) -> bool {
+    line.starts_with(MAYBE_LINE) || line.starts_with(CLOSED_LINE)
+}
+
+// What a task was closed on, or may be done on: the hub's words and a link to where they come from.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Proof {
+    pub reason: String,
+    pub url: Option<String>,
+}
+
+fn proof(prefix: &str, notes: &str) -> Proof {
+    let line = notes.lines().rev().find_map(|l| l.strip_prefix(prefix));
     let line = line.unwrap_or("").trim();
-    Some(match line.rsplit_once(' ').unwrap_or(("", line)) {
-        (before, last) if last.starts_with("https://") || last.starts_with("http://") => before.trim().into(),
-        _ => line.into(),
-    })
+    match line.rsplit_once(' ').unwrap_or(("", line)) {
+        (before, last) if is_link(last) => Proof {
+            reason: before.trim().into(),
+            url: Some(last.into()),
+        },
+        _ => Proof {
+            reason: line.into(),
+            url: None,
+        },
+    }
+}
+
+pub fn is_link(url: &str) -> bool {
+    url.starts_with("https://") || url.starts_with("http://")
+}
+
+// `shared/build/autoDone.ts`: why Mordin closed a task. None when you did.
+pub fn closed_on(tags: &str, notes: &str) -> Option<Proof> {
+    let mordin = tags.split(' ').any(|t| t == AUTO_DONE);
+    mordin.then(|| proof(CLOSED_LINE, notes))
+}
+
+// `shared/build/autoDone.ts`: why a task may be done already. None when nothing says so.
+pub fn maybe_done(tags: &str, notes: &str) -> Option<Proof> {
+    tags.split(' ').any(|t| t == MAYBE).then(|| proof(MAYBE_LINE, notes))
+}
+
+// Whether you opened it again after Mordin closed it. It leaves such a task alone.
+pub fn kept_open(tags: &str) -> bool {
+    tags.split(' ').any(|t| t == KEEP_OPEN)
 }
 
 // The tags and note of such a task once you say it is not done. The done check then leaves it alone.
@@ -127,24 +160,6 @@ pub fn add_check(text: &str, label: &str) -> String {
             format!("{text}{gap}- [ ] {line}")
         }
     }
-}
-
-pub fn late_days(at: i64, now: i64) -> i64 {
-    ((day_start(now) - day_start(at)) as f64 / DAY_MS as f64).round() as i64
-}
-
-// 09:00 the next day; a work task skips the weekend.
-pub fn next_nine(now: i64, profile: &str) -> i64 {
-    let skip = if profile == "work" {
-        [0, 0, 0, 0, 0, 2, 1][local(now).weekday().to_sunday_zero_offset() as usize]
-    } else {
-        0
-    };
-    at_hour(now, 1 + skip, 9)
-}
-
-pub fn snooze_later_at(at: Option<i64>, now: i64, profile: &str) -> i64 {
-    next_nine(at.unwrap_or(0).max(now), profile)
 }
 
 // The same time of day on `day`, 09:00 for a task without a date; None when it is on that day already.

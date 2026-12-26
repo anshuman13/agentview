@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 use hubstore::sync::{AUTO_DONE, Row, parse_times, text};
 use regex::Regex;
 
+use super::moves::{date, first_due};
 use super::repeat::{is_repeat, repeat_words};
 use super::rules::{check_items, task_origin};
 use super::search::search_tasks;
@@ -195,7 +196,7 @@ pub fn day_name(at: i64, now: i64) -> String {
 }
 
 // How many days `to` is after `from`; a day of 23 or 25 hours counts as one.
-fn days_from(from: i64, to: i64) -> i64 {
+pub fn days_from(from: i64, to: i64) -> i64 {
     const DAY: i64 = 24 * 3_600_000;
     (day_start(to) - day_start(from) + DAY / 2).div_euclid(DAY)
 }
@@ -215,7 +216,7 @@ fn since_words(at: i64, now: i64) -> String {
         0 => "today".into(),
         1 => "yesterday".into(),
         2..WEEK => local(at).strftime("%A").to_string(),
-        _ => format!("{} {}", local(at).strftime("%-d"), month(at, now)),
+        _ => date(at, now),
     }
 }
 
@@ -520,6 +521,9 @@ pub fn row_line(r: &Row, end: End, now: i64, titles: impl Fn(&str) -> Option<Str
         let words = [Some(name.to_owned()).filter(|n| !n.is_empty()), since];
         let line = words.into_iter().flatten().collect::<Vec<_>>().join(", ");
         return (!line.is_empty()).then(|| capital(&line));
+    }
+    if let Some(first) = first_due(r) {
+        return Some(format!("First due {}", date(first, now)));
     }
     if asked(r) {
         let ready = draft_of(r).map_or("", |_| ", the answer is ready to send");

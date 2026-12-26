@@ -19,7 +19,7 @@ import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-private fun ms(y: Int, m: Int, d: Int, h: Int = 0, mi: Int = 0) = ZonedDateTime.of(
+internal fun ms(y: Int, m: Int, d: Int, h: Int = 0, mi: Int = 0) = ZonedDateTime.of(
     y,
     m,
     d,
@@ -121,8 +121,6 @@ class CodexLogicTest {
         assertEquals(ms(2026, 11, 9, 9), nextNine(ms(2026, 11, 6, 12), WORK))
         assertEquals(ms(2026, 11, 8, 9), nextNine(ms(2026, 11, 7, 23), PERSONAL))
         assertEquals(ms(2026, 11, 9, 9), snoozeLaterAt(ms(2026, 11, 8, 9), NOW, WORK))
-        assertEquals(ms(2026, 11, 7, 19), SNOOZES.first { it.label == "Tonight" }.at(NOW, WORK))
-        assertEquals(ms(2026, 11, 9, 9), SNOOZES.first { it.label == "Next week" }.at(NOW, WORK))
     }
 
     @Test fun readsTheDueTimeFromTypedText() {

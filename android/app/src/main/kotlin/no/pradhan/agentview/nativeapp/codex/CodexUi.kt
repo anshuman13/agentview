@@ -37,7 +37,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
 import no.pradhan.agentview.nativeapp.codex.overview.isAsk
 import no.pradhan.agentview.nativeapp.codex.search.checkLabel
 import no.pradhan.agentview.nativeapp.codex.search.matchHits
@@ -262,9 +261,9 @@ fun ColumnScope.TaskMenu(
 ) {
     val other = if (row.profile == WORK) PERSONAL else WORK
     val entries = ownerEntries(row, actions) +
-        taskMenu(row.status.orEmpty(), late).mapNotNull { whenEntry(it, row, actions) } + listOfNotNull(
+        whenEntries(row, late, actions) + listOfNotNull(
             onSelect?.let { MenuEntry("Select", "checklist", run = it) },
-            MenuEntry("Move to ${profileLabel(other)}", "arrow-swap") { actions.move(row, other) },
+            MenuEntry("Make it ${profileLabel(other).lowercase()}", "arrow-swap") { actions.move(row, other) },
             MenuEntry("Delete", "trash", danger = true) { actions.delete(row) }
         )
     MenuEntries(entries, dismiss)
@@ -279,13 +278,15 @@ private fun ownerEntries(row: Row, actions: TaskActions): List<MenuEntry> {
     )
 }
 
-// The entries of taskMenu that change when a task is up; tomorrow is its Later swipe.
-private fun whenEntry(key: String, row: Row, actions: TaskActions) = when (key) {
-    "moveToday" -> MenuEntry("Move to today", "arrow-up") { actions.moveToToday(listOf(row)) }
-    "snooze" -> MenuEntry("Snooze", "clock") { actions.snoozeLater(row) }
-    "notDone" -> MenuEntry("Not done", "discard") { actions.reopen(row) }
-    "restore" -> MenuEntry("Restore", "discard") { actions.restore(row) }
-    else -> null
+// What changes when a task is up. Any other day is in Move on its page.
+private fun whenEntries(row: Row, late: Boolean, actions: TaskActions): List<MenuEntry> = when {
+    isLive(row) -> listOfNotNull(
+        MenuEntry("Move to today", "arrow-up") { actions.moveToToday(listOf(row)) }.takeIf { late },
+        MenuEntry("Move to tomorrow", "calendar") { actions.later(row, nextNine(System.currentTimeMillis())) }
+    )
+    row.status == "done" -> listOf(MenuEntry("Not done", "discard") { actions.reopen(row) })
+    row.status == "dismissed" -> listOf(MenuEntry("Restore", "discard") { actions.restore(row) })
+    else -> emptyList()
 }
 
 // A row's due day is before today (web isLateRow).
@@ -339,6 +340,7 @@ private fun OneOfTwo(head: String, text: String, marks: List<IntRange>) {
 fun SelectionBar(
     count: Int,
     bulk: (BulkKind) -> Unit,
+    onMove: () -> Unit,
     exit: () -> Unit,
     modifier: Modifier = Modifier,
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null
@@ -351,8 +353,7 @@ fun SelectionBar(
         IconBtn("close", "Exit selection", exit)
         Text("$count selected", Modifier.weight(1f), color = av.fg, style = Type.callout)
         IconBtn("check", "Done", { bulk(BulkKind.Done) }, enabled = on)
-        IconBtn("calendar", "Tomorrow", { bulk(BulkKind.Tomorrow) }, enabled = on)
-        IconBtn("clock", "Snooze", { bulk(BulkKind.Snooze) }, enabled = on)
+        IconBtn("calendar", "Move", onMove, enabled = on)
         IconBtn("trash", "Delete", { bulk(BulkKind.Delete) }, enabled = on, tint = av.err)
         if (menu != null) MoreButton(content = menu)
     }

@@ -435,4 +435,25 @@ class CodexStoreTest {
         snacks[1].second!!()
         assertEquals(listOf(false, false), s.state.value.items.map { it.deleted })
     }
+
+    @Test fun aMoveTakesTheRuleAlongAndOneUndoTakesItBack() = runTest {
+        val pulled = reply(5, change("a", "one", "suggested", 100, 1), change("b", "two", "open", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)))
+        s.sync()
+        val rows = s.state.value.items
+        s.update(rows[0], mapOf("at" to ms(2026, 11, 7, 9), "text" to "Repeats: every saturday 09:00"))
+        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
+        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { NOW })
+        actions.reschedule(s.state.value.items.filter { it.id == "a" }, ms(2026, 11, 9, 15))
+        val moved = s.state.value.items.first { it.id == "a" }
+        assertEquals("Moved to Monday 15:00", snacks[0].first)
+        assertEquals("Repeats: every monday 15:00", moved.text)
+        assertEquals("open", moved.status)
+        snacks[0].second!!()
+        val back = s.state.value.items.first { it.id == "a" }
+        assertEquals("suggested" to ms(2026, 11, 7, 9), back.status to back.at)
+        assertEquals("Repeats: every saturday 09:00", back.text)
+        actions.reschedule(s.state.value.items, null)
+        assertEquals("2 tasks have no date now", snacks[1].first)
+    }
 }

@@ -1,5 +1,6 @@
 import type { Database, SQLQueryBindings } from 'bun:sqlite';
 import { DAY } from '../../../shared/time.js';
+import { moved, type Moved } from '../../../shared/tasks/moves.js';
 import { TABLES, currentVersion, isProfile, nextVersion, stmt, type Profile } from './db.js';
 
 export class SyncError extends Error {}
@@ -100,6 +101,7 @@ function applyValid(
 }
 
 type StoredRow = { version: number; updated_at: number; field_times: string | null; deleted: number };
+type StoredItem = StoredRow & Moved & { source: string | null };
 
 type Merge = {
   valuesToSet: Record<string, unknown>;
@@ -150,6 +152,16 @@ function mergeChange(change: Change, row: StoredRow | null, app: App | undefined
   return merge;
 }
 
+// A new due day is noted beside it, whichever app or job sent it, unless the change brings the list itself.
+function noteMove(change: Change, merge: Merge, row: StoredItem) {
+  if (!('at' in merge.valuesToSet) || 'moves' in change.fields || row.source === 'calendar') return;
+  const at = merge.fieldTimes.at;
+  const moves = JSON.stringify(moved(row, merge.valuesToSet.at, 'you', at));
+  if (moves === (row.moves ?? '[]')) return;
+  merge.valuesToSet.moves = moves;
+  merge.fieldTimes.moves = Math.max(at, (merge.fieldTimes.moves ?? 0) + 1);
+}
+
 function insertRow(db: Database, change: Change, merge: Merge, version: number, updatedAt: number) {
   const allColumns = [
     'id',
@@ -197,12 +209,14 @@ function capTimes(change: Change, now: number): Change {
 }
 
 function applyChange(db: Database, change: Change, app: App | undefined): number | null {
+  const due = change.table === 'items' ? ', source, at, rolled_from, moves' : '';
   const row = stmt(
     db,
-    `SELECT version, updated_at, field_times, deleted FROM ${change.table} WHERE id = ? AND profile = ?`,
-  ).get(change.id, change.profile) as StoredRow | null;
+    `SELECT version, updated_at, field_times, deleted${due} FROM ${change.table} WHERE id = ? AND profile = ?`,
+  ).get(change.id, change.profile) as StoredItem | null;
   const merge = mergeChange(change, row, app);
   if (!merge.hasChanges) return null;
+  if (row && due) noteMove(change, merge, row);
 
   const version = nextVersion(db);
   const updatedAt = Math.max(row?.updated_at ?? 0, change.updated_at);

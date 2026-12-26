@@ -1,16 +1,23 @@
 // The Tasks page over the hub copy: a few tasks for today and what comes next, and pages for the week, a day, all tasks
 // with one search and one filter, this week and later. All of today is Home's page. It has a selection with the bulk
-// bar, the editor sheet, a row menu, drag to another day in the week, Undo in the note, and keys
-// (j/k or Up/Down, Enter opens, d done, x selects, s snooze, Delete, n add, / search, w week, Escape; in the week also
-// Left/Right, with alt to move the task). An opened sheet takes the keys: d, s and Delete act on its task.
+// bar, a page for one task, a row menu, drag to another day in the week, Undo in the note, and keys
+// (j/k or Up/Down, Enter opens, d done, x selects, s moves, Delete, n add, / search, w week, Escape; in the week also
+// Left/Right, with alt to move the task). An opened task takes the keys: d, s and Delete act on it.
 pub(crate) mod actions;
+mod answer;
 pub(crate) mod capture;
+mod choices;
+mod date;
+mod from;
+mod moves;
 pub(crate) mod pages;
 pub(crate) mod parts;
 pub(crate) mod repeat;
 pub(crate) mod rules;
 pub(crate) mod search;
-mod sheet;
+mod shift;
+mod task;
+mod task_view;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -28,21 +35,27 @@ use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::Hub;
+use super::home::{OpenMeeting, sentence};
 use super::long::LongList;
 use super::memo::Memo;
+use super::memory::OpenSession;
 use super::rows::{deleted, key, live};
 use super::search::recent::Recents;
 use super::setup::ShowSettings;
 use super::undo::Note;
+use super::wiki::AskChat;
 use crate::held::Field;
 use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::time::{local, now_ms};
 use actions::{Bulk, Deed};
+use answer::{Answers, Went};
 use capture::{Capture, parse_capture};
+use choices::Choices;
+use date::DateDialog;
 use pages::{Lead, Page as Shows, Part, Show, View};
-use sheet::{CloseSheet, Sheet};
+use task::TaskPage;
 
 actions!(
     tasks,
@@ -56,7 +69,7 @@ actions!(
         OpenRow,
         ToggleDone,
         PickRow,
-        Snooze,
+        MoveTask,
         Remove,
         AddTask,
         SearchTasks,
@@ -71,11 +84,11 @@ actions!(
 const CONTEXT: &str = "TaskList";
 // The add and search fields are inside the list, so keys that type or delete text are left to them.
 const LIST_ONLY: &str = "TaskList && !Input";
-const SHEET: &str = "TaskSheet";
-const SHEET_ONLY: &str = "TaskSheet && !Input";
+const TASK: &str = "TaskPage";
+const TASK_ONLY: &str = "TaskPage && !Input";
 
 pub(super) fn bindings() -> Vec<KeyBinding> {
-    vec![
+    let list = [
         KeyBinding::new("j", NextRow, Some(LIST_ONLY)),
         KeyBinding::new("down", NextRow, Some(CONTEXT)),
         KeyBinding::new("k", PrevRow, Some(LIST_ONLY)),
@@ -88,7 +101,7 @@ pub(super) fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("space", OpenRow, Some(LIST_ONLY)),
         KeyBinding::new("d", ToggleDone, Some(LIST_ONLY)),
         KeyBinding::new("x", PickRow, Some(LIST_ONLY)),
-        KeyBinding::new("s", Snooze, Some(LIST_ONLY)),
+        KeyBinding::new("s", MoveTask, Some(LIST_ONLY)),
         KeyBinding::new("backspace", Remove, Some(LIST_ONLY)),
         KeyBinding::new("delete", Remove, Some(LIST_ONLY)),
         KeyBinding::new("n", AddTask, Some(LIST_ONLY)),
@@ -96,15 +109,19 @@ pub(super) fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("cmd-f", SearchTasks, Some(LIST_ONLY)),
         KeyBinding::new("w", ToggleWeek, Some(LIST_ONLY)),
         KeyBinding::new("escape", Cancel, Some(CONTEXT)),
-        KeyBinding::new("d", ToggleDone, Some(SHEET_ONLY)),
-        KeyBinding::new("s", Snooze, Some(SHEET_ONLY)),
-        KeyBinding::new("backspace", Remove, Some(SHEET_ONLY)),
-        KeyBinding::new("delete", Remove, Some(SHEET_ONLY)),
-        KeyBinding::new("enter", EditTitle, Some(SHEET_ONLY)),
-        KeyBinding::new("tab", NextField, Some(SHEET_ONLY)),
-        KeyBinding::new("shift-tab", PrevField, Some(SHEET_ONLY)),
-        KeyBinding::new("escape", Cancel, Some(SHEET_ONLY)),
-    ]
+        KeyBinding::new("d", ToggleDone, Some(TASK_ONLY)),
+        KeyBinding::new("s", MoveTask, Some(TASK_ONLY)),
+        KeyBinding::new("backspace", Remove, Some(TASK_ONLY)),
+        KeyBinding::new("delete", Remove, Some(TASK_ONLY)),
+        KeyBinding::new("enter", EditTitle, Some(TASK_ONLY)),
+        KeyBinding::new("tab", NextField, Some(TASK_ONLY)),
+        KeyBinding::new("shift-tab", PrevField, Some(TASK_ONLY)),
+        KeyBinding::new("escape", Cancel, Some(TASK_ONLY)),
+    ];
+    list.into_iter()
+        .chain(choices::bindings())
+        .chain(date::bindings())
+        .collect()
 }
 
 pub fn init(cx: &mut App) {
@@ -132,14 +149,20 @@ pub struct Tasks {
     adding: bool,
     picked: Option<HashSet<String>>,
     cursor: Option<String>,
-    sheet: Option<Entity<Sheet>>,
+    task: Option<Entity<TaskPage>>,
+    answers: Entity<Answers>,
+    // The note says that an answer goes out, and its Undo stops it.
+    sending: bool,
+    // The choices or the calendar over the page.
+    choosing: Option<(Entity<Choices>, Subscription)>,
+    dating: Option<(Entity<DateDialog>, Subscription)>,
     note: Note,
     list: LongList,
     // What the page computes from all rows, by the hub's stamp and the choices that change it.
     shown: Memo<Shown, Shows>,
     // The width the page has in the window, set by the shell.
     pub room: Pixels,
-    sheet_sub: Option<Subscription>,
+    task_sub: Option<Subscription>,
     _subs: Vec<Subscription>,
     _tick: Entity<Every>,
 }
@@ -150,6 +173,9 @@ pub fn pickable(r: &Row) -> bool {
 
 impl EventEmitter<AllOfToday> for Tasks {}
 impl EventEmitter<ShowSettings> for Tasks {}
+impl EventEmitter<OpenMeeting> for Tasks {}
+impl EventEmitter<OpenSession> for Tasks {}
+impl EventEmitter<AskChat> for Tasks {}
 
 // The page as Back and Forward keep it.
 fn view_name(view: View) -> String {
@@ -181,8 +207,22 @@ impl Tasks {
     pub fn new(hub: Entity<Hub>, recent: Entity<Recents>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| InputState::new(window, cx).placeholder("Find a task"));
         let add = cx.new(|cx| InputState::new(window, cx).placeholder("New task, like: call Ann friday 10 #home"));
+        let answers = cx.new(|_| Answers::new(hub.clone()));
         let subs = vec![
-            cx.observe(&hub, |_, _, cx| cx.notify()),
+            cx.observe_in(&hub, window, |t, _, window, cx| {
+                t.follow_task(window, cx);
+                cx.notify();
+            }),
+            cx.subscribe(&answers, |t, _, went: &Went, cx| {
+                match went {
+                    // Nothing is left to undo, so its line goes.
+                    Went::Out if t.sending => t.note.clear(),
+                    Went::Out => {}
+                    Went::Failed(why) => t.note.say(format!("{} It is still here.", sentence(why)), Vec::new()),
+                }
+                t.sending = false;
+                cx.notify();
+            }),
             cx.subscribe(&search, |_, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
                     cx.notify();
@@ -209,12 +249,16 @@ impl Tasks {
             adding: false,
             picked: None,
             cursor: None,
-            sheet: None,
+            task: None,
+            answers,
+            sending: false,
+            choosing: None,
+            dating: None,
             note: Note::default(),
             list: LongList::default(),
             shown: Memo::default(),
             room: px(0.),
-            sheet_sub: None,
+            task_sub: None,
             _subs: subs,
             _tick: tick,
         }
@@ -257,6 +301,7 @@ impl Tasks {
     // Writes an action's edits and says what it did, with an Undo.
     pub fn run(&mut self, deed: Deed, cx: &mut Context<Self>) {
         self.hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
+        self.sending = false;
         if !deed.said.is_empty() {
             self.note.say(deed.said, deed.changes);
         }
@@ -287,7 +332,7 @@ impl Tasks {
         if view == View::Today {
             return cx.emit(AllOfToday);
         }
-        self.leave_sheet(cx);
+        self.leave_task(cx);
         self.picked = None;
         if !matches!(view, View::All(_)) {
             self.search.update(cx, |i, cx| i.set_value("", window, cx));
@@ -341,21 +386,21 @@ impl Tasks {
         }
     }
 
-    fn leave_sheet(&mut self, cx: &mut Context<Self>) {
-        if let Some(old) = self.sheet.take() {
+    fn leave_task(&mut self, cx: &mut Context<Self>) {
+        if let Some(old) = self.task.take() {
             old.update(cx, |s, cx| s.save(cx));
         }
     }
 
-    // What hears the keys: the open sheet, else the list.
+    // What hears the keys: what is chosen over the page, the open task, else the list.
     pub fn takes_keys(&self, cx: &App) -> FocusHandle {
-        self.sheet.as_ref().map_or(&self.focus, |s| &s.read(cx).focus).clone()
-    }
-
-    fn in_sheet(&self, window: &Window, cx: &App) -> bool {
-        self.sheet
-            .as_ref()
-            .is_some_and(|s| s.read(cx).focus.contains_focused(window, cx))
+        if let Some((d, _)) = &self.dating {
+            return d.read(cx).focus.clone();
+        }
+        if let Some((c, _)) = &self.choosing {
+            return c.read(cx).focus.clone();
+        }
+        self.task.as_ref().map_or(&self.focus, |t| &t.read(cx).focus).clone()
     }
 
     pub fn open(&mut self, row: &Row, window: &mut Window, cx: &mut Context<Self>) {
@@ -370,24 +415,12 @@ impl Tasks {
         if let Some(q) = self.query(cx).filter(|q| !q.trim().is_empty()) {
             self.recent.update(cx, |r, cx| r.searched(&q, cx));
         }
-        self.leave_sheet(cx);
-        let sheet = cx.new(|cx| Sheet::new(self.hub.clone(), row, window, cx));
-        self.sheet_sub = Some(
-            cx.subscribe_in(&sheet, window, |t, sheet, close: &CloseSheet, window, cx| {
-                t.sheet = None;
-                if let Some(deed) = close.0.clone() {
-                    // The arrows may have moved on from the task of the sheet.
-                    t.cursor = Some(sheet.read(cx).key.clone());
-                    t.take_cursor(cx);
-                    t.run(deed, cx);
-                }
-                t.keep_card();
-                t.focus.focus(window, cx);
-                cx.notify();
-            }),
-        );
-        self.sheet = Some(sheet);
-        self.keep_card();
+        self.leave_task(cx);
+        let over = self.path().into_iter().chain([(self.title(), self.view)]).collect();
+        let of = (self.hub.clone(), self.answers.clone());
+        let page = cx.new(|cx| TaskPage::new(of, row, over, window, cx));
+        self.task_sub = Some(cx.subscribe_in(&page, window, Self::task_event));
+        self.task = Some(page);
         cx.notify();
     }
 
@@ -410,7 +443,7 @@ impl Tasks {
 
     pub fn save_typed(&self, cx: &mut Context<Self>) {
         self.add.stash(cx);
-        if let Some(s) = &self.sheet {
+        if let Some(s) = &self.task {
             s.update(cx, |s, cx| s.save(cx));
         }
     }
@@ -511,15 +544,15 @@ impl Tasks {
         }
     }
 
-    fn done_key(&mut self, _: &ToggleDone, window: &mut Window, cx: &mut Context<Self>) {
-        if self.picked.is_some() && !self.in_sheet(window, cx) {
+    fn done_key(&mut self, _: &ToggleDone, _: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() {
             self.bulk(Bulk::Done, cx);
             return;
         }
-        // The sheet stays, so a second press opens its task again.
-        if let Some(sheet) = self.sheet.clone() {
-            self.cursor = Some(sheet.read(cx).key.clone());
-            if let Some(r) = sheet.update(cx, |s, cx| s.saved(cx)) {
+        // The page stays, so a second press opens its task again.
+        if let Some(page) = self.task.clone() {
+            self.cursor = Some(page.read(cx).key.clone());
+            if let Some(r) = page.update(cx, |s, cx| s.saved(cx)) {
                 self.toggle_done(&r, cx);
             }
             return;
@@ -534,31 +567,13 @@ impl Tasks {
         }
     }
 
-    fn snooze_key(&mut self, _: &Snooze, window: &mut Window, cx: &mut Context<Self>) {
-        if self.picked.is_some() && !self.in_sheet(window, cx) {
-            self.bulk(Bulk::Snooze, cx);
-            return;
-        }
-        if let Some(sheet) = &self.sheet {
-            return sheet.update(cx, |s, cx| s.snooze(cx));
-        }
-        let Some(r) = self.cursor_row(cx) else {
-            return;
-        };
-        if !pickable(&r) {
-            return;
-        }
-        self.take_cursor(cx);
-        self.run(actions::snooze(&r, now_ms()), cx);
-    }
-
-    fn remove_key(&mut self, _: &Remove, window: &mut Window, cx: &mut Context<Self>) {
-        if self.picked.is_some() && !self.in_sheet(window, cx) {
+    fn remove_key(&mut self, _: &Remove, _: &mut Window, cx: &mut Context<Self>) {
+        if self.picked.is_some() {
             self.bulk(Bulk::Delete, cx);
             return;
         }
-        if let Some(sheet) = &self.sheet {
-            return sheet.update(cx, |s, cx| s.remove(cx));
+        if let Some(page) = &self.task {
+            return page.update(cx, |s, cx| s.remove(cx));
         }
         if let Some(r) = self.take_cursor(cx) {
             self.run(actions::remove(&r), cx);
@@ -613,7 +628,7 @@ impl Tasks {
     // The add field from another page, which an open task or a selection would hide.
     pub fn open_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.picked = None;
-        self.leave_sheet(cx);
+        self.leave_task(cx);
         self.start_add(window, cx);
     }
 
@@ -642,15 +657,18 @@ impl Tasks {
         self.week_opened(cx);
     }
 
-    // Escape steps back: the sheet that has the keys, the add field, the sheet, the selection, what is typed in the
-    // search, then the page.
+    // Escape steps back: the open task, the add field, the selection, what is typed in the search, then the page.
     pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.adding && !self.in_sheet(window, cx) {
+        if let Some(page) = self.task.clone() {
+            if page.update(cx, |p, cx| p.step_back(cx)) {
+                return;
+            }
+            page.update(cx, |p, cx| p.escape(window, cx));
+            self.task = None;
+            self.keep_card();
+        } else if self.adding {
             self.add.escape(window, cx);
             self.adding = false;
-        } else if let Some(s) = self.sheet.take() {
-            s.update(cx, |s, cx| s.escape(window, cx));
-            self.keep_card();
         } else if self.picked.is_some() {
             self.picked = None;
         } else if self.searching(cx) {
@@ -666,14 +684,18 @@ impl Tasks {
         self.cancel(window, cx);
     }
 
-    pub fn bulk(&mut self, kind: Bulk, cx: &mut Context<Self>) {
-        let Some(picked) = self.picked.take() else {
-            return;
-        };
-        let rows: Vec<Row> = live(self.hub.read(cx).rows("items"))
+    // The tasks of the selection that are still open.
+    fn picked_rows(&self, cx: &App) -> Vec<Row> {
+        let Some(picked) = &self.picked else { return Vec::new() };
+        live(self.hub.read(cx).rows("items"))
             .filter(|r| pickable(r) && picked.contains(&key(r)))
             .cloned()
-            .collect();
+            .collect()
+    }
+
+    pub fn bulk(&mut self, kind: Bulk, cx: &mut Context<Self>) {
+        let rows = self.picked_rows(cx);
+        self.picked = None;
         if rows.is_empty() {
             cx.notify();
             return;
@@ -685,7 +707,7 @@ impl Tasks {
     // What shows, for Back and Forward.
     pub fn place(&self, cx: &App) -> Spot {
         let view = view_name(self.view);
-        match &self.sheet {
+        match &self.task {
             Some(s) => Spot::new(&[&view, &s.read(cx).key], self.list.at()),
             None => Spot::new(&[&view], self.list.at()),
         }
@@ -703,12 +725,12 @@ impl Tasks {
             self.show(view, window, cx);
         }
         match row.flatten() {
-            Some(row) if self.sheet.as_ref().is_none_or(|s| s.read(cx).key != key(&row)) => {
+            Some(row) if self.task.as_ref().is_none_or(|s| s.read(cx).key != key(&row)) => {
                 self.picked = None;
                 self.open(&row, window, cx);
             }
-            None if self.sheet.is_some() => {
-                self.leave_sheet(cx);
+            None if self.task.is_some() => {
+                self.leave_task(cx);
                 self.keep_card();
                 self.focus.focus(window, cx);
             }
@@ -735,7 +757,9 @@ impl Tasks {
             "folds": shows.folds.iter().map(|f| f.0).collect::<Vec<_>>(),
             "cursor": self.cursor,
             "picked": self.picked.as_ref().map(HashSet::len),
-            "sheet": self.sheet.as_ref().map(|s| s.read(cx).bridge_state(cx)),
+            "task": self.task.as_ref().map(|s| s.read(cx).bridge_state(cx)),
+            "choices": self.choosing.as_ref().map(|c| c.0.read(cx).labels()),
+            "date": self.dating.is_some(),
             "adding": self.adding,
             "typed": self.add.text(cx),
             "note": self.note.text,

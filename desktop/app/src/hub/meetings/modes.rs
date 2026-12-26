@@ -14,7 +14,7 @@ use crate::hub::home::OpenTask;
 use crate::hub::long::in_column;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::search::{self, Open};
-use crate::hub::tasks::actions;
+use crate::hub::tasks::actions::{self, Shift};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::wiki::index::ago;
 use crate::hub::wiki::rules::page_of;
@@ -230,10 +230,10 @@ impl Meetings {
         }
         if text(r, "status") != "done" {
             let row = r.clone();
-            let snooze = move |p: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
-                p.run(actions::snooze(&row, now_ms()), cx);
+            let later = move |p: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
+                p.run(Shift::Tomorrow.deed(std::slice::from_ref(&row), now_ms()), cx);
             };
-            out.push(self.entry("Snooze", "history", snooze, cx));
+            out.push(self.entry("Move to tomorrow", "calendar", later, cx));
         }
         let row = r.clone();
         out.push(

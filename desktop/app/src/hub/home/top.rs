@@ -111,7 +111,8 @@ pub fn plain(key: String, kind: Kind, at: i64) -> Need {
 // Why a task that is open may be done.
 fn unsure(r: &Row) -> Option<String> {
     let open = !deleted(r) && matches!(text(r, "status"), "open" | "suggested");
-    open.then(|| maybe_done(text(r, "tags"), text(r, "text")))?
+    let proof = open.then(|| maybe_done(text(r, "tags"), text(r, "text")))??;
+    Some(proof.reason)
 }
 
 // What needs you among the tasks. The people of `same` are one card, and who asks for more comes right after it.

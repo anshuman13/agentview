@@ -25,11 +25,11 @@ pub struct Entry {
     icon: &'static str,
     danger: bool,
     // Starts a new part of the menu, with a line above.
-    apart: bool,
-    on: bool,
+    pub apart: bool,
+    pub on: bool,
     lead: Option<Lead>,
     // Muted text at the end.
-    note: SharedString,
+    pub note: SharedString,
     act: Act,
 }
 
@@ -77,6 +77,10 @@ impl Entry {
     pub fn apart(mut self) -> Self {
         self.apart = true;
         self
+    }
+
+    pub fn run(&self, window: &mut Window, cx: &mut App) {
+        (self.act)(window, cx);
     }
 }
 

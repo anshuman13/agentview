@@ -49,7 +49,6 @@ private class FakeHub(var body: String) : AssistantRemote {
     override suspend fun replyHistory(who: String) = ""
     override suspend fun sendReply(id: String, edited: Boolean, text: String?) = ""
     override suspend fun sendMail(profile: String, id: String, text: String) = ""
-    override suspend fun skipAsk(id: String) = Unit
 }
 
 private class FakeStops(private val hub: FakeHub, var last: String? = null) : SlackStops {

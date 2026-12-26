@@ -317,7 +317,7 @@ pub struct Reopen {
 }
 
 // Reopening or restoring a task the done check closed swaps its auto-done tag for keep-open, so the check leaves it
-// open for 14 days (`shared/build/autoDone.ts`).
+// open for good (`shared/build/autoDone.ts`).
 pub fn reopen_patch(tags: Option<&str>, status: &str) -> Reopen {
     let list: Vec<&str> = tags.unwrap_or("").split(' ').filter(|t| !t.is_empty()).collect();
     if !list.contains(&AUTO_DONE) {

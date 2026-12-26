@@ -97,7 +97,9 @@ import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskPicks
 import no.pradhan.agentview.nativeapp.codex.tasks.TasksPage
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
+import no.pradhan.agentview.nativeapp.codex.tasks.noteOf
 import no.pradhan.agentview.nativeapp.codex.tasks.routeOf
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.thread.BriefLinks
 import no.pradhan.agentview.nativeapp.codex.thread.BriefSheet
 import no.pradhan.agentview.nativeapp.codex.thread.CardDoes
@@ -678,24 +680,24 @@ private fun CodexSheetsHost(
 ) {
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
-    var chatText by remember { mutableStateOf<((String?) -> String)?>(null) }
-    val askAbout: (Row) -> Unit = { r -> hub.askCodex(askIn(st, "Help me with this item.", r.profile, r), r.profile) }
+    val give: (Row) -> Unit = { r ->
+        hub.askCodex(taskChatPrompt(r.id, taskTitle(r), noteOf(r.text.orEmpty()), r.sourceUrl), r.profile)
+    }
     editing?.let { row ->
         val from = taskMeeting(row, st.meetings)
-        EditorSheet(hub, row, st.items, st.meetings, now, actions, ops.replies, from, {
+        EditorSheet(hub, row, now, actions, ops.replies, from, {
             nav.push(
                 "meeting:${it.key}"
             )
-        }, askAbout, { chatText = it }, { id ->
+        }, give, { id ->
             scope.launch {
                 if (hub.openSaved(id)) {
                     nav.editKey = null
                     hub.link.value = DeepLink(view = "agents")
                 }
             }
-        }) { nav.editKey = null }
+        }, snack) { nav.editKey = null }
     }
-    chatText?.let { text -> NewSessionSheet(hub, text) { chatText = null } }
     if (nav.adding) {
         AddSheet(hub, profile, now, nav.addDay, {
             nav.adding = false

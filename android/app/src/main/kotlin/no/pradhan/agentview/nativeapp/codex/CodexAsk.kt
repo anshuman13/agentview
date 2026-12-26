@@ -97,7 +97,6 @@ fun askText(
     question: String,
     profile: String,
     items: List<Row>,
-    about: Row? = null,
     meetings: List<Row> = emptyList(),
     now: Long = System.currentTimeMillis()
 ): String {
@@ -106,7 +105,6 @@ fun askText(
     val others = if (personal) emptyList() else othersText(meetings, now)
     return listOfNotNull(
         question,
-        about?.let { "\nAbout this item:\n${line(it)}${it.text?.let { t -> "\n$t" } ?: ""}" },
         if (open.isNotEmpty()) "\nMy open items in Mordin:\n${open.joinToString("\n") { line(it) }}" else null,
         if (others.isNotEmpty()) "\nWhat others took on in recent meetings:\n${others.joinToString("\n")}" else null,
         if (personal) {
@@ -129,8 +127,8 @@ fun askText(
     ).joinToString("\n")
 }
 
-fun askIn(st: CodexState, q: String, p: String, about: Row? = null) =
-    askText(q, p, st.items.filter { it.profile == p }, about, st.meetings.filter { it.profile == p })
+fun askIn(st: CodexState, q: String, p: String) =
+    askText(q, p, st.items.filter { it.profile == p }, st.meetings.filter { it.profile == p })
 
 // Ask Claude about a meeting; shared/fixtures/meeting-ask.json holds the
 // texts.
@@ -189,26 +187,13 @@ fun prepText(m: Row, now: Long): String {
         "and docs, and what is still open from the last time we met."
 }
 
-// The first message of a chat started from a task.
-fun taskChatPrompt(
-    id: String?,
-    status: String?,
-    title: String?,
-    text: String?,
-    sourceUrl: String?,
-    sameProfile: Boolean = false
-) =
-    listOf(
-        title,
-        text,
-        sourceUrl,
-        if (!id.isNullOrEmpty() && status != "note" && sameProfile) {
-            "Mekk task [$id]. When the work is done, set its status to done with mcp__agentview__data_write."
-        } else {
-            null
-        }
-    )
-        .mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString("\n\n")
+// The first message of the chat that works on a task. You say yourself when the task is done.
+fun taskChatPrompt(id: String?, title: String?, text: String?, sourceUrl: String?) = listOf(
+    title,
+    text,
+    sourceUrl,
+    id?.let { "Mekk task [$it]. Leave it open when the work is done: I decide whether it is done." }
+).mapNotNull { it?.trim()?.ifEmpty { null } }.joinToString("\n\n")
 
 // The saved chat id of a ?session= link, else null.
 fun chatSessionOf(url: String?): String? =

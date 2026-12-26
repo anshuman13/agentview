@@ -191,9 +191,6 @@ class Api(
     suspend fun assistantSync(
         body: String
     ): String = call(url("/api/assistant/sync").post(body.toRequestBody(json))).decodeToString()
-    suspend fun parseTask(
-        body: String
-    ): String = call(url("/api/assistant/parse").post(body.toRequestBody(json)), quick).decodeToString()
 
     override suspend fun autopilot(patch: String?): String = call(
         url("/api/assistant/autopilot").let { if (patch == null) it else it.post(patch.toRequestBody(json)) }
@@ -248,10 +245,6 @@ class Api(
             put("text", text)
         }
         return call(url("/api/assistant/draft/change").post(body.toString().toRequestBody(json)), slow).decodeToString()
-    }
-
-    override suspend fun skipAsk(id: String) {
-        call(url("/api/assistant/slack/skip?id=${enc(id)}").post("".toRequestBody()))
     }
 
     suspend fun readTranscript(profile: String, id: String, instructions: String? = null): Int {

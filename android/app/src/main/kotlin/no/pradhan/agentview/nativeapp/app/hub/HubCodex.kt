@@ -5,8 +5,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.share.SharedItem
@@ -161,16 +159,3 @@ private fun Hub.savedToMemory(claim: RememberedClaim?) {
         Undoable(if (claim.replaced) "Saved to Memory, replacing a similar claim" else "Saved to Memory", claim.undo)
     )
 }
-
-// The hub's /parse reply.
-@Serializable class ParsedTask(val title: String, val details: String? = null, val at: Long? = null)
-
-suspend fun Hub.parseTask(text: String, profile: String): ParsedTask =
-    protocolJson.decodeFromString(
-        api.parseTask(
-            buildJsonObject {
-                put("profile", profile)
-                put("text", text)
-            }.toString()
-        )
-    )

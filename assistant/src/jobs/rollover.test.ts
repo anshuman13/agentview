@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { applyChanges } from '../core/sync.js';
+import { movesOf } from '../../../shared/tasks/moves.js';
+import { applyChanges, exchange } from '../core/sync.js';
 import { rollOver } from './rollover.js';
 
 const at = (d: number, h: number) => new Date(2026, 9, d, h).getTime();
@@ -53,4 +54,54 @@ test('does not count weekend days toward review', () => {
   item(db, 'a', { at: at(23, 14) });
   for (const d of [24, 25, 26]) rollOver(db, at(d, 1));
   expect(get(db, 'a')).toEqual({ at: at(26, 14), rolls: 1, rolled_from: at(23, 14), status: 'open' });
+});
+
+test('keeps the first due day through several moves', () => {
+  const db = openDb(':memory:');
+  item(db, 'a', { at: at(5, 9) });
+  const moves = () => movesOf((db.prepare("SELECT moves FROM items WHERE id = 'a'").get() as { moves: string }).moves);
+  const move = (to: number | null, when: number) =>
+    exchange(
+      db,
+      0,
+      [
+        {
+          table: 'items',
+          id: 'a',
+          profile: 'work',
+          updated_at: when,
+          fields: { at: to, rolls: null, rolled_from: null },
+        },
+      ],
+      'mac',
+    );
+  for (const d of [6, 7]) rollOver(db, at(d, 1));
+  expect(moves()).toEqual([{ at: at(6, 1), from: at(5, 9), to: at(7, 9), by: 'mekk', times: 2 }]);
+  move(at(7, 15), at(7, 10));
+  expect(moves()).toHaveLength(1);
+  move(at(12, 9), at(7, 11));
+  move(null, at(8, 11));
+  move(at(14, 9), at(8, 12));
+  expect(moves().map((m) => [m.by, m.from, m.to])).toEqual([
+    ['mekk', at(5, 9), at(7, 9)],
+    ['you', at(7, 15), at(12, 9)],
+    ['you', at(12, 9), null],
+    ['you', null, at(14, 9)],
+  ]);
+  move(at(20, 9), at(9, 9));
+  move(at(14, 9), at(9, 9) + 5000);
+  expect(moves()).toHaveLength(4);
+  expect(moves()[0].from).toBe(at(5, 9));
+});
+
+test('a task that rolled before moves were kept has its first day', () => {
+  const db = openDb(':memory:');
+  item(db, 'a', { at: at(9, 9), rolls: 2, rolled_from: at(7, 9) });
+  item(db, 'new', { at: null });
+  for (const id of ['a', 'new'])
+    applyChanges(db, [{ table: 'items', id, profile: 'work', updated_at: at(9, 10), fields: { at: at(15, 9) } }]);
+  const first = (id: string) =>
+    movesOf((db.prepare('SELECT moves FROM items WHERE id = ?').get(id) as { moves: string | null }).moves)[0]?.from;
+  expect(first('a')).toBe(at(7, 9));
+  expect(first('new')).toBeUndefined();
 });

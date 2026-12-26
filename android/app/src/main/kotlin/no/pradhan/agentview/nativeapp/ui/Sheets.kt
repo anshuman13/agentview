@@ -344,14 +344,16 @@ fun PageSheet(
     DisableSelection { sheet.content() }
 }
 
-// An item's page: Close and the More menu over content that scrolls, and the buttons fixed at the bottom. The page has
-// no title of its own, because the item's title is its heading.
+// An item's page: Close, or Back when it leads on from a list or another page, and what end holds over content that
+// scrolls, and the buttons fixed at the bottom. The page has no title of its own, because the item's title is its
+// heading.
 @Composable
 fun PageFrame(
     onClose: () -> Unit,
-    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
-    buttons: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
+    back: Boolean = false,
+    end: @Composable () -> Unit = {},
+    buttons: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) = Column(modifier.fillMaxHeight()) {
     Row(
@@ -359,14 +361,18 @@ fun PageFrame(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        IconBtn("close", "Close", onClose, tint = av.fg)
-        MoreButton(content = menu)
+        if (back) {
+            IconBtn("arrow-left", "Back", onClose, tint = av.fg)
+        } else {
+            IconBtn("close", "Close", onClose, tint = av.fg)
+        }
+        end()
     }
     Column(
         Modifier.weight(1f).scrollInSheet().padding(bottom = Tokens.sp8),
         content = content
     )
-    ButtonRow(Modifier.padding(vertical = Tokens.sp6), buttons)
+    if (buttons != null) ButtonRow(Modifier.padding(vertical = Tokens.sp6), buttons)
 }
 
 // For a sheet that hosts its own scrolling list (a file): drags and flings inside never move the sheet; the handle and

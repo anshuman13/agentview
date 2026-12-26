@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
 import { DAY, HOUR } from '../../../shared/time.js';
 import {
@@ -73,32 +72,11 @@ test('a task the rollover sent back to review is picked, one the user then edite
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['demoted']);
 });
 
-test('leaves a task the user reopened after the check closed it for 14 days', () => {
+test('leaves a task the user reopened after the check closed it, however long ago', () => {
   const db = openDb(':memory:');
-  item(db, 'kept', { tags: 'work' }, NOW - 20 * DAY);
-  applyChanges(db, [
-    {
-      table: 'items',
-      id: 'kept',
-      profile: 'work',
-      updated_at: NOW - 10 * DAY,
-      fields: { status: 'open', tags: 'work keep-open' },
-    },
-  ]);
-  item(db, 'expired', {}, NOW - 20 * DAY);
-  applyChanges(db, [
-    {
-      table: 'items',
-      id: 'expired',
-      profile: 'work',
-      updated_at: NOW - 15 * DAY,
-      fields: { status: 'open', tags: 'keep-open' },
-    },
-  ]);
-  expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['expired']);
-  const [task] = pickTasks(db, 'work', NOW);
-  applyChanges(db, [closeChange(task, 'Sent.', 'https://x/1', NOW)]);
-  expect(get(db, 'expired').tags).toBe('auto-done');
+  item(db, 'other', {}, NOW - 20 * DAY);
+  item(db, 'kept', { tags: 'work keep-open' }, NOW - 200 * DAY);
+  expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['other']);
 });
 
 test('sends unchecked tasks first, then the oldest check, at most the cap', () => {

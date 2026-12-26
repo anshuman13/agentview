@@ -119,7 +119,6 @@ internal class FakeRemote : AssistantRemote {
         calls.add("ask:$id:$text")
         return answer
     }
-    override suspend fun skipAsk(id: String) { calls.add("skip:$id") }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

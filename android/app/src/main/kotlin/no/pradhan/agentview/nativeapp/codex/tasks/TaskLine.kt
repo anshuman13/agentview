@@ -51,7 +51,7 @@ private fun sinceWords(at: Long, now: Long) = when (-daysFrom(at, now)) {
     0L -> "today"
     1L -> "yesterday"
     in 2 until DAYS_PER_WEEK -> dayIn(at, at, "EEEE")
-    else -> dayIn(at, now, "d MMMM")
+    else -> longDate(at, now)
 }
 
 private fun waitLine(row: Row, now: Long): String {
@@ -64,9 +64,11 @@ private fun waitLine(row: Row, now: Long): String {
 fun taskLine(row: Row, end: End, now: Long, titles: (String) -> String?): String {
     val steps = checkItems(row.text)
     val parts = taskMetaParts(row, titles)
+    val first = firstDue(row)
     return when {
         isClosed(row) -> closedByCodex(row.tags, row.text)?.label.orEmpty()
         end == End.Waits -> waitLine(row, now)
+        first != null -> "First due ${longDate(first, now)}"
         asked(row) -> askWho(row) + if (replyDrafts(row).isEmpty()) "" else ", the answer is ready to send"
         steps.isNotEmpty() -> "${steps.count { it.done }} of ${steps.size} steps"
         isRepeat(row.text) -> repeatWords(row.text.orEmpty())

@@ -2,11 +2,14 @@ package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.json.JsonNull
 import no.pradhan.agentview.nativeapp.codex.tasks.isRepeat
+import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
+import no.pradhan.agentview.nativeapp.codex.tasks.movedWords
 import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.plural
 
 // Each action edits through the store and offers one undo.
-private val UNROLL = mapOf("rolls" to null, "rolled_from" to null)
+private val UNROLL = mapOf<String, Any?>("rolls" to null, "rolled_from" to null)
 
 // A reschedule to a future day starts over, so it clears the rollover history.
 fun unrollFor(at: Long?, now: Long): Map<String, Any?> = if (at != null && at >= dayEnd(now)) UNROLL else emptyMap()
@@ -24,7 +27,7 @@ fun withRule(text: String, rule: String?): String {
     return if (rule != null) (if (rest.isNotEmpty()) "$rule\n$rest" else rule) else rest
 }
 
-enum class BulkKind { Done, Tomorrow, Snooze, Delete }
+enum class BulkKind { Done, Delete }
 
 private class Applied(val row: Row, val patch: Map<String, Any?>, val before: Map<String, Any?>, val made: Row?)
 
@@ -84,21 +87,18 @@ private fun noteLine(label: String, prefix: String, text: String?): ClosedByCode
     return ClosedByCodex(label, m?.groupValues?.get(1) ?: line, m?.groupValues?.get(2))
 }
 
-data class ClosedMeta(val text: String, val url: String?)
-
-// "Closed by Mordin · <reason>" and the evidence link on a done or dismissed task the done
-// check closed, "Maybe done · <reason>" and the link on an open one whose done verdict the evidence rule turned down.
-fun closedMeta(row: Row): ClosedMeta? {
-    val closed = row.status == "done" || row.status == "dismissed"
-    val c = (if (closed) closedByCodex(row.tags, row.text) else maybeDone(row.tags, row.text)) ?: return null
-    return ClosedMeta(if (c.reason.isNotEmpty()) "${c.label} · ${c.reason}" else c.label, c.url)
-}
-
 fun movedToTodayText(n: Int) = if (n == 1) "Moved to Today" else "Moved $n to Today"
 
 const val NOT_MINE = "Marked as not mine"
 const val NOTED = "Saved as a note"
 const val NOTE_FAILED = "Could not save the note. The item is still here."
+
+// "Moved to tomorrow" for one task, "Moved 3 tasks to tomorrow" for more.
+private fun movedMany(said: String, n: Int) = when {
+    n == 1 -> said
+    said.startsWith("Moved ") -> "Moved $n tasks ${said.removePrefix("Moved ")}"
+    else -> "$n tasks have no date now"
+}
 
 class TaskActions(
     private val store: CodexStore,
@@ -114,7 +114,7 @@ class TaskActions(
         if (store.add(r)) snack(text) { store.update(r, mapOf("deleted" to true)) }
     }
 
-    fun done(r: Row, said: String = "Done") {
+    fun done(r: Row, said: String = "${taskTitle(r)} is done") {
         val next = nextRepeat(r, now(), store.state.value.items)
         if (next == null) {
             if (store.update(
@@ -135,33 +135,31 @@ class TaskActions(
     }
 
     fun toTask(r: Row) = change(r, mapOf("status" to "open") + unrollFor(r.at, now()), "Moved to Today")
-    fun reopen(r: Row) = change(r, reopenPatch(r.str("tags")), "Moved back to Today")
+    fun reopen(r: Row) = change(r, reopenPatch(r.str("tags")), "Open again")
     fun notDone(r: Row, text: String? = r.str("text")) = change(r, notDonePatch(r.str("tags"), text), "Kept open")
-    fun snooze(
-        r: Row,
-        at: Long
-    ) = change(r, mapOf("at" to at) + unrollFor(at, now()), "Snoozed to ${whenText(at, now())}")
-    fun tomorrow(r: Row) {
-        val at = nextNine(now(), r.profile)
-        change(r, mapOf("at" to at, "rolls" to null, "rolled_from" to null), "Moved to ${whenText(at, now())}")
+
+    // To another due time, with the rule of a task that repeats. A task that was not confirmed yet is yours with it.
+    fun reschedule(rows: List<Row>, at: Long?, said: String = movedWords(at, now())) {
+        val t = now()
+        val moved = rows.mapNotNull { r ->
+            val patch = buildMap {
+                put("at", at)
+                putAll(unrollFor(at, t))
+                moveRule(r.text, r.at, at, t)?.let { put("text", it) }
+                if (at != null && r.status == "suggested") putAll(acceptPatch(r))
+            }
+            Applied(r, patch, patch.keys.associateWith { r.col(it) }, null).takeIf { store.update(r, patch) }
+        }
+        if (moved.isEmpty()) return
+        snack(movedMany(said, moved.size)) { takeBack(moved) }
     }
 
-    // A task you put off is yours, so one that was not confirmed yet is confirmed with it.
-    fun later(r: Row, at: Long) = if (r.status == "suggested") {
-        change(r, acceptPatch(r) + mapOf("at" to at) + unrollFor(at, now()), "Snoozed to ${whenText(at, now())}")
-    } else {
-        snooze(r, at)
-    }
+    fun later(r: Row, at: Long) = reschedule(listOf(r), at)
     fun snoozeLater(r: Row) = later(r, snoozeLaterAt(r.at, now(), r.profile))
-    fun due(
-        r: Row,
-        at: Long?,
-        text: String? = null
-    ) = change(
-        r,
-        mapOf("at" to at) + unrollFor(at, now()) + (if (text != null) mapOf("text" to text) else emptyMap()),
-        if (at == null) "Due time cleared" else "Due ${whenText(at, now())}"
-    )
+
+    // A repeating task goes on to its next time without being done, which starts its history over.
+    fun skip(r: Row, to: Long) =
+        change(r, mapOf("at" to to, "moves" to null) + UNROLL, "Skipped · next ${whenText(to, now())}")
 
     // One action on every selected task with one snack and one undo; undo skips a row edited since.
     fun bulk(rows: List<Row>, kind: BulkKind) {
@@ -177,12 +175,6 @@ class TaskActions(
                     }
                     mapOf("status" to "done")
                 }
-                BulkKind.Tomorrow -> mapOf<String, Any?>("at" to nextNine(t, r.profile)) + UNROLL
-                BulkKind.Snooze -> snoozeLaterAt(
-                    r.at,
-                    t,
-                    r.profile
-                ).let { mapOf<String, Any?>("at" to it) + unrollFor(it, t) }
                 BulkKind.Delete -> mapOf("deleted" to true)
             }
             val before = patch.keys.associateWith { r.col(it) }
@@ -196,22 +188,25 @@ class TaskActions(
         }
         val n = applied.size
         if (n == 0) return
-        val first = rows.first()
         val text = when (kind) {
             BulkKind.Done -> "Done ${plural(n, "task")}"
-            BulkKind.Tomorrow -> "Moved ${plural(n, "task")} to ${whenText(nextNine(t, first.profile), t)}"
-            BulkKind.Snooze -> "Snoozed ${plural(n, "task")}"
             BulkKind.Delete -> "Deleted ${plural(n, "task")}"
         }
         snack(text) {
-            for (a in applied) {
-                val cur = store.current(a.row)
-                if (!cur.matches(a.patch)) continue
-                store.update(cur, a.before)
-                a.made?.let { store.update(it, mapOf("deleted" to true)) }
-            }
+            takeBack(applied)
         }
     }
+
+    // A row that was changed since keeps that change.
+    private fun takeBack(applied: List<Applied>) {
+        for (a in applied) {
+            val cur = store.current(a.row)
+            if (!cur.matches(a.patch)) continue
+            store.update(cur, a.before)
+            a.made?.let { store.update(it, mapOf("deleted" to true)) }
+        }
+    }
+
     fun delete(r: Row) = change(r, mapOf("deleted" to true), "Deleted")
     fun accept(r: Row) = change(r, acceptPatch(r), "Added to Today")
     fun restore(r: Row) = reopenPatch(r.str("tags"), "suggested").let { change(r, it, restoreToast(it["status"])) }
@@ -294,7 +289,7 @@ class TaskActions(
 
     fun move(r: Row, to: String) {
         if (!store.move(r, to)) return
-        snack("Moved to ${if (to == WORK) "Work" else "Personal"}") {
+        snack("${profileLabel(to)} now") {
             val there = store.state.value.items.firstOrNull { it.profile == to && it.id == r.id }
                 ?: r.copy(profile = to)
             store.move(there, r.profile, r.str("goal"))

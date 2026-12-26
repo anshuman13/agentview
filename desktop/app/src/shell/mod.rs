@@ -497,12 +497,24 @@ impl Shell {
             }),
             cx.subscribe(&update, |s, _, ask: &Restart, cx| s.restart(ask.quiet, cx)),
             cx.subscribe_in(&home, window, |s, _, open: &OpenMeeting, window, cx| {
-                s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
-                let view = meetings::View::Meeting(open.0.clone());
-                s.meetings.update(cx, |m, cx| {
-                    m.visiting = true;
-                    m.go(view, window, cx);
-                });
+                s.visit_meeting(open, window, cx)
+            }),
+            cx.subscribe_in(&tasks, window, |s, _, open: &OpenMeeting, window, cx| {
+                s.visit_meeting(open, window, cx)
+            }),
+            cx.subscribe(&tasks, |s, _, open: &OpenSession, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
+            }),
+            // The task stays, with the chat that works on it beside it.
+            cx.subscribe_in(&tasks, window, |s, _, ask: &AskChat, window, cx| {
+                let sent = s
+                    .store
+                    .update(cx, |s, cx| s.ask(ask.text.clone(), &ask.profile, None, cx));
+                cx.spawn_in(window, async move |this, cx| {
+                    let sent = sent.await;
+                    let _ = this.update(cx, |s, cx| s.tasks.update(cx, |t, cx| t.asked(sent, cx)));
+                })
+                .detach();
             }),
             cx.subscribe_in(&meetings, window, |s, _, _: &meetings::StepBack, window, cx| {
                 if s.trail.has(true) {
@@ -908,6 +920,16 @@ impl Shell {
         cx.notify();
     }
 
+    // A meeting opened from another page, which Back returns to.
+    fn visit_meeting(&mut self, open: &OpenMeeting, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
+        let view = meetings::View::Meeting(open.0.clone());
+        self.meetings.update(cx, |m, cx| {
+            m.visiting = true;
+            m.go(view, window, cx);
+        });
+    }
+
     // Starts an Ask chat and shows it once the server has the question. `done` tells the page it came from, which stays
     // when that failed.
     fn ask_chat(
@@ -937,7 +959,7 @@ impl Shell {
         self.memory.update(cx, |m, cx| m.open(k, window, cx));
     }
 
-    // A Search hit opens its page: a task's sheet, a meeting, a Library page or a routine.
+    // A Search hit opens its page: a task, a meeting, a Library page or a routine.
     fn open_hit(&mut self, open: &search::Open, window: &mut Window, cx: &mut Context<Self>) {
         let k = format!("{}:{}", open.profile, open.id);
         let find = |table: &str, cx: &App| {

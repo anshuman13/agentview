@@ -15,20 +15,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
-import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.codexProfile
-import no.pradhan.agentview.nativeapp.app.hub.parseTask
-import no.pradhan.agentview.nativeapp.codex.DraftedReply
 import no.pradhan.agentview.nativeapp.codex.HeldField
-import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -38,20 +33,15 @@ import no.pradhan.agentview.nativeapp.codex.chatSessionOf
 import no.pradhan.agentview.nativeapp.codex.dueLabel
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
-import no.pradhan.agentview.nativeapp.codex.overview.isAsk
 import no.pradhan.agentview.nativeapp.codex.parseWhen
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.rememberHeld
-import no.pradhan.agentview.nativeapp.codex.replyDrafts
+import no.pradhan.agentview.nativeapp.codex.rememberReply
 import no.pradhan.agentview.nativeapp.codex.stripWhen
-import no.pradhan.agentview.nativeapp.codex.taskChatPrompt
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
-import no.pradhan.agentview.nativeapp.codex.tasks.relatedToTask
-import no.pradhan.agentview.nativeapp.codex.tidyInput
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.withRule
-import no.pradhan.agentview.nativeapp.sessions.segmentOf
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -60,72 +50,47 @@ import no.pradhan.agentview.nativeapp.ui.PageSheet
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
+import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import kotlin.coroutines.cancellation.CancellationException
 
 // The task's page over the list it came from. The title and the text are typed locally and saved when it closes
-// (HeldText.kt); what it shows is in TaskPage.kt and what its rows and buttons open in TaskChoices.kt.
+// (HeldText.kt); what it shows is in TaskPage.kt.
 @Composable
 fun EditorSheet(
     hub: Hub,
     row: Row,
-    items: List<Row>,
-    meetings: List<Row>,
     now: Long,
     actions: TaskActions,
     replies: ReplyOps,
     from: Row?,
     onMeeting: (Row) -> Unit,
-    onAsk: (Row) -> Unit,
-    onChat: ((String?) -> String) -> Unit,
+    onGive: (Row) -> Unit,
     onOpenChat: (String) -> Unit,
+    snack: ToastState,
     onDismiss: () -> Unit
 ) {
     val draft = TaskDraft(rememberHeld(hub, row, "title"), rememberHeld(hub, row, "text"))
-    var choosing by remember(row.key) { mutableStateOf<TaskChoice?>(null) }
     val latest = { hub.codex.current(row) }
     val close = {
         draft.save()
         if (draft.clash) actions.say("Not saved, changed elsewhere. Your text is kept in the task.")
         onDismiss()
     }
-    val related = remember(items, meetings, row.key, row.title, row.text, row.people, now / MINUTE_MS) {
-        relatedToTask(items, meetings, row, now)
-    }
-    val task = TaskCtx(row, draft, from?.let(::meetingTitle), now, hub.readOnly, actions, replies)
+    val answer = Answering(rememberReply(hub, row), replies)
+    val task = TaskCtx(row, latest, draft, answer, now, hub.readOnly, actions)
     val moves = TaskMoves(
-        latest,
         onClose = close,
-        onAsk = {
+        onGive = {
             close()
-            onAsk(latest())
+            onGive(latest())
         },
-        onChat = {
-            onChat { repo ->
-                val mine = repo != null && segmentOf(repo) == row.profile
-                taskChatPrompt(row.id, row.status, draft.title.typed, draft.text.typed, row.sourceUrl, mine)
-            }
-            close()
-        },
-        onSource = rememberSource(row, from, close, onMeeting, onOpenChat),
-        onChoose = { choosing = it },
-        onTidy = rememberTidy(hub, task, latest),
-        related = related
+        meeting = from?.let(::meetingTitle),
+        onSource = rememberSource(row, from, close, onMeeting, onOpenChat)
     )
-    PageSheet(close) {
-        TaskPage(task, moves) {
-            if (isAsk(row) || replyDrafts(row).isNotEmpty()) TaskReply(hub, row, replies)
-        }
-    }
-    choosing?.let { TaskChoices(it, task, moves, meetings, onMeeting) { choosing = null } }
+    PageSheet(close) { TaskPage(task, moves, snack) }
 }
-
-// Apart from the note above it and the rows below it.
-@Composable
-private fun TaskReply(hub: Hub, row: Row, replies: ReplyOps) =
-    DraftedReply(hub, row, replies, Modifier.padding(vertical = Tokens.sp6), !hub.readOnly)
 
 internal class TaskDraft(val title: HeldField, val text: HeldField) {
     val clash get() = title.clash || text.clash
@@ -133,12 +98,6 @@ internal class TaskDraft(val title: HeldField, val text: HeldField) {
     fun save() {
         title.save()
         text.save()
-    }
-
-    fun tidied(input: Row, now: Row, newTitle: String, newText: String) {
-        check(input.title == now.title && input.text == now.text) { "the task changed meanwhile" }
-        title.type(newTitle)
-        text.type(newText)
     }
 }
 
@@ -168,32 +127,6 @@ private fun rememberSource(
             { uri.openUri(href) }
         }
         else -> null
-    }
-}
-
-// Tidy rewrites the title and the text from the hub's parse; null while it runs.
-@Composable
-private fun rememberTidy(hub: Hub, task: TaskCtx, latest: () -> Row): (() -> Unit)? {
-    var tidying by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    if (tidying) return null
-    val draft = task.draft
-    return {
-        tidying = true
-        scope.launch {
-            try {
-                val before = latest()
-                val p = hub.parseTask(tidyInput(draft.title.typed, draft.text.typed), task.row.profile)
-                draft.tidied(before, latest(), p.title, p.details ?: "")
-                if (p.at != null && latest().at == null) task.actions.edit(latest(), mapOf("at" to p.at))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                task.actions.say("Could not tidy the task")
-            } finally {
-                tidying = false
-            }
-        }
     }
 }
 
@@ -302,7 +235,6 @@ fun AddSheet(
         DateSheet(
             pick ?: DuePick(null),
             now,
-            cadence = true,
             { pick = it },
             { pickDue = false }
         )

@@ -84,7 +84,6 @@ interface AssistantRemote {
     // Sends the question of the row's ask_first; text is the reply that then says so.
     suspend fun askFirst(id: String, text: String): String
     suspend fun sendMail(profile: String, id: String, text: String): String
-    suspend fun skipAsk(id: String)
 }
 
 // Sending goes through Writes, so a read-only run refuses it with a notice.
@@ -161,14 +160,6 @@ class ReplyOps internal constructor(
                 if (!quiet && thread?.wrong(why, row) != true) throw e
             }
         }) { if (answer == null) failed(failure) }
-    }
-
-    fun skip(row: Row, done: (Boolean) -> Unit = {}) {
-        writes.run("Skip failed", {
-            remote.skipAsk(row.id)
-            store.sync()
-            snack("Skipped, no reply sent", null)
-        }, done)
     }
 }
 

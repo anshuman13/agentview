@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
+import no.pradhan.agentview.nativeapp.codex.HOUR_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
@@ -36,6 +37,8 @@ fun homeNeeds(chats: List<LiveChat>, items: List<Row>, profile: String?, now: Lo
 // Later moves an open task to the next morning. A suggested one keeps no date, so it only stays away until then.
 fun TaskActions.putOff(r: Row, now: Long) =
     if (r.status == "suggested") snoozeAsk(r, snoozeLaterAt(r.at, now, r.profile)) else snoozeLater(r)
+
+private const val ALL_DAY_MS = 20 * HOUR_MS
 
 fun allDay(m: Row): Boolean {
     val start = m.startsAt ?: return false

@@ -462,7 +462,7 @@ never import material3.
 - `FormSheet`: a full-height form with Close, one button fixed above the keyboard that is outlined until the form is
   ready, and "Discard changes?"
 - `WriteSheet`: a box to write in right above the keyboard, as high as what it holds, with the same question
-- `PageSheet`, `PageFrame`: an item's page over its list: Close and the More menu, content that scrolls, and the buttons
+- `PageSheet`, `PageFrame`: an item's page over its list: Close or Back, a menu, content that scrolls, and the buttons
   fixed at the bottom. The item's own title is the heading. `color` is its tone, `bg` for the conversation over a
   build's page
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb

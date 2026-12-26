@@ -14,7 +14,7 @@ use super::text::to_markdown;
 use super::{Meetings, View};
 use crate::hub::home::OpenTask;
 use crate::hub::rows::{key, meeting_title};
-use crate::hub::tasks::actions::{self, Deed};
+use crate::hub::tasks::actions::{self, Deed, Shift};
 use crate::hub::tasks::parts::task_title;
 use crate::theme::menu::Entry;
 use crate::theme::tokens::Colors;
@@ -101,7 +101,9 @@ impl Meetings {
         let task = r.clone();
         let mut out = vec![self.entry("Edit", "edit", move |_, _, cx| cx.emit(OpenTask(task.clone())), cx)];
         if matches!(text(r, "status"), "open" | "suggested") {
-            out.push(act("Snooze".into(), "history", |r| actions::snooze(r, now_ms())));
+            out.push(act("Move to tomorrow".into(), "calendar", |r| {
+                Shift::Tomorrow.deed(std::slice::from_ref(r), now_ms())
+            }));
             out.push(act("Not mine".into(), "circle-slash", deeds::not_mine));
         }
         if text(r, "status") == "open" {

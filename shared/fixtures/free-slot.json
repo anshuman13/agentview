@@ -1,5 +1,0 @@
-[
-  {"name": "meeting running now", "now": [13, 30], "busy": [[[13, 0], [14, 0]]], "afterNext": [14, 0], "freeSlot": [14, 0]},
-  {"name": "running meeting before a later one", "now": [13, 30], "busy": [[[13, 0], [14, 0]], [[16, 0], [16, 30]]], "afterNext": [14, 0], "freeSlot": [14, 0]},
-  {"name": "booked until 17:00", "now": [9, 0], "busy": [[[8, 0], [17, 0]]], "afterNext": null, "freeSlot": null}
-]

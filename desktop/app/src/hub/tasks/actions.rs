@@ -4,11 +4,13 @@ use hubstore::sync::{Row, fields, new_capture, parse_times, reopen_patch, restor
 use serde_json::{Map, Value, json};
 
 use super::capture::Capture;
-use super::repeat::next_repeat;
-use super::rules::{self, move_to, next_nine, snooze_later_at};
+use super::moves::moved_words;
+use super::parts::task_title;
+use super::repeat::{move_rule, next_repeat};
+use super::rules::{self, move_to};
 use super::when::due_when;
 use crate::hub::undo::Change;
-use crate::time::{at_time, day_end, day_start, hour_minute, today_at};
+use crate::time::{EVENING, MORNING, at_hour, at_time, day_end, day_start, hour_minute, local, today_at};
 
 #[derive(Clone, Debug)]
 pub struct Deed {
@@ -65,12 +67,13 @@ fn on_day(at: Option<i64>) -> Value {
 
 // A repeating task leaves its next copy. `rows` are all tasks, to see whether that copy is there already.
 pub fn done(row: &Row, rows: &[Row], now: i64) -> Deed {
-    let mut deed = one(row, json!({ "status": "done" }), "Done");
+    let is_done = format!("{} is done", task_title(row));
+    let mut deed = one(row, json!({ "status": "done" }), is_done.clone());
     if let Some(at) = next_repeat(row, now, rows) {
         let words = format!("{}\n{}", text(row, "title"), text(row, "text"));
         let id = uuid::Uuid::new_v4().to_string();
         let next = new_capture(id, &words, "task", text(row, "profile"), now, Some(at), None);
-        deed.said = format!("Done \u{b7} next {}", due_when(at, now));
+        deed.said = format!("{is_done} \u{b7} next {}", due_when(at, now));
         deed.changes.push(Change::added("items", next, json!({})));
     }
     deed
@@ -78,7 +81,7 @@ pub fn done(row: &Row, rows: &[Row], now: i64) -> Deed {
 
 pub fn reopen(row: &Row) -> Deed {
     let tags = row.get("tags").and_then(Value::as_str);
-    one(row, json!(reopen_patch(tags, "open")), "Moved back to Today")
+    one(row, json!(reopen_patch(tags, "open")), "Open again")
 }
 
 // A task Mordin found becomes yours.
@@ -102,15 +105,74 @@ pub fn restore(row: &Row) -> Deed {
     one(row, json!(p), said)
 }
 
-pub fn snooze(row: &Row, now: i64) -> Deed {
-    let at = snooze_later_at(at_time(row.get("at")), now, text(row, "profile"));
-    let patch = Value::Object(due_patch(Some(at), now));
-    one(row, patch, format!("Snoozed to {}", due_when(at, now)))
+// The day and time a task moves to when no date is picked.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Shift {
+    Tonight,
+    Tomorrow,
+    NextWeek,
+    NoDate,
 }
 
-pub fn tomorrow(row: &Row, now: i64) -> Deed {
-    let at = next_nine(now, text(row, "profile"));
-    one(row, on_day(Some(at)), format!("Moved to {}", due_when(at, now)))
+impl Shift {
+    pub fn at(self, now: i64) -> Option<i64> {
+        match self {
+            Self::Tonight => Some(at_hour(now, 0, EVENING)),
+            Self::Tomorrow => Some(at_hour(now, 1, MORNING)),
+            Self::NextWeek => {
+                let days = 7 - i64::from(local(now).weekday().to_monday_zero_offset());
+                Some(at_hour(now, days, MORNING))
+            }
+            Self::NoDate => None,
+        }
+    }
+
+    pub fn deed(self, rows: &[Row], now: i64) -> Deed {
+        let mut deed = reschedule(rows, self.at(now), now);
+        if self == Self::NextWeek {
+            deed.said = many("Moved to next week", rows.len());
+        }
+        deed
+    }
+}
+
+// "Moved to tomorrow" for one task, "Moved 3 tasks to tomorrow" for more.
+fn many(said: &str, n: usize) -> String {
+    match said.strip_prefix("Moved ") {
+        _ if n == 1 => said.into(),
+        Some(to) => format!("Moved {n} tasks {to}"),
+        None => format!("{n} tasks have no date now"),
+    }
+}
+
+// To another due time, with the rule of a task that repeats. A task that was not confirmed yet is yours with it.
+pub fn reschedule(rows: &[Row], at: Option<i64>, now: i64) -> Deed {
+    let to = |r: &Row| {
+        let mut patch = due_patch(at, now);
+        let from = at_time(r.get("at")).map(local);
+        if let Some(rule) = at.and_then(|at| move_rule(text(r, "text"), from.as_ref(), &local(at))) {
+            patch.insert("text".into(), json!(rule));
+        }
+        if at.is_some() && text(r, "status") == "suggested" {
+            patch.insert("status".into(), json!("open"));
+        }
+        edit(r, Value::Object(patch))
+    };
+    Deed {
+        said: many(&moved_words(at, now), rows.len()),
+        changes: rows.iter().map(to).collect(),
+    }
+}
+
+// A repeating task goes on to its next time without being done, which starts its history over.
+pub fn skip(row: &Row, to: i64, now: i64) -> Deed {
+    let patch = json!({ "at": to, "rolls": null, "rolled_from": null, "moves": null });
+    one(row, patch, format!("Skipped \u{b7} next {}", due_when(to, now)))
+}
+
+// A note becomes a task.
+pub fn to_task(row: &Row) -> Deed {
+    one(row, json!({ "status": "open" }), "Added to your tasks")
 }
 
 pub fn remove(row: &Row) -> Deed {
@@ -162,7 +224,7 @@ pub fn move_profile(row: &Row) -> Deed {
     let times = made.map_or_else(|| json!({}), |at| json!({ "source": at }));
     copy.insert("field_times".into(), json!(times.to_string()));
     Deed {
-        said: format!("Moved to {}", profile_label(to)),
+        said: format!("{} now", profile_label(to)),
         changes: vec![
             Change::added("items", copy, Value::Object(patch)),
             edit(row, json!({ "deleted": 1 })),
@@ -173,8 +235,6 @@ pub fn move_profile(row: &Row) -> Deed {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Bulk {
     Done,
-    Tomorrow,
-    Snooze,
     Delete,
 }
 
@@ -184,18 +244,13 @@ fn plural(n: usize) -> String {
 
 pub fn bulk(kind: Bulk, picked: &[Row], rows: &[Row], now: i64) -> Deed {
     let n = plural(picked.len());
-    let first = picked.first().map_or("work", |r| text(r, "profile"));
     let each = |r: &Row| match kind {
         Bulk::Done => done(r, rows, now),
-        Bulk::Tomorrow => tomorrow(r, now),
-        Bulk::Snooze => snooze(r, now),
         Bulk::Delete => remove(r),
     };
     Deed {
         said: match kind {
             Bulk::Done => format!("Done {n}"),
-            Bulk::Tomorrow => format!("Moved {n} to {}", due_when(next_nine(now, first), now)),
-            Bulk::Snooze => format!("Snoozed {n}"),
             Bulk::Delete => format!("Deleted {n}"),
         },
         changes: picked.iter().flat_map(|r| each(r).changes).collect(),
@@ -237,6 +292,23 @@ mod tests {
     }
 
     #[test]
+    fn a_move_takes_the_rule_along_and_confirms_the_task() {
+        let now = at("2027-01-13T09:42");
+        let mut r = row("a", Some("2027-01-13T09:00"));
+        r.insert("text".into(), json!("Repeats: every wednesday 09:00"));
+        r.insert("status".into(), json!("suggested"));
+        let deed = reschedule(&[r.clone()], Some(at("2027-01-18T15:00")), now);
+        assert_eq!(deed.said, "Moved to Monday 15:00");
+        let patch = &deed.changes[0].patch;
+        assert_eq!(patch["text"], json!("Repeats: every monday 15:00"));
+        assert_eq!(patch["status"], json!("open"));
+        assert_eq!(
+            Shift::NextWeek.deed(&[r.clone(), r], now).said,
+            "Moved 2 tasks to next week"
+        );
+    }
+
+    #[test]
     fn a_task_moved_to_today_gets_no_time_it_did_not_have() {
         let now = at("2026-11-03T14:37");
         let rows = [
@@ -263,6 +335,6 @@ mod tests {
         assert_eq!((text(&copy.row, "id"), text(&copy.row, "profile")), ("a", "personal"));
         assert_eq!((&copy.patch["title"], &copy.patch["goal"]), (&json!("a"), &Value::Null));
         assert_eq!(deed.changes[1].patch, obj(json!({ "deleted": 1 })));
-        assert_eq!(deed.said, "Moved to Personal");
+        assert_eq!(deed.said, "Personal now");
     }
 }
