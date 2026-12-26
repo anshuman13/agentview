@@ -300,6 +300,20 @@ fun Chip(
     }
 }
 
+// What was read from typed words. close is what a tap on it takes off, and shows a cross.
+@Composable
+fun ReadChip(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier, close: String? = null) = Row(
+    modifier.minimumInteractiveComponentSize().heightIn(min = Tokens.size2xl).clip(CircleShape)
+        .border(Tokens.hairline, av.border, CircleShape)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        .padding(horizontal = Tokens.sp6),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) {
+    Text(text, style = Type.subheadline, color = av.fg)
+    if (close != null) AvIcon("close", close, Tokens.iconSm, tint = av.fgMuted)
+}
+
 @Composable
 fun ChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val scroll = rememberScrollState()

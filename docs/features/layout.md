@@ -131,7 +131,7 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
 - **Haptics**: a swipe action, a completed task, a long press, a pull refresh and a drop give a short tap
 - **Touch targets** are at least 48 dp high
 - **Offline**: an Offline and reconnecting badge shows after 2 s without the stream. Tools and Sessions have their own line
-  in its place, with Try again, and Home says it in the thread. A page that cannot load, and a
+  in its place, with Try again, Home says it in the thread, and Tasks under a new task that waits. A page that cannot load, and a
   write that fails, say "Can't reach the Mac" or "The Mac took too long to answer", with Retry where the page has it
   (`ui/Format.kt`). The interval sync runs only while the app is visible
 - **Share to the app**: text or a link shared into Mekk asks "Add as task" (with a time read from the text), "Send

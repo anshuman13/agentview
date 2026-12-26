@@ -316,11 +316,12 @@ private fun onProjects(nav: CodexNav) = nav.route == null && nav.page == Project
 
 private fun onThread(nav: CodexNav) = nav.route == null && nav.page == Overview
 
-// Tasks, Board, Projects and Meetings say on the page that they load or could not, the pages of today that they load,
-// and the thread that Mordin is out of reach.
+// Tasks, Board, Projects and Meetings say on the page that they load or could not, Tasks also that a new task waits,
+// the pages of today that they load, and the thread that Mordin is out of reach.
 private fun saysItself(nav: CodexNav, st: CodexState) = when {
     onThread(nav) -> threadSaysOffline(st)
-    onTasks(nav) || onBoard(nav) || onProjects(nav) -> !st.loaded || neverSynced(st)
+    onTasks(nav) -> !st.loaded || neverSynced(st) || newTaskWaits(st)
+    onBoard(nav) || onProjects(nav) -> !st.loaded || neverSynced(st)
     onDayPages(nav) -> !st.loaded
     onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
     else -> false

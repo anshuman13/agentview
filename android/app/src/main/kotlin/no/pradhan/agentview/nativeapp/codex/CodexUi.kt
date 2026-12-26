@@ -132,7 +132,7 @@ val LocalMeetingTitles = compositionLocalOf<(String) -> String?> { { null } }
 @Composable
 fun taskUnder(row: Row, end: End, now: Long, store: CodexStore): String {
     // Made here, and the hub does not have it.
-    if (row.dirty && row.version == 0L) {
+    if (onlyHere(row)) {
         val away by store.state.select { it.error != null }
         if (away) return "Only on this device so far"
     }

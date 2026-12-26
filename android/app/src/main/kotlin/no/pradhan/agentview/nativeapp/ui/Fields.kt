@@ -174,7 +174,8 @@ fun InlineField(
     style: TextStyle = Type.body,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    maxLines: Int = Int.MAX_VALUE,
+    singleLine: Boolean = false,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     onCaret: ((Int) -> Unit)? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -183,7 +184,7 @@ fun InlineField(
     var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    CaretInView(bring, shown, layout, focused)
+    CaretInView(bring, shown, layout, focused && !singleLine)
     BasicTextField(
         shown,
         {
@@ -195,6 +196,7 @@ fun InlineField(
         onTextLayout = { layout = it },
         textStyle = style.copy(color = av.fg),
         cursorBrush = SolidColor(av.accent),
+        singleLine = singleLine,
         maxLines = maxLines,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,

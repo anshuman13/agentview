@@ -81,6 +81,7 @@ import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
 import no.pradhan.agentview.nativeapp.chat.work.SpecPage
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryScreen
+import no.pradhan.agentview.nativeapp.codex.newTaskWaits
 import no.pradhan.agentview.nativeapp.codex.overview.StatusHost
 import no.pradhan.agentview.nativeapp.codex.rootOf
 import no.pradhan.agentview.nativeapp.codex.threadSaysOffline
@@ -392,8 +393,7 @@ fun App(hub: Hub) {
     AppEffects(hub, snack)
     val offline = rememberOfflineBanner(connected) == OfflineState.Shown
     LaunchedEffect(offline) { hub.shell.offline.value = offline }
-    val threadSays by hub.codex.state.select(pick = ::threadSaysOffline)
-    val said = saysOffline(route, twoPane) || (route == Tab.Codex.route && threadSays)
+    val said = saysOffline(hub, route, twoPane)
     val rail = width >= RAIL_MIN_DP
     LaunchedEffect(route, twoPane) { hub.shell.chatShows.value = showsChat(route, twoPane) }
     val navHidden by hub.shell.navHidden.collectAsStateWithLifecycle()
@@ -470,9 +470,19 @@ private fun ChatPanes(hub: Hub, history: History, twoPane: Boolean, states: Save
     }
 }
 
-// Tools and Sessions say it themselves, but not Sessions beside a chat.
-private fun saysOffline(route: String?, expanded: Boolean) =
-    route == TOOLS_ROUTE || (route == Tab.Sessions.route && !expanded)
+// Tools and Sessions say it themselves, but not Sessions beside a chat. So do the thread, and a new task that waits.
+@Composable
+private fun saysOffline(hub: Hub, route: String, expanded: Boolean): Boolean {
+    val threadSays by hub.codex.state.select(pick = ::threadSaysOffline)
+    val taskSays by hub.codex.state.select(pick = ::newTaskWaits)
+    return when (route) {
+        TOOLS_ROUTE -> true
+        Tab.Sessions.route -> !expanded
+        Tab.Codex.route -> threadSays
+        Tab.Tasks.route -> taskSays
+        else -> false
+    }
+}
 
 @Composable
 private fun OfflineBanner(onRetry: () -> Unit) {

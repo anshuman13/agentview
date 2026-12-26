@@ -30,9 +30,9 @@ import no.pradhan.agentview.nativeapp.net.decodeOrKeep
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.InlineField
+import no.pradhan.agentview.nativeapp.ui.ReadChip
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
@@ -71,17 +71,17 @@ fun ReadChips(
 ) {
     val words = new.words
     if (words == null) {
-        Chip(new.whenRead(now), null)
+        ReadChip(new.whenRead(now), null)
     } else {
-        Chip(new.whenRead(now), { onOff(words) }, trailingIcon = "close", trailingLabel = "Take off the time")
+        ReadChip(new.whenRead(now), { onOff(words) }, close = "Take off the time")
     }
     side()
-    new.more.forEach { Chip(it, null) }
+    new.more.forEach { ReadChip(it, null) }
 }
 
 @Composable
 fun SideChip(profile: String, modifier: Modifier = Modifier, onPick: (String) -> Unit) =
-    Chip(profileLabel(profile), { onPick(if (profile == WORK) PERSONAL else WORK) }, modifier)
+    ReadChip(profileLabel(profile), { onPick(if (profile == WORK) PERSONAL else WORK) }, modifier)
 
 // One line becomes a task: "call the bank tomorrow 10" is due tomorrow at 10:00. profile is the one the page shows, and
 // day the one of its page. onKeep: it was left with words in it.
@@ -118,14 +118,14 @@ internal fun AddSheet(
     }
     Sheet(leave, "") {
         Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-            TextField(
+            InlineField(
                 words.text,
                 { kept.put(words.copy(text = it)) },
-                Modifier.focusRequester(focus),
+                Modifier.fillMaxWidth().focusRequester(focus),
                 placeholder = "What do you need to do?",
-                singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { add() })
+                keyboardActions = KeyboardActions(onSend = { add() }),
+                singleLine = true
             )
             if (!blank) {
                 ReadChips(new, now, { kept.put(words.copy(off = it)) }) {
