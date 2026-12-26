@@ -21,6 +21,15 @@ impl Setup {
     // The row's button, and under it why the last press failed or the steps of its sign-in. `later` stands before the button
     // until it was pressed.
     pub fn act_el(&self, r: &SetupRow, later: Option<AnyElement>, c: &Colors, cx: &mut Context<Self>) -> Div {
+        self.act_as(r, later, false, c, cx)
+    }
+
+    // The same beside a page's own main button.
+    pub fn act_quiet(&self, r: &SetupRow, c: &Colors, cx: &mut Context<Self>) -> Div {
+        self.act_as(r, None, true, c, cx)
+    }
+
+    fn act_as(&self, r: &SetupRow, later: Option<AnyElement>, quiet: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
         frames::drew("setup", cx);
         let action = r.action.clone().filter(|a| a.kind != Kind::Unknown);
         let signs = action.as_ref().filter(|a| a.kind == Kind::SignIn);
@@ -29,11 +38,16 @@ impl Setup {
         let why = self.failed.as_ref().filter(|f| f.0 == r.id);
         let id = r.id.clone();
         let press = match action {
+            _ if busy && quiet => Some(kit::button("setup-do", "Working", c).bg(c.surf_bg).opacity(0.4)),
             _ if busy => Some(kit::primary_off("setup-do", "Working", "", c)),
             Some(a) if steps.is_none() => Some(
-                kit::primary("setup-do", a.label.clone(), "", c)
-                    .debug_selector(|| "setup-do".into())
-                    .on_click(cx.listener(move |s, _, window, cx| s.act(&id, &a, window, cx))),
+                if quiet {
+                    kit::button("setup-do", a.label.clone(), c).bg(c.surf_bg)
+                } else {
+                    kit::primary("setup-do", a.label.clone(), "", c)
+                }
+                .debug_selector(|| "setup-do".into())
+                .on_click(cx.listener(move |s, _, window, cx| s.act(&id, &a, window, cx))),
             ),
             _ => None,
         };

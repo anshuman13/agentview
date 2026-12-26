@@ -9,6 +9,7 @@ use hubstore::sync::{Row, text};
 
 use super::after::{After, after};
 use super::ask_first::{AskFirst, to_ask};
+use super::brief::hello;
 use super::first::{
     FULL, Kind, Meet, Need, OFFLINE, Waiting, asks, focus_of, later, made_at, order, row_comes_up, sentence,
 };
@@ -304,6 +305,9 @@ impl Home {
         let c = Theme::of(cx).c;
         let column = super::list::column();
         let Some(order) = self.order(t, cx) else {
+            if self.greets(t, now, cx) {
+                return column.child(hello(&c)).child(kit::loading_text("home-loading", &BARS));
+            }
             // What is stored here shows while the chats and the setup are read.
             let bars = if t.day.is_empty() { &BARS } else { &BARS[..CARD_BARS] };
             return column

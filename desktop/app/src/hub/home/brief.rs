@@ -140,11 +140,19 @@ impl Home {
         let page = div()
             .flex()
             .flex_col()
-            .child(kit::title(HELLO, &c).pt(tokens::SPACE_4).pb(tokens::SPACE_8))
+            .child(hello(&c))
             .children(self.not_read(now, &c, cx))
             .children(rows)
             .child(foot([start]));
         Some(page)
+    }
+
+    // While Home is read: the day is not started and has a brief, or it is morning and nothing was ever read here.
+    pub(super) fn greets(&self, t: &Today, now: i64, cx: &App) -> bool {
+        let hub = self.hub.read(cx);
+        let blank = hub.synced_at.is_none() && hub.rows("items").is_empty() && hub.rows("briefs").is_empty();
+        let brief = !Self::brief_lines(t).is_empty();
+        self.kept.started != day_start(now) && (brief || (blank && now < at_hour(now, 0, NOON)))
     }
 
     fn quiet_page(t: &Today, now: i64, cx: &mut Context<Self>) -> Div {
@@ -187,7 +195,7 @@ impl Home {
             ),
             None => fault_words(&r, None),
         };
-        let act = self.setup.update(cx, |s, cx| s.act_el(&r, None, c, cx));
+        let act = self.setup.update(cx, |s, cx| s.act_quiet(&r, c, cx));
         let notice = div()
             .flex()
             .flex_wrap()
@@ -196,7 +204,8 @@ impl Home {
             .px(tokens::SPACE_12)
             .py(tokens::SPACE_8)
             .rounded(tokens::R_ROW)
-            .bg(c.card_hover)
+            .bg(c.field)
+            .child(kit::icon("error", px(16.), c.err))
             .child(div().flex_1().min_w(NOTICE_W).text_color(c.fg_strong).child(head))
             .child(act);
         let line = (!line.is_empty()).then(|| small(line, c.fg_muted).pt(tokens::SPACE_6));
@@ -289,6 +298,10 @@ impl Home {
         );
         words(head, line, c).child(foot(later.into_iter().chain([open])))
     }
+}
+
+pub(super) fn hello(c: &Colors) -> Div {
+    kit::title(HELLO, c).pt(tokens::SPACE_4).pb(tokens::SPACE_8)
 }
 
 fn chat_key(x: &Call) -> String {
