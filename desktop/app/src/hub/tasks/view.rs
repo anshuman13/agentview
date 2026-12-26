@@ -112,7 +112,7 @@ impl Tasks {
                         .child(kit::icon("check", px(12.), c.on_primary))
                 })
         } else {
-            kit::check(done, &c)
+            kit::done_check(done, &c)
         };
         let tone = if late(r, now).is_some() { c.err } else { c.fg_muted };
         let entries = (!picking).then(|| self.menu(r, cx));

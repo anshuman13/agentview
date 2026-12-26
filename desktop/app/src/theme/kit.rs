@@ -514,8 +514,7 @@ pub fn chip_still(text: impl Into<SharedString>, on: bool, c: &Colors) -> Div {
         .child(text.into())
 }
 
-// The round check of a task row; done fills it with the primary colour and a tick.
-pub fn check(done: bool, c: &Colors) -> Div {
+fn circle() -> Div {
     div()
         .flex()
         .flex_none()
@@ -524,12 +523,27 @@ pub fn check(done: bool, c: &Colors) -> Div {
         .size(px(18.))
         .rounded_full()
         .border(px(1.5))
-        .when(done, |d| {
+}
+
+// The ring of a task or a step; done is green with a tick.
+pub fn done_check(done: bool, c: &Colors) -> Div {
+    if !done {
+        return check(false, c);
+    }
+    circle().border_color(c.ok).child(icon("check", px(12.), c.ok))
+}
+
+// The round check of a row you pick; picked fills it with the primary colour and a tick.
+pub fn check(picked: bool, c: &Colors) -> Div {
+    circle()
+        .when(picked, |d| {
             d.bg(c.primary)
                 .border_color(c.primary)
                 .child(icon("check", px(12.), c.on_primary))
         })
-        .when(!done, |d| d.border_color(c.control).hover(|d| d.border_color(c.accent)))
+        .when(!picked, |d| {
+            d.border_color(c.control).hover(|d| d.border_color(c.accent))
+        })
 }
 
 // A small square icon tile leading a row.

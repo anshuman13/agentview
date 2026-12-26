@@ -61,7 +61,7 @@ pub const COMPONENTS: [Component; 18] = [
         slug: "check",
         name: "Check and toggle",
         summary: "A round check for a task, a toggle for a setting that applies at once",
-        pieces: &["kit::check", "kit::toggle"],
+        pieces: &["kit::check", "kit::done_check", "kit::toggle"],
         demo: demos::check,
     },
     Component {

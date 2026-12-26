@@ -19,7 +19,7 @@ use super::repeat::{is_repeat, repeat_words};
 use super::rules::{Check, Proof, check_items, closed_on, is_link, kept_open, maybe_done, toggle_check};
 use super::task::{TaskEvent, TaskPage};
 use super::{NextField, PrevField, TASK};
-use crate::hub::home::draft_of;
+use crate::hub::home::{draft_of, lined};
 use crate::hub::rows::{asked, status_time, title_of, written};
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -27,6 +27,7 @@ use crate::theme::{Theme, kit, tokens};
 use crate::time::{at_time, now_ms};
 
 const COLUMN: Pixels = px(664.);
+const STEP_H: Pixels = px(38.);
 // A field's own room at its left, so that its text starts where the page does.
 const FIELD_PAD: Pixels = px(-10.);
 
@@ -49,7 +50,7 @@ fn fact(id: &'static str, value: impl Into<SharedString>, tone: Hsla, c: &Colors
         .debug_selector(|| format!("fact-{id}"))
         .flex()
         .items_center()
-        .min_h(px(34.))
+        .min_h(px(42.))
         .mx(-tokens::SPACE_8)
         .px(tokens::SPACE_8)
         .rounded(tokens::R_CONTROL)
@@ -323,17 +324,17 @@ impl TaskPage {
         div().child(el.child(read).on_click(write))
     }
 
-    fn step_el(i: usize, step: Check, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn step_el(i: usize, step: Check, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         let row = div()
             .id(("task-step", i))
             .flex()
             .items_center()
             .gap(px(10.))
-            .min_h(px(34.))
+            .min_h(STEP_H)
             .mx(-tokens::SPACE_8)
             .px(tokens::SPACE_8)
             .rounded(tokens::R_CONTROL)
-            .child(kit::check(step.done, c))
+            .child(kit::done_check(step.done, c))
             .child(
                 div()
                     .flex_1()
@@ -341,9 +342,10 @@ impl TaskPage {
                     .when(step.done, |d| d.text_color(c.fg_muted))
                     .child(step.label),
             );
-        pressed(row, c).on_click(cx.listener(move |t, _, window, cx| {
+        let row = pressed(row, c).on_click(cx.listener(move |t, _, window, cx| {
             t.edit_text(|text| toggle_check(text, i), window, cx);
-        }))
+        }));
+        lined(row, c)
     }
 
     fn steps(&self, notes: &str, cx: &mut Context<Self>) -> Option<Div> {
@@ -360,14 +362,15 @@ impl TaskPage {
             .collect();
         let new = adding.then(|| {
             let field = Input::new(&self.check.input).appearance(false).small();
-            div()
+            let row = div()
                 .flex()
                 .items_center()
                 .gap(px(10.))
-                .min_h(px(34.))
+                .min_h(STEP_H)
                 .child(kit::check(false, &c))
                 // The field has 8 of the gap itself.
-                .child(div().flex_1().min_w_0().ml(-tokens::SPACE_8).child(field))
+                .child(div().flex_1().min_w_0().ml(-tokens::SPACE_8).child(field));
+            lined(row, &c)
         });
         Some(div().flex().flex_col().children(rows).children(new))
     }
@@ -402,9 +405,10 @@ impl TaskPage {
     fn facts(&self, row: &Row, notes: &str, cx: &mut Context<Self>) -> Div {
         let (c, now) = (Theme::of(cx).c, now_ms());
         let from = self.source_el(row, cx);
+        let over = |el: AnyElement| div().border_t_1().border_color(c.border).child(el);
         let out = div().flex().flex_col();
         if closed(row) {
-            return out.children(from);
+            return out.children(from.map(over));
         }
         let at = at_time(row.get("at"));
         let tone = match at {
@@ -426,11 +430,8 @@ impl TaskPage {
             pressed(fact("Repeats", repeat_words(notes), c.fg_strong, &c), &c)
                 .on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Repeat)))
         });
-        out.child(when)
-            .children(first)
-            .children(takes)
-            .children(repeats)
-            .children(from)
+        let all = [Some(when), first, takes, repeats].into_iter().flatten();
+        out.children(all.map(IntoElement::into_any_element).chain(from).map(over))
     }
 
     fn task_body(&self, row: &Row, cx: &mut Context<Self>) -> Div {
@@ -449,7 +450,7 @@ impl TaskPage {
             .child(self.note_el(row, cx))
             .children(self.answer_el(row, cx))
             .children(self.steps(&notes, cx))
-            .child(self.facts(row, &notes, cx).pt(tokens::SPACE_8))
+            .child(self.facts(row, &notes, cx).pt(px(10.)))
     }
 
     // How the task came to the day it is on.

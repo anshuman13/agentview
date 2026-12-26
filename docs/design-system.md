@@ -171,7 +171,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `stop` | makes a row take the focus: ↑ ↓ move to it, Enter opens it. The page's root goes through `keys::over` (`theme/keys.rs`) |
 | `at`, `picked` | the row a list's own cursor is on: the grey with a 2px line in `focus` at its left edge. `picked` is for a list whose open row is its cursor, and is plain `list_selected` while the keys are elsewhere |
 | `pill`, `chip` | a tinted capsule for status and counts, and a filter chip |
-| `check`, `toggle` | the round check of a task row, and the on/off switch |
+| `check`, `done_check`, `toggle` | the round check of a row you pick, the ring of a task or a step (green with a tick once done), and the on/off switch |
 | `tile`, `empty`, `empty_state` | a small icon tile leading a row, the one-line empty state, and that of a whole page |
 | `loading` | nothing for 300 ms, then the page's rows as muted bars |
 | `loading_text` | the same for a page of text without a card, such as Home |

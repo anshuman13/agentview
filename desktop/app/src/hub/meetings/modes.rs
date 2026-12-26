@@ -250,7 +250,7 @@ impl Meetings {
             .id(SharedString::from(format!("done-{id}")))
             .flex_none()
             .cursor_pointer()
-            .child(kit::check(done, c))
+            .child(kit::done_check(done, c))
             .on_click(cx.listener(move |p, _, _, cx| {
                 cx.stop_propagation();
                 let deed = if done {

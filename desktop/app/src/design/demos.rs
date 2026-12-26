@@ -133,7 +133,7 @@ pub fn check(d: &Design, cx: &mut Cx) -> AnyElement {
     kit::list(
         vec![
             kit::row("ds-check", &c)
-                .child(kit::check(d.on, &c))
+                .child(kit::done_check(d.on, &c))
                 .child(kit::lines("Book the room", None, &c))
                 .on_click(flip(cx))
                 .into_any_element(),
