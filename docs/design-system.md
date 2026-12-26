@@ -447,7 +447,7 @@ never import material3.
   icon is a header's + with more than one thing to add. One `Filled` button per screen,
   the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label.
   `Raised` is an outlined one with a white fill in light and a card's faint edge, for a button on a grey box or sheet, on the pages
-  of today and on Memory. `Plain` is only its text in grey, for the
+  of today and on Memory. With `opens` it says what is chosen, with an arrow down. `Plain` is only its text in grey, for the
   lesser of two buttons in a row. No button is coloured
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `ButtonsAcross`: buttons side by side as wide as each other, or one under the other where large text needs it
@@ -456,7 +456,8 @@ never import material3.
 - `HeldLine`: what you answered, in the place of its card, with Undo for 5 seconds. The desktop has `composer/held.rs`
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `ReadChip`: a round chip for what was read from typed words
-- `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill
+- `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill.
+  `RaisedSearch` is the pill of All memories: a white fill in light with the faint edge of a `Raised` button
 - `FilterSearch`: a `SearchField` with one filter icon beside it, in the text colour while a filter is on
 - `InlineField`: text edited where it stands on a page, with no box around it
 - `FieldLabel`: a muted label over a group of controls in a sheet

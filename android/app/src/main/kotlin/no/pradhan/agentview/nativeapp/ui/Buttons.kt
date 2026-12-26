@@ -106,7 +106,8 @@ enum class ButtonSize { Sm, Slim, Md, Lg }
 
 // Button: a pill, filled with ink for the one action the user most likely wants and outlined in the text colour for
 // every other. Raised is an outlined one that is lighter than what it is on, with a card's faint edge. Danger is
-// outlined with its label in red, and Plain is only its text in grey, beside another one.
+// outlined with its label in red, and Plain is only its text in grey, beside another one. opens: it says what is chosen
+// and has the arrow down of a list to choose from.
 @Composable
 fun Button(
     text: String,
@@ -117,6 +118,7 @@ fun Button(
     icon: String? = null,
     enabled: Boolean = true,
     fill: Boolean = false,
+    opens: Boolean = false,
 ) {
     val takes = takesPress(enabled)
     val (bg, fg) = coloursOf(variant, av)
@@ -140,6 +142,7 @@ fun Button(
     ) {
         if (icon != null) AvIcon(icon, null, Tokens.iconSm, tint = fg)
         Text(text, style = style, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (opens) AvIcon("chevron-down", null, Tokens.iconSm, tint = fg)
     }
 }
 

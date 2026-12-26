@@ -34,8 +34,8 @@ import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PageHeading
+import no.pradhan.agentview.nativeapp.ui.RaisedSearch
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -177,8 +177,14 @@ private fun MemorySearch(page: MemoryPageState) {
         Arrangement.spacedBy(Tokens.gapXs),
         Alignment.CenterVertically
     ) {
-        SearchField(page.query, page::search, "Search", Modifier.weight(1f), focus = page.searches)
-        Button(page.show.label, { filtering = true }, variant = ButtonVariant.Raised, size = ButtonSize.Sm)
+        RaisedSearch(page.query, page::search, "Search", Modifier.weight(1f), focus = page.searches)
+        Button(
+            page.show.label,
+            { filtering = true },
+            variant = ButtonVariant.Raised,
+            size = ButtonSize.Sm,
+            opens = true
+        )
     }
     if (!filtering) return
     Sheet({ filtering = false }, "Show", padded = false, full = false) {

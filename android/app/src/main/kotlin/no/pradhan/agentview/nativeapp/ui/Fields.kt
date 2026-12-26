@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -34,8 +36,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -301,6 +305,40 @@ fun SearchField(
         leading = { AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted) },
         trailing = if (value.isNotEmpty()) { { IconBtn("close", "Clear", { onValueChange("") }) } } else null,
     )
+}
+
+// The search pill in white, lighter grey in dark, with the faint edge of a raised button.
+@Composable
+fun RaisedSearch(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    focus: Boolean = false
+) {
+    val asks = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    if (focus) LaunchedEffect(Unit) { if (value.isEmpty()) asks.requestFocus() }
+    Row(
+        modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).heightIn(min = Tokens.touch)
+            .clip(CircleShape).background(av.raised)
+            .border(Tokens.hairline, if (focused) av.fg else av.borderCard, CircleShape)
+            // A tap beside the words puts the cursor in them too.
+            .pointerInput(Unit) { detectTapGestures { asks.requestFocus() } }
+            .padding(start = Tokens.sp6, end = if (value.isEmpty()) Tokens.sp6 else Tokens.gapXs),
+        Arrangement.spacedBy(Tokens.sp4),
+        Alignment.CenterVertically
+    ) {
+        AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted)
+        InlineField(
+            value,
+            onValueChange,
+            Modifier.weight(1f).focusRequester(asks).onFocusChanged { focused = it.isFocused },
+            placeholder = placeholder,
+            singleLine = true
+        )
+        if (value.isNotEmpty()) IconBtn("close", "Clear", { onValueChange("") })
+    }
 }
 
 // A search field with one filter icon beside it, in the text colour while a filter is on.
