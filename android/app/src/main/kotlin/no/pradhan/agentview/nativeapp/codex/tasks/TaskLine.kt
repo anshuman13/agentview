@@ -68,6 +68,7 @@ fun taskLine(row: Row, end: End, now: Long, titles: (String) -> String?): String
     return when {
         isClosed(row) -> closedByCodex(row.tags, row.text)?.label.orEmpty()
         end == End.Waits -> waitLine(row, now)
+        end == End.First -> ""
         first != null -> "First due ${longDate(first, now)}"
         asked(row) -> askWho(row) + if (replyDrafts(row).isEmpty()) "" else ", the answer is ready to send"
         steps.isNotEmpty() -> "${steps.count { it.done }} of ${steps.size} steps"
@@ -91,18 +92,20 @@ private fun dayAndTime(at: Long, now: Long): String {
     }
 }
 
-fun taskEnd(row: Row, end: End, now: Long): String? {
+fun taskEnd(row: Row, end: End, now: Long): String? = when {
+    isClosed(row) -> pastDay(row.statusTime, now)
+    row.status == "note" -> "Note"
+    end == End.First -> oldDate(slidSince(row), now)
+    else -> taskLate(row, now) ?: whenOf(row, end, now)
+}
+
+private fun whenOf(row: Row, end: End, now: Long): String? {
     val due = dueOf(row)
-    return when {
-        isClosed(row) -> pastDay(row.statusTime, now)
-        row.status == "note" -> "Note"
-        taskLate(row, now) != null -> taskLate(row, now)
-        else -> when (end) {
-            End.Time -> due?.takeIf(::hasTime)?.let(::clock)
-            End.Day -> due?.let { dayAndTime(it, now) }
-            End.Since -> madeOf(row)?.let { "Since ${dayIn(it, now)}" }
-            End.Asked -> madeOf(row)?.let { pastDay(it, now) }
-            End.Waits -> null
-        }
+    return when (end) {
+        End.Time -> due?.takeIf(::hasTime)?.let(::clock)
+        End.Day -> due?.let { dayAndTime(it, now) }
+        End.Since -> madeOf(row)?.let { "Since ${dayIn(it, now)}" }
+        End.Asked -> madeOf(row)?.let { pastDay(it, now) }
+        End.Waits, End.First -> null
     }
 }

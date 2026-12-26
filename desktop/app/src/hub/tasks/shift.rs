@@ -109,6 +109,9 @@ impl Tasks {
 
     pub(super) fn move_key(&mut self, _: &MoveTask, window: &mut Window, cx: &mut Context<Self>) {
         if self.picked.is_some() {
+            if self.is_old() {
+                return self.choose_day(window, cx);
+            }
             let rows = self.picked_rows(cx);
             self.choose_move(rows, window, cx);
         } else if self.task.is_some() {
@@ -118,7 +121,7 @@ impl Tasks {
         }
     }
 
-    fn choose(&mut self, entries: Vec<Entry>, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn choose(&mut self, entries: Vec<Entry>, at: usize, window: &mut Window, cx: &mut Context<Self>) {
         let foot = self.picked.is_some();
         let choices = cx.new(|cx| Choices::new(entries, at, foot, window, cx));
         let sub = cx.subscribe(&choices, |t, _, _: &DismissEvent, cx| {

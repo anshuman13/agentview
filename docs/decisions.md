@@ -197,3 +197,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **The morning has one notification, at 08:00.** It names who waits first, and what the scans, the reminders and the runs had to say in the night is in it and in the brief it opens. The brief does not wait for the done check, so its time is always the same (26 Dec 2026).
 
 **Mordin closes a task by itself only once.** A task you open again after Mordin closed it is never closed by Mordin again; before, that ended after 14 days. A chat that works on a task leaves it open too (26 Dec 2026).
+
+**A task that kept sliding is a state the hub already had.** After three moves it stays `suggested` with its `rolls`, and the apps ask about it. Do today and Another day clear `rolls`, so it starts over; Drop keeps them, which is how Finished tells it from a task that was never yours. No new column was needed (26 Dec 2026).

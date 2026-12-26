@@ -36,6 +36,9 @@ private const val LATER_ROWS = 3
 private const val UNDATED = 5
 private const val MORE = 20
 
+// How many of those that wait for your answer show at first.
+private const val OLD_ROWS = 8
+
 const val NO_TASKS = "No tasks yet. Write the first one, or let Mordin find them in your mail and meetings."
 
 // What All tasks shows. profile is the account of its tasks, null for both.
@@ -62,13 +65,17 @@ sealed interface TaskView {
     data object ThisWeek : TaskView
     data object Later : TaskView
 
+    // The tasks that wait for your answer, the oldest ones, or those of one month by its start.
+    data class Old(val month: Long? = null) : TaskView
+
     // The next rows of the same part.
     data object More : TaskView
 }
 
 // What the end of a part's rows says: only a time where all are of one day, the day too, since when it has no date,
-// when a person asked, or nothing where the line says who has it. A late task says how late it is in any of them.
-enum class End { Time, Day, Since, Asked, Waits }
+// when a person asked, the day it was first due, or nothing where the line says who has it. In all but First a late
+// task says how late it is.
+enum class End { Time, Day, Since, Asked, Waits, First }
 
 data class Lead(val label: String, val to: TaskView)
 
@@ -77,7 +84,9 @@ data class TaskPart(val label: String, val rows: List<Row>, val end: End, val le
 data class TaskPageOf(
     val note: String? = null,
     val parts: List<TaskPart> = emptyList(),
-    val folds: List<Lead> = emptyList()
+    val folds: List<Lead> = emptyList(),
+    // What is asked about tasks that kept sliding.
+    val asks: OldAsk? = null
 )
 
 private fun isOpen(r: Row) = r.status == "open" && r.source != "calendar"
@@ -128,7 +137,8 @@ fun waitsSince(r: Row): Long? = if (waitsOnOther(r)) r.times["assignee"] else ma
 
 // What a person asked for, or a source found and you have not confirmed.
 fun fromPeople(r: Row) =
-    r.status == "suggested" || (r.status == "open" && r.at == null && asked(r) && !waits(r))
+    (r.status == "suggested" && !waitsForAnswer(r)) ||
+        (r.status == "open" && r.at == null && asked(r) && !waits(r))
 
 // The next seven days from today, each with its first tasks. What is late is on today.
 fun weekParts(rows: List<Row>, cap: Int, now: Long): List<TaskPart> {
@@ -163,11 +173,12 @@ private fun firstPage(items: List<Row>, rows: List<Row>, now: Long): TaskPageOf 
             Lead("All of today", TaskView.Today).takeIf { more },
             Lead("The week", TaskView.Week),
             Lead("All tasks", TaskView.All())
-        )
+        ),
+        oldAsk(items, null)
     )
 }
 
-private fun allOpen(rows: List<Row>, now: Long): TaskPageOf {
+private fun allOpen(items: List<Row>, rows: List<Row>, now: Long): TaskPageOf {
     val end = dayPlus(now, DAYS_PER_WEEK.toLong())
     val (week, later) = dated(rows, now).partition { it.at < end }
     val parts = shown(
@@ -175,7 +186,7 @@ private fun allOpen(rows: List<Row>, now: Long): TaskPageOf {
         TaskPart("Later", later.rows(), End.Day).cut(LATER_ROWS, Lead("All that comes later", TaskView.Later))
     )
     val folds = listOf(Show.NoDate, Show.Finished).map { Lead(it.label, TaskView.All(it)) }
-    return TaskPageOf("No task has a date.".takeIf { parts.isEmpty() }, parts, folds)
+    return TaskPageOf("No task has a date.".takeIf { parts.isEmpty() }, parts, folds, oldAsk(items, null))
 }
 
 // The rows under the month of their time, in the order they come in.
@@ -203,7 +214,7 @@ private fun finishedPage(items: List<Row>, more: Int, now: Long): TaskPageOf {
 }
 
 private fun allTasks(items: List<Row>, rows: List<Row>, show: Show, more: Int, now: Long) = when (show) {
-    Show.Open, Show.Work, Show.Personal -> allOpen(rows, now)
+    Show.Open, Show.Work, Show.Personal -> allOpen(items, rows, now)
     Show.People -> listed(
         items.filter(::fromPeople).sortedWith(compareBy({ -(madeOf(it) ?: it.updatedAt) }, { it.key })),
         End.Asked,
@@ -217,6 +228,26 @@ private fun allTasks(items: List<Row>, rows: List<Row>, show: Show, more: Int, n
     Show.NoDate -> undated(rows, more)
     Show.Finished -> finishedPage(items, more, now)
 }
+
+// Those that wait for your answer: the first few and the line to the rest, which are read a month at a time.
+private fun oldPage(items: List<Row>, month: Long?, now: Long): TaskPageOf {
+    val rows = oldTasks(items, null)
+    val months = rows.groupBy { monthStart(slidSince(it)) }
+    if (month == null || rows.isEmpty()) {
+        val rest = Lead("${rows.size - OLD_ROWS} more", TaskView.Old(months.keys.firstOrNull()))
+        return TaskPageOf(parts = listOf(TaskPart("", rows, End.First).cut(OLD_ROWS, rest)))
+    }
+    // The last one of the month may have its answer now.
+    val shown = month.takeIf { it in months } ?: months.keys.first()
+    return TaskPageOf(
+        parts = listOf(TaskPart(oldMonth(shown, now), months.getValue(shown), End.First)),
+        folds = (months.keys - shown).map { Lead(oldMonth(it, now), TaskView.Old(it)) }
+    )
+}
+
+// How many tasks today has, with those that are late.
+fun countToday(items: List<Row>, profile: String?, now: Long) =
+    ours(items, profile, TaskView.First).count { r -> isOpen(r) && dueOf(r)?.let { it < dayEnd(now) } == true }
 
 private fun ours(items: List<Row>, profile: String?, view: TaskView): List<Row> {
     val whose = (view as? TaskView.All)?.show?.profile ?: profile
@@ -242,6 +273,7 @@ fun taskPage(items: List<Row>, profile: String?, view: TaskView, now: Long, more
             months(byMonth(later.rows(), now) { dueOf(it) ?: 0L }, "Nothing comes later.")
         }
         is TaskView.All -> allTasks(all, rows, view.show, more, now)
+        is TaskView.Old -> oldPage(all, view.month, now)
         TaskView.Today, TaskView.More -> TaskPageOf()
     }
 }

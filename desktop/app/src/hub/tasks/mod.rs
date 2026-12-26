@@ -5,11 +5,13 @@
 // Left/Right, with alt to move the task). An opened task takes the keys: d, s and Delete act on it.
 pub(crate) mod actions;
 mod answer;
+mod ask;
 pub(crate) mod capture;
 mod choices;
 mod date;
 mod from;
 mod moves;
+pub(crate) mod old;
 pub(crate) mod pages;
 pub(crate) mod parts;
 pub(crate) mod repeat;
@@ -48,12 +50,15 @@ use crate::held::Field;
 use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
+use crate::theme::rest::Rest;
 use crate::time::{local, now_ms};
 use actions::{Bulk, Deed};
 use answer::{Answers, Went};
+use ask::Told;
 use capture::{Capture, parse_capture};
 use choices::Choices;
 use date::DateDialog;
+use old::Asks;
 use pages::{Lead, Page as Shows, Part, Show, View};
 use task::TaskPage;
 
@@ -157,6 +162,8 @@ pub struct Tasks {
     choosing: Option<(Entity<Choices>, Subscription)>,
     dating: Option<(Entity<DateDialog>, Subscription)>,
     note: Note,
+    told: Told,
+    rest: Rest,
     list: LongList,
     // What the page computes from all rows, by the hub's stamp and the choices that change it.
     shown: Memo<Shown, Shows>,
@@ -186,6 +193,8 @@ fn view_name(view: View) -> String {
         View::All(show) => format!("all:{}", show.label()),
         View::ThisWeek => "this week".into(),
         View::Later => "later".into(),
+        View::Old(None) => "old".into(),
+        View::Old(Some(month)) => format!("old:{month}"),
     }
 }
 
@@ -194,7 +203,9 @@ fn view_of(name: &str) -> View {
     match name.split_once(':') {
         Some(("day", at)) => at.parse().map_or(View::First, View::Day),
         Some(("all", label)) => View::All(show(label).unwrap_or(Show::Open)),
+        Some(("old", month)) => View::Old(month.parse().ok()),
         _ => match name {
+            "old" => View::Old(None),
             "week" => View::Week,
             "this week" => View::ThisWeek,
             "later" => View::Later,
@@ -255,6 +266,8 @@ impl Tasks {
             choosing: None,
             dating: None,
             note: Note::default(),
+            told: Told::default(),
+            rest: Rest::default(),
             list: LongList::default(),
             shown: Memo::default(),
             room: px(0.),
@@ -333,7 +346,11 @@ impl Tasks {
             return cx.emit(AllOfToday);
         }
         self.leave_task(cx);
-        self.picked = None;
+        // The months of those that wait are one selection.
+        if !(self.is_old() && matches!(view, View::Old(_))) {
+            self.picked = None;
+            self.told = Told::default();
+        }
         if !matches!(view, View::All(_)) {
             self.search.update(cx, |i, cx| i.set_value("", window, cx));
         }
@@ -383,6 +400,7 @@ impl Tasks {
             View::Week | View::All(_) => Some(View::First),
             View::Day(_) => Some(View::Week),
             View::ThisWeek | View::Later => Some(View::All(Show::Open)),
+            View::Old(month) => Some(month.map_or(View::First, |_| View::Old(None))),
         }
     }
 
@@ -404,7 +422,7 @@ impl Tasks {
     }
 
     pub fn open(&mut self, row: &Row, window: &mut Window, cx: &mut Context<Self>) {
-        if self.picked.is_some() {
+        if self.picked.is_some() || self.is_old() {
             self.focus.focus(window, cx);
             self.pick(row, cx);
             return;
@@ -754,7 +772,11 @@ impl Tasks {
             "query": self.query(cx),
             "says": shows.note,
             "parts": parts,
-            "folds": shows.folds.iter().map(|f| f.0).collect::<Vec<_>>(),
+            "asks": shows.asks.as_ref().map(|a| match a {
+                Asks::One(row) => key(row),
+                Asks::Many { n, .. } => n.to_string(),
+            }),
+            "folds": shows.folds.iter().map(|f| &f.0).collect::<Vec<_>>(),
             "cursor": self.cursor,
             "picked": self.picked.as_ref().map(HashSet::len),
             "task": self.task.as_ref().map(|s| s.read(cx).bridge_state(cx)),

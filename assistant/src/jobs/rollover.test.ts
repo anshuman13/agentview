@@ -39,7 +39,7 @@ test('keeps a phone edit made before the rollover', () => {
   expect(get(db, 'a').at).toBe(at(28, 9));
 });
 
-test('keeps the first due date and sends a task to review after three moves', () => {
+test('keeps the first due date and leaves a task for your answer after three moves', () => {
   const db = openDb(':memory:');
   item(db, 'a', { at: at(20, 9) });
   rollOver(db, at(21, 1));
@@ -47,6 +47,17 @@ test('keeps the first due date and sends a task to review after three moves', ()
   expect(get(db, 'a')).toEqual({ at: at(22, 9), rolls: 2, rolled_from: at(20, 9), status: 'open' });
   rollOver(db, at(23, 1));
   expect(get(db, 'a')).toEqual({ at: at(23, 9), rolls: 3, rolled_from: at(20, 9), status: 'suggested' });
+});
+
+test('a task you do today after three moves is a normal task again', () => {
+  const db = openDb(':memory:');
+  item(db, 'a', { at: at(20, 9) });
+  for (const d of [21, 22, 23]) rollOver(db, at(d, 1));
+  expect(rollOver(db, at(24, 1))).toBe(0);
+  const answer = { status: 'open', at: at(26, 9), rolls: null, rolled_from: null };
+  applyChanges(db, [{ table: 'items', id: 'a', profile: 'work', updated_at: at(26, 10), fields: answer }]);
+  rollOver(db, at(27, 1));
+  expect(get(db, 'a')).toEqual({ at: at(27, 9), rolls: 1, rolled_from: at(26, 9), status: 'open' });
 });
 
 test('does not count weekend days toward review', () => {

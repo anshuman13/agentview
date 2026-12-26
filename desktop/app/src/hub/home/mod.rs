@@ -8,6 +8,7 @@ mod day;
 mod first;
 mod kept;
 mod list;
+mod old_top;
 mod rules;
 mod same;
 mod send;
@@ -87,6 +88,9 @@ pub struct Said {
 
 // Opens one meeting on the Meetings page, by its row key.
 pub struct OpenMeeting(pub String);
+
+// Opens the tasks that wait for your answer.
+pub struct GoThrough;
 
 // Adds a task on the Tasks page.
 pub struct NewTask;
@@ -186,6 +190,7 @@ impl EventEmitter<Said> for Home {}
 impl EventEmitter<OpenMeeting> for Home {}
 impl EventEmitter<OpenTask> for Home {}
 impl EventEmitter<NewTask> for Home {}
+impl EventEmitter<GoThrough> for Home {}
 
 impl Home {
     pub fn new(

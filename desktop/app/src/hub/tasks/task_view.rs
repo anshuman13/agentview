@@ -12,6 +12,7 @@ use hubstore::sync::{Row, text};
 use super::actions::{self, other_profile, profile_label};
 use super::from::{asked_line, chat_of, from_label, read_note};
 use super::moves::{date, first_due, trail, when_words};
+use super::old;
 use super::pages::{closed, late};
 use super::parts::{length_words, note_of, plain_title, task_title};
 use super::repeat::{is_repeat, repeat_words};
@@ -106,7 +107,7 @@ impl TaskPage {
                 t.finish(|r, all| actions::done(r, all, now_ms()), cx);
             }));
         }
-        if matches!(status, "suggested" | "unassigned") && self.answers_it(row) {
+        if matches!(status, "suggested" | "unassigned") && !old::waits(row) && self.answers_it(row) {
             out.push(entry("Not mine".into(), |t, _, cx| {
                 t.finish(|r, _| actions::dismiss(r), cx)
             }));
@@ -149,7 +150,7 @@ impl TaskPage {
             return vec![more, shift, send.into_any_element()];
         }
         match text(row, "status") {
-            "suggested" | "unassigned" => {
+            "suggested" | "unassigned" if !old::waits(row) => {
                 let no = kit::button("task-not-mine", "Not mine", &c)
                     .on_click(cx.listener(|t, _, _, cx| t.finish(|r, _| actions::dismiss(r), cx)));
                 let yes = kit::primary("task-accept", "Add", "", &c)

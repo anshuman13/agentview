@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.json.JsonNull
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
 import no.pradhan.agentview.nativeapp.codex.tasks.isRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
 import no.pradhan.agentview.nativeapp.codex.tasks.movedWords
@@ -16,11 +17,15 @@ fun unrollFor(at: Long?, now: Long): Map<String, Any?> = if (at != null && at >=
 
 private fun Row.col(k: String): Any? = if (k == "deleted") deleted else f[k]
 
-// At this many rolls a task goes back to review, and accepting it clears its rolls.
+// After this many moves the hub leaves a task alone, and it waits for your answer.
 private const val STALE_ROLLS = 3
 
-private fun acceptPatch(r: Row): Map<String, Any?> =
-    mapOf<String, Any?>("status" to "open") + if ((r.rolls ?: 0) >= STALE_ROLLS) UNROLL else emptyMap()
+fun isSlid(r: Row) = (r.rolls ?: 0) >= STALE_ROLLS
+
+// One that kept sliding starts its history over once it is open again.
+private fun unrollOf(r: Row) = if (isSlid(r)) UNROLL else emptyMap()
+
+private fun acceptPatch(r: Row): Map<String, Any?> = mapOf<String, Any?>("status" to "open") + unrollOf(r)
 
 fun withRule(text: String, rule: String?): String {
     val rest = if (isRepeat(text)) text.replaceFirst(Regex("^[^\\n]*\\n?"), "") else text
@@ -54,9 +59,10 @@ fun restoreToast(status: Any?) = if (status == "unassigned") "Back to unassigned
 fun isAutoDone(tags: String?) = "auto-done" in tags.orEmpty().split(" ")
 fun wasUnassigned(tags: String?) = "was-unassigned" in tags.orEmpty().split(" ")
 
-// Done, or an ask Mordin closed before it was confirmed. A meeting's task nobody took is not.
+// Done, an ask Mordin closed before it was confirmed, or one you dropped after it kept sliding. A meeting's task nobody
+// took is not.
 fun isFinished(r: Row) =
-    r.status == "done" || (r.status == "dismissed" && isAutoDone(r.tags) && !wasUnassigned(r.tags))
+    r.status == "done" || (r.status == "dismissed" && (isSlid(r) || (isAutoDone(r.tags) && !wasUnassigned(r.tags))))
 
 data class ClosedByCodex(val label: String, val reason: String, val url: String?)
 
@@ -135,19 +141,37 @@ class TaskActions(
     }
 
     fun toTask(r: Row) = change(r, mapOf("status" to "open") + unrollFor(r.at, now()), "Moved to Today")
-    fun reopen(r: Row) = change(r, reopenPatch(r.str("tags")), "Open again")
+    fun reopen(r: Row) = change(r, reopenPatch(r.str("tags")) + unrollOf(r), "Open again")
     fun notDone(r: Row, text: String? = r.str("text")) = change(r, notDonePatch(r.str("tags"), text), "Kept open")
+
+    // The answer about tasks that kept sliding, with one Undo. A dropped one keeps its moves, which is how Finished
+    // knows it. Gives those that could not be saved.
+    fun answerOld(rows: List<Row>, answer: OldAnswer, said: (Int) -> String): List<Row> {
+        val t = now()
+        val (saved, failed) = rows.map { r ->
+            val patch = when (answer) {
+                OldAnswer.Drop -> mapOf("status" to "dismissed")
+                OldAnswer.Today -> mapOf("status" to "open", "at" to sameTimeToday(r.at, t)) + UNROLL
+                is OldAnswer.Another -> movePatch(r, answer.shift.at(t), t)
+            }
+            Applied(r, patch, patch.keys.associateWith { r.col(it) }, null)
+        }.partition { store.update(it.row, it.patch) }
+        if (saved.isNotEmpty()) snack(said(saved.size)) { takeBack(saved) }
+        return failed.map { it.row }
+    }
+
+    private fun movePatch(r: Row, at: Long?, t: Long) = buildMap {
+        put("at", at)
+        putAll(unrollFor(at, t))
+        moveRule(r.text, r.at, at, t)?.let { put("text", it) }
+        if (at != null && r.status == "suggested") putAll(acceptPatch(r))
+    }
 
     // To another due time, with the rule of a task that repeats. A task that was not confirmed yet is yours with it.
     fun reschedule(rows: List<Row>, at: Long?, said: String = movedWords(at, now())) {
         val t = now()
         val moved = rows.mapNotNull { r ->
-            val patch = buildMap {
-                put("at", at)
-                putAll(unrollFor(at, t))
-                moveRule(r.text, r.at, at, t)?.let { put("text", it) }
-                if (at != null && r.status == "suggested") putAll(acceptPatch(r))
-            }
+            val patch = movePatch(r, at, t)
             Applied(r, patch, patch.keys.associateWith { r.col(it) }, null).takeIf { store.update(r, patch) }
         }
         if (moved.isEmpty()) return
@@ -209,7 +233,12 @@ class TaskActions(
 
     fun delete(r: Row) = change(r, mapOf("deleted" to true), "Deleted")
     fun accept(r: Row) = change(r, acceptPatch(r), "Added to Today")
-    fun restore(r: Row) = reopenPatch(r.str("tags"), "suggested").let { change(r, it, restoreToast(it["status"])) }
+
+    // One that was dropped is open again; the others go back to where they waited.
+    fun restore(r: Row) {
+        if (isSlid(r)) return reopen(r)
+        reopenPatch(r.str("tags"), "suggested").let { change(r, it, restoreToast(it["status"])) }
+    }
     fun dismiss(r: Row, text: String = "Dismissed") = change(r, mapOf("status" to "dismissed"), text)
     fun toNote(r: Row) {
         if (store.update(r, mapOf("status" to "note"))) {

@@ -60,6 +60,7 @@ private const val WEEK_ROUTE = "tasks:week"
 private const val THIS_WEEK_ROUTE = "tasks:thisweek"
 private const val LATER_ROUTE = "tasks:later"
 private const val DAY_ROUTE = "tasks:day:"
+const val OLD_ROUTE = "tasks:old"
 
 fun routeOf(view: TaskView, today: String): String? = when (view) {
     TaskView.Today -> today
@@ -68,6 +69,7 @@ fun routeOf(view: TaskView, today: String): String? = when (view) {
     is TaskView.All -> ALL_ROUTE
     TaskView.ThisWeek -> THIS_WEEK_ROUTE
     TaskView.Later -> LATER_ROUTE
+    is TaskView.Old -> OLD_ROUTE
     TaskView.First, TaskView.More -> null
 }
 
@@ -76,6 +78,7 @@ fun viewOf(route: String?): TaskView = when {
     route == WEEK_ROUTE -> TaskView.Week
     route == THIS_WEEK_ROUTE -> TaskView.ThisWeek
     route == LATER_ROUTE -> TaskView.Later
+    route == OLD_ROUTE -> TaskView.Old()
     route.startsWith(DAY_ROUTE) -> TaskView.Day(route.removePrefix(DAY_ROUTE).toLongOrNull() ?: 0L)
     else -> TaskView.All()
 }
@@ -86,6 +89,7 @@ fun titleOf(view: TaskView, now: Long) = when (view) {
     is TaskView.All -> "All tasks"
     TaskView.ThisWeek -> "This week"
     TaskView.Later -> "Later"
+    is TaskView.Old -> WAITING
     TaskView.First, TaskView.Today, TaskView.More -> "Tasks"
 }
 
@@ -116,6 +120,7 @@ internal fun TasksPage(
     links: TaskLinks
 ) = Column(Modifier.fillMaxSize()) {
     val view = viewOf(route)
+    if (view is TaskView.Old) return@Column OldTasksPage(st, profile, now, actions, picks, links)
     if (view != TaskView.First) {
         PageHeader(titleOf(view, now), links.back) {
             val adds = view == TaskView.Week || view is TaskView.All
@@ -125,13 +130,19 @@ internal fun TasksPage(
     if (view is TaskView.All) {
         AllTasks(st, profile, now, actions, route == ALL_FIND, picks, links)
     } else {
-        val page = remember(st.items, profile, view, now / MINUTE_MS) { taskPage(st.items, profile, view, now) }
-        if (page.note == NO_TASKS && neverSynced(st)) return@Column NotLoaded(links.retry)
-        val start = @Composable { StartRow(links) }
-        TaskRows(page, TaskList(now, actions, picks, links.open), links.go, start.takeIf { page.note == NO_TASKS }) {
-            val day = (view as? TaskView.Day)?.at ?: return@TaskRows
-            links.add?.let { add -> item(key = "to-day") { AddTo(day, now, add) } }
-        }
+        OnePage(st, profile, view, TaskList(now, actions, picks, links.open), links)
+    }
+}
+
+@Composable
+private fun OnePage(st: CodexState, profile: String?, view: TaskView, list: TaskList, links: TaskLinks) {
+    val now = list.now
+    val page = remember(st.items, profile, view, now / MINUTE_MS) { taskPage(st.items, profile, view, now) }
+    if (page.note == NO_TASKS && neverSynced(st)) return NotLoaded(links.retry)
+    val start = @Composable { StartRow(links) }
+    TaskRows(page, list, links.go, start.takeIf { page.note == NO_TASKS }, view == TaskView.First) {
+        val day = (view as? TaskView.Day)?.at ?: return@TaskRows
+        links.add?.let { add -> item(key = "to-day") { AddTo(day, now, add) } }
     }
 }
 
@@ -232,6 +243,7 @@ private fun TaskRows(
     list: TaskList,
     go: (TaskView) -> Unit,
     start: (@Composable () -> Unit)? = null,
+    first: Boolean = false,
     last: LazyListScope.() -> Unit = {}
 ) {
     val picks = list.picks
@@ -241,6 +253,12 @@ private fun TaskRows(
         // The last rows clear the bar that is there while you pick.
         val under = if (picks.keys != null) Tokens.fab + Tokens.sp16 else Tokens.sp16
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = under)) {
+            page.asks?.let { ask ->
+                item(key = "asks") {
+                    val through = Lead(WAITING, TaskView.Old())
+                    if (first) OldOnTop(ask, list.now, list.actions) { go(through.to) } else LeadRow(through, go)
+                }
+            }
             page.note?.let { note -> item(key = "note") { Note(note) } }
             if (start != null) item(key = "start") { start() }
             page.parts.forEach { taskPart(it, list, go) }
@@ -264,7 +282,7 @@ private fun LazyListScope.taskPart(part: TaskPart, list: TaskList, go: (TaskView
 }
 
 @Composable
-private fun LeadRow(lead: Lead, go: (TaskView) -> Unit) =
+internal fun LeadRow(lead: Lead, go: (TaskView) -> Unit) =
     ItemRow(lead.label, { go(lead.to) }, RowLead.Blank, trailing = { Leads() })
 
 @Composable

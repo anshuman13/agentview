@@ -12,6 +12,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 
 use super::actions::{self, Bulk, Deed, other_profile, profile_label};
+use super::old;
 use super::pages::{End, NO_TASKS, Page, Part, Show, View, closed, day_name, late, row_end, row_line};
 use super::parts::task_title;
 use super::search::{match_hits, parse_query};
@@ -36,6 +37,11 @@ const BARS: [f32; 6] = [0.62, 0.48, 0.71, 0.55, 0.4, 0.66];
 #[derive(Clone, Copy, Debug)]
 enum Item {
     Title,
+    // What is asked about tasks that kept sliding, and the line that leads to them from All tasks.
+    Asks,
+    Waiting,
+    // What stands over those on their own page.
+    Old,
     Find,
     Add,
     Read,
@@ -73,7 +79,7 @@ impl Tasks {
         let c = Theme::of(cx).c;
         let now = now_ms();
         let k = key(r);
-        let picking = self.picked.is_some();
+        let picking = self.picked.is_some() || self.is_old();
         let picked = self.picked.as_ref().is_some_and(|p| p.contains(&k));
         let done = closed(r);
         let under = row_line(r, end, now, |m| title_of(self.hub.read(cx).rows("meetings"), m));
@@ -116,7 +122,7 @@ impl Tasks {
                         .child(box_el)
                         .on_click(cx.listener(move |t, _, window, cx| {
                             cx.stop_propagation();
-                            if t.picked.is_some() {
+                            if t.picked.is_some() || t.is_old() {
                                 t.open(&toggle, window, cx);
                             } else {
                                 t.toggle_done(&toggle, cx);
@@ -206,6 +212,7 @@ impl Tasks {
             View::All(_) => "All tasks".into(),
             View::ThisWeek => "This week".into(),
             View::Later => "Later".into(),
+            View::Old(_) => old::TITLE.into(),
         }
     }
 
@@ -213,7 +220,7 @@ impl Tasks {
     pub(super) fn path(&self) -> Vec<(String, View)> {
         let over: &[(&str, View)] = match self.view {
             View::First | View::Today => &[],
-            View::Week | View::All(_) => &[("Tasks", View::First)],
+            View::Week | View::All(_) | View::Old(_) => &[("Tasks", View::First)],
             View::Day(_) => &[("Tasks", View::First), ("The week", View::Week)],
             View::ThisWeek | View::Later => &[("Tasks", View::First), ("All tasks", View::All(Show::Open))],
         };
@@ -237,11 +244,13 @@ impl Tasks {
         let add = matches!(self.view, View::First | View::Week | View::All(_)).then(|| {
             kit::button("tasks-add", "Add task", &c).on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx)))
         });
+        let tick = self.tick_in_bar(cx);
         let picking = self.picked.is_some();
         kit::bar(&c)
             .gap(tokens::SPACE_8)
             .child(crumbs)
             .when(!picking, |d| d.children(find).children(add))
+            .children(tick)
     }
 
     fn find_el(&self, shown: Show, cx: &mut Context<Self>) -> Div {
@@ -283,6 +292,13 @@ impl Tasks {
             items.push(Item::Week);
         } else if !hub.unread() {
             // While the sync fails a page may only look empty, and the shell's line over it says so.
+            if page.asks.is_some() {
+                let first = self.view == View::First;
+                items.push(if first { Item::Asks } else { Item::Waiting });
+            }
+            if self.is_old() {
+                items.push(Item::Old);
+            }
             items.extend(page.note.map(Item::Says));
             if page.note == Some(NO_TASKS) {
                 items.push(Item::Start);
@@ -331,6 +347,16 @@ impl Tasks {
                 let View::All(show) = self.view else { return div() };
                 put(self.find_el(show, cx).pb(tokens::SPACE_8).into_any_element())
             }
+            Item::Asks => {
+                let Some(asks) = &page.asks else { return div() };
+                put(self.asks_el(asks, cx).into_any_element())
+            }
+            Item::Waiting => {
+                let el = leads("tasks-waiting".into(), old::TITLE.into(), &c)
+                    .on_click(cx.listener(|t, _, window, cx| t.show(View::Old(None), window, cx)));
+                put(lined(el, &c).into_any_element())
+            }
+            Item::Old => put(self.old_head(cx).into_any_element()),
             Item::Read => put(self.read_el(cx).py(tokens::SPACE_8).into_any_element()),
             Item::Add => put(kit::field(&c)
                 .my(tokens::SPACE_8)
@@ -363,7 +389,7 @@ impl Tasks {
                 let query = self.query(cx).unwrap_or_default();
                 let el = self.row_el(r, p.end, &query, cx);
                 let el = lined(el, &c);
-                put(if self.picked.is_some() {
+                put(if self.picked.is_some() || self.is_old() {
                     el
                 } else {
                     menu::on_right_click(&key(r), el, self.menu(r, cx))
@@ -384,7 +410,7 @@ impl Tasks {
                 put(lined(el, &c))
             }
             Item::Fold(i) => {
-                let (label, view) = page.folds[i];
+                let (label, view) = page.folds[i].clone();
                 let el = leads(format!("tasks-fold-{label}").into(), label.into(), &c)
                     .on_click(cx.listener(move |t, _, window, cx| t.show(view, window, cx)));
                 let above = if i == 0 { tokens::SPACE_16 } else { px(0.) };
@@ -410,6 +436,16 @@ impl Tasks {
                 .small()
                 .disabled(!enabled)
                 .on_click(cx.listener(move |t, _, _, cx| t.bulk(kind, cx)))
+        };
+        let buttons = if self.is_old() {
+            self.answers_el(enabled, cx)
+        } else {
+            let shift = Button::new("bulk-move").label("Move").small().disabled(!enabled);
+            [
+                act("bulk-done", "Done", Bulk::Done),
+                shift.on_click(cx.listener(|t, _, window, cx| t.choose_move(t.picked_rows(cx), window, cx))),
+                act("bulk-delete", "Delete", Bulk::Delete),
+            ]
         };
         div()
             .flex()
@@ -441,17 +477,7 @@ impl Tasks {
                     .flex_wrap()
                     .items_center()
                     .gap(tokens::SPACE_8)
-                    .child(act("bulk-done", "Done", Bulk::Done))
-                    .child(
-                        Button::new("bulk-move")
-                            .label("Move")
-                            .small()
-                            .disabled(!enabled)
-                            .on_click(cx.listener(|t, _, window, cx| {
-                                t.choose_move(t.picked_rows(cx), window, cx);
-                            })),
-                    )
-                    .child(act("bulk-delete", "Delete", Bulk::Delete))
+                    .children(buttons)
                     .child(
                         Button::new("bulk-cancel")
                             .label("Cancel")
@@ -551,5 +577,6 @@ impl Render for Tasks {
             .child(page)
             .children(self.choosing.as_ref().map(|c| c.0.clone()))
             .children(self.dating.as_ref().map(|d| d.0.clone()))
+            .children(self.again_el(cx))
     }
 }

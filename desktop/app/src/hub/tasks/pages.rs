@@ -8,6 +8,7 @@ use hubstore::sync::{AUTO_DONE, Row, parse_times, text};
 use regex::Regex;
 
 use super::moves::{date, first_due};
+use super::old::{self, Asks, asks, waiting};
 use super::repeat::{is_repeat, repeat_words};
 use super::rules::{check_items, task_origin};
 use super::search::search_tasks;
@@ -30,6 +31,8 @@ const LATER_ROWS: usize = 3;
 // The tasks without a date: how many show at first, and with each press on Show more.
 const UNDATED: usize = 5;
 const MORE: usize = 20;
+// How many of those that wait for your answer show at first.
+const OLD_ROWS: usize = 8;
 
 pub const NO_TASKS: &str = "No tasks yet. Write the first one, or let Mordin find them in your mail and meetings.";
 
@@ -89,6 +92,8 @@ pub enum View {
     All(Show),
     ThisWeek,
     Later,
+    // The tasks that wait for your answer, the oldest ones, or those of one month by its start.
+    Old(Option<i64>),
 }
 
 // What the end of a part's rows says; a late task says how late it is in any of them.
@@ -102,6 +107,8 @@ pub enum End {
     Asked,
     // Its line says who and since when.
     Waits,
+    // The day it was first due.
+    First,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,7 +131,9 @@ pub struct Part {
 pub struct Page {
     pub note: Option<&'static str>,
     pub parts: Vec<Part>,
-    pub folds: Vec<(&'static str, View)>,
+    pub folds: Vec<(String, View)>,
+    // What is asked about tasks that kept sliding.
+    pub asks: Option<Asks>,
 }
 
 fn open(r: &Row) -> bool {
@@ -286,18 +295,19 @@ fn first(items: &[&Row], rows: &[&Row], now: i64) -> Page {
     ];
     parts.retain(|p| !p.rows.is_empty());
     let folds = [
-        more.then_some(("All of today", View::Today)),
-        Some(("The week", View::Week)),
-        Some(("All tasks", View::All(Show::Open))),
+        more.then_some(("All of today".into(), View::Today)),
+        Some(("The week".into(), View::Week)),
+        Some(("All tasks".into(), View::All(Show::Open))),
     ];
     Page {
         note: (late.is_empty() && today.is_empty()).then_some("Nothing is due today."),
         parts,
         folds: folds.into_iter().flatten().collect(),
+        asks: asks(items.iter().copied()),
     }
 }
 
-fn all_open(rows: &[&Row], now: i64) -> Page {
+fn all_open(items: &[&Row], rows: &[&Row], now: i64) -> Page {
     let all = dated(rows, now);
     let end = at_hour(now, WEEK, 0);
     let (week, later): (Vec<_>, Vec<_>) = all.iter().partition(|t| t.0 < end);
@@ -314,9 +324,10 @@ fn all_open(rows: &[&Row], now: i64) -> Page {
         note: parts.is_empty().then_some("No task has a date."),
         parts,
         folds: vec![
-            (Show::NoDate.label(), View::All(Show::NoDate)),
-            (Show::Finished.label(), View::All(Show::Finished)),
+            (Show::NoDate.label().into(), View::All(Show::NoDate)),
+            (Show::Finished.label().into(), View::All(Show::Finished)),
         ],
+        asks: asks(items.iter().copied()),
     }
 }
 
@@ -341,7 +352,7 @@ fn listed(rows: Vec<Row>, end: End, none: &'static str) -> Page {
         } else {
             vec![part("", rows, end)]
         },
-        folds: Vec::new(),
+        ..Page::default()
     }
 }
 
@@ -349,7 +360,7 @@ fn people(items: &[&Row]) -> Page {
     let theirs = |r: &Row| {
         !deleted(r)
             && match text(r, "status") {
-                "suggested" => true,
+                "suggested" => !old::waits(r),
                 "open" => asked(r) && due(r).is_none() && !waits(r),
                 _ => false,
             }
@@ -382,7 +393,41 @@ fn finished_page(items: &[&Row], more: usize, now: i64) -> Page {
     Page {
         note: parts.is_empty().then_some("Nothing is finished yet."),
         parts,
-        folds: Vec::new(),
+        ..Page::default()
+    }
+}
+
+// Those that wait for your answer: the first few and the line to the rest, which are read a month at a time.
+fn old_page(items: &[&Row], of: Option<i64>, now: i64) -> Page {
+    let rows = waiting(items.iter().copied());
+    let Some(first) = rows.first().map(old::since) else {
+        return Page::default();
+    };
+    let Some(of) = of else {
+        let rest = rows.len().saturating_sub(OLD_ROWS);
+        let to = View::Old(Some(old::month_start(first)));
+        let all = part("", rows, End::First);
+        return Page {
+            parts: vec![cut(all, OLD_ROWS, || (format!("{rest} more"), Lead::To(to)))],
+            ..Page::default()
+        };
+    };
+    let at = |p: &Part| old::month_start(p.rows.first().map_or(0, old::since));
+    let mut months = by_month(rows.into_iter().map(|r| (old::since(&r), r)).collect(), End::First, now);
+    // The last one of the month may have its answer now.
+    let shown = months.iter().position(|p| at(p) == of).unwrap_or(0);
+    for p in &mut months {
+        let first = at(p);
+        p.label = month(first, old::read_on(first, now));
+    }
+    let shown = months.remove(shown);
+    Page {
+        folds: months
+            .iter()
+            .map(|p| (p.label.clone(), View::Old(Some(at(p)))))
+            .collect(),
+        parts: vec![shown],
+        ..Page::default()
     }
 }
 
@@ -425,6 +470,7 @@ pub fn page(items: &[Row], view: View, more: usize, now: i64) -> Page {
             }
             page
         }
+        View::Old(month) => old_page(&items, month, now),
         View::Later => {
             let from = at_hour(now, WEEK, 0);
             let later = dated(&rows, now).into_iter().filter(|t| t.0 >= from).collect();
@@ -434,7 +480,7 @@ pub fn page(items: &[Row], view: View, more: usize, now: i64) -> Page {
                 ..parts(months)
             }
         }
-        View::All(Show::Open | Show::Work | Show::Personal) => all_open(&rows, now),
+        View::All(Show::Open | Show::Work | Show::Personal) => all_open(&items, &rows, now),
         View::All(Show::People) => people(&items),
         View::All(Show::Waiting) => {
             let mut rows: Vec<Row> = rows.iter().filter(|r| waits(r)).map(|r| (*r).clone()).collect();
@@ -444,6 +490,15 @@ pub fn page(items: &[Row], view: View, more: usize, now: i64) -> Page {
         View::All(Show::NoDate) => undated(&rows, more),
         View::All(Show::Finished) => finished_page(&items, more, now),
     }
+}
+
+// How many tasks today has, with those that are late.
+pub fn of_today(items: &[Row], now: i64) -> usize {
+    let end = day_end(now);
+    items
+        .iter()
+        .filter(|r| open(r) && due(r).is_some_and(|at| at < end))
+        .count()
 }
 
 // What a search on All tasks finds: the open tasks, then the finished ones.
@@ -468,7 +523,7 @@ pub fn found(items: &[Row], show: Show, query: &str, now: i64) -> Page {
     Page {
         note: parts.is_empty().then_some("No task matches."),
         parts,
-        folds: Vec::new(),
+        ..Page::default()
     }
 }
 
@@ -489,6 +544,10 @@ pub fn row_end(r: &Row, end: End, now: i64) -> Option<String> {
     if text(r, "status") == "note" {
         return Some("Note".into());
     }
+    if end == End::First {
+        let first = old::since(r);
+        return Some(date(first, old::read_on(first, now)));
+    }
     if let Some(days) = late(r, now) {
         return Some(days);
     }
@@ -505,7 +564,7 @@ pub fn row_end(r: &Row, end: End, now: i64) -> Option<String> {
         }),
         End::Since => made(r).map(|at| format!("Since {}", day(at, now))),
         End::Asked => made(r).map(|at| past_day(at, now)),
-        End::Waits => None,
+        End::Waits | End::First => None,
     }
 }
 
@@ -521,6 +580,9 @@ pub fn row_line(r: &Row, end: End, now: i64, titles: impl Fn(&str) -> Option<Str
         let words = [Some(name.to_owned()).filter(|n| !n.is_empty()), since];
         let line = words.into_iter().flatten().collect::<Vec<_>>().join(", ");
         return (!line.is_empty()).then(|| capital(&line));
+    }
+    if end == End::First {
+        return None;
     }
     if let Some(first) = first_due(r) {
         return Some(format!("First due {}", date(first, now)));

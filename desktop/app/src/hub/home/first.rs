@@ -31,6 +31,8 @@ pub enum Kind {
     Ask,
     Confirm,
     Unsure,
+    // The question about a task that kept sliding, or the line about many of them.
+    Old,
     // A task of today, which only the brief makes a card.
     Due,
     Setup,

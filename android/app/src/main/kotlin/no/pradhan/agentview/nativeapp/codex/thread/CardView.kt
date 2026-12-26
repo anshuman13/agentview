@@ -52,6 +52,9 @@ import no.pradhan.agentview.nativeapp.codex.rememberReply
 import no.pradhan.agentview.nativeapp.codex.same.goesLine
 import no.pradhan.agentview.nativeapp.codex.setup.button
 import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
+import no.pradhan.agentview.nativeapp.codex.tasks.DaySheet
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAsk
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
@@ -304,6 +307,7 @@ private fun MostButtons(
 ) {
     val copyText = rememberCopyText()
     var later by rememberSaveable { mutableStateOf(false) }
+    var days by rememberSaveable { mutableStateOf(false) }
     val needed = neededBy(card)
     // Too close to the time the answer is needed there is no later.
     val waits = laterTimes(System.currentTimeMillis(), needed?.second).isNotEmpty()
@@ -314,6 +318,7 @@ private fun MostButtons(
             CardButtons(buttons, reply, labelsOf(card, first)) {
                 when (it) {
                     Press.Later -> later = true
+                    Press.AnotherDay -> days = true
                     Press.CopyIt -> askOf(card)?.let { ask ->
                         copyText.quietly(reply?.toCopy(ask.row).orEmpty())
                         hub.replies.last.say("Copied")
@@ -324,6 +329,8 @@ private fun MostButtons(
         }
     }
     if (later) LaterSheet({ later = false }, needed) { does.putOff(card, it) }
+    val slid = (card as? Card.Old)?.ask as? OldAsk.One
+    if (days && slid != null) DaySheet({ days = false }) { does.answerOld(slid.row, OldAnswer.Another(it)) }
 }
 
 // Its button does what the same row in Status does.

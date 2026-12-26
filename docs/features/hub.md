@@ -52,7 +52,8 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
 - **One thing first** (desktop, `desktop/app/src/hub/home/`): what needs you first stands at the top as a sentence with its
   buttons, and the next one takes its place once it is answered or put off. Without a connection only that shows. Else the order is
   a meeting that starts within 30 minutes, full accounts, a connection that needs a sign-in or fails, chats that wait, a meeting
-  that is over, asks with a drafted reply, other asks, tasks to confirm, tasks that may be done, parts that were never set up, and last the
+  that is over, asks with a drafted reply, other asks, tasks to confirm, tasks that may be done, a task that kept sliding, parts
+  that were never set up, and last the
   meeting you joined while it is on (`first.rs`, on the phone `codex/overview/HomeFirst.kt`, `shared/fixtures/home-first.json`).
   Of one kind, the one whose answer is needed first comes first. With nothing left it says "Nothing needs you now", and for
   10 minutes what works again. Nowhere stands how many more wait; ask Mordin in the thread
@@ -144,6 +145,7 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
     left out of a choice come as tasks to confirm. Those Mordin was sure of are tasks already; with nothing to add the button
     is OK. Then "Added 2 tasks" with Undo keeps its place over the next card that day, until something newer is said
   - A task Mordin found done without proof it can use asks "Is this done?" with the reason, Not done and Done
+  - A task that kept sliding, or the line about more than ten of them, as on [Tasks](#tasks)
   - A drafted reply has Later, Edit and Send. When the ask needs your own decision the card says
     "Suggested reply, you decide", and Edit is the filled button. An ask without a draft has Write a reply, a chat the one or two short
     answers of its question, Deny and Allow for a plain permission, else Open chat, and
@@ -229,10 +231,19 @@ Both apps have the same pages with the same tasks in the same order (`desktop/ap
 - **All tasks** has one search and one filter: Open, From people, Waiting on others, No date, Finished, Work and Personal.
   Open has five of this week and three of what comes later, and leads to the rest. The search covers the finished ones too
 - **No date** has the oldest first, with since when each is there. That is the first change of the task, and one from before
-  `source` kept its time comes last. **Finished** has a month at a time, and nothing is ever deleted by itself
+  `source` kept its time comes last. **Finished** has a month at a time, and nothing is ever deleted by itself. A task you
+  dropped after it kept sliding is there too, where it can be opened again
 - **Waiting on others** holds a task with an `assignee` and an undated one that starts with "Waiting on" or "Waiting for"
 - A row is the ring, the title without its estimate, one line under it and at most one time. The line is the first of: the
   day it was first due when it has moved to a later one, who asks, the steps, the repeat, the meeting it came from, the note. A late task says how late it is, in red
+- **A task that kept sliding**: after three moves the hub leaves a task where it is, and Tasks, Home and the phone's thread ask
+  about the same one, the oldest first. The question says when it was first due and has Drop it, Another day and Do it today. The
+  last two make it a normal task again, with no earlier moves
+- **Many old tasks** (`desktop/app/src/hub/tasks/old.rs` and `ask.rs`, on the phone `codex/tasks/OldTasks.kt` and `OldPage.kt`,
+  `shared/fixtures/old-tasks.json`): with more than ten there is one line instead, "40 tasks were due while you were away", and
+  Go through them. That page has them oldest first with ticks, Tick all, and Another day, Drop and Do today for the ticked
+  ones. Do today asks once more above ten. One Undo takes the whole answer back, and those that could not be saved
+  stay with Retry
 - With no tasks at all the page offers Add task and Choose what Mordin reads. When nothing is due it says so
 - A search that leads to a task is kept in the recent searches of [Search](#search)
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)

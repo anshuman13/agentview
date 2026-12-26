@@ -3,13 +3,14 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Div, Entity, Window};
+use gpui_kit::{App, Context, Div, Entity, Task, Window};
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::Hub;
 use crate::theme::kit;
 use crate::theme::tokens::Colors;
+use crate::time::now_ms;
 
 // One row's edit and the values its Undo writes. A row the hub copy does not have yet is added with the edit.
 #[derive(Clone, Debug)]
@@ -159,6 +160,30 @@ impl Hub {
     pub fn take_back(&mut self, changes: Vec<Change>, cx: &mut Context<Self>) {
         let back = still_there(changes, |t| self.rows(t));
         self.edit_rows(back.into_iter().map(|c| (c.table, c.row, c.undo)).collect(), cx);
+    }
+
+    // Writes each change by itself, and gives those that are saved and those that are not.
+    pub fn apply_each(&mut self, changes: Vec<Change>, cx: &mut Context<Self>) -> Task<(Vec<Change>, Vec<Change>)> {
+        if !self.ready {
+            return Task::ready((Vec::new(), changes));
+        }
+        let store = self.store.clone();
+        cx.spawn(async move |this, cx| {
+            let write = async move {
+                let now = now_ms();
+                let saved = |c: &Change| {
+                    let done = store.edit_row(c.table, &c.row, &c.patch, now);
+                    done.inspect_err(|e| log::error!("not saved: {e}")).is_ok()
+                };
+                changes.into_iter().partition(saved)
+            };
+            let done = cx.background_spawn(write).await;
+            let _ = this.update(cx, |hub, cx| {
+                hub.refresh(&["items"], cx);
+                hub.sync(cx);
+            });
+            done
+        })
     }
 
     pub fn apply(&mut self, changes: &[Change], cx: &mut Context<Self>) {

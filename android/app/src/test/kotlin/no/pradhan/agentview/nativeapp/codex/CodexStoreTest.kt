@@ -12,6 +12,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
+import no.pradhan.agentview.nativeapp.codex.tasks.Shift
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
@@ -455,5 +457,30 @@ class CodexStoreTest {
         assertEquals("Repeats: every saturday 09:00", back.text)
         actions.reschedule(s.state.value.items, null)
         assertEquals("2 tasks have no date now", snacks[1].first)
+    }
+
+    @Test fun anAnswerAboutTasksThatKeptSlidingIsKeptAndHasOneUndo() = runTest {
+        val pulled = reply(5, change("a", "one", "suggested", 100, 1), change("b", "two", "suggested", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)))
+        s.sync()
+        val slid = mapOf("rolls" to 3, "at" to ms(2026, 10, 30, 9), "rolled_from" to ms(2026, 10, 27, 9))
+        s.state.value.items.forEach { s.update(it, slid) }
+        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
+        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { NOW })
+        fun said() = s.state.value.items.map { listOf(it.status, it.at, it.long("rolls"), it.long("rolled_from")) }
+        val before = said()
+        val rows = s.state.value.items
+
+        assertEquals(emptyList<Row>(), actions.answerOld(rows, OldAnswer.Drop) { "$it dropped" })
+        assertEquals(before.map { listOf("dismissed") + it.drop(1) }, said())
+        assertTrue(s.state.value.items.all(::isFinished))
+        snacks[0].second!!()
+        assertEquals(before, said())
+
+        actions.answerOld(rows, OldAnswer.Today) { "$it today" }
+        assertEquals(List(2) { listOf("open", sameTimeToday(rows[0].at, NOW), null, null) }, said())
+        actions.answerOld(rows, OldAnswer.Another(Shift.NextWeek)) { "$it moved" }
+        assertEquals(List(2) { listOf("open", Shift.NextWeek.at(NOW), null, null) }, said())
+        assertEquals(listOf("2 dropped", "2 today", "2 moved"), snacks.map { it.first })
     }
 }

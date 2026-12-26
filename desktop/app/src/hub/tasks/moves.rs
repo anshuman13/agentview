@@ -4,6 +4,7 @@ use hubstore::sync::{Row, text};
 use serde::Deserialize;
 
 use super::pages::days_from;
+use crate::format::count_word;
 use crate::hub::home::{due_at, has_time};
 use crate::time::{EVENING, at_time, clock, day, local, month};
 
@@ -49,15 +50,10 @@ pub fn date(at: i64, now: i64) -> String {
 }
 
 fn ago(days: i64) -> String {
-    const WORDS: [&str; 11] = [
-        "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
-    ];
     match usize::try_from(days) {
         Ok(0) => "today".into(),
         Ok(1) => "yesterday".into(),
-        Ok(n) => WORDS
-            .get(n - 2)
-            .map_or_else(|| format!("{n} days ago"), |w| format!("{w} days ago")),
+        Ok(n) => format!("{} days ago", count_word(n)),
         Err(_) => String::new(),
     }
 }

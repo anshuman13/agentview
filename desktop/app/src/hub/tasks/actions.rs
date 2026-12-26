@@ -9,6 +9,7 @@ use super::parts::task_title;
 use super::repeat::{move_rule, next_repeat};
 use super::rules::{self, move_to};
 use super::when::due_when;
+use crate::hub::rows::slid;
 use crate::hub::undo::Change;
 use crate::time::{EVENING, MORNING, at_hour, at_time, day_end, day_start, hour_minute, local, today_at};
 
@@ -79,14 +80,23 @@ pub fn done(row: &Row, rows: &[Row], now: i64) -> Deed {
     deed
 }
 
+// A task that kept sliding starts its history over once it is open again.
+pub fn with_rolls(row: &Row, mut patch: Value) -> Value {
+    if slid(row) {
+        patch["rolls"] = Value::Null;
+        patch["rolled_from"] = Value::Null;
+    }
+    patch
+}
+
 pub fn reopen(row: &Row) -> Deed {
     let tags = row.get("tags").and_then(Value::as_str);
-    one(row, json!(reopen_patch(tags, "open")), "Open again")
+    one(row, with_rolls(row, json!(reopen_patch(tags, "open"))), "Open again")
 }
 
 // A task Mordin found becomes yours.
 pub fn accept(row: &Row) -> Deed {
-    one(row, json!({ "status": "open" }), "Added to your tasks")
+    one(row, with_rolls(row, json!({ "status": "open" })), "Added to your tasks")
 }
 
 pub fn dismiss(row: &Row) -> Deed {
@@ -99,7 +109,11 @@ pub fn not_done(row: &Row) -> Deed {
     one(row, json!({ "tags": tags, "text": note }), "Kept open")
 }
 
+// One that was dropped is open again; the others go back to where they waited.
 pub fn restore(row: &Row) -> Deed {
+    if slid(row) {
+        return reopen(row);
+    }
     let p = reopen_patch(row.get("tags").and_then(Value::as_str), "suggested");
     let said = restore_toast(&p.status);
     one(row, json!(p), said)
@@ -111,6 +125,8 @@ pub enum Shift {
     Tonight,
     Tomorrow,
     NextWeek,
+    // Only an answer about a task that kept sliding has it.
+    Month,
     NoDate,
 }
 
@@ -122,6 +138,11 @@ impl Shift {
             Self::NextWeek => {
                 let days = 7 - i64::from(local(now).weekday().to_monday_zero_offset());
                 Some(at_hour(now, days, MORNING))
+            }
+            Self::Month => {
+                let day = local(now).date().saturating_add(jiff::Span::new().months(1));
+                let at = day.at(MORNING, 0, 0, 0).to_zoned(jiff::tz::TimeZone::system());
+                at.ok().map(|z| z.timestamp().as_millisecond())
             }
             Self::NoDate => None,
         }
@@ -156,7 +177,7 @@ pub fn reschedule(rows: &[Row], at: Option<i64>, now: i64) -> Deed {
         if at.is_some() && text(r, "status") == "suggested" {
             patch.insert("status".into(), json!("open"));
         }
-        edit(r, Value::Object(patch))
+        edit(r, with_rolls(r, Value::Object(patch)))
     };
     Deed {
         said: many(&moved_words(at, now), rows.len()),

@@ -114,6 +114,7 @@ All other keys go to the shell.
 | a / r | Memory, on a suggestion | Approve or reject it and go on to the next; ⌘Z goes back to it |
 | Space | Tasks | Open the task |
 | x | Tasks | Select |
+| Enter / Space / x, s | Tasks, the old ones | Tick the task, pick another day for the ticked ones |
 | d | Tasks | Done, or back to open |
 | d | Home | Tick the task, with Undo |
 | Tab, Enter | Home | Go to a button or row, press or open it |

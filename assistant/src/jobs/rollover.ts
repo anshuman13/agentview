@@ -5,7 +5,8 @@ import { applyChanges } from '../core/sync.js';
 import { moved } from '../../../shared/tasks/moves.js';
 import { STALE_ROLLS } from '../../../shared/tasks/rules.js';
 
-// Open tasks from an earlier day move to today at the same time. Moves on weekdays count toward STALE_ROLLS; after STALE_ROLLS a task goes back to review.
+// Open tasks from an earlier day move to today at the same time. Moves on weekdays count toward STALE_ROLLS; after that
+// the task stays where it is, not confirmed, and both apps ask whether you still want to do it.
 export function rollOver(db: Database, now = Date.now()) {
   const today = dayStart(now);
   const weekday = new Date(now).getDay() % 6 !== 0;

@@ -38,6 +38,7 @@ fn what_stands_first_cases() {
         "ask" => Kind::Ask,
         "confirm" => Kind::Confirm,
         "unsure" => Kind::Unsure,
+        "old" => Kind::Old,
         "due" => Kind::Due,
         "setup" => Kind::Setup,
         other => panic!("{other}"),

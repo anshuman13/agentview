@@ -52,6 +52,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.textToEdit
 import no.pradhan.agentview.nativeapp.codex.tasks.titleEdit
 import no.pradhan.agentview.nativeapp.codex.tasks.trailOf
+import no.pradhan.agentview.nativeapp.codex.tasks.waitsForAnswer
 import no.pradhan.agentview.nativeapp.codex.tasks.whenWords
 import no.pradhan.agentview.nativeapp.codex.tasks.withoutEstimate
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
@@ -351,7 +352,7 @@ private fun RowScope.TaskButtons(c: TaskCtx, m: TaskMoves, onMove: () -> Unit) {
 }
 
 // Mordin found it and you have not said yet that it is yours.
-internal fun toConfirm(row: Row) = row.status == "suggested" || row.status == "unassigned"
+internal fun toConfirm(row: Row) = (row.status == "suggested" && !waitsForAnswer(row)) || row.status == "unassigned"
 
 internal fun finish(c: TaskCtx, m: TaskMoves) {
     m.onClose()

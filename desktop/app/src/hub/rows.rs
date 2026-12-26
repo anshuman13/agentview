@@ -100,11 +100,19 @@ fn has_tag(r: &Row, tag: &str) -> bool {
     text(r, "tags").split(' ').any(|t| t == tag)
 }
 
-// Done, or an ask Mordin closed before it was confirmed. A meeting's task nobody took is not.
+// After this many moves the hub leaves a task alone (`shared/tasks/rules.ts`).
+const STALE_ROLLS: i64 = 3;
+
+pub fn slid(r: &Row) -> bool {
+    num(r, "rolls") >= STALE_ROLLS
+}
+
+// Done, an ask Mordin closed before it was confirmed, or one you dropped after it kept sliding. A meeting's task nobody
+// took is not.
 pub fn finished(r: &Row) -> bool {
     match text(r, "status") {
         "done" => true,
-        "dismissed" => has_tag(r, AUTO_DONE) && !has_tag(r, WAS_UNASSIGNED),
+        "dismissed" => slid(r) || (has_tag(r, AUTO_DONE) && !has_tag(r, WAS_UNASSIGNED)),
         _ => false,
     }
 }

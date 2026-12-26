@@ -16,7 +16,7 @@ class MoveSheetTest {
     @Before fun zone() { codexZone = ZoneId.of("UTC") }
 
     @Test fun eachDayIsTheOneItNames() = assertEquals(
-        listOf(ms(2026, 11, 7, 19), ms(2026, 11, 8, 9), ms(2026, 11, 9, 9), null),
+        listOf(ms(2026, 11, 7, 19), ms(2026, 11, 8, 9), ms(2026, 11, 9, 9), ms(2026, 12, 7, 9), null),
         Shift.entries.map { it.at(NOW) }
     )
 
@@ -25,7 +25,7 @@ class MoveSheetTest {
 
     @Test fun tonightIsLeftOutFromSeven() {
         val seven = NOW + 8 * HOUR_MS + HOUR_MS / 2
-        assertEquals(Shift.entries, shiftsAt(seven - 1))
-        assertEquals(Shift.entries - Shift.Tonight, shiftsAt(seven))
+        assertEquals(listOf(Shift.Tonight, Shift.Tomorrow, Shift.NextWeek, Shift.NoDate), shiftsAt(seven - 1))
+        assertEquals(listOf(Shift.Tomorrow, Shift.NextWeek, Shift.NoDate), shiftsAt(seven))
     }
 }

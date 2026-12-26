@@ -31,7 +31,11 @@ import no.pradhan.agentview.nativeapp.codex.same.sameRows
 import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
 import no.pradhan.agentview.nativeapp.codex.setup.button
 import no.pradhan.agentview.nativeapp.codex.setup.fixLabel
+import no.pradhan.agentview.nativeapp.codex.tasks.GO_THROUGH_THEM
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAsk
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
+import no.pradhan.agentview.nativeapp.codex.tasks.oldAsk
+import no.pradhan.agentview.nativeapp.codex.tasks.waitsForAnswer
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.rowAsk
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -91,6 +95,11 @@ sealed interface Card {
         override val key get() = CHATS
     }
 
+    // A task that kept sliding from day to day, or the line about many of them. Tasks asks the same.
+    data class Old(val ask: OldAsk) : Card {
+        override val key get() = if (ask is OldAsk.One) taskKey(ask.row.key) else "old"
+    }
+
     // A task that may be done.
     data class Unsure(val row: Row) : Card {
         override val key get() = taskKey(row.key)
@@ -118,7 +127,8 @@ class Around(
 private fun listedIn(card: Card.After) = card.toAdd.map { taskKey(it.key) }
 
 private fun unsureOf(items: List<Row>, profile: String?, now: Long) = items.filter {
-    !it.deleted && canMarkNotDone(it) && matchesProfile(profile, it) && (it.snoozedUntil ?: 0L) <= now
+    !it.deleted && !waitsForAnswer(it) && canMarkNotDone(it) && matchesProfile(profile, it) &&
+        (it.snoozedUntil ?: 0L) <= now
 }
 
 private fun kindOf(n: Need.Home) = when (n) {
@@ -173,7 +183,8 @@ private fun waitsNow(
         s.send.any { taskKey(it.key) in up }
     }
     val after = afterCards(rows, profile, now, said)
-    val waits = waitersOf(needs, after, unsureOf(rows.items, profile, now), same, writing)
+    val old = oldAsk(rows.items, profile)?.let(Card::Old)?.let { it to Waiter(it.key, NeedKind.Old, 0L) }
+    val waits = waitersOf(needs, after, unsureOf(rows.items, profile, now), same, writing) + listOfNotNull(old)
     return byBrief(waits, briefToday(rows.briefs, profile, now).orEmpty(), rows.items, now)
 }
 
@@ -259,6 +270,10 @@ enum class Press(val label: String) {
     AddNone("Add none"),
     Ok("OK"),
     NotDone("Not done"),
+    Drop("Drop it"),
+    AnotherDay("Another day"),
+    DoToday("Do it today"),
+    Through(GO_THROUGH_THEM),
     Done("Done")
 }
 
@@ -276,15 +291,21 @@ fun buttonsOf(
     asks: Boolean = false
 ): List<Press> = when (card) {
     is Card.Offline -> listOf(Press.Retry)
-    is Card.Full -> if (card.full.waits.isEmpty()) emptyList() else listOf(Press.ShowWaits)
+    is Card.Full -> listOf(Press.ShowWaits).filter { card.full.waits.isNotEmpty() }
     is Card.Broken -> listOfNotNull(Press.Later, Press.Fix.takeIf { !readOnly && card.row.button != null })
     is Card.Meeting -> meetingButtons(card)
     is Card.After -> afterButtons(card.toAdd.size)
     is Card.Unsure -> listOf(Press.NotDone, Press.Done)
+    is Card.Old -> oldButtons(card.ask)
     is Card.Same -> listOf(Press.Later, Press.ReadReply)
     is Card.Due -> listOfNotNull(Press.Later, Press.Open, Press.Keep.takeIf { card.slot != null })
     is Card.Chats -> listOf(Press.Later, Press.OpenFirst)
     is Card.Waits -> waitsButtons(card.need, readOnly, editing, asks)
+}
+
+private fun oldButtons(ask: OldAsk) = when (ask) {
+    is OldAsk.One -> listOf(Press.Drop, Press.AnotherDay, Press.DoToday)
+    is OldAsk.Many -> listOf(Press.Through)
 }
 
 private fun meetingButtons(card: Card.Meeting) = when {
@@ -340,10 +361,15 @@ fun neededBy(card: Card): Pair<String, Long>? = when (card) {
 }
 
 // None of these is what you most likely want when it stands alone.
-private val NEVER_FILLED = setOf(Press.Undo, Press.OpenMeeting, Press.Retry, Press.ShowWaits, Press.Today)
+private val NEVER_FILLED =
+    setOf(Press.Undo, Press.OpenMeeting, Press.Retry, Press.ShowWaits, Press.Today, Press.Through)
 
-fun variantOf(press: Press, index: Int, count: Int) =
-    if (index < count - 1 || (count == 1 && press in NEVER_FILLED)) ButtonVariant.Outlined else ButtonVariant.Filled
+fun variantOf(press: Press, index: Int, count: Int) = when {
+    // About a task that kept sliding no answer is more likely than another.
+    index < count - 1 || press == Press.DoToday -> ButtonVariant.Outlined
+    count == 1 && press in NEVER_FILLED -> ButtonVariant.Outlined
+    else -> ButtonVariant.Filled
+}
 
 // The last is filled and the one before it outlined; a third is only its text.
 fun variantOf(index: Int, count: Int) = when (count - index) {

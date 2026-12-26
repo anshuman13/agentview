@@ -42,6 +42,7 @@ import no.pradhan.agentview.nativeapp.codex.search.checkLabel
 import no.pradhan.agentview.nativeapp.codex.search.matchHits
 import no.pradhan.agentview.nativeapp.codex.search.searchPlain
 import no.pradhan.agentview.nativeapp.codex.search.searchSnip
+import no.pradhan.agentview.nativeapp.codex.sheets.toConfirm
 import no.pradhan.agentview.nativeapp.codex.tasks.End
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
@@ -271,7 +272,7 @@ fun ColumnScope.TaskMenu(
 
 // Whether a task from a person or from a source is yours.
 private fun ownerEntries(row: Row, actions: TaskActions): List<MenuEntry> {
-    val asked = row.status == "suggested" || row.status == "unassigned"
+    val asked = toConfirm(row)
     return listOfNotNull(
         if (asked) MenuEntry("Mine", "check") { actions.accept(row) } else null,
         MenuEntry("Not mine", "circle-slash") { actions.dismiss(row, NOT_MINE) }.takeIf { asked || isAsk(row) }

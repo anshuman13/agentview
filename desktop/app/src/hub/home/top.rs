@@ -13,6 +13,7 @@ use super::brief::hello;
 use super::first::{
     FULL, Kind, Meet, Need, OFFLINE, Waiting, asks, focus_of, later, made_at, order, row_comes_up, sentence,
 };
+use super::old_top::{OLD, old_key};
 use super::rules::CHATS;
 use super::same::{SameRows, same_rows};
 use super::send::{Stage, can_reply, draft_of, you_decide};
@@ -20,12 +21,13 @@ use super::today::{Today, span_of};
 use super::trouble::CALENDAR;
 use super::{Home, OpenMeeting, OpenTask, Said, View};
 use crate::chat::{answered_line, decided_line};
-use crate::format::plural;
+use crate::format::{count_word, plural};
 use crate::hub::Full;
 use crate::hub::meetings::deeds::points_for;
 use crate::hub::rows::{asked, deleted, key, meeting_title, person, who};
 use crate::hub::setup::rules::{Kind as Does, SetupRow};
 use crate::hub::tasks::actions;
+use crate::hub::tasks::old;
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::rules::{maybe_done, task_origin};
 use crate::needs::{Ask, Call};
@@ -69,7 +71,8 @@ pub fn is_ask(r: &Row) -> bool {
 }
 
 fn need_of(r: &Row) -> Option<Need> {
-    if deleted(r) {
+    // One that kept sliding has its own question.
+    if deleted(r) || old::waits(r) {
         return None;
     }
     let kind = if is_ask(r) {
@@ -121,7 +124,7 @@ fn task_needs(items: &[Row], gone: &HashSet<String>, same: &[SameRows], listed: 
     let mut out: Vec<Need> = Vec::new();
     for r in items {
         let k = key(r);
-        if gone.contains(&k) || listed.contains(&k) || same.iter().any(|g| ours(&g.send, r)) {
+        if old::waits(r) || gone.contains(&k) || listed.contains(&k) || same.iter().any(|g| ours(&g.send, r)) {
             continue;
         }
         let maybe = || unsure(r).map(|_| plain(format!("task:{k}"), Kind::Unsure, made_at(r)));
@@ -135,6 +138,7 @@ fn task_needs(items: &[Row], gone: &HashSet<String>, same: &[SameRows], listed: 
         by: g.by(),
         ..plain(g.group.key(), Kind::Drafted, g.at())
     }));
+    out.extend(old::asks(items).map(|a| plain(old_key(&a), Kind::Old, 0)));
     out
 }
 
@@ -150,13 +154,7 @@ pub fn is_fault(r: &SetupRow) -> bool {
 
 // "two points", as a person says it.
 fn count_words(n: usize) -> String {
-    const WORDS: [&str; 10] = [
-        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-    ];
-    let word = WORDS
-        .get(n.wrapping_sub(1))
-        .map_or_else(|| n.to_string(), |w| (*w).to_owned());
-    format!("{word} {}", if n == 1 { "point" } else { "points" })
+    format!("{} {}", count_word(n), if n == 1 { "point" } else { "points" })
 }
 
 fn meeting_head(m: &Row, joined: bool, now: i64) -> String {
@@ -376,8 +374,14 @@ impl Home {
             let a = all.into_iter().find(|a| a.key() == k)?;
             return Some(self.after_top(&a, now, rests, c, cx));
         }
+        if k == OLD {
+            return Some(self.many_top(now, rests, c, cx));
+        }
         let task = k.strip_prefix("task:")?;
         let row = self.hub.read(cx).rows("items").iter().find(|r| key(r) == task)?.clone();
+        if old::waits(&row) {
+            return Some(self.old_top(&row, now, rests, c, cx));
+        }
         let busy = self.busy_with().is_some_and(|r| key(r) == task);
         if let Some(why) = unsure(&row).filter(|_| !busy) {
             return Some(self.unsure_top(&row, &why, rests, c, cx));

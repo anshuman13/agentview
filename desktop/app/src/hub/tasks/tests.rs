@@ -1,16 +1,19 @@
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
+use super::actions::Shift;
 use super::capture::parse_capture;
 use super::from::{asked_line, from_label};
 use super::moves::{date, first_due, moved_words, trail, when_words};
+use super::old::{self, Answer, Asks};
 use super::pages::{End, Page, Part, Show, View, page, row_end, row_line, week};
 use super::parts::{join_note, note_of};
 use super::repeat::{Cadence, cadence_line, cadence_of, move_rule, next_repeat, parse_repeat, skip_target};
 use super::rules::{add_check, closed_on, task_origin, toggle_check};
 use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, toggle_token};
 use super::when::{due_when, parse_when, strip_when};
-use crate::time::{local, parse};
+use crate::hub::rows::finished;
+use crate::time::{at_hour, local, parse};
 
 fn fixture(name: &str) -> Value {
     let path = format!("{}/../../shared/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
@@ -78,6 +81,84 @@ fn a_task_keeps_the_first_day_it_was_due() {
         let at = ms(&c["at"]);
         assert_eq!(json!(when_words(at, now)), c["when"]);
         assert_eq!(json!(moved_words(at, now)), c["said"]);
+    }
+}
+
+fn slid_rows(count: &Value) -> Vec<Row> {
+    let first = parse("2026-12-18T09:00:00").unwrap();
+    let one = |i: i64| {
+        let mut r = task(&json!({ "id": format!("t{i}"), "status": "suggested", "rolls": 3 }));
+        r.insert("at".into(), json!(at_hour(first, i + 3, 9)));
+        r.insert("rolled_from".into(), json!(at_hour(first, i, 9)));
+        r
+    };
+    (0..count.as_i64().unwrap()).map(one).collect()
+}
+
+#[test]
+fn a_task_that_kept_sliding_is_asked_about() {
+    let fx = fixture("old-tasks");
+    let now = ms(&fx["now"]).unwrap();
+    for c in list(&fx["asks"]) {
+        let rows: Vec<Row> = match c["tasks"].as_array() {
+            Some(rows) => rows.iter().map(task).collect(),
+            None => slid_rows(&c["count"]),
+        };
+        let got = old::asks(&rows).map(|a| match a {
+            Asks::One(r) => (text(&r, "id").to_owned(), old::question(&r, now)),
+            Asks::Many { n, oldest } => old::many_words(n, oldest, now),
+        });
+        assert_eq!(json!(got), c["asks"], "{}", c["name"]);
+    }
+
+    let p = &fx["page"];
+    let rows = slid_rows(&p["count"]);
+    let first = page(&rows, View::Old(None), 0, now);
+    let ids: Vec<&str> = first.parts[0].rows.iter().map(|r| text(r, "id")).collect();
+    assert_eq!(json!(ids), p["rows"]);
+    assert_eq!(json!(row_end(&first.parts[0].rows[0], End::First, now)), p["end"]);
+    let (leads, super::pages::Lead::To(to)) = first.parts[0].leads.clone().unwrap() else {
+        panic!("no page behind the line");
+    };
+    assert_eq!(json!(leads), p["leads"]);
+    let mut months = vec![page(&rows, to, 0, now)];
+    let next = months[0].folds.iter().map(|f| page(&rows, f.1, 0, now));
+    let next: Vec<Page> = next.collect();
+    months.extend(next);
+    let months: Vec<Value> = months
+        .iter()
+        .map(|m| json!([m.parts[0].label, m.parts[0].rows.len()]))
+        .collect();
+    assert_eq!(json!(months), p["months"]);
+
+    let row = task(&fx["task"]);
+    for c in list(&fx["answers"]) {
+        let answer = match c["answer"].as_str().unwrap() {
+            "drop" => Answer::Drop,
+            "today" => Answer::Today,
+            "tomorrow" => Answer::Another(Shift::Tomorrow),
+            "week" => Answer::Another(Shift::NextWeek),
+            _ => Answer::Another(Shift::Month),
+        };
+        let deed = answer.deed(std::slice::from_ref(&row), now);
+        let mut writes = c["writes"].clone();
+        if writes["at"].is_string() {
+            writes["at"] = json!(ms(&writes["at"]));
+        }
+        assert_eq!(json!(deed.changes[0].patch), writes, "{}", c["answer"]);
+        assert_eq!(
+            json!([deed.said, answer.said(40, now), answer.over(40, now)]),
+            json!([c["one"], c["many"], c["over"]])
+        );
+    }
+    for c in list(&fx["again"]) {
+        assert_eq!(
+            old::again_words(c[0].as_u64().unwrap() as usize),
+            c[1].as_str().unwrap()
+        );
+    }
+    for c in list(&fx["finished"]) {
+        assert_eq!(json!(finished(&task(&c["row"]))), c["is"], "{}", c["name"]);
     }
 }
 
@@ -168,7 +249,7 @@ fn what_each_page_shows() {
         let out = json!({
             "note": shown.note,
             "parts": shown.parts.iter().map(part).collect::<Vec<_>>(),
-            "folds": shown.folds.iter().map(|f| f.0).collect::<Vec<_>>(),
+            "folds": shown.folds.iter().map(|f| &f.0).collect::<Vec<_>>(),
         });
         assert_eq!(out, c["out"], "{}", c["name"]);
     }

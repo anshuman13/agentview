@@ -26,6 +26,11 @@ import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.replyPlace
 import no.pradhan.agentview.nativeapp.codex.same.SameDesk
 import no.pradhan.agentview.nativeapp.codex.same.SentTogether
+import no.pradhan.agentview.nativeapp.codex.tasks.OLD_ROUTE
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAsk
+import no.pradhan.agentview.nativeapp.codex.tasks.answerSaid
+import no.pradhan.agentview.nativeapp.codex.tasks.notSaved
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -61,11 +66,24 @@ class CardDoes(
         is Card.Same, is Card.Chats -> openCard(card)
         is Card.Due -> if (press == Press.Keep) keep(card) else openCard(card)
         is Card.Unsure -> if (press == Press.Done) tasks.done(card.row) else tasks.notDone(card.row)
+        is Card.Old -> onOld(press, card.ask)
         is Card.Waits -> onNeed(press, card.need, reply)
     }
 
     internal fun undoSame(desk: SameDesk, sent: SentTogether) =
         desk.undo(sent) { row, same -> tasks.edit(row, mapOf("same_ask" to same)) }
+
+    private fun onOld(press: Press, ask: OldAsk) = when {
+        ask !is OldAsk.One -> opens.page(OLD_ROUTE)
+        press == Press.Drop -> answerOld(ask.row, OldAnswer.Drop)
+        press == Press.DoToday -> answerOld(ask.row, OldAnswer.Today)
+        else -> Unit
+    }
+
+    fun answerOld(row: Row, answer: OldAnswer) {
+        val failed = tasks.answerOld(listOf(row), answer) { answerSaid(answer, taskTitle(row), now()) }
+        if (failed.isNotEmpty()) tasks.say(notSaved(1))
+    }
 
     private fun keep(card: Card.Due) {
         val (from, to) = card.slot ?: return
@@ -112,13 +130,21 @@ class CardDoes(
         is Card.Meeting -> opens.open(Opens.Meeting(card.row))
         is Card.After -> opens.open(Opens.Meeting(card.row))
         is Card.Unsure -> opens.open(Opens.Task(card.row))
+        is Card.Old -> openOld(card.ask)
         is Card.Due -> opens.open(Opens.Task(card.row))
         is Card.Chats -> opens.chat(card.chats.first().id)
-        is Card.Waits -> when (val n = card.need) {
-            is Need.Chat -> opens.chat(n.chat.id)
-            is Need.Ask -> opens.open(Opens.Task(n.row))
-            is Need.Confirm -> opens.open(Opens.Task(n.row))
-        }
+        is Card.Waits -> openNeed(card.need)
+    }
+
+    private fun openOld(ask: OldAsk) = when (ask) {
+        is OldAsk.One -> opens.open(Opens.Task(ask.row))
+        is OldAsk.Many -> opens.page(OLD_ROUTE)
+    }
+
+    private fun openNeed(n: Need.Home) = when (n) {
+        is Need.Chat -> opens.chat(n.chat.id)
+        is Need.Ask -> opens.open(Opens.Task(n.row))
+        is Need.Confirm -> opens.open(Opens.Task(n.row))
     }
 
     private fun join(m: Row) {

@@ -116,6 +116,9 @@ enum class Shift(val label: String) {
     Tonight("Tonight 19:00"),
     Tomorrow("Tomorrow"),
     NextWeek("Next week"),
+
+    // Only an answer about a task that kept sliding has it.
+    Month("In a month"),
     NoDate("No date");
 
     fun at(now: Long): Long? {
@@ -124,6 +127,7 @@ enum class Shift(val label: String) {
             Tonight -> atHour(today, EVENING)
             Tomorrow -> atHour(today.plusDays(1), MORNING)
             NextWeek -> atHour(today.plusDays(DAYS_PER_WEEK + 1L - today.dayOfWeek.value), MORNING)
+            Month -> atHour(today.plusMonths(1), MORNING)
             NoDate -> null
         }
     }
@@ -131,4 +135,5 @@ enum class Shift(val label: String) {
     fun said(now: Long) = if (this == NextWeek) "Moved to next week" else movedWords(at(now), now)
 }
 
-fun shiftsAt(now: Long) = Shift.entries.filter { it != Shift.Tonight || hourOf(now) < EVENING }
+fun shiftsAt(now: Long) =
+    Shift.entries.filter { it != Shift.Month && (it != Shift.Tonight || hourOf(now) < EVENING) }

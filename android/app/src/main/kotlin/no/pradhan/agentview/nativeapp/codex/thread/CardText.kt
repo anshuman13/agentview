@@ -25,6 +25,10 @@ import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.overview.together
 import no.pradhan.agentview.nativeapp.codex.same.SameRows
 import no.pradhan.agentview.nativeapp.codex.same.countWord
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAsk
+import no.pradhan.agentview.nativeapp.codex.tasks.manyLine
+import no.pradhan.agentview.nativeapp.codex.tasks.manyTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.oldQuestion
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -47,6 +51,7 @@ fun sentenceOf(card: Card, now: Long, titles: (String) -> String?): String? = wh
     is Card.Meeting -> meetingSentence(card, now)
     is Card.After -> afterSentence(card.row)
     is Card.Unsure -> maybeDone(card.row.tags, card.row.text)?.reason?.ifEmpty { null }?.let(::sentence)
+    is Card.Old -> null
     is Card.Same -> sameSentence(card.rows)
     is Card.Due -> card.why.ifEmpty { null }
     is Card.Chats -> chatsWords(card, now).second
@@ -176,6 +181,10 @@ fun cardWords(card: Card, now: Long, readOnly: Boolean, titles: (String) -> Stri
         "Is this done?",
         "Your task ${taskTitle(card.row)}"
     )
+    is Card.Old -> when (val ask = card.ask) {
+        is OldAsk.One -> CardWords(taskTitle(ask.row), oldQuestion(ask.row, now))
+        is OldAsk.Many -> CardWords(manyTitle(ask), manyLine(ask, now))
+    }
     is Card.Same -> CardWords(card.rows.group.same.ask, card.rows.group.people)
     is Card.Due -> CardWords(taskTitle(card.row), "Your task")
     is Card.Chats -> CardWords(chatsWords(card, now).first, whereChats(card))

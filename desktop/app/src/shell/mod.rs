@@ -35,7 +35,7 @@ use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board, BuildProject};
-use crate::hub::home::{self, Go, Home, NewTask, OpenMeeting, OpenTask, Said, Ticked};
+use crate::hub::home::{self, Go, GoThrough, Home, NewTask, OpenMeeting, OpenTask, Said, Ticked};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::memory::{self, Memory, OpenSession};
@@ -544,6 +544,10 @@ impl Shell {
                 }
             }),
             cx.subscribe_in(&home, window, |s, _, _: &NewTask, window, cx| s.open_add(window, cx)),
+            cx.subscribe_in(&home, window, |s, _, _: &GoThrough, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
+                s.tasks.update(cx, |t, cx| t.show_old(window, cx));
+            }),
             cx.subscribe_in(&tasks, window, |s, _, _: &tasks::AllOfToday, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Home, cx));
                 s.home.update(cx, |h, cx| h.show_today(window, cx));

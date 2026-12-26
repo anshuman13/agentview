@@ -70,6 +70,10 @@ fun nineToday(now: Long) = atHour(date(now), MORNING)
 
 fun snoozeLaterAt(at: Long?, now: Long, profile: String? = null) = nextNine(maxOf(at ?: 0, now), profile)
 
+// At the time it had, also when that has passed.
+fun sameTimeToday(at: Long?, now: Long): Long =
+    if (at == null) dayStart(now) else atHour(date(now), hourOf(at), minuteOf(at))
+
 fun todayAt(at: Long?, now: Long): Long {
     val from = at ?: now
     val t = atHour(date(now), hourOf(from), minuteOf(from))
