@@ -79,6 +79,7 @@ object Tokens {
     val gapXs = 2.dp
     val buttonLg = 56.dp
     val emptyHint = 320.dp
+    val loadingTop = 230.dp
     val fab = 56.dp
     val leadWidth = 24.dp
     val ringText = 50.dp

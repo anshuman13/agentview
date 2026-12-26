@@ -83,6 +83,7 @@ import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryScreen
 import no.pradhan.agentview.nativeapp.codex.overview.StatusHost
 import no.pradhan.agentview.nativeapp.codex.rootOf
+import no.pradhan.agentview.nativeapp.codex.threadSaysOffline
 import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
@@ -391,6 +392,8 @@ fun App(hub: Hub) {
     AppEffects(hub, snack)
     val offline = rememberOfflineBanner(connected) == OfflineState.Shown
     LaunchedEffect(offline) { hub.shell.offline.value = offline }
+    val threadSays by hub.codex.state.select(pick = ::threadSaysOffline)
+    val said = saysOffline(route, twoPane) || (route == Tab.Codex.route && threadSays)
     val rail = width >= RAIL_MIN_DP
     LaunchedEffect(route, twoPane) { hub.shell.chatShows.value = showsChat(route, twoPane) }
     val navHidden by hub.shell.navHidden.collectAsStateWithLifecycle()
@@ -428,7 +431,7 @@ fun App(hub: Hub) {
                 ) {
                     if (rail) SideRail(dests)
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        if (offline && !saysOffline(route, twoPane)) OfflineBanner(onRetry = hub::retry)
+                        if (offline && !said) OfflineBanner(onRetry = hub::retry)
                         if (connected) ShellUpdateBanner(hub)
                         CompositionLocalProvider(
                             LocalNotice provides notify,

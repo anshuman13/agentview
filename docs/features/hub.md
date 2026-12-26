@@ -178,7 +178,8 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   saved before Start or the form's Create. Change opens the routine form filled in, without tools. A started one has Open routine
 - **A routine that found something or failed** is one card with Open routine; a long result has Open, a failed one Try again
 - **Without a connection** the question stays under "Not sent. Your question is kept here." and goes by itself once Mordin
-  answers, also after the app was closed. "Studio does not answer" has the last sync time and Retry
+  answers, also after the app was closed. "Studio does not answer" has the last sync time and Retry, and
+  the Offline line at the top stays away meanwhile
 - **A typed task** is a card with its title, time and profile. Its ring is green once done. Undo removes the task and the
   card, and is there until the task is changed, done or a day old. A card goes when its task is deleted
 - **Work and personal**: a message has the profile of the filter, else of the chip, else the guessed one. With the filter

@@ -15,6 +15,7 @@ object TokenGen {
         "gapXs" to "2",
         "buttonLg" to "56",
         "emptyHint" to "320",
+        "loadingTop" to "230",
         "fab" to "56",
         "leadWidth" to "24",
         "ringText" to "50",

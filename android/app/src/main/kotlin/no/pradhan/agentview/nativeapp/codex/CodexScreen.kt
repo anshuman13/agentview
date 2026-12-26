@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -133,8 +136,10 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.SnackHost
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.openLink
@@ -311,7 +316,7 @@ private fun SyncLine(st: CodexState, now: Long, onRetry: () -> Unit) {
 
 @Composable
 private fun PageBox(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long) {
-    if (!nav.askShown || (!st.loaded && nav.page != Tasks)) return
+    if (!nav.askShown) return
     val hint = if (nav.page == Tasks) "Add a task" else "Add a task or ask"
     AskBar(hub, st, profile, now, tabOf(nav.page) ?: Tab.Codex, nav.onTab, placeholder = hint)
 }
@@ -331,11 +336,27 @@ private fun onThread(nav: CodexNav) = nav.route == null && nav.page == Overview
 // Tasks, Board, Projects and Meetings say on the page that they load or could not, and the thread that Mordin is out of
 // reach.
 private fun saysItself(nav: CodexNav, st: CodexState) = when {
-    onThread(nav) -> st.loaded && st.error != null
+    onThread(nav) -> threadSaysOffline(st)
     onTasks(nav) || onBoard(nav) || onProjects(nav) -> !st.loaded || neverSynced(st)
     onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
     else -> false
 }
+
+// The shell leaves out its own Offline line then.
+internal fun threadSaysOffline(st: CodexState) = st.loaded && st.error != null
+
+// The box stands under it already.
+@Composable
+private fun ThreadLoading() = Text(
+    "Loading…",
+    Modifier.fillMaxWidth().padding(top = Tokens.loadingTop),
+    style = Type.body,
+    color = av.fgMuted,
+    textAlign = TextAlign.Center
+)
+
+@Composable
+private fun PageLoading(nav: CodexNav) = if (onThread(nav)) ThreadLoading() else Loading(loadingText(nav))
 
 private fun loadingText(nav: CodexNav) = when {
     onTasks(nav) -> "Loading tasks…"
@@ -462,7 +483,7 @@ private fun CodexBody(
     when {
         onBoard(nav) -> BoardScreen(hub, st, nav)
         onProjects(nav) -> ProjectsScreen(hub, st, nav)
-        !st.loaded -> Loading(loadingText(nav))
+        !st.loaded -> PageLoading(nav)
         extra?.startsWith(CARD_ROUTE) == true -> CardScreen(hub, st, extra, nav.pop, { row ->
             nav.pop()
             nav.push(CARD_ROUTE + row.key)
@@ -511,7 +532,10 @@ private fun opensOf(hub: Hub, nav: CodexNav, browse: (String) -> Unit) = object 
 
     override fun page(route: String) = nav.push(route)
 
-    override fun retry() = nav.onRefresh()
+    override fun retry() {
+        if (!hub.connected.value) hub.retry()
+        nav.onRefresh()
+    }
 }
 
 // The thread, with what Mordin says now under it and the morning brief over it.

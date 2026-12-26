@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -354,6 +355,13 @@ private fun ColumnScope.CardBody(card: Card, words: CardWords, reply: ReplyEdit?
 private fun canPress(p: Press, reply: ReplyEdit?) =
     p == Press.Undo || reply == null || (!reply.busy && !(p == Press.Send && reply.blank))
 
+// Retry stands alone under its sentence, as wide as its text.
+private fun RowScope.widthOf(p: Press, label: String) = when {
+    p == Press.Retry -> Modifier
+    label.length > SHORT_LABEL -> Modifier.weight(LONG_WEIGHT)
+    else -> Modifier.weight(1f)
+}
+
 @Composable
 internal fun CardButtons(
     buttons: List<Press>,
@@ -373,7 +381,7 @@ internal fun CardButtons(
                     Button(
                         label,
                         { onPress(p) },
-                        Modifier.weight(if (label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
+                        widthOf(p, label),
                         variant = variantOf(p, i, buttons.size),
                         enabled = !works && canPress(p, reply)
                     )

@@ -38,7 +38,8 @@ Error 500: fetch failed at /api/assistant/changes
 
 ## Loading
 - On the desktop a page that loads shows nothing for 300 ms, then its rows as muted bars. On the phone it says so in one
-  line ending in an ellipsis ("Loading…") with a spinner above it. Data already on screen stays while it is read again.
+  line ending in an ellipsis ("Loading…") with a spinner above it; Home has the line alone, over its box.
+  Data already on screen stays while it is read again.
 - A button that started work names it ("Saving…") and cannot be pressed twice. Work with a known end shows its count
   ("3 of 4").
 
