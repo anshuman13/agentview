@@ -6,6 +6,7 @@ import no.pradhan.agentview.nativeapp.chat.chats.ChatTrail
 import no.pradhan.agentview.nativeapp.codex.PageAsk
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingShow
 import no.pradhan.agentview.nativeapp.ui.SnackFloor
+import no.pradhan.agentview.nativeapp.ui.ToastState
 
 // A build's spec and the build's chat.
 data class SpecLink(val path: String, val chat: String)
@@ -46,6 +47,9 @@ class ShellState {
     // The Status sheet, opened from the thread's fault line and Tools.
     val status = MutableStateFlow(false)
     val snackFloor = SnackFloor()
+
+    // The note at the bottom, which a page over the whole window shows too, as it covers the one of the shell.
+    val snack = ToastState()
 
     // The sheet the Mordin tab's header asked its page for.
     val pageAsk = MutableStateFlow<PageAsk?>(null)

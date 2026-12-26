@@ -552,9 +552,6 @@ impl Shell {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Home, cx));
                 s.home.update(cx, |h, cx| h.show_today(window, cx));
             }),
-            cx.subscribe_in(&tasks, window, |s, _, show: &ShowSettings, window, cx| {
-                s.show_settings(show.0, window, cx)
-            }),
             cx.subscribe(&home, |s, _, ticked: &Ticked, cx| {
                 s.note.say(ticked.0.said.clone(), ticked.0.changes.clone());
                 cx.notify();

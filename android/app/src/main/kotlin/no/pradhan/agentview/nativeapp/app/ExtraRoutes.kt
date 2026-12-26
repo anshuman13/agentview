@@ -28,8 +28,13 @@ import no.pradhan.agentview.nativeapp.codex.meetings.MeetingSearchPage
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonDoes
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonPage
 import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
+import no.pradhan.agentview.nativeapp.codex.overview.DAY_ROUTES
+import no.pradhan.agentview.nativeapp.codex.overview.dayTitle
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
+import no.pradhan.agentview.nativeapp.codex.plan.NEXT_ROUTE
+import no.pradhan.agentview.nativeapp.codex.plan.On
+import no.pradhan.agentview.nativeapp.codex.plan.PLAN_ROUTE
 import no.pradhan.agentview.nativeapp.codex.tasks.TASKS_ROUTE
 import no.pradhan.agentview.nativeapp.codex.wiki.LibraryNav
 import no.pradhan.agentview.nativeapp.codex.wiki.LibrarySheets
@@ -60,6 +65,13 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route.startsWith(PROJECT_ROUTE) -> "Project"
     route.startsWith(TASKS_ROUTE) -> "Tasks"
     route.startsWith("search") -> "Search"
+    else -> dayOrJob(route, st)
+}
+
+private fun dayOrJob(route: String, st: CodexState) = when {
+    route.startsWith(NEXT_ROUTE) -> On.Tomorrow.title
+    route.startsWith(PLAN_ROUTE) -> On.Today.title
+    route in DAY_ROUTES -> dayTitle(route)
     else -> jobTitle(route, st)
 }
 

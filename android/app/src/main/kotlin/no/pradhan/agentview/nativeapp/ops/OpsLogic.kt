@@ -410,13 +410,12 @@ fun mcpToggleCmd(name: String, enabled: Boolean) = buildJsonObject {
 }.toString()
 fun mcpStatusCmd() = buildJsonObject { put("type", "mcp_status") }.toString()
 
+const val CONNECTORS_URL = "https://claude.ai/customize/connectors"
+
 // web openConnectors: the work accounts are signed in to claude.ai in Chrome on the Mac, the personal one in Firefox.
 fun connectorsBrowser(account: String?) = if (account != null && account != "main") "Chrome" else "Firefox"
 fun openConnectorsBody(account: String?) = buildJsonObject {
-    put(
-        "url",
-        "https://claude.ai/customize/connectors"
-    )
+    put("url", CONNECTORS_URL)
     put("browser", connectorsBrowser(account).lowercase())
 }.toString()
 fun mcpAuthUrl(body: String): String? = runCatching {

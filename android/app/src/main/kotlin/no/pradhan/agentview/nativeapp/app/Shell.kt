@@ -385,7 +385,7 @@ fun App(hub: Hub) {
     val back = { hub.goBack(twoPane) }
     // Before the pages, so what is open on one closes first.
     BackHandler(history.canGoBack, back)
-    val snack = remember { ToastState() }
+    val snack = hub.shell.snack
     val notify = remember(hub) { { text: String -> hub.notify(text) } }
     val connected by hub.connected.collectAsStateWithLifecycle()
     val shared by hub.shared.collectAsStateWithLifecycle()

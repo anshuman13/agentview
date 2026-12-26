@@ -42,9 +42,8 @@ use super::home::{OpenMeeting, sentence};
 use super::long::LongList;
 use super::memo::Memo;
 use super::memory::OpenSession;
-use super::rows::{deleted, key, live};
+use super::rows::{deleted, key, live, title_of};
 use super::search::recent::Recents;
-use super::setup::ShowSettings;
 use super::undo::Note;
 use super::wiki::AskChat;
 use crate::held::Field;
@@ -140,7 +139,7 @@ pub struct TaskDrag(pub Row);
 pub struct AllOfToday;
 
 // The hub's stamp, the page, how often its last line was pressed for more, and the query.
-type Shown = ((u64, i64), View, usize, Option<String>);
+type Shown = ((u64, i64), View, usize, i32, Option<String>);
 
 pub struct Tasks {
     hub: Entity<Hub>,
@@ -172,6 +171,8 @@ pub struct Tasks {
     shown: Memo<Shown, Shows>,
     // The width the page has in the window, set by the shell.
     pub room: Pixels,
+    // How high the list is, for the first page, which never scrolls.
+    tall: Pixels,
     task_sub: Option<Subscription>,
     _subs: Vec<Subscription>,
     _tick: Entity<Every>,
@@ -182,7 +183,6 @@ pub fn pickable(r: &Row) -> bool {
 }
 
 impl EventEmitter<AllOfToday> for Tasks {}
-impl EventEmitter<ShowSettings> for Tasks {}
 impl EventEmitter<OpenMeeting> for Tasks {}
 impl EventEmitter<OpenSession> for Tasks {}
 impl EventEmitter<AskChat> for Tasks {}
@@ -232,7 +232,10 @@ impl Tasks {
                     // Nothing is left to undo, so its line goes.
                     Went::Out if t.sending => t.note.clear(),
                     Went::Out => {}
-                    Went::Failed(why) => t.note.say(format!("{} It is still here.", sentence(why)), Vec::new()),
+                    Went::Failed(title, why) => {
+                        let said = format!("{} Your answer in “{title}” is still here.", sentence(why));
+                        t.note.say(said, Vec::new());
+                    }
                 }
                 t.sending = false;
                 cx.notify();
@@ -276,6 +279,7 @@ impl Tasks {
             list: LongList::default(),
             shown: Memo::default(),
             room: px(0.),
+            tall: px(0.),
             task_sub: None,
             _subs: subs,
             _tick: tick,
@@ -295,13 +299,23 @@ impl Tasks {
     fn shows(&self, cx: &App) -> Rc<Shows> {
         let hub = self.hub.read(cx);
         let query = self.query(cx).filter(|q| !q.trim().is_empty());
-        self.shown.get((hub.stamp(), self.view, self.more, query.clone()), || {
-            let (items, now) = (hub.rows("items"), now_ms());
-            match (self.view, query) {
-                (View::All(show), Some(q)) => pages::found(items, show, &q, now),
-                (view, _) => pages::page(items, view, self.more, now),
-            }
-        })
+        let tall = f32::from(self.tall) as i32;
+        self.shown
+            .get((hub.stamp(), self.view, self.more, tall, query.clone()), || {
+                let (items, now) = (hub.rows("items"), now_ms());
+                match (self.view, query) {
+                    (View::All(show), Some(q)) => pages::found(items, show, &q, now),
+                    (View::First, _) => {
+                        let page = pages::page(items, View::First, 0, now);
+                        let two = |r: &Row, end| {
+                            hub.only_here(r)
+                                || pages::row_line(r, end, now, |m| title_of(hub.rows("meetings"), m)).is_some()
+                        };
+                        pages::fit(page, f32::from(self.tall), two)
+                    }
+                    (view, _) => pages::page(items, view, self.more, now),
+                }
+            })
     }
 
     fn keys(&self, cx: &App) -> Vec<String> {

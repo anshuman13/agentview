@@ -29,7 +29,7 @@ export function rollOver(db: Database, now = Date.now()) {
     db,
     due.map((r) => {
       const from = new Date(Number(r.at));
-      const at = new Date(now).setHours(from.getHours(), from.getMinutes(), 0, 0);
+      const at = new Date(now).setHours(from.getHours(), from.getMinutes(), from.getSeconds(), 0);
       const rolls = (r.rolls ?? 0) + (weekday ? 1 : 0);
       const stored = JSON.parse(r.field_times ?? '{}') as Record<string, number>;
       const after = {

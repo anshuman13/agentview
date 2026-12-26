@@ -109,7 +109,10 @@ fun againWords(today: Int): String {
     return if (today == 0) only else "You have $has today already. $only"
 }
 
-fun notSaved(n: Int): String {
-    val (tasks, them) = if (n == 1) "task" to "it" else "tasks" to "them"
-    return "${countWord(n)} $tasks could not be saved, because this phone could not write $them down."
+// One task is named, as its card may be gone or show the next one.
+fun notSaved(titles: List<String>): String {
+    val one = titles.singleOrNull()
+    val tasks = one ?: "${countWord(titles.size)} tasks"
+    val them = if (one != null) "it" else "them"
+    return "$tasks could not be saved, because this phone could not write $them down."
 }

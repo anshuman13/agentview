@@ -19,6 +19,10 @@ const val DAYS_PER_WEEK = 7
 const val MINUTE_MS = 60_000L
 const val HOUR_MS = 3_600_000L
 
+// A due time at 09:00 is a day without a time. One that somebody typed is saved a second later, so that both can be
+// told apart. A move to another day keeps it.
+const val TYPED_MS = 1_000L
+
 private fun date(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate()
 fun atHour(day: LocalDate, hour: Int, minute: Int = 0): Long = day.atTime(
     hour,
@@ -72,11 +76,11 @@ fun snoozeLaterAt(at: Long?, now: Long, profile: String? = null) = nextNine(maxO
 
 // At the time it had, also when that has passed.
 fun sameTimeToday(at: Long?, now: Long): Long =
-    if (at == null) dayStart(now) else atHour(date(now), hourOf(at), minuteOf(at))
+    if (at == null) dayStart(now) else atHour(date(now), hourOf(at), minuteOf(at)) + at % MINUTE_MS
 
 fun todayAt(at: Long?, now: Long): Long {
     val from = at ?: now
-    val t = atHour(date(now), hourOf(from), minuteOf(from))
+    val t = atHour(date(now), hourOf(from), minuteOf(from)) + from % MINUTE_MS
     return if (t > now) t else now
 }
 

@@ -1,5 +1,5 @@
 {
-  "about": "Plan your day: which task gets which time between the meetings, what is asked about and what is too long. The working day is 08:00 to 17:00. A task is its key, the time it has today (null for none) and its length in minutes (null when it is not known). busy are the meetings of the day. slots are the key, the time and the length; asks is the task whose length is asked for; long are the tasks that find no room; free is the longest time left, in minutes. No task starts at 09:00 sharp, which means a day without a time.",
+  "about": "Plan your day: which task gets which time between the meetings, what is asked about and what is too long. The working day is 08:00 to 17:00. A task is its key, the time it has today (null for none) and its length in minutes (null when it is not known). busy are the meetings of the day. slots are the key, the time and the length; asks is the task whose length is asked for; long are the tasks that find no room; free is the longest time left, in minutes. No task starts at 09:00 sharp, which means a day without a time. gone is the button when every task was taken out.",
   "now": "2027-01-13T09:42:00",
   "plans": [
     {
@@ -173,6 +173,7 @@
       "done_tomorrow": "4 tasks are in tomorrow"
     }
   ],
+  "gone": [[1, "Put 1 task in tomorrow"], [2, "Put 2 tasks in tomorrow"]],
   "failed": [[["Pay the garage"], "Pay the garage could not be saved."], [["a", "b"], "2 tasks could not be saved."]],
   "none": [
     {"meetings": [], "out": "No tasks for today."},

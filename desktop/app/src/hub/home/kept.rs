@@ -18,6 +18,8 @@ pub struct Kept {
     pub joined: HashMap<String, i64>,
     // The times Plan your day gave today's tasks, by their keys.
     pub planned: HashMap<String, i64>,
+    // The times of those that got an hour in place of their whole length.
+    pub hours: HashMap<String, i64>,
     pub mac: String,
     // The day you started, so its brief is over.
     pub started: i64,
@@ -37,6 +39,7 @@ impl Kept {
         self.away.retain(|_, until| *until > now);
         self.joined.retain(|_, at| now - *at < DAY);
         self.planned.retain(|_, at| *at >= day_start(now));
+        self.hours.retain(|_, at| *at >= day_start(now));
         let done = serde_json::to_string(self).map(|body| std::fs::write(&self.path, body));
         if !matches!(done, Ok(Ok(()))) {
             log::warn!("what Home put off is not kept");

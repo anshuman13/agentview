@@ -61,6 +61,8 @@ pub struct Hub {
     pub unsynced: Option<String>,
     // When a sync last succeeded since the app started.
     pub synced_at: Option<i64>,
+    // The rows of a sync that succeeded were read, so what is empty now is empty.
+    filled: bool,
     full: Option<Full>,
     // The name an unreadable old copy was kept under when it opened.
     pub kept: Option<String>,
@@ -111,6 +113,7 @@ impl Hub {
                 message: LOCKED.into(),
                 unsynced: None,
                 synced_at: None,
+                filled: false,
                 full: None,
                 kept: None,
                 tables: HashMap::new(),
@@ -133,9 +136,11 @@ impl Hub {
         self.unsynced.is_some() && self.tables.values().all(Vec::is_empty)
     }
 
-    // Whether the copy on this Mac was not read yet. One that cannot be opened says why in the message.
+    // Whether the copy on this Mac was not read yet, or is empty until the first sync has filled it. One that cannot be
+    // opened says why in the message.
     pub fn reading(&self) -> bool {
-        self.rev == 0 && self.unsynced.is_none() && (self.ready || self.message == LOCKED)
+        let empty = !self.filled && self.tables.values().all(Vec::is_empty);
+        (self.rev == 0 || empty) && self.unsynced.is_none() && (self.ready || self.message == LOCKED)
     }
 
     // Whether a row was made here and waits for a hub that cannot be reached.
@@ -187,7 +192,7 @@ impl Hub {
                 (*t, *n)
             })
             .collect();
-        let store = self.store.clone();
+        let (store, filled) = (self.store.clone(), self.synced_at.is_some());
         cx.spawn(async move |this, cx| {
             let now = now_ms();
             let names: Vec<&'static str> = seqs.iter().map(|s| s.0).collect();
@@ -204,6 +209,7 @@ impl Hub {
                             hub.rev += 1;
                         }
                     }
+                    hub.filled |= filled;
                     cx.notify();
                 }
                 Err(e) => log::warn!("hub read failed: {e}"),
@@ -239,6 +245,7 @@ impl Hub {
                         hub.message = out.rejected.unwrap_or_default();
                         let touched: Vec<&'static str> =
                             TABLES.iter().copied().filter(|t| out.touched.contains(*t)).collect();
+                        hub.filled |= touched.is_empty();
                         hub.refresh(&touched, cx);
                     }
                     Err(e) => hub.unsynced = Some(e),

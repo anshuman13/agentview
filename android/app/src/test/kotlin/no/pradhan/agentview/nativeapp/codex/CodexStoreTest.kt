@@ -516,6 +516,57 @@ class CodexStoreTest {
         assertFalse(desk.isPlanned(s.state.value.items))
     }
 
+    @Test fun undoOfAPlanLeavesATaskThatHadItsTimeOutOfIt() = runTest {
+        val pulled = reply(5, change("a", "one ~4h", "open", 100, 1), change("b", "two ~1h", "open", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)))
+        s.sync()
+        val (nine, ten) = ms(2026, 11, 7, 11) to ms(2026, 11, 7, 12)
+        s.update(s.state.value.items.first { it.id == "b" }, mapOf("at" to ten))
+        val rows = s.state.value.items.associateBy { it.key }
+        val (a, b) = s.state.value.items.map { it.key }
+        val snacks = mutableListOf<(() -> Unit)?>()
+        val actions = TaskActions(s, { _, u -> snacks.add(u) }, { NOW })
+        val kept = HashMap<String, String?>()
+        val kv = object : KeyValue {
+            override fun get(key: String) = kept[key]
+            override fun put(key: String, value: String?) { kept[key] = value }
+        }
+        val desk = DayPlan(kv) { NOW }
+        desk.takeHour(a, On.Today)
+        desk.put(listOf(Slot(a, nine, 60), Slot(b, ten, 60)), rows, On.Today, actions)
+        // After a restart the hour is still an hour.
+        val again = DayPlan(kv) { NOW }
+        assertEquals(listOf(true, false), s.state.value.items.map(again::hasHour))
+        assertTrue(again.isPlanned(s.state.value.items))
+        snacks.single()!!()
+        assertFalse(again.isPlanned(s.state.value.items))
+        assertFalse(s.state.value.items.any(again::hasHour))
+    }
+
+    @Test fun anEditThePhoneCouldNotWriteDownIsSaid() = runTest {
+        val dir = File.createTempFile("codex", "")
+        val file = File(dir, "rows.json")
+        val retries = mutableListOf<() -> Unit>()
+        coroutineScope {
+            val offline = CodexStore(
+                this, { _, _ -> throw IOException("offline") }, { reply(9) }, { true }, {}, { 5000L },
+                EmptyCoroutineContext, file, { retries.add(it) }
+            )
+            offline.capture("Call the bank", "open", "work")
+        }
+        assertFalse(file.exists())
+        assertTrue(dir.delete() && dir.mkdir())
+        coroutineScope {
+            val s = CodexStore(
+                this, { _, _ -> throw IOException("offline") }, { reply(9) }, { true }, {}, { 5000L },
+                EmptyCoroutineContext, file, { retries.add(it) }
+            )
+            s.capture("Call the bank", "open", "work")
+        }
+        assertEquals(true to 1, file.exists() to retries.size)
+        dir.deleteRecursively()
+    }
+
     @Test fun aTimeThatCouldNotBeSavedIsTriedAgain() = runTest {
         var writes = false
         val pulled = reply(5, change("a", "one ~15m", "open", 100, 1))

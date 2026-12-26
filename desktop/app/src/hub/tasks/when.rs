@@ -6,7 +6,7 @@ use jiff::civil::Date;
 use jiff::{ToSpan, Zoned};
 use regex::{Captures, Regex};
 
-use crate::time::{day_start, hour_minute, local, when};
+use crate::time::{MORNING, TYPED, day_start, hour_minute, local, when};
 
 pub const WEEKDAYS: [&str; 7] = [
     "sunday",
@@ -91,6 +91,11 @@ pub fn on(now: &Zoned, date: Date, (h, m): (i8, i8)) -> Option<i64> {
     Some(ms(&z))
 }
 
+// 09:00 as it was typed, and not as a day without a time.
+fn typed(at: i64, hm: (i8, i8)) -> i64 {
+    if hm == (MORNING, 0) { at + TYPED } else { at }
+}
+
 fn after(now: &Zoned, days: i64) -> Option<Date> {
     now.date().checked_add(days.days()).ok()
 }
@@ -156,8 +161,12 @@ fn relative(text: &str, r: &Captures, now: &Zoned) -> Option<When> {
             time_in(rest).filter(|t| explicit(t) && rest[..t.get(0).map_or(0, |m| m.start())].trim().is_empty())
         {
             spans.push(span(&t, end));
-            let at = on(now, date.date(), clock_of(&t)?)?;
-            return Some(When { at: Some(at), spans });
+            let clock = clock_of(&t)?;
+            let at = on(now, date.date(), clock)?;
+            return Some(When {
+                at: Some(typed(at, clock)),
+                spans,
+            });
         }
         return Some(When {
             at: Some(round_up(ms(&date))),
@@ -172,9 +181,12 @@ fn relative(text: &str, r: &Captures, now: &Zoned) -> Option<When> {
     };
     let at = ms(now).checked_add(halves.checked_mul(one / 2)?)?;
     // A time jiff cannot show is no date.
-    jiff::Timestamp::from_millisecond(at).ok()?;
+    let at = round_up(at);
+    let z = jiff::Timestamp::from_millisecond(at)
+        .ok()?
+        .to_zoned(now.time_zone().clone());
     Some(When {
-        at: Some(round_up(at)),
+        at: Some(typed(at, (z.hour(), z.minute()))),
         spans,
     })
 }
@@ -256,13 +268,14 @@ fn day_time(text: &str, now: &Zoned) -> Option<When> {
     if at.is_none() && days == Some(0) {
         return Some(When { at: None, spans });
     }
-    let at = at.unwrap_or((9, 0));
+    let hm = at.unwrap_or((MORNING, 0));
     let days = match days {
         Some(d) => d,
-        None => i64::from(passed(0, at)?),
+        None => i64::from(passed(0, hm)?),
     };
+    let due = on(now, after(now, days)?, hm)?;
     Some(When {
-        at: Some(on(now, after(now, days)?, at)?),
+        at: Some(at.map_or(due, |hm| typed(due, hm))),
         spans,
     })
 }

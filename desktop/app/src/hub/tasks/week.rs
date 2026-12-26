@@ -122,6 +122,12 @@ impl Tasks {
             });
             let all = p.leads.as_ref().map(|(label, lead)| {
                 let (lead, strong) = (*lead, c.fg_strong);
+                // A whole weekday would break in a narrow column.
+                let label = if i == 0 {
+                    label.clone()
+                } else {
+                    format!("All of {}", short(p))
+                };
                 div()
                     .id(("week-all", i))
                     .px(tokens::SPACE_6)
@@ -130,7 +136,7 @@ impl Tasks {
                     .text_color(c.fg_muted)
                     .cursor_pointer()
                     .hover(move |d| d.text_color(strong))
-                    .child(label.clone())
+                    .child(label)
                     .on_click(cx.listener(move |t, _, window, cx| t.follow(lead, window, cx)))
             });
             // Seven names fit beside each other as "Thu".

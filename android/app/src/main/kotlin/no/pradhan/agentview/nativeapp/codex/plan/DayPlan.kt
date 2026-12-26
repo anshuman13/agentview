@@ -29,6 +29,7 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.Instant
 
 private const val PLANNED = "tasks.planned"
+private const val HOURS = "tasks.plannedhours"
 
 // What was said on Plan your day, which is over with the day, what could not be saved, and the times it gave.
 class DayPlan(private val kv: KeyValue, private val now: () -> Long = System::currentTimeMillis) {
@@ -37,6 +38,9 @@ class DayPlan(private val kv: KeyValue, private val now: () -> Long = System::cu
     private var said by mutableStateOf(emptyMap<On, Said>())
     private var missed by mutableStateOf(emptyList<Pair<Row, Long>>())
     private var planned by mutableStateOf(kv.decodeOrKeep(PLANNED, times, emptyMap()))
+
+    // The times of those that got an hour in place of their whole length.
+    private var hours by mutableStateOf(kv.decodeOrKeep(HOURS, times, emptyMap()))
 
     private val fresh get() = day == dayStart(now())
 
@@ -56,6 +60,9 @@ class DayPlan(private val kv: KeyValue, private val now: () -> Long = System::cu
     fun open(on: On) = say(on, said(on).copy(out = emptySet()))
 
     private fun hasPlanned(r: Row) = r.at != null && planned[r.key] == r.at
+
+    // One that got an hour of it still has that while it has the time.
+    fun hasHour(r: Row) = r.at != null && hours[r.key] == r.at
 
     // The button is Change the plan while a task still has the time it got.
     fun isPlanned(tasks: List<Row>) = tasks.any(::hasPlanned)
@@ -82,12 +89,18 @@ class DayPlan(private val kv: KeyValue, private val now: () -> Long = System::cu
         val out = if (on == On.Today) said(on).out else emptySet()
         val tomorrow = atHour(Instant.ofEpochMilli(dayEnd(now())).atZone(codexZone).toLocalDate(), MORNING)
         val times = slots.map { it.key to it.at } + out.map { it to tomorrow }
+        val changes = times.mapNotNull { (k, at) -> tasks[k]?.takeIf { it.at != at }?.let { it to at } }
+        val got = slots.filter { it.key in said(on).hours }.associate { it.key to it.at }
+        hours = hours.filterValues { it >= dayStart(now()) } + got
+        kv.put(HOURS, protocolJson.encodeToString(this.times, hours))
         if (on == On.Today) {
-            planned = slots.associate { it.key to it.at }
+            // One that had its time before the plan does not count, as it has it after Undo too.
+            val new = changes.mapTo(HashSet()) { it.first.key }
+            planned = slots.filter { new.isEmpty() || it.key in new || planned[it.key] == it.at }
+                .associate { it.key to it.at }
             kv.put(PLANNED, protocolJson.encodeToString(this.times, planned))
         }
         open(on)
-        val changes = times.mapNotNull { (k, at) -> tasks[k]?.takeIf { it.at != at }?.let { it to at } }
         save(changes, slots.size, on, actions)
     }
 
@@ -127,8 +140,9 @@ fun aroundOf(items: List<Row>, meetings: List<Row>, profile: String?, day: Long,
 }
 
 // The tasks of today in the order All of today has them.
-fun jobsOf(day: HomeDay, tasks: Map<String, Row>, on: On, now: Long): List<Job> =
+fun jobsOf(day: HomeDay, tasks: Map<String, Row>, on: On, now: Long, hasHour: (Row) -> Boolean): List<Job> =
     (day.late + day.before + day.after + day.any).filter { !it.meeting }.mapNotNull { e ->
         val row = tasks[e.key] ?: return@mapNotNull null
-        Job(e.key, e.at.takeIf { on == On.Today && hasTime(it) && it >= dayStart(now) }, minutesOf(row))
+        val set = e.at.takeIf { on == On.Today && hasTime(it) && it >= dayStart(now) }
+        Job(e.key, set, if (set != null && hasHour(row)) HOUR_MIN else minutesOf(row))
     }

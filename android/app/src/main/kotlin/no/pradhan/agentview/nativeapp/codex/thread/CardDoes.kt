@@ -82,7 +82,7 @@ class CardDoes(
 
     fun answerOld(row: Row, answer: OldAnswer) {
         val failed = tasks.answerOld(listOf(row), answer) { answerSaid(answer, taskTitle(row), now()) }
-        if (failed.isNotEmpty()) tasks.say(notSaved(1))
+        if (failed.isNotEmpty()) tasks.say(notSaved(listOf(taskTitle(row))))
     }
 
     private fun keep(card: Card.Due) {

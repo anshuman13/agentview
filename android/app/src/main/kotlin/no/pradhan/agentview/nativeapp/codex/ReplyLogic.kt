@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.same.missedLine
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.thread.LastDone
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
@@ -157,7 +158,10 @@ class ReplyOps internal constructor(
             } catch (e: Exception) {
                 val why = errorLine(e, fallback, System.currentTimeMillis())
                 failure = why
-                if (!quiet && thread?.wrong(why, row) != true) throw e
+                // The page may be of another task by now.
+                if (!quiet && thread?.wrong(why, row) != true) {
+                    snack("${why.trimEnd('.')}. Your answer in “${taskTitle(row)}” is still here.", null)
+                }
             }
         }) { if (answer == null) failed(failure) }
     }

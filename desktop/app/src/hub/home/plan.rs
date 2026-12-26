@@ -65,6 +65,8 @@ fn free_gaps(busy: &[Span], (from, to): Span) -> Vec<Span> {
     let mut out = Vec::new();
     let mut at = from;
     for (a, b) in sorted {
+        // A typed 09:00 is saved a second later.
+        let b = b - b.rem_euclid(MINUTE);
         if b <= at {
             continue;
         }
@@ -261,7 +263,11 @@ impl On {
         format!("It takes {takes}, and the longest free time {day} is {free}.")
     }
 
-    pub fn put(self, n: usize) -> String {
+    // The button that saves: `gone` are those that are not for today, which it names when nothing else is left.
+    pub fn put(self, n: usize, gone: usize) -> String {
+        if n == 0 && gone > 0 {
+            return Self::Tomorrow.put(gone, 0);
+        }
         let n = plural(n, "task");
         match self {
             Self::Today => format!("Put {n} in my day"),

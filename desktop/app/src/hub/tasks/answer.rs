@@ -3,6 +3,7 @@
 use gpui_kit::*;
 use hubstore::sync::Row;
 
+use super::parts::task_title;
 use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::home::draft_of;
@@ -24,8 +25,8 @@ pub struct Out {
 pub enum Went {
     // Undo cannot stop it any more.
     Out,
-    // Why it was not sent.
-    Failed(String),
+    // The title of the task and why its answer was not sent.
+    Failed(String, String),
 }
 
 pub struct Answers {
@@ -57,6 +58,7 @@ impl Answers {
             }) else {
                 return;
             };
+            let title = task_title(&row);
             let edited = draft_of(&row).as_deref() != Some(text.as_str());
             let got = cx
                 .background_executor()
@@ -67,7 +69,7 @@ impl Answers {
                     Ok(()) => Unsaved::forget(&draft_key(&k), cx),
                     Err(why) => {
                         a.out.retain(|o| key(&o.row) != k);
-                        cx.emit(Went::Failed(why));
+                        cx.emit(Went::Failed(title, why));
                     }
                 }
                 a.hub.update(cx, |h, cx| h.sync(cx));

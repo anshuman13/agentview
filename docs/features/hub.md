@@ -99,12 +99,13 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   - A task without a length is asked about, one at a time, with 15 min, 30 min, 1 hour, 2 hours or Not today. The length goes
     in its title at once, as on its page
   - One that finds no room stands under Too long for today. Its page moves it to the first day with room in the next two weeks, for
-    work a weekday, or does an hour of it today
+    work a weekday, or does an hour of it today, which it keeps while it has the time it got
   - A cross takes a task out, and nobody else moves. Put 4 tasks in my day saves the times and moves those taken out to
-    tomorrow without a time. One Undo takes all of it back. What could not be saved stands on All of today with Retry
+    tomorrow without a time. With all of them taken out the button is Put 4 tasks in tomorrow. One Undo takes all of it back. What could not be saved stands on All of today with Retry
   - Then the button is Change the plan. When the meetings fill the day, or it is over, the page offers Plan tomorrow instead,
     which leaves tasks you take out where they are
-  - No task starts at 09:00 sharp, which is how a day without a time is saved
+  - No task starts at 09:00 sharp, which is how a day without a time is saved. A 09:00 that you type is
+    saved a second later (`TYPED`), so it shows as a time
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
 - **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what Mekk still needs, on Home as the one
@@ -265,7 +266,9 @@ Both apps have the same pages with the same tasks in the same order (`desktop/ap
 - The words of a new task are kept until it is added or they are cleared, also when the app closes. Leaving in the middle
   says "Your words are kept", with Go on
 - Without a connection a new task is on the list at once, with "Only on this device so far"
-- With no tasks at all the page offers Add task and Choose what Mordin reads. When nothing is due it says so
+- With no tasks at all the page offers Add task and Choose what Mordin reads, which opens the connectors of claude.ai. When nothing is due it says so
+- On the desktop the first page never scrolls. In a low window it leaves out what comes next, then the end of today
+- An edit the phone cannot write to its storage says so, with Retry
 - A search that leads to a task is kept in the recent searches of [Search](#search)
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
 

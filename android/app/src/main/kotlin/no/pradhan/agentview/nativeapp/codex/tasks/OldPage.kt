@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex.tasks
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +33,6 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.Rests
@@ -75,20 +74,23 @@ private fun AskButtons(row: TaskRow, now: Long, actions: TaskActions) {
     var days by remember(row.key) { mutableStateOf(false) }
     val answer = { a: OldAnswer ->
         val failed = actions.answerOld(listOf(row), a) { answerSaid(a, it, now) }
-        if (failed.isNotEmpty()) actions.say(notSaved(1))
+        if (failed.isNotEmpty()) actions.say(notSaved(listOf(taskTitle(row))))
     }
-    CompositionLocalProvider(LocalSheetPadded provides true) {
-        ButtonRow {
-            Button("Drop it", { answer(OldAnswer.Drop) }, Modifier.weight(1f))
-            Button("Another day", { days = true }, Modifier.weight(WIDE))
-            Button("Do it today", { answer(OldAnswer.Today) }, Modifier.weight(WIDE))
-        }
+    Wrapped {
+        Button("Drop it", { answer(OldAnswer.Drop) })
+        Button("Another day", { days = true })
+        Button("Do it today", { answer(OldAnswer.Today) })
     }
     if (days) DaySheet({ days = false }) { answer(OldAnswer.Another(it)) }
 }
 
-// The longer labels get more of the row.
+// The longer label gets more of the row.
 private const val WIDE = 1.3f
+
+// Buttons as wide as their labels, on another line where they do not fit.
+@Composable
+private fun Wrapped(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    FlowRow(modifier.fillMaxWidth(), Arrangement.spacedBy(Tokens.sp4)) { content() }
 
 @Composable
 internal fun DaySheet(onDismiss: () -> Unit, onPick: (Shift) -> Unit) = Sheet(onDismiss, "Which day?", padded = false) {
@@ -136,7 +138,7 @@ internal fun OldTasksPage(
             item(key = "head") {
                 val left = told.failed?.let { (_, keys) -> waiting.filter { it.key in keys } }.orEmpty()
                 if (left.isNotEmpty()) {
-                    NotSaved(left.size) { told.failed?.let { (a, _) -> answer(a, left) } }
+                    NotSaved(left.map(::taskTitle)) { told.failed?.let { (a, _) -> answer(a, left) } }
                 } else {
                     Intro(month == null, chosen.size == waiting.size) { all ->
                         picks.set(waiting.mapTo(HashSet()) { it.key }.takeIf { all })
@@ -188,12 +190,12 @@ private fun Intro(first: Boolean, all: Boolean, tick: (Boolean) -> Unit) = Colum
 }
 
 @Composable
-private fun NotSaved(n: Int, retry: () -> Unit) = Row(
+private fun NotSaved(titles: List<String>, retry: () -> Unit) = Row(
     Modifier.fillMaxWidth().padding(Tokens.listPad),
     Arrangement.spacedBy(Tokens.sp6),
     Alignment.CenterVertically
 ) {
-    Text(notSaved(n), Modifier.weight(1f), style = Type.body, color = av.fg)
+    Text(notSaved(titles), Modifier.weight(1f), style = Type.body, color = av.fg)
     Button("Retry", retry, size = ButtonSize.Sm)
 }
 
@@ -211,14 +213,13 @@ private fun AllAnswered(over: String, today: () -> Unit) = Column(
 private fun AnswerRow(n: Int, today: () -> Int, answer: (OldAnswer) -> Unit) = Box {
     var days by remember { mutableStateOf(false) }
     var again by remember { mutableStateOf(false) }
-    ButtonRow(Modifier.padding(vertical = Tokens.sp6)) {
-        Button("Another day", { days = true }, Modifier.weight(WIDE))
-        Button("Drop", { answer(OldAnswer.Drop) }, Modifier.weight(1f))
+    Wrapped(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) {
+        Button("Another day", { days = true })
+        Button("Drop", { answer(OldAnswer.Drop) })
         Button(
             "Do today",
             { if (asksAgain(OldAnswer.Today, n)) again = true else answer(OldAnswer.Today) },
-            Modifier.weight(WIDE),
-            ButtonVariant.Filled
+            variant = ButtonVariant.Filled
         )
     }
     if (days) DaySheet({ days = false }) { answer(OldAnswer.Another(it)) }

@@ -121,6 +121,8 @@ private const val LIVE_WAIT_MS = 10_000L
 private const val SWITCH_WAIT_MS = 15_000L
 private const val STALE_STREAM_MS = 25_000L
 
+private const val NOT_ON_PHONE = "The change could not be saved on this phone."
+
 class Undoable(val text: String, val ms: Long, val undo: (() -> Unit)?, val action: String = "Undo") {
     constructor(text: String, undo: (() -> Unit)?) : this(text, SNACK_MS, undo)
 }
@@ -277,7 +279,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             api::assistantSync,
             { !readOnly },
             { notify(it) },
-            cache = File(app.filesDir, "codex-rows.json")
+            cache = File(app.filesDir, "codex-rows.json"),
+            unsaved = { retry -> undoable.tryEmit(Undoable(NOT_ON_PHONE, SNACK_MS, retry, "Retry")) }
         )
 
     init { viewModelScope.launch { codex.restore() } }

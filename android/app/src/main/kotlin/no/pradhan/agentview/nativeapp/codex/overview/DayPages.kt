@@ -87,7 +87,7 @@ internal fun DayPages(
     links: DayLinks
 ) = Column(Modifier.fillMaxSize()) {
     val full = st.full?.takeIf { it.until > now }
-    PageHeader(titleOf(route, full), links.pop) {
+    PageHeader(dayTitle(route, full), links.pop) {
         links.add?.takeIf { route == TODAY_ROUTE }?.let { IconBtn("add", "Add task", it) }
     }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
@@ -124,7 +124,7 @@ private fun Unsaved(desk: DayPlan, failed: List<Row>, actions: TaskActions) = Li
     Button("Retry", { desk.retry(actions) }, size = ButtonSize.Sm)
 }
 
-private fun titleOf(route: String?, full: FullAccounts?) = when (route) {
+internal fun dayTitle(route: String?, full: FullAccounts? = null) = when (route) {
     TODAY_ROUTE -> "All of today"
     ANY_ROUTE -> "Any time today"
     else -> full?.let { "What waits until ${clock(it.until)}" } ?: "What waits"

@@ -70,7 +70,8 @@ impl Tasks {
             if self.is_old() {
                 self.told.failed = Some((answer, failed.iter().map(|c| key(&c.row)).collect()));
             } else {
-                self.note.say(old::failed_words(failed.len()), Vec::new());
+                let titles: Vec<String> = failed.iter().map(|c| task_title(&c.row)).collect();
+                self.note.say(old::failed_words(&titles), Vec::new());
             }
         }
         cx.notify();
@@ -199,7 +200,8 @@ impl Tasks {
         if let Some((answer, keys)) = &self.told.failed {
             let left: Vec<Row> = waiting.into_iter().filter(|r| keys.contains(&key(r))).collect();
             if !left.is_empty() {
-                let (answer, words) = (*answer, old::failed_words(left.len()));
+                let titles: Vec<String> = left.iter().map(task_title).collect();
+                let (answer, words) = (*answer, old::failed_words(&titles));
                 let retry = kit::button("tasks-old-retry", "Retry", &c)
                     .on_click(cx.listener(move |t, _, _, cx| t.answer(answer, &left, cx)));
                 return div().pb(tokens::SPACE_8).child(kit::failed(words, Some(retry), &c));

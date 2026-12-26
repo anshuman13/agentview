@@ -24,6 +24,15 @@ pub fn local(ms: i64) -> Zoned {
         .to_zoned(TimeZone::system())
 }
 
+// A due time at 09:00 is a day without a time. One that somebody typed is saved a second later, so that both can be
+// told apart.
+pub const TYPED: i64 = 1000;
+
+// The seconds of a time, which a move to another day keeps.
+fn seconds(t: i64) -> i64 {
+    t.rem_euclid(60_000)
+}
+
 fn ms(z: &Zoned) -> i64 {
     z.timestamp().as_millisecond()
 }
@@ -53,7 +62,7 @@ pub fn hour_minute(t: i64) -> (i8, i8) {
 // The same clock time as `from` (or now) on the day of `now`, never before now.
 pub fn today_at(from: Option<i64>, now: i64) -> i64 {
     let (h, m) = hour_minute(from.unwrap_or(now));
-    let t = at_hour(now, 0, 0) + (i64::from(h) * 60 + i64::from(m)) * 60_000;
+    let t = at_hour(now, 0, 0) + (i64::from(h) * 60 + i64::from(m)) * 60_000 + from.map_or(0, seconds);
     t.max(now)
 }
 
@@ -61,7 +70,7 @@ pub fn today_at(from: Option<i64>, now: i64) -> i64 {
 pub fn at_clock(day: i64, from: i64) -> i64 {
     let (h, m) = hour_minute(from);
     let at = local(day).date().at(h, m, 0, 0).to_zoned(TimeZone::system());
-    at.map_or(day, |z| ms(&z))
+    at.map_or(day, |z| ms(&z) + seconds(from))
 }
 
 pub fn clock(t: i64) -> String {

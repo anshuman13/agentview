@@ -64,8 +64,13 @@ impl Tasks {
         // Before the field is filled, as a change without words forgets them.
         (self.off, self.side) = (Unsaved::beside(OFF, cx), Unsaved::beside(SIDE, cx));
         self.add.fill(NEW.into(), "", window, cx);
-        self.add.input.update(cx, |i, cx| i.focus(window, cx));
+        self.add_focus(window, cx);
         cx.notify();
+    }
+
+    // A press on a chip takes the keys to the list, where letters are shortcuts, so the field takes them back.
+    fn add_focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.add.input.update(cx, |i, cx| i.focus(window, cx));
     }
 
     pub(super) fn add_key(&mut self, _: &AddTask, window: &mut Window, cx: &mut Context<Self>) {
@@ -163,8 +168,14 @@ impl Tasks {
         let read = new.map(|new| {
             let profile = self.profile(&self.add.text(cx), cx);
             let (words, other) = (new.words.clone(), other_profile(&profile).to_owned());
-            let off = cx.listener(move |t, _: &ClickEvent, _, cx| t.read_as(words.clone(), t.side.clone(), cx));
-            let side = cx.listener(move |t, _: &ClickEvent, _, cx| t.read_as(t.off.clone(), Some(other.clone()), cx));
+            let off = cx.listener(move |t, _: &ClickEvent, window, cx| {
+                t.read_as(words.clone(), t.side.clone(), cx);
+                t.add_focus(window, cx);
+            });
+            let side = cx.listener(move |t, _: &ClickEvent, window, cx| {
+                t.read_as(t.off.clone(), Some(other.clone()), cx);
+                t.add_focus(window, cx);
+            });
             div()
                 .flex()
                 .flex_wrap()

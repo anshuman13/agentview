@@ -3,7 +3,7 @@
 use serde::Deserialize;
 
 use crate::format::plural;
-use crate::time::{MORNING, at_hour, clock, day_end, day_start, hour_minute};
+use crate::time::{MORNING, TYPED, at_hour, clock, day_end, day_start, hour_minute};
 
 const DAY: i64 = 24 * 3_600_000;
 const NIGHT_FROM: i8 = 17;
@@ -12,7 +12,7 @@ pub const CHATS: &str = "chats";
 
 // A task's time is set unless it sits on the default 09:00 slot.
 pub fn has_time(at: Option<i64>) -> bool {
-    at.is_some_and(|t| hour_minute(t) != (MORNING, 0))
+    at.is_some_and(|t| hour_minute(t) != (MORNING, 0) || t.rem_euclid(60_000) == TYPED)
 }
 
 // One thing of the brief, as the hub keeps it in the row's `rows`.

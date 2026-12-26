@@ -4,6 +4,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui_kit::component::Disableable;
+use gpui_kit::component::ElementExt;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Escape;
@@ -19,7 +20,7 @@ use super::search::{match_hits, parse_query};
 use super::{TaskDrag, Tasks, pickable};
 use crate::hub::home::{lined, part, row};
 use crate::hub::rows::{key, live, title_of};
-use crate::hub::setup::ShowSettings;
+use crate::ops::mcp::CONNECTORS_URL;
 use crate::theme::kit::Tip;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -360,9 +361,10 @@ impl Tasks {
                 let add = kit::primary("tasks-first", "Add task", "", &c)
                     .on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx)));
                 let reads = kit::quiet_button("tasks-reads", "Choose what Mordin reads", &c)
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ShowSettings("Tools"))));
+                    .on_click(|_, _, cx| cx.open_url(CONNECTORS_URL));
                 let buttons = div().flex().gap(tokens::SPACE_8).pt(tokens::SPACE_8);
-                put(buttons.child(add).child(reads).into_any_element())
+                let add = (!self.adding).then_some(add);
+                put(buttons.children(add).child(reads).into_any_element())
             }
             Item::Week => put(self.week_el(&page.parts, cx).into_any_element()),
             Item::Label(i) => put(part(page.parts[i].label.clone(), &c).into_any_element()),
@@ -491,11 +493,13 @@ impl Tasks {
             p.iter().filter(|k| open.contains(*k)).count()
         });
         let items = self.items(&page, cx);
+        let first = self.view == View::First;
+        let me = cx.weak_entity();
         let rows = self.list.view(cx.processor(move |t, i: usize, _, cx| {
             let last = i + 1 == items.len();
             let row = t.item_el(items[i], &page, cx);
             row.when(i == 0, |d| d.pt(tokens::SPACE_24))
-                .when(last, |d| d.pb(px(48.)))
+                .when(last, |d| d.pb(if first { tokens::SPACE_16 } else { px(48.) }))
                 .into_any_element()
         }));
         let list = div()
@@ -518,7 +522,18 @@ impl Tasks {
             .on_action(cx.listener(Self::search_key))
             .on_action(cx.listener(Self::week_key))
             .child(self.head_el(cx))
-            .child(div().flex_1().min_h_0().child(rows));
+            .child(div().flex_1().min_h_0().child(rows).on_prepaint(move |b, window, cx| {
+                let (me, tall) = (me.clone(), b.size.height);
+                // The page is still being drawn.
+                window.defer(cx, move |_, cx| {
+                    let _ = me.update(cx, |t, cx| {
+                        if t.tall != tall {
+                            t.tall = tall;
+                            cx.notify();
+                        }
+                    });
+                });
+            }));
         div()
             .flex()
             .flex_col()

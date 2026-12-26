@@ -103,16 +103,19 @@ fn page_of(on: On) -> View {
 
 impl Home {
     // The tasks of today in the order All of today has them.
-    fn jobs(t: &Today, on: On, now: i64) -> Vec<Job> {
+    fn jobs(&self, t: &Today, on: On, now: i64) -> Vec<Job> {
         let d = &t.day;
         let all = d.late.iter().chain(&d.before).chain(&d.after).chain(&d.any);
         all.filter(|e| !e.meeting)
             .filter_map(|e| {
                 let set = on == On::Today && has_time(Some(e.at)) && e.at >= day_start(now);
+                let row = t.tasks.get(&e.key)?;
+                // One that got an hour of it still has that while it has the time.
+                let hour = self.kept.hours.get(&e.key).is_some_and(|at| set && *at == e.at);
                 Some(Job {
                     key: e.key.clone(),
                     at: set.then_some(e.at),
-                    min: minutes_of(t.tasks.get(&e.key)?),
+                    min: if hour { Some(HOUR_MIN) } else { minutes_of(row) },
                 })
             })
             .collect()
@@ -127,9 +130,20 @@ impl Home {
             On::Today => &self.planning.today,
             On::Tomorrow => &self.planning.next,
         };
-        let plan = plan(&Self::jobs(t, on, now), said, &spans(&around), day, now);
+        let plan = plan(&self.jobs(t, on, now), said, &spans(&around), day, now);
         around.retain(|a| a.span.1.max(a.span.0) > now);
         (plan, around)
+    }
+
+    // How many of today's tasks were taken out, which go to tomorrow.
+    fn gone(&self, t: &Today, on: On, now: i64) -> usize {
+        let said = &self.planning;
+        let out = said.today.out.iter().filter(|k| t.tasks.contains_key(*k));
+        if on == On::Today && said.day == day_start(now) {
+            out.count()
+        } else {
+            0
+        }
     }
 
     // From All of today: whoever was taken out before is asked about again.
@@ -209,10 +223,21 @@ impl Home {
         let times = slots.iter().filter_map(|s| edit(&s.key, s.at));
         let gone = out.iter().filter_map(|k| edit(k, at_hour(now, 1, MORNING)));
         let changes: Vec<Change> = times.chain(gone).collect();
+        let hours = &self.planning.said(on).hours;
+        let hours: Vec<(String, i64)> = slots
+            .iter()
+            .filter(|s| hours.contains(&s.key))
+            .map(|s| (s.key.clone(), s.at))
+            .collect();
+        self.kept.hours.extend(hours);
         if on == On::Today {
-            self.kept.planned = slots.iter().map(|s| (s.key.clone(), s.at)).collect();
-            self.kept.save(now);
+            // One that had its time before the plan does not count, as it has it after Undo too.
+            let before = std::mem::take(&mut self.kept.planned);
+            let new = |s: &&Slot| changes.is_empty() || changes.iter().any(|c| key(&c.row) == s.key);
+            let planned = slots.iter().filter(|s| new(s) || before.get(&s.key) == Some(&s.at));
+            self.kept.planned = planned.map(|s| (s.key.clone(), s.at)).collect();
         }
+        self.kept.save(now);
         self.save_plan(changes, slots.len(), on, cx);
         self.show(View::Today, window, cx);
     }
@@ -356,12 +381,13 @@ impl Home {
             .map(|(r, min)| Self::long_el(r, (min, plan.free), on, &c, cx))
             .collect();
         let head = (!long.is_empty()).then(|| part(format!("Too long for {}", on.word()), &c));
-        let go = (!plan.slots.is_empty()).then(|| {
+        let gone = self.gone(t, on, now);
+        let go = (plan.slots.len() + gone > 0).then(|| {
             // The times on the page are the ones that are saved, also when a minute went by.
             let slots = plan.slots.clone();
             press(
                 "plan-put",
-                on.put(slots.len()),
+                on.put(slots.len(), gone),
                 Look::Filled,
                 false,
                 &c,

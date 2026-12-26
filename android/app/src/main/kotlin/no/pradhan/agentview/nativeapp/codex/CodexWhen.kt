@@ -84,6 +84,9 @@ private fun timeAfterDays(text: String, end: Int): MatchResult? {
     return t.takeIf { explicit(it) && rest.substring(0, it.range.first).isBlank() }
 }
 
+// 09:00 as it was typed, and not as a day without a time.
+private fun typed(at: Long) = if (hourOf(at) == MORNING && minuteOf(at) == 0) at + TYPED_MS else at
+
 private fun parseRelative(text: String, r: MatchResult, now: Long): When? {
     val n = r.groups[1]?.value ?: r.groupValues[REL_AMOUNT_GROUP]
     val unit = (r.groups[2]?.value ?: r.groupValues[REL_UNIT_GROUP]).lowercase()
@@ -102,13 +105,13 @@ private fun parseRelative(text: String, r: MatchResult, now: Long): When? {
         val end = r.range.last + 1
         timeAfterDays(text, end)?.let { t ->
             val (h, m) = clockOf(t, null) ?: return null
-            return When(atHour(day, h, m), spans + listOf(span(t, end)))
+            return When(typed(atHour(day, h, m)), spans + listOf(span(t, end)))
         }
         val clock = Instant.ofEpochMilli(now).atZone(codexZone).toLocalTime()
         return When(roundUp(day.atTime(clock).atZone(codexZone).toInstant().toEpochMilli()), spans)
     }
     val ms = if (perDay > 0) amount * perDay * DAY_MS else amount * if (key == 'm') MINUTE_MS else HOUR_MS
-    return When(roundUp(now + ms.toLong()), spans)
+    return When(typed(roundUp(now + ms.toLong())), spans)
 }
 
 private fun isEow(word: String) = word == "eow" || word.startsWith("end of")
@@ -169,7 +172,7 @@ private fun parseDayTime(text: String, now: Long): When? {
     }
     val eow = d != null && isEow(d.groupValues[1].lowercase().removePrefix("on "))
     val stamp = dayTimeAt(now, d?.let { daysOf(it.groupValues[1], now) }, hour, minute, eow) ?: return When(null, spans)
-    return When(stamp, spans.sortedBy { it.first })
+    return When(if (hour != null) typed(stamp) else stamp, spans.sortedBy { it.first })
 }
 
 fun parseWhen(text: String, now: Long): When? {

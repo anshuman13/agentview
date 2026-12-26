@@ -159,10 +159,13 @@ pub fn again_words(today: usize) -> String {
     format!("You have {has} today already. You can also tick only the ones that matter.")
 }
 
-pub fn failed_words(n: usize) -> String {
-    let (tasks, them) = if n == 1 { ("task", "it") } else { ("tasks", "them") };
-    let n = capital(&count_word(n));
-    format!("{n} {tasks} could not be saved, because this Mac could not write {them} down.")
+// One task is named, as its card may be gone or show the next one.
+pub fn failed_words(titles: &[String]) -> String {
+    let (tasks, them) = match titles {
+        [one] => (one.clone(), "it"),
+        _ => (format!("{} tasks", capital(&count_word(titles.len()))), "them"),
+    };
+    format!("{tasks} could not be saved, because this Mac could not write {them} down.")
 }
 
 // The start of the month a time is in.

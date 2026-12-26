@@ -143,6 +143,7 @@ fun ItemRow(
     lead: RowLead,
     modifier: Modifier = Modifier,
     line: CharSequence? = null,
+    wraps: Boolean = false,
     time: CharSequence? = null,
     onRing: (() -> Unit)? = null,
     ringLabel: String = COMPLETE,
@@ -161,7 +162,7 @@ fun ItemRow(
                     .semantics { customActions = actions }.padding(end = Tokens.listPad)
             ) {
                 Lead(lead, onRing, ringLabel, leadPlace(lead))
-                RowText(title, line, Modifier.weight(1f).then(textPlace(lead, time)))
+                RowText(title, line, wraps, Modifier.weight(1f).then(textPlace(lead, time)))
                 if (time != null) SideTime(time, Modifier.alignByBaseline().padding(start = Tokens.sp6))
                 if (trailing != null) Box(Modifier.align(Alignment.CenterVertically)) { trailing() }
             }
@@ -224,13 +225,17 @@ private fun SwipeBack(swipe: RowSwipe?, side: SwipeSide) {
 }
 
 @Composable
-private fun RowText(words: CharSequence, line: CharSequence?, modifier: Modifier = Modifier) {
+private fun RowText(words: CharSequence, line: CharSequence?, wraps: Boolean, modifier: Modifier = Modifier) {
     val title = words as? AnnotatedString ?: AnnotatedString(words.toString())
     Column(modifier.padding(vertical = Tokens.sp4)) {
         Text(title, style = RowTitle, color = av.fg, maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
-        if (!line.isNullOrEmpty()) {
+        if (line.isNullOrEmpty()) return@Column
+        val under = line as? AnnotatedString ?: AnnotatedString(line.toString())
+        if (wraps) {
+            Text(under, style = Type.meta, color = av.fgMuted)
+        } else {
             Text(
-                line as? AnnotatedString ?: AnnotatedString(line.toString()),
+                under,
                 style = Type.meta,
                 color = av.fgMuted,
                 maxLines = 1,
@@ -239,6 +244,10 @@ private fun RowText(words: CharSequence, line: CharSequence?, modifier: Modifier
         }
     }
 }
+
+// The width of a clock time. It grows with the text, so a time is never cut and what stands beside it stays in line.
+@Composable
+fun timeWidth(style: TextStyle) = with(LocalDensity.current) { Tokens.timeW * (style.fontSize.toDp() / TIME_TEXT) }
 
 // A time on the title's baseline, with digits of one width.
 @Composable
@@ -256,8 +265,7 @@ private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifi
         RowLead.Blank -> Spacer(Modifier.width(Tokens.ringText))
         RowLead.None -> Spacer(Modifier.width(Tokens.listPad))
         is RowLead.Time -> {
-            // Grows with the text, so a time is never cut and the titles under each other stay in line.
-            val wide = with(LocalDensity.current) { Tokens.timeW * (Type.meta.fontSize.toDp() / TIME_TEXT) }
+            val wide = timeWidth(Type.meta)
             Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp6).width(wide)) { SideTime(lead.text) }
         }
         is RowLead.Icon -> Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp8)) {

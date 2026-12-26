@@ -90,11 +90,14 @@ class PlanDayTest {
             assertEquals(c["tomorrow"].text, On.Tomorrow.longWords(c.n("min"), c.n("free")))
         }
         for (c in rows("words")) {
-            assertEquals(c["put"].text, On.Today.put(c.n("n")))
+            assertEquals(c["put"].text, On.Today.put(c.n("n"), c.n("moved")))
             assertEquals(c["done"].text, On.Today.done(c.n("n"), c.n("moved")))
             assertEquals(c["done_tomorrow"].text, On.Today.done(0, c.n("n")))
-            assertEquals(c["put_tomorrow"].text, On.Tomorrow.put(c.n("n")))
+            assertEquals(c["put_tomorrow"].text, On.Tomorrow.put(c.n("n"), 0))
             assertEquals(c["done_tomorrow"].text, On.Tomorrow.done(c.n("n"), 0))
+        }
+        for (c in fx["gone"].list().map { it.jsonArray }) {
+            assertEquals(c[1].text, On.Today.put(0, c[0].jsonPrimitive.int))
         }
         for (c in fx["failed"].list().map { it.jsonArray }) {
             assertEquals(c[1].text, notSavedWords(c[0].list().map { it.text!! }))

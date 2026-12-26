@@ -148,6 +148,8 @@ class CodexStore(
     private val now: () -> Long = System::currentTimeMillis,
     private val parsing: CoroutineContext = Dispatchers.Default,
     private val cache: File? = null,
+    // An edit that could not be written to the phone; what it gets tries again.
+    private val unsaved: (() -> Unit) -> Unit = {},
 ) {
     val state = MutableStateFlow(CodexState())
     private val tables = SYNCED_FIELDS.keys.associateWith { LinkedHashMap<String, Row>() }
@@ -227,8 +229,9 @@ class CodexStore(
     // An edit still to send is stored as unsent, so it is sent after a restart. A parked row is tried again then.
     private suspend fun save() = disk.withLock { write() }
 
-    private suspend fun write() {
-        val file = cache ?: return
+    // Whether all of it is written.
+    private suspend fun write(): Boolean {
+        val file = cache ?: return true
         val rows = tables.mapValues { it.value.values.toList() }
         // Rows are immutable, so a table whose rows are the same objects as last time is unchanged.
         val changed = rows.filter { (t, l) ->
@@ -252,13 +255,14 @@ class CodexStore(
             runCatching {
                 fun put(to: File, body: String) = File(to.path + ".tmp").let {
                     it.writeText(body)
-                    it.renameTo(to)
+                    if (!it.renameTo(to)) throw IOException("Not renamed")
                 }
                 for ((t, body) in bodies) put(tableFile(file, t), body)
                 put(file, head)
             }
         }
         if (written.isSuccess) saved.putAll(changed)
+        return written.isSuccess
     }
 
     private fun publish(
@@ -479,10 +483,14 @@ class CodexStore(
         )
     ).toString()
 
+    private fun keep() {
+        scope.launch { if (!save()) unsaved(::keep) }
+    }
+
     // Saved before it is sent, so an edit made offline is still there when the app is killed.
     private fun afterEdit() {
         publish()
-        scope.launch { save() }
+        keep()
         timer?.cancel()
         timer = scope.launch {
             delay(SYNC_DELAY_MS)

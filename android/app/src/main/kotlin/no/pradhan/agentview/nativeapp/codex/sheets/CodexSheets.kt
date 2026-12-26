@@ -14,7 +14,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.rememberHeld
 import no.pradhan.agentview.nativeapp.codex.rememberReply
 import no.pradhan.agentview.nativeapp.ui.PageSheet
-import no.pradhan.agentview.nativeapp.ui.ToastState
 
 // The task's page over the list it came from. The title and the text are typed locally and saved when it closes
 // (HeldText.kt); what it shows is in TaskPage.kt.
@@ -29,7 +28,6 @@ fun EditorSheet(
     onMeeting: (Row) -> Unit,
     onGive: (Row) -> Unit,
     onOpenChat: (String) -> Unit,
-    snack: ToastState,
     onDismiss: () -> Unit
 ) {
     val draft = TaskDraft(rememberHeld(hub, row, "title"), rememberHeld(hub, row, "text"))
@@ -50,7 +48,7 @@ fun EditorSheet(
         meeting = from?.let(::meetingTitle),
         onSource = rememberSource(row, from, close, onMeeting, onOpenChat)
     )
-    PageSheet(close) { TaskPage(task, moves, snack) }
+    PageSheet(close) { TaskPage(task, moves, hub.shell.snack) }
 }
 
 internal class TaskDraft(val title: HeldField, val text: HeldField) {

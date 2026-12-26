@@ -125,8 +125,8 @@ function asksOf(all: Thing[], now: number): Found[] {
   });
 }
 
-// A task at 00:00 or 09:00 has only its day.
-const hasTime = (at: number) => !['00:00', '09:00'].includes(clock(at));
+// A task at 00:00 or 09:00 has only its day. A 09:00 that somebody typed is saved a second later.
+const hasTime = (at: number) => !['00:00', '09:00'].includes(clock(at)) || at % MIN === 1000;
 
 // Free time in the working day after the morning has begun, each part given to one task only.
 class Free {

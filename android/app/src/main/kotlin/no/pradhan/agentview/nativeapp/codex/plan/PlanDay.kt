@@ -59,7 +59,8 @@ private fun freeGaps(busy: List<Span>, window: Span): List<Span> {
     var at = window.first
     for ((a, b) in busy.sortedBy { it.first }) {
         if (a > at) out.add(at to minOf(a, window.second))
-        at = maxOf(at, b)
+        // A typed 09:00 is saved a second later.
+        at = maxOf(at, b - b % MINUTE_MS)
         if (at >= window.second) break
     }
     out.add(at to window.second)
@@ -170,7 +171,12 @@ enum class On(val word: String, val title: String, val intro: String) {
         return "It takes ${shortLength(min)}, and $left."
     }
 
-    fun put(n: Int) = "Put ${plural(n, "task")} in ${if (this == Today) "my day" else "tomorrow"}"
+    // The button that saves: gone are those that are not for today, which it names when nothing else is left.
+    fun put(n: Int, gone: Int): String = if (n == 0 && gone > 0) {
+        Tomorrow.put(gone, 0)
+    } else {
+        "Put ${plural(n, "task")} in ${if (this == Today) "my day" else "tomorrow"}"
+    }
 
     // What was saved: moved are those that are not for today.
     fun done(n: Int, moved: Int): String = when {

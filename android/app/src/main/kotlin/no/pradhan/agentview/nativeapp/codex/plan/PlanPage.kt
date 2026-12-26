@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -47,6 +48,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.timeWidth
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 // Plan your day, behind All of today: the tasks between the meetings, the question how long one takes, and the page of
@@ -84,7 +86,7 @@ private fun rememberPlan(st: CodexState, profile: String?, now: Long, on: On, de
     return remember(st.items, st.meetings, profile, on, said, now / MINUTE_MS) {
         val day = homeDayOf(st.items, st.meetings, profile, now)
         val tasks = st.items.associateBy { it.key }
-        val jobs = jobsOf(day, tasks, on, now)
+        val jobs = jobsOf(day, tasks, on, now, desk::hasHour)
         val ours = jobs.mapTo(HashSet()) { it.key }
         val around = { at: Long -> aroundOf(st.items, st.meetings, profile, at, ours) }
         val busy = around(on.day(now))
@@ -123,9 +125,10 @@ private fun PlanList(view: PlanView, does: PlanDoes) {
             if (view.plan.full == null) PlanRows(view, does) else FullDay(view.plan.full, view, does)
         }
         val slots = view.plan.slots
-        if (slots.isEmpty()) return@Column
+        val gone = if (on == On.Today) does.desk.said(on).out.count { it in view.tasks } else 0
+        if (slots.isEmpty() && gone == 0) return@Column
         ButtonRow(Modifier.aboveSnacks(links.floor).padding(vertical = Tokens.sp6)) {
-            Button(on.put(slots.size), {
+            Button(on.put(slots.size, gone), {
                 does.desk.put(slots, view.tasks, on, does.actions)
                 links.pop()
             }, Modifier.weight(1f), ButtonVariant.Filled)
@@ -160,7 +163,8 @@ private fun ColumnScope.PlanRows(view: PlanView, does: PlanDoes) {
         val to = if (view.on == On.Today) LONG else LONG_NEXT
         val open = { does.links.push(to + k) }
         val done = { does.actions.done(r) }
-        ItemRow(taskTitle(r), open, RowLead.Ring(RingState.Task), line = longRow(min, plan.free), onRing = done)
+        val why = longRow(min, plan.free)
+        ItemRow(taskTitle(r), open, RowLead.Ring(RingState.Task), line = why, wraps = true, onRing = done)
     }
 }
 
@@ -189,8 +193,12 @@ private fun leaveOut(r: HubRow, on: On, does: PlanDoes) {
 }
 
 @Composable
-private fun TimeText(at: Long) =
-    Text(clock(at), Modifier.padding(end = Tokens.sp6), style = Type.body, color = av.fgMuted)
+private fun TimeText(at: Long) = Text(
+    clock(at),
+    Modifier.padding(end = Tokens.sp6).width(timeWidth(Type.body)),
+    style = Type.body,
+    color = av.fgMuted
+)
 
 @Composable
 private fun AroundRow(a: Around, open: (HubRow) -> Unit) = Row(

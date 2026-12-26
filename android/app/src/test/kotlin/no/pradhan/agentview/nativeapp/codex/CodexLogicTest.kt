@@ -125,7 +125,7 @@ class CodexLogicTest {
 
     @Test fun readsTheDueTimeFromTypedText() {
         val w = parseWhen("call the bank tomorrow 9", NOW)!!
-        assertEquals(ms(2026, 11, 8, 9), w.at)
+        assertEquals(ms(2026, 11, 8, 9) + TYPED_MS, w.at)
         assertEquals("call the bank", stripWhen("call the bank tomorrow 9", w))
         assertEquals(ms(2026, 11, 7, 12, 30), parseWhen("lunch in 2 hours", NOW)!!.at)
         assertEquals(ms(2026, 11, 13, 14, 30), parseWhen("review fri at 14:30", NOW)!!.at)

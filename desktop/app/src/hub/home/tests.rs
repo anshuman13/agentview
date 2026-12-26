@@ -294,11 +294,15 @@ fn plan_day_words() {
     }
     for c in list(&fx["words"]) {
         let n = |k: &str| usize::try_from(c[k].as_i64().unwrap()).unwrap();
-        assert_eq!(json!(On::Today.put(n("n"))), c["put"]);
+        assert_eq!(json!(On::Today.put(n("n"), n("moved"))), c["put"]);
         assert_eq!(json!(On::Today.done(n("n"), n("moved"))), c["done"]);
         assert_eq!(json!(On::Today.done(0, n("n"))), c["done_tomorrow"]);
-        assert_eq!(json!(On::Tomorrow.put(n("n"))), c["put_tomorrow"]);
+        assert_eq!(json!(On::Tomorrow.put(n("n"), 0)), c["put_tomorrow"]);
         assert_eq!(json!(On::Tomorrow.done(n("n"), 0)), c["done_tomorrow"]);
+    }
+    for c in list(&fx["gone"]) {
+        let gone = usize::try_from(c[0].as_i64().unwrap()).unwrap();
+        assert_eq!(json!(On::Today.put(0, gone)), c[1]);
     }
     for c in list(&fx["failed"]) {
         let names: Vec<String> = list(&c[0]).iter().map(word).collect();

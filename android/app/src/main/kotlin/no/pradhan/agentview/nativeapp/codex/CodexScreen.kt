@@ -127,6 +127,7 @@ import no.pradhan.agentview.nativeapp.codex.told.TOLD_ROUTE
 import no.pradhan.agentview.nativeapp.codex.told.ToldPage
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
+import no.pradhan.agentview.nativeapp.ops.CONNECTORS_URL
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -140,9 +141,7 @@ import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.SnackHost
 import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
@@ -236,7 +235,6 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
     val nav = rememberCodexNav(hub, page, route, onBack)
     var refreshing by remember { mutableStateOf(false) }
     val now = rememberCodexNow(hub, st)
-    val snack = remember { ToastState() }
     val scope = rememberCoroutineScope()
     val (actions, ops) = remember(hub) { codexOps(hub) }
     val editing = nav.editKey?.let { k -> st.items.firstOrNull { it.key == k && !it.deleted } }
@@ -264,9 +262,8 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
                 }
                 PageBox(hub, st, nav, profile, now)
             }
-            SnackHost(snack, Modifier.align(Alignment.BottomCenter), hub.shell.snackFloor)
         }
-        CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing, snack)
+        CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing)
     }
 }
 
@@ -356,7 +353,7 @@ private fun TextLoading() = Text(
 
 @Composable
 private fun PageLoading(nav: CodexNav) =
-    if (onThread(nav) || nav.page == Tasks) TextLoading() else Loading(loadingText(nav))
+    if (onThread(nav) || onTaskPages(nav) || onDayPages(nav)) TextLoading() else Loading(loadingText(nav))
 
 private fun loadingText(nav: CodexNav) = when {
     onMeetings(nav) -> "Loading meetings…"
@@ -450,6 +447,9 @@ private fun LibraryAdd(onAsk: (PageAsk) -> Unit) = MoreButton("Add", icon = "add
     })
 }
 
+// All of today and the pages that lead on from it.
+private fun onDayPages(nav: CodexNav) = nav.extra?.let { it in DAY_ROUTES || it.startsWith(PLAN_ROUTE) } == true
+
 // The Tasks tab and the pages over it with its lists.
 private fun onTaskPages(nav: CodexNav) = nav.extra?.startsWith(TASKS_ROUTE) ?: (nav.page == Tasks)
 
@@ -496,7 +496,9 @@ private fun CodexBody(
         onTaskPages(nav) -> {
             val found = { query: String, r: Row -> setRecent(foundTask(searchRecent, query, r.key)) }
             val picks = TaskPicks(nav.picked) { nav.picked = it }
-            TasksPage(st, profile, now, actions, extra, picks, taskLinks(hub, nav, found))
+            // Mordin reads what his Claude account is connected to.
+            val browse = openLink()
+            TasksPage(st, profile, now, actions, extra, picks, taskLinks(hub, nav, found) { browse(CONNECTORS_URL) })
         }
         extra != null -> ExtraPage(hub, st, nav, profile, now, actions, ops)
         else -> MordinPage(hub, st, nav, profile, now, ops.replies)
@@ -635,12 +637,12 @@ private fun ExtraPage(
     }
 }
 
-private fun taskLinks(hub: Hub, nav: CodexNav, found: (String, Row) -> Unit) = TaskLinks(
+private fun taskLinks(hub: Hub, nav: CodexNav, found: (String, Row) -> Unit, reads: () -> Unit) = TaskLinks(
     nav::openRow,
     { view -> routeOf(view, TODAY_ROUTE)?.let(nav.push) },
     nav.pop,
     { day: Long? -> nav.add(day) }.takeUnless { hub.readOnly },
-    { hub.link.value = DeepLink(page = "settings") },
+    reads,
     found,
     nav.onRefresh
 )
@@ -690,8 +692,7 @@ private fun CodexSheetsHost(
     now: Long,
     actions: TaskActions,
     ops: CodexOps,
-    editing: Row?,
-    snack: ToastState
+    editing: Row?
 ) {
     val scope = rememberCoroutineScope()
     val give: (Row) -> Unit = { r ->
@@ -710,7 +711,7 @@ private fun CodexSheetsHost(
                     hub.link.value = DeepLink(view = "agents")
                 }
             }
-        }, snack) { nav.editKey = null }
+        }) { nav.editKey = null }
     }
     if (nav.adding) {
         val day = nav.addDay

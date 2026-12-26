@@ -6,7 +6,7 @@ use super::capture::parse_capture;
 use super::from::{asked_line, from_label};
 use super::moves::{date, first_due, moved_words, trail, when_words};
 use super::old::{self, Answer, Asks};
-use super::pages::{End, Page, Part, Show, View, page, row_end, row_line, week};
+use super::pages::{End, Page, Part, Show, View, fit, page, row_end, row_line, week};
 use super::parts::{join_note, note_of};
 use super::repeat::{Cadence, cadence_line, cadence_of, move_rule, next_repeat, parse_repeat, skip_target};
 use super::rules::{add_check, closed_on, task_origin, toggle_check};
@@ -14,6 +14,7 @@ use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, 
 use super::when::{due_when, parse_when, strip_when};
 use crate::hub::ask::rules::guess_profile;
 use crate::hub::rows::finished;
+use crate::hub::undo::obj;
 use crate::time::{at_hour, local, parse};
 
 fn fixture(name: &str) -> Value {
@@ -508,4 +509,25 @@ fn the_next_copy_of_a_done_task() {
     assert_eq!(next_repeat(&done, at("2026-10-30T10:00"), &[done.clone(), copy]), None);
     let late = repeating("a", "open", daily, "2026-10-01T09:00");
     assert_eq!(skip_target(&late, at("2026-10-30T10:00")), Some(at("2026-10-31T09:00")));
+}
+
+#[test]
+fn the_first_page_never_scrolls() {
+    let now = parse("2027-01-13T08:00:00").unwrap();
+    let row = |i: i64, day: i64| {
+        let at = now + day * 86_400_000 + (i + 2) * 3_600_000;
+        obj(json!({ "id": format!("{day}-{i}"), "profile": "work", "status": "open", "title": "Call", "at": at }))
+    };
+    let items: Vec<Row> = (0..5).map(|i| row(i, 0)).chain((0..3).map(|i| row(i, 1))).collect();
+    let shown = |tall: f32, two: bool| {
+        let p = fit(page(&items, View::First, 0, now), tall, |_, _| two);
+        let rows: Vec<usize> = p.parts.iter().map(|p| p.rows.len()).collect();
+        (rows, p.folds.iter().any(|f| f.1 == View::Today))
+    };
+    assert_eq!(shown(0., true), (vec![5, 3], false));
+    assert_eq!(shown(600., false), (vec![5, 3], false));
+    assert_eq!(shown(650., true), (vec![5, 1], false));
+    // What today has more leads on.
+    assert_eq!(shown(400., true), (vec![2], true));
+    assert_eq!(shown(100., true), (vec![1], true));
 }

@@ -305,15 +305,17 @@ impl Render for AskBar {
         // What was read from the typed text, over the box.
         let read = typed.then(|| {
             let other = actions::other_profile(&profile).to_owned();
-            let side = cx.listener(move |a, _: &ClickEvent, _, cx| {
+            let side = cx.listener(move |a, _: &ClickEvent, window, cx| {
                 a.profile = Some(other.clone());
+                a.input.update(cx, |i, cx| i.focus(window, cx));
                 cx.notify();
             });
             let when = (mode == Mode::Task).then(|| {
                 let new = self.read(&self.typed(cx));
                 let words = new.words.clone();
-                let off = cx.listener(move |a, _: &ClickEvent, _, cx| {
+                let off = cx.listener(move |a, _: &ClickEvent, window, cx| {
                     a.off.clone_from(&words);
+                    a.input.update(cx, |i, cx| i.focus(window, cx));
                     cx.notify();
                 });
                 when_chip(&new, off, &c)

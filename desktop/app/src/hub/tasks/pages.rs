@@ -272,6 +272,10 @@ pub fn week(rows: &[&Row], cap: usize, now: i64) -> Vec<Part> {
     (0..WEEK).map(day_part).collect()
 }
 
+fn all_of_today() -> (String, View) {
+    ("All of today".into(), View::Today)
+}
+
 fn first(items: &[&Row], rows: &[&Row], now: i64) -> Page {
     let mine = |r: &&&Row| !deleted(r) && (matches!(text(r, "status"), "open" | "suggested") || finished(r));
     if !items.iter().any(|r| mine(&r)) {
@@ -295,7 +299,7 @@ fn first(items: &[&Row], rows: &[&Row], now: i64) -> Page {
     ];
     parts.retain(|p| !p.rows.is_empty());
     let folds = [
-        more.then_some(("All of today".into(), View::Today)),
+        more.then(all_of_today),
         Some(("The week".into(), View::Week)),
         Some(("All tasks".into(), View::All(Show::Open))),
     ];
@@ -305,6 +309,44 @@ fn first(items: &[&Row], rows: &[&Row], now: i64) -> Page {
         folds: folds.into_iter().flatten().collect(),
         asks: asks(items.iter().copied()),
     }
+}
+
+// How high the parts of the first page are, in pixels: the title and the space around the rows, the name of a part, a row
+// with one and with two lines, the space over the links, and the question on top about one old task and about many.
+const FRAME: f32 = 80.;
+const LABEL_H: f32 = 51.;
+const ROW_H: f32 = 40.;
+const TWO_H: f32 = 58.;
+const NOTE_H: f32 = 35.;
+const LINKS_H: f32 = 16.;
+const ASKS_H: [f32; 2] = [130., 84.];
+
+fn height(p: &Page, two: &impl Fn(&Row, End) -> bool) -> f32 {
+    let row = |r: &Row, end| if two(r, end) { TWO_H } else { ROW_H };
+    let part = |p: &Part| LABEL_H + p.rows.iter().map(|r| row(r, p.end)).sum::<f32>();
+    let asks = p
+        .asks
+        .as_ref()
+        .map_or(0., |a| ASKS_H[usize::from(matches!(a, Asks::Many { .. }))]);
+    let note = if p.note.is_some() { NOTE_H } else { 0. };
+    FRAME + asks + note + p.parts.iter().map(part).sum::<f32>() + LINKS_H + ROW_H * p.folds.len() as f32
+}
+
+// The first page never scrolls: in a low window what comes next goes first, then the end of today. `two` says whether a
+// row has a second line. Before the page knows how high it is, all of it shows.
+pub fn fit(mut p: Page, tall: f32, two: impl Fn(&Row, End) -> bool) -> Page {
+    while tall > 0. && height(&p, &two) > tall && p.parts.iter().map(|p| p.rows.len()).sum::<usize>() > 1 {
+        let Some(last) = p.parts.last_mut() else { break };
+        last.rows.pop();
+        let today = last.end == End::Time;
+        if last.rows.is_empty() {
+            p.parts.pop();
+        }
+        if today && p.folds.first().is_none_or(|f| f.1 != View::Today) {
+            p.folds.insert(0, all_of_today());
+        }
+    }
+    p
 }
 
 fn all_open(items: &[&Row], rows: &[&Row], now: i64) -> Page {
