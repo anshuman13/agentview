@@ -972,8 +972,9 @@ export type Finding = {
   category?: string;
   verdict?: string;
 };
-// What /code-review reported for a PR number or the working tree ("local") of one repo.
-export type ReviewFindings = { repo: string; target: string; at: number; findings: Finding[] };
+// What /code-review reported for a PR number or the working tree ("local") of one repo. `left` counts the findings of
+// this review the user left as they are, which `findings` leaves out.
+export type ReviewFindings = { repo: string; target: string; at: number; findings: Finding[]; left?: number };
 
 export type ServerMessage =
   | { type: 'init'; state: ServerState; boot?: number; protocol?: string }

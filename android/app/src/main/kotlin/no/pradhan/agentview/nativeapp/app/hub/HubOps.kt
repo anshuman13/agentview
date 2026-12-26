@@ -33,7 +33,7 @@ import no.pradhan.agentview.nativeapp.ops.parsePullFix
 import no.pradhan.agentview.nativeapp.ops.parsePulls
 import no.pradhan.agentview.nativeapp.ops.parseUsage
 import no.pradhan.agentview.nativeapp.ops.rollbackBody
-import no.pradhan.agentview.nativeapp.workspace.dismissBody
+import no.pradhan.agentview.nativeapp.workspace.findingBody
 import no.pradhan.agentview.nativeapp.workspace.parseFindings
 
 suspend fun Hub.deployJob(id: String): DeployJob = parseDeployJob(read("/api/deploy/job/$id"))
@@ -52,8 +52,16 @@ suspend fun Hub.reviewFindings(target: String): ReviewFindings? = parseFindings(
     read("/api/findings?target=${enc(target)}")
 )
 
-fun Hub.dismissFinding(target: String, f: Finding, done: (ReviewFindings?) -> Unit) =
-    write("/api/findings/dismiss", dismissBody(target, f), "Could not dismiss the finding", ::parseFindings, done)
+// Leaves a finding as it is, with Undo, which works from any page: it goes to the chat the finding was left in.
+fun Hub.leaveFinding(cwd: String, target: String, f: Finding, chat: String = pageChat) {
+    fun send(action: String, failure: String, done: () -> Unit) = writes.run(failure, {
+        val now = parseFindings(api.post("/api/findings/$action", findingBody(target, f), chat))
+        if (now != null) setFindings(cwd, target, now)
+    }) { if (it) done() }
+    send("dismiss", "The finding could not be left") {
+        notify("Left as it is") { send("restore", "The finding could not be brought back") {} }
+    }
+}
 
 // One PR list per folder, shared by the chat's PR strip and the Sessions rows (web usePullRequests); fresh replaces it.
 class PullCache {

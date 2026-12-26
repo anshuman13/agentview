@@ -15,7 +15,7 @@ import {
 } from '../workspace/files.js';
 import { github } from '../integrations/github.js';
 import { attention, refreshAttention } from '../integrations/attention.js';
-import { dismissFinding, getFindings } from '../session/build/findings.js';
+import { dismissFinding, getFindings, restoreFinding } from '../session/build/findings.js';
 import { deployRoute } from '../integrations/deploy.js';
 import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
@@ -194,6 +194,10 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
     'ANY /api/findings': entry(({ url, chat }) => getFindings(chat.cwd, url.searchParams.get('target') ?? 'local')),
     'POST /api/findings/dismiss': entry(
       ({ body, chat }) => dismissFinding(chat.cwd, body.target ?? 'local', body.key ?? ''),
+      z.object({ target: z.string().optional(), key: z.string().optional() }),
+    ),
+    'POST /api/findings/restore': entry(
+      ({ body, chat }) => restoreFinding(chat.cwd, body.target ?? 'local', body.key ?? ''),
       z.object({ target: z.string().optional(), key: z.string().optional() }),
     ),
   };

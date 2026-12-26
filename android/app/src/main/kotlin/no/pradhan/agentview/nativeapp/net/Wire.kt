@@ -73,7 +73,8 @@ data class BinnedSession(
     val repo: String = "",
     val target: String = "",
     val at: Long = 0,
-    val findings: List<Finding> = emptyList()
+    val findings: List<Finding> = emptyList(),
+    val left: Int = 0
 )
 
 // shared/protocol.ts McpServer.

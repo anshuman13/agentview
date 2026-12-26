@@ -43,7 +43,7 @@ fun findingScroll(
     lineCount: Int
 ): Int? = if (line <= 0 || lineCount <= 0) null else minOf(line, lineCount) - 1
 
-fun dismissBody(target: String, f: Finding) = buildJsonObject {
+fun findingBody(target: String, f: Finding) = buildJsonObject {
     put(
         "target",
         target

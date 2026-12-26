@@ -68,9 +68,15 @@ export async function dismissFinding(repo: string, target: string, key: string):
   return view(repo, target, r);
 }
 
-const view = (repo: string, target: string, r: Stored[string][string]): ReviewFindings => ({
-  repo,
-  target,
-  at: r.at,
-  findings: r.findings.filter((f) => !r.dismissed.includes(findingKey(f))),
-});
+export async function restoreFinding(repo: string, target: string, key: string): Promise<ReviewFindings | null> {
+  const r = (await load())[repo]?.[target];
+  if (!r) return null;
+  r.dismissed = r.dismissed.filter((k) => k !== key);
+  await save();
+  return view(repo, target, r);
+}
+
+const view = (repo: string, target: string, r: Stored[string][string]): ReviewFindings => {
+  const findings = r.findings.filter((f) => !r.dismissed.includes(findingKey(f)));
+  return { repo, target, at: r.at, findings, left: r.findings.length - findings.length };
+};

@@ -495,9 +495,11 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
 
 `/code-review <number>` reports findings for a pull request, and `/code-review` for the working tree. On the phone they
 show in the pull request's page or at the bottom of Source control, most severe first. A tap opens the whole
-finding with Open file and Fix, which sends it to the chat. A swipe right is Fix, a swipe left is Dismiss, which hides it for
-good (kept per repo in `~/.mekk/findings.json`), a long press has both, and Fix all sends them all. `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
-and keeps dismissed findings hidden. The desktop app does not list findings.
+finding with Open file and Fix, which sends it to the chat. A swipe right is Fix, a swipe left is Leave, which hides it
+(kept per repo in `~/.mekk/findings.json`), and the note "Left as it is" has Undo, which puts it back in its place. A long
+press has both, and Fix all sends them all. When the findings can't be loaded, the page says so with Retry. "The review
+found nothing" and "You left every finding" are the two empty lists; code that was never reviewed shows neither. `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
+and keeps the findings you left hidden. The desktop app does not list findings.
 
 A pull request Claude opened with `gh pr create` stays linked to its chat. On the desktop the row matches by PR number and `repoKey`, so
 two repos with the same PR number never open each other's chat.

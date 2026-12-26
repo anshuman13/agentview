@@ -257,8 +257,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // An MCP server or tool picked on the MCP page; the next composer shown adds it as a use chip.
     val termId = MutableStateFlow<String?>(null)
 
-    // Review findings by target, a PR number or "local"; null clears one.
-    val findings = MutableStateFlow<Map<String, ReviewFindings>>(emptyMap())
+    // Review findings by folder and target, a PR number or "local".
+    val findings = MutableStateFlow<Map<Pair<String, String>, ReviewFindings>>(emptyMap())
 
     val workspace = MutableStateFlow(Workspace())
 
@@ -528,7 +528,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (m is ServerMessage.Error) notify(m.text)
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
         if (m is ServerMessage.LookAtPage) tellOpenPage(m)
-        if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
+        if (m is ServerMessage.Findings) setFindings(m.review.repo, m.review.target, m.review)
         if (m is ServerMessage.FileChanged) fileChanged.tryEmit(m.path)
         if (m is ServerMessage.Sketch) sketchDrawn.tryEmit(m)
         if (m is ServerMessage.Restarting) restart.value = m
@@ -704,8 +704,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     fun close() = store.close()
 
-    fun setFindings(target: String, review: ReviewFindings?) {
-        findings.value = if (review == null) findings.value - target else findings.value + (target to review)
+    fun setFindings(cwd: String, target: String, review: ReviewFindings?) {
+        val of = cwd to target
+        findings.value = if (review == null) findings.value - of else findings.value + (of to review)
     }
 
     // Sends a prompt to the chat on screen and shows the chat.

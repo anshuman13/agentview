@@ -2,18 +2,19 @@ package no.pradhan.agentview.nativeapp.workspace
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.dismissFinding
+import no.pradhan.agentview.nativeapp.app.hub.leaveFinding
 import no.pradhan.agentview.nativeapp.app.hub.reviewFindings
+import no.pradhan.agentview.nativeapp.chat.allwork.Missing
 import no.pradhan.agentview.nativeapp.net.Finding
-import no.pradhan.agentview.nativeapp.sessions.since
+import no.pradhan.agentview.nativeapp.net.ReviewFindings
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -21,6 +22,7 @@ import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -28,33 +30,45 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
-// Findings: what /code-review reported, most severe first; a row opens the whole finding.
+// Findings: what /code-review reported, most severe first; a row opens the whole finding. Nothing shows for code that
+// was never reviewed.
 @Composable
 fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
-    val cwd by hub.store.state.select { it.session?.cwd }
+    val cwd by hub.store.state.select { it.session?.cwd.orEmpty() }
     val all by hub.findings.collectAsStateWithLifecycle()
+    val (load, retry) = rememberLoad(target, cwd) { hub.setFindings(cwd, target, hub.reviewFindings(target)) }
+    val review = all[cwd to target]
+    val failed = load.error.isNotEmpty()
+    if (review != null || failed) GroupHeading("Findings")
+    when {
+        review != null -> {
+            if (failed) MoreRow("Not updated, try again", retry, start = Tokens.listPad)
+            FindingList(hub, cwd, review, onOpen)
+        }
+        failed -> Missing("The findings could not be loaded.", retry)
+    }
+}
+
+@Composable
+private fun FindingList(hub: Hub, cwd: String, review: ReviewFindings, onOpen: ((Finding) -> Unit)?) {
+    val target = review.target
     var shown by remember(target, cwd) { mutableStateOf<Finding?>(null) }
-    LaunchedEffect(target, cwd) { runCatching { hub.reviewFindings(target) }.onSuccess { hub.setFindings(target, it) } }
-    val review = all[target] ?: return
     val fix = { f: Finding -> hub.askChat(findingFixPrompt(f)) }.takeIf { !hub.readOnly }
     if (review.findings.isEmpty()) {
-        Hint(if (review.at > 0) "Reviewed ${since(review.at)}, no findings" else "No findings")
-        return
+        return Hint(if (review.left > 0) "You left every finding" else "The review found nothing")
     }
-    GroupHeading("Findings")
     review.findings.forEach { f ->
         val swipes = fix?.let {
             listOf(
                 RowSwipe("Fix", "sparkle") { fix(f) },
-                RowSwipe("Dismiss", "close") {
-                    hub.dismissFinding(target, f) { r -> if (r != null) hub.setFindings(target, r) }
-                }
+                RowSwipe("Leave", "close") { hub.leaveFinding(cwd, target, f) }
             )
         }.orEmpty()
-        FindingRow(f, swipes) { shown = f }
+        key(findingKey(f)) { FindingRow(f, swipes) { shown = f } }
     }
     if (review.findings.size > 1 && fix != null) {
         Button(
