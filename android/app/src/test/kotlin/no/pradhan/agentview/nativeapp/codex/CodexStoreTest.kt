@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -25,9 +26,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.time.ZoneId
 import kotlin.coroutines.EmptyCoroutineContext
 
 private fun change(id: String, title: String, status: String, t: Long, version: Int, table: String = "items") =
@@ -39,6 +42,8 @@ private fun reply(version: Int, vararg changes: String, more: Boolean = false, r
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CodexStoreTest {
+    @Before fun zone() { codexZone = ZoneId.of("UTC") }
+
     class Fake(var pulls: MutableList<String>, var pushes: MutableList<String> = mutableListOf()) {
         val pulled = mutableListOf<Pair<Long, Boolean>>()
         var pushReply = reply(9)
@@ -225,6 +230,17 @@ class CodexStoreTest {
         assertFalse(s.state.value.reconnecting)
         assertNull(s.state.value.error)
         assertEquals(1, s.state.value.items.size)
+    }
+
+    @Test fun aNewTaskSaysItWaitsBeforeTheSyncGivesUp() = runTest {
+        val down = { throw ApiError("Assistant hub unreachable", 502) }
+        val s = CodexStore(this, { _, _ -> down() }, { down() }, { true }, {}, { 5000L }, EmptyCoroutineContext, null)
+        s.capture("Call the bank", "open", "work")
+        launch { s.sync() }
+        runCurrent()
+        assertNull(s.state.value.error)
+        assertTrue(newTaskWaits(s.state.value.copy(loaded = true)))
+        coroutineContext.cancelChildren()
     }
 
     @Test fun aSyncCancelledDuringTheRetryWaitLeavesTheNextSyncFree() = runTest {
@@ -514,6 +530,30 @@ class CodexStoreTest {
         snacks.single().second!!()
         assertEquals(before, said())
         assertFalse(desk.isPlanned(s.state.value.items))
+    }
+
+    @Test fun undoOfAnEmptyPlanBringsThePlanBeforeBack() = runTest {
+        val s = store(this, Fake(mutableListOf(reply(5, change("a", "one ~4h", "open", 100, 1)))))
+        s.sync()
+        val rows = { s.state.value.items.associateBy { it.key } }
+        val a = rows().keys.single()
+        var undo: (() -> Unit)? = null
+        val actions = TaskActions(s, { _, u -> undo = u }, { NOW })
+        val kept = HashMap<String, String?>()
+        val kv = object : KeyValue {
+            override fun get(key: String) = kept[key]
+            override fun put(key: String, value: String?) { kept[key] = value }
+        }
+        val desk = DayPlan(kv) { NOW }
+        desk.takeHour(a, On.Today)
+        desk.put(listOf(Slot(a, NOW, 60)), rows(), On.Today, actions)
+        desk.leaveOut(rows().getValue(a), On.Today)
+        desk.put(emptyList(), rows(), On.Today, actions)
+        assertFalse(desk.isPlanned(s.state.value.items))
+        undo!!()
+        for (plan in listOf(desk, DayPlan(kv) { NOW })) {
+            assertTrue(plan.isPlanned(s.state.value.items) && plan.hasHour(rows().getValue(a)))
+        }
     }
 
     @Test fun undoOfAPlanLeavesATaskThatHadItsTimeOutOfIt() = runTest {

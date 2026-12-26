@@ -101,7 +101,7 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   - One that finds no room stands under Too long for today. Its page moves it to the first day with room in the next two weeks, for
     work a weekday, or does an hour of it today, which it keeps while it has the time it got
   - A cross takes a task out, and nobody else moves. Put 4 tasks in my day saves the times and moves those taken out to
-    tomorrow without a time. With all of them taken out the button is Put 4 tasks in tomorrow. One Undo takes all of it back. What could not be saved stands on All of today with Retry
+    tomorrow without a time. With all of them taken out the button is Put 4 tasks in tomorrow. One Undo takes all of it back, and brings back the plan there was before. What could not be saved stands on All of today with Retry
   - Then the button is Change the plan. When the meetings fill the day, or it is over, the page offers Plan tomorrow instead,
     which leaves tasks you take out where they are
   - No task starts at 09:00 sharp, which is how a day without a time is saved. A 09:00 that you type is

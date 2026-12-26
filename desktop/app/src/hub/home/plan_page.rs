@@ -1,5 +1,7 @@
 // Plan your day, behind All of today: the tasks between the meetings, the question how long one takes, the page of one
 // that is too long, and what saving them did.
+use std::collections::HashMap;
+
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
@@ -111,7 +113,7 @@ impl Home {
                 let set = on == On::Today && has_time(Some(e.at)) && e.at >= day_start(now);
                 let row = t.tasks.get(&e.key)?;
                 // One that got an hour of it still has that while it has the time.
-                let hour = self.kept.hours.get(&e.key).is_some_and(|at| set && *at == e.at);
+                let hour = set && self.kept.has_hour(&e.key, e.at);
                 Some(Job {
                     key: e.key.clone(),
                     at: set.then_some(e.at),
@@ -167,15 +169,14 @@ impl Home {
         cx.notify();
     }
 
+    fn has_planned(&self, r: &Row) -> bool {
+        at_time(r.get("at")).is_some_and(|at| self.kept.has_planned(&key(r), at))
+    }
+
     fn leave_out(&mut self, r: &Row, on: On, cx: &mut Context<Self>) {
         let (k, name) = (key(r), task_title(r));
         // One that is saved has its time, also when it is an hour of a long one.
-        let set = on == On::Today
-            && self
-                .kept
-                .planned
-                .get(&k)
-                .is_some_and(|at| at_time(r.get("at")) == Some(*at));
+        let set = on == On::Today && self.has_planned(r);
         let said = self.planning.said(on);
         // An hour of a long one goes, and it is too long again.
         if let Some(i) = said.hours.iter().position(|x| *x == k && !set) {
@@ -224,18 +225,20 @@ impl Home {
         let gone = out.iter().filter_map(|k| edit(k, at_hour(now, 1, MORNING)));
         let changes: Vec<Change> = times.chain(gone).collect();
         let hours = &self.planning.said(on).hours;
-        let hours: Vec<(String, i64)> = slots
+        let hours: HashMap<String, i64> = slots
             .iter()
             .filter(|s| hours.contains(&s.key))
             .map(|s| (s.key.clone(), s.at))
             .collect();
-        self.kept.hours.extend(hours);
+        let had = |(k, r): (&String, &Row)| Some((k.clone(), at_time(r.get("at"))?));
+        let had: HashMap<String, i64> = t.tasks.iter().filter_map(had).collect();
+        self.kept.put_hours(&had, hours);
         if on == On::Today {
             // One that had its time before the plan does not count, as it has it after Undo too.
-            let before = std::mem::take(&mut self.kept.planned);
             let new = |s: &&Slot| changes.is_empty() || changes.iter().any(|c| key(&c.row) == s.key);
-            let planned = slots.iter().filter(|s| new(s) || before.get(&s.key) == Some(&s.at));
-            self.kept.planned = planned.map(|s| (s.key.clone(), s.at)).collect();
+            let planned = slots.iter().filter(|s| new(s) || self.kept.has_planned(&s.key, s.at));
+            let planned = planned.map(|s| (s.key.clone(), s.at)).collect();
+            self.kept.put_planned(&had, planned);
         }
         self.kept.save(now);
         self.save_plan(changes, slots.len(), on, cx);
@@ -309,8 +312,7 @@ impl Home {
         if t.tasks.is_empty() {
             return None;
         }
-        let set = |(k, at): (&String, &i64)| t.tasks.get(k).is_some_and(|r| at_time(r.get("at")) == Some(*at));
-        let label = if self.kept.planned.iter().any(set) {
+        let label = if t.tasks.values().any(|r| self.has_planned(r)) {
             "Change the plan"
         } else {
             On::Today.title()

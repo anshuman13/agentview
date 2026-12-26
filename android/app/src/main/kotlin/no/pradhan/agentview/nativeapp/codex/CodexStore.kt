@@ -63,14 +63,14 @@ data class CodexState(
     val reached get() = error == null && !reconnecting
 }
 
-// Nothing to show: the first sync failed, and nothing was added here since.
 // Made on this phone, and the hub does not have it.
 internal fun onlyHere(row: Row) = row.dirty && row.version == 0L
 
 // An open task waits like that while Mordin is out of reach. The line under it says so, so the page does not.
 internal fun newTaskWaits(st: CodexState) =
-    st.loaded && st.error != null && st.items.any { onlyHere(it) && !it.deleted && it.status == "open" }
+    st.loaded && !st.reached && st.items.any { onlyHere(it) && !it.deleted && it.status == "open" }
 
+// Nothing to show: the first sync failed, and nothing was added here since.
 fun neverSynced(st: CodexState) = st.error != null && st.lastSync == 0L && st.items.isEmpty()
 
 // When the shown data last synced: the time today, "yesterday", the weekday within a week,

@@ -29,7 +29,9 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.Instant
 
 private const val PLANNED = "tasks.planned"
+private const val PLANNED_WAS = "tasks.plannedwas"
 private const val HOURS = "tasks.plannedhours"
+private const val HOURS_WAS = "tasks.plannedhourswas"
 
 // What was said on Plan your day, which is over with the day, what could not be saved, and the times it gave.
 class DayPlan(private val kv: KeyValue, private val now: () -> Long = System::currentTimeMillis) {
@@ -39,8 +41,12 @@ class DayPlan(private val kv: KeyValue, private val now: () -> Long = System::cu
     private var missed by mutableStateOf(emptyList<Pair<Row, Long>>())
     private var planned by mutableStateOf(kv.decodeOrKeep(PLANNED, times, emptyMap()))
 
+    // The times the plan before gave, which Undo or a time that could not be saved leaves a task at.
+    private var plannedWas by mutableStateOf(kv.decodeOrKeep(PLANNED_WAS, times, emptyMap()))
+
     // The times of those that got an hour in place of their whole length.
     private var hours by mutableStateOf(kv.decodeOrKeep(HOURS, times, emptyMap()))
+    private var hoursWas by mutableStateOf(kv.decodeOrKeep(HOURS_WAS, times, emptyMap()))
 
     private val fresh get() = day == dayStart(now())
 
@@ -59,10 +65,10 @@ class DayPlan(private val kv: KeyValue, private val now: () -> Long = System::cu
     // From All of today: whoever was taken out before is asked about again.
     fun open(on: On) = say(on, said(on).copy(out = emptySet()))
 
-    private fun hasPlanned(r: Row) = r.at != null && planned[r.key] == r.at
+    private fun hasPlanned(r: Row) = r.at != null && (planned[r.key] == r.at || plannedWas[r.key] == r.at)
 
     // One that got an hour of it still has that while it has the time.
-    fun hasHour(r: Row) = r.at != null && hours[r.key] == r.at
+    fun hasHour(r: Row) = r.at != null && (hours[r.key] == r.at || hoursWas[r.key] == r.at)
 
     // The button is Change the plan while a task still has the time it got.
     fun isPlanned(tasks: List<Row>) = tasks.any(::hasPlanned)
@@ -91,18 +97,27 @@ class DayPlan(private val kv: KeyValue, private val now: () -> Long = System::cu
         val times = slots.map { it.key to it.at } + out.map { it to tomorrow }
         val changes = times.mapNotNull { (k, at) -> tasks[k]?.takeIf { it.at != at }?.let { it to at } }
         val got = slots.filter { it.key in said(on).hours }.associate { it.key to it.at }
+        hoursWas = timesOf(tasks.values.filter(::hasHour))
         hours = hours.filterValues { it >= dayStart(now()) } + got
-        kv.put(HOURS, protocolJson.encodeToString(this.times, hours))
+        keep(HOURS, hours)
+        keep(HOURS_WAS, hoursWas)
         if (on == On.Today) {
             // One that had its time before the plan does not count, as it has it after Undo too.
             val new = changes.mapTo(HashSet()) { it.first.key }
-            planned = slots.filter { new.isEmpty() || it.key in new || planned[it.key] == it.at }
+            val was = timesOf(tasks.values.filter(::hasPlanned))
+            planned = slots.filter { new.isEmpty() || it.key in new || was[it.key] == it.at }
                 .associate { it.key to it.at }
-            kv.put(PLANNED, protocolJson.encodeToString(this.times, planned))
+            plannedWas = was
+            keep(PLANNED, planned)
+            keep(PLANNED_WAS, plannedWas)
         }
         open(on)
         save(changes, slots.size, on, actions)
     }
+
+    private fun timesOf(rows: List<Row>) = rows.associate { it.key to (it.at ?: 0L) }
+
+    private fun keep(name: String, to: Map<String, Long>) = kv.put(name, protocolJson.encodeToString(times, to))
 
     fun retry(actions: TaskActions) = failed.let { save(it, it.count(::isToday), On.Today, actions) }
 

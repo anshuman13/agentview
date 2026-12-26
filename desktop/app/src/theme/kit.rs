@@ -896,10 +896,13 @@ pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, 
         .justify_center()
         .child(
             div()
+                .debug_selector(|| "note".into())
                 .occlude()
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
+                // Its words wrap where the page is narrower.
+                .min_w_0()
                 .max_w(px(600.))
                 .min_h(px(36.))
                 .pl(ROW_PAD)
@@ -1232,7 +1235,31 @@ pub fn menu_row(label: &'static str, key: &'static str, cx: &App) -> Div {
 
 #[cfg(test)]
 mod tests {
-    use super::plain;
+    use gpui_kit::prelude::*;
+    use gpui_kit::{Context, Render, TestAppContext, Window, div, px};
+
+    use super::{note, plain};
+    use crate::theme::colours;
+
+    struct Narrow;
+
+    impl Render for Narrow {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let c = colours::dark();
+            let words = "Order badges could not be saved, because this Mac could not write it down.";
+            let page = div().relative().w(px(300.)).h(px(200.)).ml(px(100.));
+            div().child(page.child(note(words, c.fg, Vec::new(), &c)))
+        }
+    }
+
+    #[gpui_kit::test]
+    fn a_long_note_stays_inside_a_narrow_page(cx: &mut TestAppContext) {
+        let (_, cx) = cx.add_window_view(|_, _| Narrow);
+        cx.run_until_parked();
+        let at = cx.debug_bounds("note").unwrap();
+        assert!(at.left() >= px(100.) && at.right() <= px(400.), "{at:?}");
+        assert!(at.size.height > px(40.), "{at:?}");
+    }
 
     #[test]
     fn a_raw_reason_stands_behind_details() {
