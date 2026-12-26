@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
@@ -77,7 +78,7 @@ private fun Foot(view: BriefView, links: BriefLinks) {
     val wide = Modifier.fillMaxWidth().padding(Tokens.listPad)
     when (view) {
         is BriefView.Things -> Button("Start", { links.start(null) }, wide, variant = ButtonVariant.Filled)
-        is BriefView.Quiet -> Button(Press.Today.label, links.today, wide)
+        is BriefView.Quiet -> Button(Press.Today.label, links.today, wide, variant = ButtonVariant.Raised)
         else -> Unit
     }
 }
@@ -105,7 +106,7 @@ private fun Thing(line: BriefLine, onClick: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically
 ) {
     Column(Modifier.weight(1f)) {
-        Text(line.title, style = Type.body, color = av.fg)
+        Text(line.title, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg)
         if (line.why.isNotEmpty()) Text(line.why, style = Type.meta, color = av.fgMuted)
     }
     AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
@@ -126,7 +127,7 @@ private fun NotRead(hub: Hub, broken: Card.Broken, now: Long) = Column(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
             AvIcon("error", null, Tokens.iconSm, tint = av.err)
-            Text(head, Modifier.weight(1f), style = Type.body, color = av.fg)
+            Text(head, Modifier.weight(1f), style = Type.body, color = av.fgMuted)
         }
         fix?.let { (action, run) ->
             val works = hub.setup.busy == broken.row.id
