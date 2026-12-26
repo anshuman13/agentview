@@ -74,7 +74,7 @@ internal fun LatestDecisions(p: FindPage) {
 private fun UnmadeRow(m: Row, p: FindPage, onRetry: (() -> Unit)?) = ItemRow(
     meetingTitle(m),
     { p.links.meeting(m) },
-    RowLead.Icon(if (onRetry == null) "clock" else "warning"),
+    RowLead.Icon(if (onRetry == null) "history" else "warning"),
     line = if (onRetry == null) "The summary is not ready yet" else "The summary could not be made",
     time = m.startsAt?.let { shortDay(it, p.now) }.takeIf { onRetry == null },
     lined = true,

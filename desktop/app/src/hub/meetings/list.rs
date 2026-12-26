@@ -372,7 +372,8 @@ impl Meetings {
                 items.push((Item::Row(i, j), k, None));
             }
         }
-        if !self.hub.read(cx).tables.contains_key("meetings") {
+        let hub = self.hub.read(cx);
+        if hub.reading() || !hub.tables.contains_key("meetings") {
             items.push((Item::Loading, "loading".into(), None));
         } else if sections.is_empty() {
             let (item, k) = if plain {

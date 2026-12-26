@@ -99,7 +99,7 @@ impl Meetings {
             Latest::Missing(m) => (m, self.reading.contains(&key(m))),
         };
         let (icon, under) = if made {
-            ("clock", "The summary is not ready yet")
+            ("history", "The summary is not ready yet")
         } else {
             ("warning", "The summary could not be made")
         };

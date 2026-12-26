@@ -688,13 +688,13 @@ same question in the same words (`shared/fixtures/memory-ask.json`, `memory-from
   ([chats.md](chats.md#memory)): the words, where they came from and which chats are told them (up to 6000 characters fit,
   `memory-page.json`). The ••• menu has Pin, Open the chat it came from and Copy
 - **Edit** puts the words in a field on that page, over the sentence they came from. After Save the page says "You changed
-  it" with the words before (`before` in the `doubt` column)
+  it" with the words before (`before` in the `doubt` column), and a contested memory is contested no more
 - Save, Retire and Restore lead back to the list with one line and Undo. A restored memory counts as new
 - **A folder** has a line for its rules and one for each memory file (`memory-files.json`); a file opens with its text and
   Edit. Forget, for a memory file, is in the ••• menu. Both have Undo, and the files need the Mac. A file's page says when
   it is like a memory you rejected, repeats one or is old (`memory-marks.json`)
-- **Without an answer from Mordin's Mac** the page shows its copy, how old it is and Retry, and has no answers. Words that
-  could not be saved stay in the field with Retry
+- **Without an answer from Mordin's Mac** the page shows its copy, how old it is and Retry, and has no answers. Save
+  asks the Mac first, and words that could not be saved stay in the field with Retry, also after the app was ended
 - Every answer has Undo, which brings the question back. The next question's buttons rest for half a second
 
 #### Memory on the desktop
@@ -703,7 +703,8 @@ same question in the same words (`shared/fixtures/memory-ask.json`, `memory-from
 
 - **By keyboard** A approves and R rejects the suggestion, and ⌘Z goes back to it. ⌘F or / opens the list, where ↑ and ↓ go
   through all rows, also those out of view
-- In the list Enter opens the row, and ↓ on the last one shows more
+- In the list Enter opens the row, and ↓ on the last one shows more. A on a suggestion that replaces a memory opens its
+  page, which shows the old words
 - A folder's files are read when it opens and after an edit. A file an agent changed meanwhile is not written over
 
 #### Memory page on the phone

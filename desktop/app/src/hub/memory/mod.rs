@@ -1,7 +1,8 @@
 // The Memory page: the one memory that waits for an answer (`ask.rs`, `page.rs`), and behind it All memories, with a
 // search and a filter. A row opens its memory (`one.rs`), where you correct or retire it, or a folder with rule or
 // memory files (`folder.rs`). In the list ↑ and ↓ go through the rows and Enter opens one. A and R decide on the
-// suggestion that shows or has the cursor. The last edit can be undone.
+// suggestion that shows or has the cursor; in the list A opens one that replaces a memory, as its page shows the old
+// words. The last edit can be undone.
 pub mod ask;
 mod folder;
 pub mod groups;
@@ -28,7 +29,7 @@ use super::long::LongList;
 use super::memo::Memo;
 use super::rows::key;
 use super::undo::{Change, Note};
-use super::wiki::rules::{next_claim, reject_changes, step_claim};
+use super::wiki::rules::{next_claim, reject_changes, replaced_claim, step_claim};
 use crate::held::Field;
 use crate::shell::history::{PageScroll, Spot, Top};
 use crate::theme::rest::Rest;
@@ -123,8 +124,8 @@ pub struct Memory {
     words: Field<TextareaState>,
     // Why they were not saved.
     failed: Option<Failed>,
-    // Retry saves them once the hub answers.
-    retrying: bool,
+    // Save asked the hub whether it answers, and writes them once it does.
+    saving: bool,
     note: Note,
     // The suggestion that shows before the others: a link asked for it, or Undo brought it back.
     first: Option<String>,
@@ -184,7 +185,7 @@ impl Memory {
         let subs = vec![
             cx.observe_in(&hub, window, |m, _, window, cx| {
                 m.follow_words(window, cx);
-                m.save_again(window, cx);
+                m.save_answered(window, cx);
                 cx.notify();
             }),
             cx.subscribe(&search, |m, _, ev: &InputEvent, cx| {
@@ -200,6 +201,9 @@ impl Memory {
                 InputEvent::Change => {
                     // The failure was about the words before.
                     m.failed = m.failed.take().filter(|f| *f == Failed::Away);
+                    if m.failed.is_some() {
+                        m.words.stash(cx);
+                    }
                     cx.notify();
                 }
                 _ => {}
@@ -217,7 +221,7 @@ impl Memory {
             search,
             words: Field::new(words),
             failed: None,
-            retrying: false,
+            saving: false,
             note: Note::default(),
             first: None,
             asked: Memo::default(),
@@ -339,7 +343,7 @@ impl Memory {
         self.stash(cx);
         self.rows = ROWS;
         self.failed = None;
-        self.retrying = false;
+        self.saving = false;
         self.cursor = None;
         self.search.update(cx, |i, cx| i.set_value("", window, cx));
         self.list.top();
@@ -437,6 +441,10 @@ impl Memory {
             _ => None,
         };
         match fact {
+            // Its page shows the words it takes the place of, which the row does not.
+            Some(f) if approve && self.place == Place::All && replaced_claim(&f, self.facts(cx)).is_some() => {
+                self.go(Place::One(key(&f)), window, cx);
+            }
             Some(f) => self.decide(&f, approve, cx),
             None => cx.propagate(),
         }
@@ -551,6 +559,13 @@ impl Memory {
         }
         cx.notify();
         true
+    }
+
+    #[cfg(test)]
+    pub fn list_waiting(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.filter = Filter::Waiting;
+        self.go(Place::All, window, cx);
+        self.cursor = Some(k.to_owned());
     }
 
     pub fn bridge_state(&self, cx: &App) -> Value {

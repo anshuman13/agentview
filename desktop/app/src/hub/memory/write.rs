@@ -134,19 +134,53 @@ impl Memory {
         }
     }
 
-    pub(super) fn save_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    // Asks the hub whether it answers, as the last sync may be a minute old. `save_answered` writes the words then.
+    pub(super) fn save_words(&mut self, _: &mut Window, cx: &mut Context<Self>) {
         let words = self.typed(cx);
-        if words.is_empty() || !self.has_field(cx) {
+        if self.saving || words.is_empty() || !self.has_field(cx) {
+            return;
+        }
+        cx.notify();
+        if self.refuse(&words) {
+            return;
+        }
+        // They stay here whatever comes, also when the app ends.
+        self.words.stash(cx);
+        let locked = {
+            let hub = self.hub.read(cx);
+            (!hub.ready).then(|| hub.message.clone())
+        };
+        if let Some(why) = locked {
+            self.failed = Some(Failed::Why(format!("Not saved. {why}")));
+            return;
+        }
+        self.saving = true;
+        self.hub.update(cx, |h, cx| h.sync(cx));
+    }
+
+    // Words that hold a secret are never saved.
+    fn refuse(&mut self, words: &str) -> bool {
+        let kind = never_store(words);
+        if let Some(kind) = kind {
+            self.failed = Some(Failed::Why(format!("Not saved. It contains {kind}.")));
+        }
+        kind.is_some()
+    }
+
+    pub(super) fn save_answered(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.saving || self.hub.read(cx).syncing {
+            return;
+        }
+        self.saving = false;
+        cx.notify();
+        if self.hub.read(cx).unsynced.is_some() {
+            self.failed = Some(Failed::Away);
             return;
         }
         self.failed = None;
-        cx.notify();
-        if let Some(kind) = never_store(&words) {
-            self.failed = Some(Failed::Why(format!("Not saved. It contains {kind}.")));
-            return;
-        }
-        if self.hub.read(cx).unsynced.is_some() {
-            self.failed = Some(Failed::Away);
+        // More may have been typed meanwhile.
+        let words = self.typed(cx);
+        if words.is_empty() || self.refuse(&words) {
             return;
         }
         let (_, row) = self.words_of(cx);
@@ -178,20 +212,6 @@ impl Memory {
                     _ => None,
                 };
             }
-        }
-    }
-
-    // Asks the hub again, and saves once it answers.
-    fn retry(&mut self, cx: &mut Context<Self>) {
-        self.retrying = true;
-        self.hub.update(cx, |h, cx| h.sync(cx));
-        cx.notify();
-    }
-
-    pub(super) fn save_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.retrying && !self.hub.read(cx).syncing {
-            self.retrying = false;
-            self.save_words(window, cx);
         }
     }
 
@@ -283,15 +303,15 @@ impl Memory {
                 "memory-retry-save",
                 "Retry",
                 Look::Filled,
-                self.retrying,
+                self.saving,
                 c,
                 cx,
-                |m, _, cx| {
-                    m.retry(cx);
+                |m, window, cx| {
+                    m.save_words(window, cx);
                 },
             )
         } else {
-            let off = self.typed(cx).is_empty();
+            let off = self.saving || self.typed(cx).is_empty();
             press("memory-save", save, Look::Filled, off, c, cx, |m, window, cx| {
                 m.save_words(window, cx);
             })

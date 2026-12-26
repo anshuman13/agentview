@@ -59,8 +59,10 @@ pub struct Hub {
     pub message: String,
     // Why the last sync failed, until one succeeds.
     pub unsynced: Option<String>,
-    // When a sync last succeeded since the app started.
+    // When a sync last succeeded, also in an earlier run of the app.
     pub synced_at: Option<i64>,
+    // One succeeded since the app started.
+    pub answered: bool,
     // The rows of a sync that succeeded were read, so what is empty now is empty.
     filled: bool,
     full: Option<Full>,
@@ -90,12 +92,16 @@ impl Hub {
             cx.spawn(async move |this, cx| {
                 let stamp = (now_ms() / 1000).to_string();
                 let opened = cx
-                    .background_spawn(async move { opening.open(&dir.join("assistant.db"), &stamp) })
+                    .background_spawn(async move {
+                        let kept = opening.open(&dir.join("assistant.db"), &stamp)?;
+                        Ok::<_, String>((kept, opening.synced_at()?))
+                    })
                     .await;
                 let _ = this.update(cx, |hub, cx| {
                     match opened {
-                        Ok(kept) => {
+                        Ok((kept, synced_at)) => {
                             hub.ready = true;
+                            hub.synced_at = synced_at;
                             hub.message.clear();
                             hub.kept = kept;
                             hub.refresh(&TABLES, cx);
@@ -113,6 +119,7 @@ impl Hub {
                 message: LOCKED.into(),
                 unsynced: None,
                 synced_at: None,
+                answered: false,
                 filled: false,
                 full: None,
                 kept: None,
@@ -172,6 +179,11 @@ impl Hub {
         Some(self.message.clone()).filter(|m| !m.is_empty())
     }
 
+    #[cfg(test)]
+    pub fn use_api(&mut self, api: Api) {
+        self.api = api;
+    }
+
     pub fn api(&self) -> Api {
         self.api.clone()
     }
@@ -198,7 +210,7 @@ impl Hub {
                 (*t, *n)
             })
             .collect();
-        let (store, filled) = (self.store.clone(), self.synced_at.is_some());
+        let (store, filled) = (self.store.clone(), self.answered);
         cx.spawn(async move |this, cx| {
             let now = now_ms();
             let names: Vec<&'static str> = seqs.iter().map(|s| s.0).collect();
@@ -236,15 +248,23 @@ impl Hub {
         self.syncing = true;
         let (store, api) = (self.store.clone(), self.api.clone());
         cx.spawn(async move |this, cx| {
-            let done: Result<Synced, String> = cx
-                .background_spawn(async move { store.sync(|since, changes, full| api.hub_sync(since, changes, full)) })
+            let done: Result<(Synced, i64), String> = cx
+                .background_spawn(async move {
+                    let out = store.sync(|since, changes, full| api.hub_sync(since, changes, full))?;
+                    let now = now_ms();
+                    if let Err(e) = store.set_synced_at(now) {
+                        log::warn!("sync time not kept: {e}");
+                    }
+                    Ok((out, now))
+                })
                 .await;
             let _ = this.update(cx, |hub, cx| {
                 hub.syncing = false;
                 match done {
-                    Ok(out) => {
+                    Ok((out, now)) => {
                         hub.unsynced = None;
-                        hub.synced_at = Some(now_ms());
+                        hub.answered = true;
+                        hub.synced_at = Some(now);
                         hub.full = out.full.and_then(|f| serde_json::from_value(f).ok());
                         hub.paused = out.paused.unwrap_or(std::mem::take(&mut hub.paused));
                         hub.scans = out.scans.unwrap_or(std::mem::take(&mut hub.scans));

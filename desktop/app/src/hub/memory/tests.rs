@@ -284,6 +284,17 @@ fn an_answer_ends_the_question() {
         assert_eq!(ask(&left, None, now + 2 * DAY), Ask::Nothing);
     }
 
+    // Other words answer what was contested, and Undo brings that back.
+    let mark = json!(json!({ "by": "you", "at": 1, "note": "" }).to_string());
+    let mut shop = open("shop", "The shop opens at 10:00", now - DAY);
+    shop.insert("contested".into(), mark.clone());
+    let change = corrected(&shop, "The shop opens at 09:00", now);
+    assert_eq!(
+        (&change.patch["contested"], &change.undo["contested"]),
+        (&Value::Null, &mark)
+    );
+    assert_eq!(told(&after(vec![shop], &[change])), ["The shop opens at 09:00"]);
+
     // Approved with your words, it takes the old one's place.
     let old = open("old", "Show prices without tax", now - DAY);
     let asks =

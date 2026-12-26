@@ -37,7 +37,7 @@ use crate::theme::menu::{self, Entry};
 pub use crate::theme::press::{Look, press};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
-use crate::time::{at_time, clock, now_ms};
+use crate::time::{at_time, clock, now_ms, stamp};
 
 const MIN: i64 = 60_000;
 const ABSENT: &str = "As it was at";
@@ -401,7 +401,10 @@ impl Home {
         } else {
             " Mordin runs there.".to_owned()
         };
-        let line = at.map_or_else(|| runs.trim().to_owned(), |at| format!("{ABSENT} {}.{runs}", clock(at)));
+        let line = at.map_or_else(
+            || runs.trim().to_owned(),
+            |at| format!("{ABSENT} {}.{runs}", stamp(at, now_ms())),
+        );
         let retry = press("home-retry", "Retry", Look::Outlined, rests, c, cx, |h, _, cx| {
             h.hub.update(cx, |hub, cx| hub.sync(cx));
             h.setup.update(cx, |s, cx| s.read(cx));

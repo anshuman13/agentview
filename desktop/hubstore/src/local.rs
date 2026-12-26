@@ -152,6 +152,15 @@ impl LocalStore {
         Ok(self.state("since")?.parse().unwrap_or(0))
     }
 
+    // When a sync last succeeded, also in an earlier run of the app.
+    pub fn synced_at(&self) -> Result<Option<i64>, String> {
+        Ok(self.state("synced_at")?.parse().ok())
+    }
+
+    pub fn set_synced_at(&self, at: i64) -> Result<(), String> {
+        self.set_state("synced_at", at)
+    }
+
     // Opens the copy at `path` and brings its schema up to date; answers the name an unreadable old copy was kept
     // under, if any.
     pub fn open(&self, path: &Path, stamp: &str) -> Result<Option<String>, String> {

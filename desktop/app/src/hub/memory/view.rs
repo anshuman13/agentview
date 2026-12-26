@@ -12,6 +12,7 @@ use super::{Filter, Memory, Place, ROWS};
 use crate::hub::long::{in_text, ruled_row};
 use crate::hub::rows::key;
 use crate::hub::tasks::actions::profile_label;
+use crate::hub::wiki::rules::replaced_claim;
 use crate::shell::history::Top;
 use crate::theme::menu::{self, Entry};
 use crate::theme::press::{Look, press};
@@ -204,7 +205,12 @@ impl Memory {
         let side = twins.contains(&k).then(|| profile_label(text(f, "profile")).to_owned());
         self.row_el(k, text(f, "text").to_owned(), side, cx)
             .when(group == Group::Waiting, |d| {
-                d.aria_description("A approves, R rejects").aria_keyshortcuts("A R")
+                let keys = if replaced_claim(f, self.facts(cx)).is_some() {
+                    "A opens it, R rejects"
+                } else {
+                    "A approves, R rejects"
+                };
+                d.aria_description(keys).aria_keyshortcuts("A R")
             })
     }
 

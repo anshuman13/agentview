@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -230,6 +231,22 @@ class CodexStoreTest {
         assertFalse(s.state.value.reconnecting)
         assertNull(s.state.value.error)
         assertEquals(1, s.state.value.items.size)
+    }
+
+    // The last sync got through, and then the connection was lost.
+    @Test fun aSaveAsksWhetherTheHubAnswersNow() = runTest {
+        val fake = Fake(MutableList(5) { reply(5) })
+        val s = store(this, fake)
+        s.sync()
+        assertTrue(s.answers())
+        fake.down = true
+        assertTrue(s.state.value.reached)
+        assertFalse(s.answers())
+        // Retry waits for it to come back.
+        val again = async { s.answers() }
+        runCurrent()
+        fake.down = false
+        assertTrue(again.await())
     }
 
     @Test fun aNewTaskSaysItWaitsBeforeTheSyncGivesUp() = runTest {

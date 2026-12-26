@@ -50,13 +50,15 @@ export const transcript = (u: URL) => {
 export function searchTranscripts(u: URL) {
   const at = (name: string, or: number) => Number(u.searchParams.get(name)) || or;
   const [from, to] = [at('from', 0), at('to', Number.MAX_SAFE_INTEGER)];
+  // The rows here have their times as text, those of the real hub as numbers.
   const start = db.prepare('SELECT starts_at FROM meetings WHERE profile = ? AND id = ? AND deleted = 0');
   const words = (u.searchParams.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   const hits = Object.entries(TRANSCRIPTS).flatMap(([key, text]) => {
     const line = text.split('\n').find((l) => words.every((w) => l.toLowerCase().includes(w)));
     const [profile = '', ...rest] = key.split(':');
     const id = rest.join(':');
-    const starts = (start.get(profile, id) as { starts_at: number | null } | null)?.starts_at ?? 0;
+    const held = start.get(profile, id) as { starts_at: number | string | null } | null;
+    const starts = new Date(held?.starts_at ?? 0).getTime();
     const inside = starts >= from && starts < to;
     return words.length && line && inside ? [{ profile, id, snippet: line, spot: spotOf(words, text) }] : [];
   });

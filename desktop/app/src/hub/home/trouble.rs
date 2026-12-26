@@ -59,7 +59,7 @@ impl Home {
     // Follows what is in the way, and learns the name of Mordin's Mac once it answers.
     pub(super) fn look(&mut self, cx: &mut Context<Self>) {
         let (hub, now) = (self.hub.read(cx), now_ms());
-        if hub.synced_at.is_none() && hub.unsynced.is_none() {
+        if !hub.answered && hub.unsynced.is_none() {
             return;
         }
         let setup = self.setup.read(cx);

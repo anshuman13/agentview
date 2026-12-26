@@ -214,6 +214,21 @@ fn sync_pushes_edits_and_applies_known_tables_only() {
 }
 
 #[test]
+fn the_time_of_the_last_sync_outlives_a_restart() {
+    let path = std::env::temp_dir().join(format!("hubstore-synced-{}.db", std::process::id()));
+    let s = LocalStore::new();
+    s.open(&path, "1").unwrap();
+    assert_eq!(s.synced_at(), Ok(None));
+    s.set_synced_at(1234).unwrap();
+    s.close();
+    let s = LocalStore::new();
+    s.open(&path, "2").unwrap();
+    assert_eq!(s.synced_at(), Ok(Some(1234)));
+    s.close();
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
 fn a_task_finished_long_ago_is_still_read() {
     let s = store("finished");
     let row = new_capture("c1".into(), "Buy milk", "task", "work", 1000, None, None);

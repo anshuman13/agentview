@@ -239,7 +239,10 @@ internal fun restoredNow(f: Row, now: Long) = changed(f, "state" to null, "at" t
 
 internal fun corrected(f: Row, words: String, now: Long): Change {
     val doubt = doubtOf(f).settle(now).copy(before = Doubt.Before(now, f.str("text").orEmpty()))
-    return changed(f, "text" to words, "at" to now, "doubt" to doubt.json())
+    val next = changed(f, "text" to words, "at" to now, "doubt" to doubt.json())
+    if (f.str("contested").isNullOrEmpty()) return next
+    // What was contested is the words before.
+    return Change(f, next.patch + ("contested" to null), next.undo + ("contested" to f.col("contested")))
 }
 
 // A suggestion with the words you gave it.

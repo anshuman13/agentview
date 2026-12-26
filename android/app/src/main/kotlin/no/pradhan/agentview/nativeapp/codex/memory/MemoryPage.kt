@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.wiki.proposalProfile
+import no.pradhan.agentview.nativeapp.net.Drafts
 import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
 import no.pradhan.agentview.nativeapp.ui.MoreButton
@@ -57,7 +58,8 @@ private const val NOTHING = "Nothing is remembered yet"
 internal const val LIST_ROWS = 20
 
 // What the page shows and what is typed on it.
-internal class MemoryPageState {
+// `drafts` keeps the words when the app is ended.
+internal class MemoryPageState(private val drafts: Drafts) {
     var place by mutableStateOf(MemoryPlace.Ask)
         private set
 
@@ -83,7 +85,10 @@ internal class MemoryPageState {
         private set
 
     // What is typed for each field, until it is saved.
-    var typed by mutableStateOf(emptyMap<String, String>())
+    private var typed by mutableStateOf(emptyMap<String, String>())
+
+    // An emptied field stays empty while the app runs; the drafts hold only text.
+    val words get() = typed[field] ?: drafts.get(draft).ifEmpty { null }
 
     // A link opened the memory, so Back leaves the page.
     var linked by mutableStateOf(false)
@@ -95,6 +100,8 @@ internal class MemoryPageState {
 
     // The new memory has one field, also where it is the first one.
     val field get() = if (about.isEmpty()) NEW_FIELD else (listOf(place.name) + about).joinToString(" ")
+
+    private val draft get() = "memory:$field"
 
     fun open(to: MemoryPlace, about: List<String> = emptyList(), search: Boolean = false) {
         fromList = to == MemoryPlace.New && place == MemoryPlace.All
@@ -136,9 +143,15 @@ internal class MemoryPageState {
     // After an answer on a memory's own page, to the rows that chats are told now.
     fun done() = list(if (show.profile != null) show else MemoryShow.All)
 
-    fun type(text: String) { typed = typed + (field to text) }
+    fun type(text: String) {
+        typed = typed + (field to text)
+        drafts.set(draft, text)
+    }
 
-    fun drop() { typed = typed - field }
+    fun drop() {
+        typed = typed - field
+        drafts.set(draft, "")
+    }
 
     // One page back; what was typed is given up.
     fun leave() {
@@ -225,8 +238,8 @@ private fun rememberView(hub: Hub, page: MemoryPageState): MemoryView {
 fun MemoryScreen(hub: Hub, asked: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val (folders, load) = rememberLoad { hub.memoryFolders() }
     val page = rememberSaveable(
-        saver = listSaver({ it.saved() }, { MemoryPageState().restored(it) })
-    ) { MemoryPageState() }
+        saver = listSaver({ it.saved() }, { MemoryPageState(hub.drafts).restored(it) })
+    ) { MemoryPageState(hub.drafts) }
     AskedMemory(hub, asked, page)
     WhileStarted(hub) { hub.codex.sync() }
     val folder = page.folder

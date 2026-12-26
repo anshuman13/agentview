@@ -11,6 +11,8 @@ import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.net.ChatEvent
+import no.pradhan.agentview.nativeapp.net.Drafts
+import no.pradhan.agentview.nativeapp.net.KeyValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,6 +22,12 @@ import org.junit.Test
 private const val NOW = 200 * DAY_MS
 
 class MemoryPageTest {
+    private class Kept : KeyValue {
+        private val map = HashMap<String, String?>()
+        override fun get(key: String) = map[key]
+        override fun put(key: String, value: String?) { map[key] = value }
+    }
+
     private fun fact(id: String, vararg f: Pair<String, Any>, profile: String = WORK) = Row(
         "facts",
         id,
@@ -65,6 +73,8 @@ class MemoryPageTest {
             "text" to "b",
             "doubt" to """{"settled":$NOW,"before":{"at":$NOW,"text":"a"}}"""
         )
+        val contested = fact("c", "text" to "a", "at" to 5, "contested" to """{"by":"you","at":1,"note":""}""")
+        check(contested, { ops.run(listOf(corrected(it, "b", NOW)), SAVED_NEW) }, "contested" to null)
         check(fact("r", "state" to "retired", "at" to 5), ops::restore, "state" to null, "at" to "$NOW")
         check(fact("p", "state" to "proposed"), ops::approve, "state" to "live")
         check(fact("q", "state" to "proposed"), ops::reject, "state" to "rejected", "reject_reason" to null)
@@ -108,15 +118,20 @@ class MemoryPageTest {
     }
 
     @Test fun theListStaysAsItWasUnderAMemory() {
-        val page = MemoryPageState()
+        val kv = Kept()
+        val page = MemoryPageState(Drafts(kv))
         page.list(MemoryShow.Personal)
         page.search("short")
         page.visit("personal:a")
         page.edit("personal:a")
         page.type("Shorter")
-        val back = MemoryPageState().restored(page.saved())
-        assertEquals("Shorter", back.typed[back.field])
+        // The app was ended, and only what is on the phone is left.
+        val later = MemoryPageState(Drafts(kv)).apply { edit("personal:a") }
+        assertEquals("Shorter", later.words)
+        val back = MemoryPageState(Drafts(kv)).restored(page.saved())
+        assertEquals("Shorter", back.words)
         back.leave()
+        assertNull(MemoryPageState(Drafts(kv)).apply { edit("personal:a") }.words)
         assertEquals(MemoryPlace.One to listOf("personal:a"), back.place to back.about)
         back.leave()
         assertEquals(listOf(MemoryPlace.All, MemoryShow.Personal, "short"), listOf(back.place, back.show, back.query))

@@ -19,9 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.usedMac
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -40,7 +38,6 @@ import no.pradhan.agentview.nativeapp.ui.av
 private const val ASK_WORDS = "What should chats remember?"
 private const val ASK_PERSONAL = "What should personal chats remember?"
 private const val FIELD_LINES = 4
-private const val RETRY_MS = 10_000L
 
 // The field for a memory's words. What is typed stays until it is saved, also while the Mac does not answer.
 internal class Words(private val v: MemoryView, private val state: WordsState) {
@@ -49,7 +46,7 @@ internal class Words(private val v: MemoryView, private val state: WordsState) {
     private val gone = about.size < v.page.about.size
 
     // The field starts with what the memory says now.
-    val text = v.page.typed[v.page.field] ?: about.firstOrNull()?.str("text").orEmpty()
+    val text = v.page.words ?: about.firstOrNull()?.str("text").orEmpty()
     private val said = text.trim().split(Regex("\\s+")).joinToString(" ")
     private val same = v.page.place == MemoryPlace.Edit && said == about.firstOrNull()?.str("text")
     val blank get() = said.isEmpty()
@@ -74,12 +71,13 @@ internal class Words(private val v: MemoryView, private val state: WordsState) {
         else -> written(said, v.profile, listOfNotNull(restated), now)
     }
 
-    fun save() {
+    // `answers`: the Mac answered just now.
+    fun save(answers: Boolean) {
         if (blank) return
         val changes = changes(System.currentTimeMillis())
         state.why = neverStore(said)?.let { "Not saved. It contains $it." }
             ?: "Not saved. This memory is gone. Your words stay here.".takeIf { changes.isEmpty() }
-        state.away = state.why == null && !v.hub.codex.state.value.reached
+        state.away = state.why == null && !answers
         if (state.why != null || state.away) return
         if (v.page.place == MemoryPlace.Edit || v.page.place == MemoryPlace.New) toList(changes) else toAsk(changes)
     }
@@ -167,25 +165,29 @@ internal fun ColumnScope.WordsField(words: Words, focus: Boolean = false) {
 @Composable
 internal fun WordsButton(v: MemoryView, words: Words) {
     val scope = rememberCoroutineScope()
-    var tries by remember { mutableStateOf(false) }
+    var asks by remember { mutableStateOf(false) }
     val latest by rememberUpdatedState(words)
     val mac = usedMac(v.hub)
+    // The Mac is asked first, as the page would say that chats know the words before it has them.
+    val save = { retry: Boolean ->
+        asks = true
+        scope.launch {
+            val store = v.hub.codex
+            val answers = (retry || store.state.value.reached) && store.answers()
+            asks = false
+            latest.save(answers)
+        }
+        Unit
+    }
     BottomButtons(v.hub) {
         val why = words.why ?: "Not saved. $mac does not answer. Your words stay here.".takeIf { words.away }
         why?.let { NotSaved(it) }
         if (words.away) {
-            Button("Retry", {
-                tries = true
-                scope.launch { v.hub.codex.sync() }
-                scope.launch {
-                    withTimeoutOrNull(RETRY_MS) { v.hub.codex.state.first { it.reached } }
-                    tries = false
-                    latest.save()
-                }
-            }, variant = ButtonVariant.Filled, enabled = !tries, fill = true)
+            Button("Retry", { save(true) }, variant = ButtonVariant.Filled, enabled = !asks, fill = true)
         } else {
-            val save = if (words.waits != null) "Save and approve" else "Save"
-            Button(save, words::save, variant = ButtonVariant.Filled, enabled = !words.blank, fill = true)
+            val label = if (words.waits != null) "Save and approve" else "Save"
+            val on = !words.blank && !asks
+            Button(label, { save(false) }, variant = ButtonVariant.Filled, enabled = on, fill = true)
         }
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -113,6 +114,7 @@ private fun parkedNotice(count: Int) =
 private const val RETRY_FIRST_MS = 2_000L
 private const val RETRY_SECOND_MS = 5_000L
 private const val RETRY_THIRD_MS = 15_000L
+private const val ANSWER_MS = 10_000L
 private val RETRY_AFTER_MS = listOf(RETRY_FIRST_MS, RETRY_SECOND_MS, RETRY_THIRD_MS)
 
 const val CANT_REACH = "Can't reach Mordin"
@@ -370,6 +372,11 @@ class CodexStore(
     private var syncing = false
     private var again = false
 
+    private data class Tried(val count: Int = 0, val answered: Boolean = false)
+
+    // How many times the hub was asked, and whether it answered the last time.
+    private val tried = MutableStateFlow(Tried())
+
     suspend fun sync() {
         if (syncing) {
             again = true
@@ -382,6 +389,7 @@ class CodexStore(
             while (true) {
                 again = false
                 val error = attempt()
+                tried.value = Tried(tried.value.count + 1, error == null)
                 if (error == null) {
                     if (again) {
                         failures = 0
@@ -402,6 +410,16 @@ class CodexStore(
             retryWait = null
             if (state.value.reconnecting) publish(reconnecting = false)
         }
+    }
+
+    // Whether the hub answers now, for a save that must not wait. What `reached` says can be half a minute old, so a
+    // sync asks. While the hub is known to be away it waits a little for it to come back.
+    suspend fun answers(): Boolean {
+        val waits = !state.value.reached
+        val before = tried.value.count
+        scope.launch { sync() }
+        val got = withTimeoutOrNull(ANSWER_MS) { tried.first { it.count > before && (it.answered || !waits) } }
+        return got?.answered == true
     }
 
     private suspend fun attempt(): Exception? = lock.withLock {

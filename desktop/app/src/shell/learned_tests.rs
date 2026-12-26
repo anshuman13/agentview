@@ -1,5 +1,7 @@
 // The line under a chat's newest turn that says what the chat taught Memory: its buttons change the synced claim, and it
 // goes when the next turn starts.
+use std::io::{Read, Write};
+use std::net::TcpListener;
 use std::time::Duration;
 
 use gpui_kit::{Entity, Modifiers, TestAppContext, VisualTestContext};
@@ -7,8 +9,11 @@ use serde_json::{Value, json};
 
 use super::Shell;
 use super::open_file_tests::{say, state, window};
+use crate::held::Unsaved;
+use crate::hub::memory::Approve;
 use crate::hub::undo::{Change, obj};
 use crate::hub::wiki::rules::new_fact;
+use crate::net::Api;
 use crate::theme::rest::REST;
 
 fn chat(events: &Value, running: bool, shell: &Entity<Shell>, cx: &mut VisualTestContext) {
@@ -89,6 +94,67 @@ fn a_chat_says_what_it_learned(cx: &mut TestAppContext) {
     assert_eq!(state(&shell, cx)["learned"]["shown"], false);
 }
 
+// A hub that takes everything and has nothing new.
+fn answering() -> Api {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let api = Api::new(&format!("http://{}", listener.local_addr().unwrap()));
+    std::thread::spawn(move || {
+        for s in listener.incoming() {
+            let mut s = s.unwrap();
+            let _ = s.read(&mut [0; 4096]);
+            let body = r#"{"version":1,"changes":[]}"#;
+            let len = body.len();
+            let _ = write!(
+                s,
+                "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: {len}\r\n\r\n{body}"
+            );
+            // A close with part of the request unread resets the connection, and the reply is lost.
+            let _ = s.shutdown(std::net::Shutdown::Write);
+            let _ = std::io::copy(&mut s, &mut std::io::sink());
+        }
+    });
+    api
+}
+
+// The list shows only the new words, so A opens the page with the old ones.
+#[gpui_kit::test]
+fn the_list_does_not_approve_a_replacement(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    let hub = shell.read_with(cx, |s, _| s.hub.clone());
+    let mut new = new_fact("tax".into(), "Show prices with tax", None, "work", 900);
+    new.extend(obj(json!({ "state": "proposed", "replaces": "old" })));
+    let facts = [
+        Change::added(
+            "facts",
+            new_fact("old".into(), "Show prices without tax", None, "work", 500),
+            json!({ "state": "live" }),
+        ),
+        Change::added("facts", new, json!({})),
+        Change::added(
+            "facts",
+            new_fact("short".into(), "Write short texts", None, "work", 800),
+            json!({ "state": "proposed" }),
+        ),
+    ];
+    hub.update(cx, |h, cx| h.apply(&facts, cx));
+    shell.update_in(cx, |s, window, cx| s.open_memory("work:old", window, cx));
+    cx.run_until_parked();
+    let memories = shell.read_with(cx, |s, _| s.memory.clone());
+    let approve = |k: &str, cx: &mut VisualTestContext| {
+        memories.update_in(cx, |m, window, cx| m.list_waiting(k, window, cx));
+        cx.executor().advance_clock(REST);
+        cx.run_until_parked();
+        cx.dispatch_action(Approve);
+        cx.run_until_parked();
+        state(&shell, cx)["memory"].clone()
+    };
+    let at = approve("work:tax", cx);
+    assert_eq!((&at["place"], &at["one"]["state"]), (&json!("one"), &json!("proposed")));
+    assert_eq!(at["yours"], json!(["Show prices without tax"]));
+    let at = approve("work:short", cx);
+    assert_eq!((&at["place"], &at["note"]), (&json!("all"), &json!("Saved")));
+}
+
 // From an answer to the memory behind it, other words for that, and back.
 #[gpui_kit::test]
 fn a_memory_is_corrected_from_an_answer(cx: &mut TestAppContext) {
@@ -140,8 +206,22 @@ fn a_memory_is_corrected_from_an_answer(cx: &mut TestAppContext) {
     press("memory-edit", cx);
     cx.simulate_keystrokes("cmd-a");
     cx.simulate_input(new);
+    // The last sync got through, but now the hub is away: nothing is saved, and the words are kept on this Mac.
     press_on("memory-save", cx);
     let memory = |cx: &mut VisualTestContext| state(&shell, cx)["memory"].clone();
+    let at = memory(cx);
+    assert_eq!(
+        (&at["place"], &at["words"], &at["note"]),
+        (&json!("edit"), &json!(new), &Value::Null)
+    );
+    assert!(
+        at["failed"]
+            .as_str()
+            .is_some_and(|f| f.ends_with("Your words stay here."))
+    );
+    assert!(cx.update(|_, cx| Unsaved::has("memory:words:work:tax", cx)));
+    hub.update(cx, |h, _| h.use_api(answering()));
+    press("memory-retry-save", cx);
     let at = memory(cx);
     assert_eq!(at["place"], "all");
     assert_eq!(at["note"], "Saved. New chats know it from now on.");

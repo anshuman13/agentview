@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use hubstore::sync::{Row, num, parse_times, text};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::rules::{chat_title, is_said};
 use crate::format::count_word;
@@ -286,7 +286,7 @@ pub fn from(f: &Row, now: i64) -> From {
 
 // Whether the sentence it came from is yours.
 fn is_own(f: &Row) -> bool {
-    let sources: serde_json::Value = serde_json::from_str(text(f, "sources")).unwrap_or_default();
+    let sources: Value = serde_json::from_str(text(f, "sources")).unwrap_or_default();
     is_said(f) || sources[0]["own"] == true
 }
 
@@ -319,7 +319,12 @@ pub fn corrected(f: &Row, words: &str, now: i64) -> Change {
         }),
         ..Doubt::of(f).settle(now)
     };
-    Change::new("facts", f, json!({ "text": words, "at": now, "doubt": doubt.text() }))
+    let mut patch = json!({ "text": words, "at": now, "doubt": doubt.text() });
+    // What was contested is the words before.
+    if link(f, "contested").is_some() {
+        patch["contested"] = Value::Null;
+    }
+    Change::new("facts", f, patch)
 }
 
 // A suggestion with the words you gave it.
