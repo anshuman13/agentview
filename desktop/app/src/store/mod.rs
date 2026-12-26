@@ -18,7 +18,7 @@ pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
 pub use seen::{Kept, Marked};
 
 use crate::net::{Api, EventStream, NOT_CONNECTED, Part, ROW_WINDOW, StreamEvent};
-use crate::protocol::{ClientMessage, ServerMessage};
+use crate::protocol::{ClientMessage, ReviewFindings, ServerMessage};
 use crate::shell::wake::{self, Hold};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -120,6 +120,11 @@ pub struct SketchDrawn {
 
 impl EventEmitter<SketchDrawn> for Store {}
 
+// What a review found, as it is after the review or an answer.
+pub struct Found(pub ReviewFindings);
+
+impl EventEmitter<Found> for Store {}
+
 impl Store {
     // Opens the event stream for `chat` and applies its messages on the foreground thread.
     pub fn connect(api: Api, chat: &str, cx: &mut App) -> Entity<Self> {
@@ -204,6 +209,10 @@ impl Store {
                 }
                 ServerMessage::Pins { pins, mutes } => {
                     cx.emit(Kept { pins, mutes });
+                    return;
+                }
+                ServerMessage::Findings { review } => {
+                    cx.emit(Found(review));
                     return;
                 }
                 ServerMessage::Sketch { card, slug, screen } => {

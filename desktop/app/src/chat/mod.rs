@@ -6,6 +6,7 @@ mod build;
 pub(crate) mod changes;
 mod composer;
 mod find;
+pub(crate) mod findings;
 mod fitted;
 mod full;
 pub(crate) mod head;
@@ -41,6 +42,7 @@ use build::{BuildLine, BuildPage, Layout, Room, lines};
 use changes::Changes;
 use composer::ask::{AskCard, Asks};
 use find::{Find, FindPage};
+use findings::Findings;
 use fitted::Fitted;
 pub use head::permission;
 use running::Running;
@@ -109,6 +111,8 @@ pub struct Transcript {
     // The changes of a turn, in the same place, and whether they were open.
     changes: Entity<Changes>,
     looked: bool,
+    // What its last review found, in the same place.
+    findings: Entity<Findings>,
     // What the newest turn taught Memory, once the hub is there.
     learned: Option<Fitted<LearnedLine>>,
     // The width the shell gives the chat and its build's list, and what of it the chat has: the heights of its rows and
@@ -187,6 +191,7 @@ impl Transcript {
         let waiting_page = cx.new(|cx| WaitingPage::new(store.clone(), window, cx));
         let work = cx.new(|cx| AllWork::new(store.clone(), window, cx));
         let changes = cx.new(|cx| Changes::new(store.clone(), cx));
+        let findings = cx.new(|cx| Findings::new(store.clone(), window, cx));
         let find = cx.new(|cx| FindPage::new(store.clone(), window, cx));
         let subs = vec![
             // They come and go with the build, the work and the messages.
@@ -222,11 +227,31 @@ impl Transcript {
                     if t.changes.read(cx).is_open() {
                         t.changes.update(cx, |w, cx| w.close(cx));
                     }
+                    if t.findings.read(cx).is_open() {
+                        t.findings.update(cx, |w, cx| w.close(cx));
+                    }
+                }
+                cx.notify();
+            }),
+            cx.observe(&findings, |t, findings, cx| {
+                if findings.read(cx).is_open() {
+                    if t.work.read(cx).is_open() {
+                        t.work.update(cx, |w, cx| w.close(cx));
+                    }
+                    if t.waiting_page.read(cx).is_open() {
+                        t.waiting_page.update(cx, |p, cx| p.close(cx));
+                    }
+                    if t.changes.read(cx).is_open() {
+                        t.changes.update(cx, |w, cx| w.close(cx));
+                    }
                 }
                 cx.notify();
             }),
             cx.observe_in(&changes, window, |t, changes, window, cx| {
                 let open = changes.read(cx).is_open();
+                if open && t.findings.read(cx).is_open() {
+                    t.findings.update(cx, |w, cx| w.close(cx));
+                }
                 if open && t.work.read(cx).is_open() {
                     t.work.update(cx, |w, cx| w.close(cx));
                 }
@@ -247,6 +272,7 @@ impl Transcript {
             cx.subscribe(&waiting, |t, _, _: &ShowAll, cx| {
                 t.work.update(cx, |w, cx| w.close(cx));
                 t.changes.update(cx, |w, cx| w.close(cx));
+                t.findings.update(cx, |w, cx| w.close(cx));
                 t.waiting_page.update(cx, |p, cx| p.show(cx))
             }),
             cx.subscribe_in(&waiting, window, |t, _, back: &TakenBack, window, cx| {
@@ -280,6 +306,7 @@ impl Transcript {
             work,
             changes,
             looked: false,
+            findings,
             learned: None,
             store: store.clone(),
             scroller,
@@ -366,6 +393,7 @@ impl Transcript {
             "waitingPage": self.waiting_page.read(cx).bridge_state(cx),
             "allWork": self.work.read(cx).bridge_state(cx),
             "changes": self.changes.read(cx).bridge_state(cx),
+            "findings": self.findings.read(cx).bridge_state(),
             "reading": self.asks.cards().any(|card| card.read(cx).reading()),
             "next": next::next(self.store.read(cx)).map(next::title),
             "archived": self.archived_state(cx),
@@ -872,8 +900,9 @@ impl Render for Transcript {
         // A page of this file's own is over that of a build.
         let works = reads.is_none() && !waits && self.work.read(cx).is_open();
         let looks = reads.is_none() && !waits && !works && self.changes.read(cx).is_open();
-        let finds = reads.is_none() && !waits && !works && !looks && self.find.read(cx).is_open();
-        let covers = waits || works || looks || finds || reads.is_some();
+        let found = reads.is_none() && !waits && !works && !looks && self.findings.read(cx).is_open();
+        let finds = reads.is_none() && !waits && !works && !looks && !found && self.find.read(cx).is_open();
+        let covers = waits || works || looks || found || finds || reads.is_some();
         let paged = match covers {
             true => Some(build::talk_width(f32::from(room)).map_or(Layout::Alone, Layout::Beside)),
             false => paged,
@@ -900,6 +929,12 @@ impl Render for Transcript {
                 .h_full()
                 .flex_none()
                 .child(self.changes.clone())
+                .into_any_element(),
+            None if found => div()
+                .w(w)
+                .h_full()
+                .flex_none()
+                .child(self.findings.clone())
                 .into_any_element(),
             None if finds => div()
                 .w(w)
@@ -1017,7 +1052,7 @@ impl Render for Transcript {
         let part = self.store.read(cx).chats.part.is_some();
         let undone = self
             .undone_line(&c, cx)
-            .filter(|_| archived.is_none() && !part && !looks);
+            .filter(|_| archived.is_none() && !part && !looks && !found);
         let this = cx.entity();
         // Pinned to the latest message the list has no scrollbar: it would fade in, at the display's full rate, each time
         // a line is added.

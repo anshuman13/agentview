@@ -98,6 +98,7 @@ impl Transcript {
         self.waiting_page.update(cx, |p, cx| p.close(cx));
         self.work.update(cx, |w, cx| w.close(cx));
         self.changes.update(cx, |w, cx| w.close(cx));
+        self.findings.update(cx, |w, cx| w.close(cx));
         self.find.update(cx, |f, cx| f.show(window, cx));
     }
 

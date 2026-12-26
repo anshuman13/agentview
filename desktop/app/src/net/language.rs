@@ -153,7 +153,7 @@ pub fn has_language(path: &str) -> bool {
 }
 
 impl Api {
-    fn post_json(&self, chat: &str, route: &str, body: Value) -> NetResult<String> {
+    pub(super) fn post_json(&self, chat: &str, route: &str, body: Value) -> NetResult<String> {
         let url = self.url(route, &[("chat", chat)]);
         let sent = self
             .agent

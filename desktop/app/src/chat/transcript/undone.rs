@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::chat::Transcript;
 use crate::chat::changes::{look_line, rules};
+use crate::chat::findings::over_box;
 use crate::net::NetResult;
 use crate::protocol::{ChangedSince, ChatEvent, ClientMessage, ReviewFile};
 use crate::store::Store;
@@ -182,23 +183,37 @@ impl Transcript {
             return None;
         }
         let can = chats.session.read_only != Some(true);
-        let last = last_review(&chats.events)?;
+        let last = last_review(&chats.events);
         let line = match last {
-            ChatEvent::Review {
+            Some(ChatEvent::Review {
                 id,
                 files,
                 result: None,
                 ..
-            } if can => {
+            }) if can => {
                 let (review, pages) = (id.clone(), self.changes.clone());
                 let (line, look) = look_line(files.len(), c);
                 line.child(look.on_click(move |_, window, cx| {
                     pages.update(cx, |w, cx| w.show(&review, window, cx));
                 }))
             }
-            _ => line(&cx.entity(), last, can, c)?,
+            _ => return self.after_review(last, can, c, cx),
         };
         Some(div().flex_none().px(tokens::SPACE_16).pb(tokens::SPACE_8).child(line))
+    }
+
+    // Once each change is decided: the way back for the undone ones, and what a review found.
+    fn after_review(&self, last: Option<&ChatEvent>, can: bool, c: &Colors, cx: &Context<Self>) -> Option<Div> {
+        let undone = last.and_then(|e| line(&cx.entity(), e, can, c));
+        let kept = matches!(last, Some(ChatEvent::Review { files, result: Some(_), undone_at: None, .. }) if self::undone(files).0 == 0);
+        let rests = self.store.read(cx).chats.session.running != Some(true);
+        let found = over_box(&self.findings, &self.store, kept && rests, c, cx);
+        if undone.is_none() && found.is_none() {
+            return None;
+        }
+        let lines = div().flex().flex_col().flex_none().gap(tokens::SPACE_8);
+        let lines = lines.px(tokens::SPACE_16).pb(tokens::SPACE_8);
+        Some(lines.children(undone).children(found))
     }
 
     // Looks first which files changed since the undo.

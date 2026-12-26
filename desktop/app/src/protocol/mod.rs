@@ -3,6 +3,7 @@ mod build;
 mod client;
 mod design;
 mod events;
+mod findings;
 mod flow;
 mod session;
 mod work;
@@ -20,6 +21,7 @@ pub use design::{
     VersionNotes,
 };
 pub use events::{AgentEvent, ChatEvent, ReviewFile, ReviewHunk, Sending};
+pub use findings::{Finding, FoundCode, ReviewFindings};
 pub use flow::{BuildFlow, BuildRun, FlowLane, FlowState, FlowStep, FlowTask, SpawnedBuild, TaskCommit};
 pub use session::{
     DangerPart, LiveChat, PendingOption, PendingQuestion, PendingRequest, RestartWait, ServerState, SessionInfo,
@@ -40,7 +42,7 @@ pub enum ServerMessage {
         protocol: Option<String>,
     },
     Findings {
-        review: Value,
+        review: ReviewFindings,
     },
     Event {
         event: ChatEvent,
