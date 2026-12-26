@@ -100,15 +100,15 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
     }
 
     // The rest is done on the Mac, so the row stays until it is read again.
-    fun connectors(row: SetupRow, account: String, opened: () -> Unit) {
+    fun connectors(id: String, account: String, opened: () -> Unit) {
         failed = null
-        busy = row.id
+        busy = id
         val n = reads
         scope.launch {
             val done = api.connectors(account)
             if (n != reads) return@launch
             busy = null
-            done.onSuccess { opened() }.onFailure { failed = row.id to failure(it) }
+            done.onSuccess { opened() }.onFailure { failed = id to failure(it) }
         }
     }
 

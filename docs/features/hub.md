@@ -101,7 +101,8 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,
   Show address opens Settings > Macs, and Show accounts, on the row for two Claude accounts with the same login, opens
   Settings > Models. On the phone Reconnect opens claude.ai on the Mac and a terminal action copies its
-  command. A message then says to go on at the Mac, in the morning brief in place of the button
+  command. A message then says to go on at the Mac, in the morning brief in place of the button and in the Status sheet under
+  the row
 - **Sign in** on the desktop: Claude shows Open page and Copy link, with which browser to open it in: the browser approves the account
   it is already signed in to, so nothing opens on its own. The page then shows a code to paste in the row. For Codex its
   page opens at once and asks for the code the row shows, and the row asks the server if it went through when the window becomes active again,
