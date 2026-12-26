@@ -38,27 +38,6 @@ pub fn given<'a>(facts: &'a [Row], profile: &str) -> (Vec<&'a Row>, usize) {
     (all, left)
 }
 
-// The line under the page's title, for the profiles shown. A contested memory reaches no chat.
-pub fn reach_line(facts: &[Row], profiles: &[&str]) -> Option<String> {
-    let (mut n, mut left) = (0, 0);
-    for p in profiles {
-        let (got, out) = given(facts, p);
-        n += got.len();
-        let contested = |f: &&Row| {
-            let current = page_of(f).is_none() && link(f, "superseded_by").is_none();
-            current && text(f, "profile") == *p && link(f, "contested").is_some()
-        };
-        left += out + live(facts).filter(contested).count();
-    }
-    match (n + left, left) {
-        (0, _) => None,
-        (1, 0) => Some("It reaches new chats".into()),
-        (1, _) => Some("It does not reach new chats".into()),
-        (all, 0) => Some(format!("All {all} reach new chats")),
-        (all, _) => Some(format!("{n} of {all} reach new chats")),
-    }
-}
-
 pub fn is_said(f: &Row) -> bool {
     text(f, "id").starts_with("said:")
 }
@@ -87,9 +66,14 @@ pub struct Learned {
 }
 
 impl Learned {
-    pub fn line(&self) -> String {
-        let what = if self.asks { "Wants to remember" } else { "Remembered" };
-        format!("{what}: {}", text(&self.fact, "text"))
+    pub fn head(&self) -> &'static str {
+        if self.asks {
+            "May every new chat remember this?"
+        } else if link(&self.fact, "replaces").is_some() {
+            "Remembered. It replaces an older one."
+        } else {
+            "Remembered."
+        }
     }
 }
 

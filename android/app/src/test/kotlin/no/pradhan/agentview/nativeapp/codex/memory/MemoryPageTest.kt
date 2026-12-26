@@ -44,6 +44,7 @@ class MemoryPageTest {
 
     @Test fun eachActionWritesItsStateAndUndoPutsItBack() {
         val undos = ArrayList<() -> Unit>()
+        val back = ArrayList<String>()
         val store = CodexStore(
             CoroutineScope(Dispatchers.Unconfined),
             { _, _ -> error("offline") },
@@ -51,7 +52,7 @@ class MemoryPageTest {
             { true },
             {}
         )
-        val ops = MemoryOps(store, { _, undo -> undos += undo!! }) { NOW }
+        val ops = MemoryOps(store, { _, undo -> undos += undo!! }, { NOW }) { back += it }
         fun check(start: Row, act: (Row) -> Unit, vararg want: Pair<String, Any?>) {
             store.add(start)
             act(start)
@@ -63,12 +64,12 @@ class MemoryPageTest {
         val said = fact("said:a", "text" to "a", "at" to 5, "state" to "live")
         check(said, ops::undoSaved, "state" to "rejected", "reject_reason" to "Undone", "decided_at" to "$NOW")
         check(said, ops::pin, "pinned" to "$NOW")
-        check(said, ops::retire, "state" to "retired")
-        check(said, ops::confirm, "at" to "$NOW")
+        check(said, ops::retire, "state" to "retired", "doubt" to """{"settled":$NOW}""")
         check(said, { ops.edit(it, "b") }, "text" to "b")
         check(fact("r", "state" to "retired"), ops::restore, "state" to null)
         check(fact("p", "state" to "proposed"), ops::approve, "state" to "live")
         check(fact("q", "state" to "proposed"), ops::reject, "state" to "rejected", "reject_reason" to null)
+        assertEquals(listOf("work:p", "work:q"), back)
     }
 
     @Test fun aChangeOfAPinnedMemoryStaysPinned() {

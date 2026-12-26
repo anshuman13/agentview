@@ -135,7 +135,14 @@ impl Page {
     fn stands_alone(self) -> bool {
         matches!(
             self,
-            Page::Finance | Page::Travel | Page::Usage | Page::Sketches | Page::Settings | Page::Mcp | Page::Design
+            Page::Memory
+                | Page::Finance
+                | Page::Travel
+                | Page::Usage
+                | Page::Sketches
+                | Page::Settings
+                | Page::Mcp
+                | Page::Design
         )
     }
 
@@ -234,9 +241,8 @@ pub struct Sidebar {
     beside: bool,
     // The workspace pane (Explorer, Search or Source Control) the shell puts in the panel for workspace pages.
     pub pane: Option<AnyView>,
-    // The Pull requests page's own list, and Memory's, in place of the chats while the page shows.
+    // The Pull requests page's own list, in place of the chats while the page shows.
     pub pulls: Option<AnyView>,
-    pub memory: Option<AnyView>,
     // The Board's tasks, while one of them is open.
     pub board: Option<AnyView>,
     workspace: Entity<WorkspaceView>,
@@ -431,7 +437,6 @@ impl Sidebar {
             beside: false,
             pane: None,
             pulls: None,
-            memory: None,
             board: None,
             workspace,
             bin: Vec::new(),
@@ -648,7 +653,7 @@ impl Sidebar {
             self.view = View::Codex;
             self.ws_panel = page.has_board() && self.board.is_some();
         }
-        if page.is_workspace() || matches!(page, Page::Memory | Page::GitHub) {
+        if page.is_workspace() || page == Page::GitHub {
             self.ws_panel = true;
             self.shown = true;
         }
@@ -717,10 +722,9 @@ impl Sidebar {
         cx.notify();
     }
 
-    // The page's own list: the workspace pane, Memory's, the pull requests or the Board's tasks.
+    // The page's own list: the workspace pane, the pull requests or the Board's tasks.
     fn own_pane(&self) -> Option<&AnyView> {
         match self.page {
-            Page::Memory => self.memory.as_ref(),
             Page::GitHub => self.pulls.as_ref(),
             Page::Board | Page::Projects => self.board.as_ref(),
             p if p.is_workspace() => self.pane.as_ref(),

@@ -157,6 +157,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 ### Mordin pieces
 
 `theme/kit.rs` holds the pieces Mordin's pages are built from. Use them for a new page before writing one.
+`theme/press.rs` has the button that answers a question: filled, outlined or plain, and grey while it rests.
 
 | Piece | Use |
 | --- | --- |

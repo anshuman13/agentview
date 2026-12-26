@@ -71,7 +71,12 @@ private const val TITLE_LINES = 2
 private const val TICK_CORNER = 25
 private const val COMPLETE = "Complete"
 private val RowTitle = Type.body.copy(fontWeight = FontWeight.Medium)
-private val PageTitle = Type.title.copy(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
+internal val PageTitle = Type.title.copy(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
+
+// The memory a page or a card asks about, in a card beside another one, and in a chat.
+val AskedText = Type.title.copy(fontSize = 21.sp, lineHeight = 29.sp)
+val AskedInCard = Type.title.copy(fontSize = 18.sp, lineHeight = 25.sp)
+val AskedInChat = Type.body.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium)
 private val GroupTitle = Type.callout.copy(fontWeight = FontWeight.SemiBold)
 
 // The size of a time's text at the normal text size, in dp.

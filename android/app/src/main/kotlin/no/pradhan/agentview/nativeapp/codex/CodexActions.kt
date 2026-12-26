@@ -15,7 +15,7 @@ private val UNROLL = mapOf<String, Any?>("rolls" to null, "rolled_from" to null)
 // A reschedule to a future day starts over, so it clears the rollover history.
 fun unrollFor(at: Long?, now: Long): Map<String, Any?> = if (at != null && at >= dayEnd(now)) UNROLL else emptyMap()
 
-private fun Row.col(k: String): Any? = if (k == "deleted") deleted else f[k]
+internal fun Row.col(k: String): Any? = if (k == "deleted") deleted else f[k]
 
 // After this many moves the hub leaves a task alone, and it waits for your answer.
 private const val STALE_ROLLS = 3

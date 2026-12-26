@@ -52,6 +52,8 @@ export const TABLES: Record<string, string[]> = {
     'decided_at',
     'reject_reason',
     'pinned',
+    // What speaks against a memory and what you answered (shared/wiki/doubt.ts).
+    'doubt',
   ],
   pages: ['title', 'section', 'summary', 'sort', 'state'],
   meetings: [

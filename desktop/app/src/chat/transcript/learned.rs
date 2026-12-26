@@ -1,21 +1,23 @@
-// The line under the newest finished turn that says what the chat taught Memory: saved already, with Undo, or waiting
-// for Approve or Reject. It comes from the hub copy by the chat's session id and goes when the next turn starts.
+// The card under the newest finished turn with one memory of the chat: it waits for Approve or Reject, or is saved with
+// Undo. It comes from the hub copy by the chat's session id and goes when the next turn starts.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::text;
 use serde_json::{Value, json};
 
 use crate::hub::Hub;
+use crate::hub::memory::ask::{approved, more_wait};
 use crate::hub::memory::rules::{Learned, learned, undone};
 use crate::hub::rows::key;
 use crate::hub::undo::{Change, Note};
-use crate::hub::wiki::desk::struck;
-use crate::hub::wiki::rules::{approve_changes, reject_changes, replaced_claim};
+use crate::hub::wiki::OpenMemory;
+use crate::hub::wiki::rules::{page_of, proposals, reject_changes, replaced_claim};
 use crate::protocol::ChatEvent;
 use crate::store::{Changed, Chats, Store};
-use crate::theme::rest::{Rest, unless};
+use crate::theme::press::{Look, press};
+use crate::theme::rest::Rest;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, tokens};
 use crate::time::now_ms;
 
 // The chat's session id, when your message that began its newest turn was sent, and whether that turn runs.
@@ -47,31 +49,34 @@ impl Turn {
     }
 }
 
-struct Line {
-    learned: Learned,
-    // The memory it would replace.
-    old: Option<String>,
-}
-
-#[derive(Clone, Copy)]
-enum Act {
-    Undo,
-    Approve,
-    Reject,
+// What you did with the memory on the card.
+struct Answered {
+    fact: String,
+    // Its words, for one that is remembered.
+    kept: Option<String>,
+    replaced: bool,
+    note: Note,
 }
 
 pub struct LearnedLine {
     hub: Entity<Hub>,
     turn: Turn,
-    // The hub copy the lines were read from.
+    // The hub copy the card was read from.
     rev: u64,
-    lines: Vec<Line>,
-    // What the last button did, with its Undo.
-    note: Note,
-    // The lines moved just now, so another one can be under the pointer.
+    learned: Option<Learned>,
+    // The memory it takes the place of.
+    old: Option<String>,
+    // How many others wait in Memory.
+    more: usize,
+    answered: Option<Answered>,
+    // The one that Undo brought back.
+    first: Option<String>,
+    // Another memory came up just now, so its buttons can be under the pointer.
     rest: Rest,
     _subs: [Subscription; 2],
 }
+
+impl EventEmitter<OpenMemory> for LearnedLine {}
 
 impl LearnedLine {
     pub fn new(store: &Entity<Store>, hub: Entity<Hub>, cx: &mut Context<Self>) -> Self {
@@ -84,7 +89,8 @@ impl LearnedLine {
                 let turn = Turn::of(chats);
                 if turn != l.turn {
                     l.turn = turn;
-                    l.note.clear();
+                    l.answered = None;
+                    l.first = None;
                     l.read(cx);
                 }
             }),
@@ -98,137 +104,201 @@ impl LearnedLine {
             hub,
             turn: Turn::default(),
             rev: 0,
-            lines: Vec::new(),
-            note: Note::default(),
+            learned: None,
+            old: None,
+            more: 0,
+            answered: None,
+            first: None,
             rest: Rest::default(),
             _subs: subs,
         }
     }
 
     pub fn shows(&self) -> bool {
-        !self.turn.running && (!self.lines.is_empty() || self.note.text.is_some())
+        !self.turn.running && (self.learned.is_some() || self.answered.is_some())
     }
 
+    // One that asks goes before one that is saved, and the newest saved one before the others.
     fn read(&mut self, cx: &mut Context<Self>) {
         let hub = self.hub.read(cx);
         self.rev = hub.rev;
         let facts = hub.rows("facts");
-        let line = |l: Learned| Line {
-            old: replaced_claim(&l.fact, facts)
-                .filter(|_| l.asks)
-                .map(|f| text(f, "text").to_string()),
-            learned: l,
-        };
-        let lines = learned(facts, &self.turn.chat, self.turn.at, self.turn.running);
-        let lines: Vec<Line> = lines.into_iter().map(line).collect();
-        let ids = |lines: &[Line]| -> Vec<_> { lines.iter().map(|l| (key(&l.learned.fact), l.learned.asks)).collect() };
-        if ids(&lines) != ids(&self.lines) {
+        let mut all = learned(facts, &self.turn.chat, self.turn.at, self.turn.running);
+        let at = all
+            .iter()
+            .position(|l| Some(key(&l.fact)) == self.first)
+            .or_else(|| all.iter().position(|l| l.asks))
+            .or(all.len().checked_sub(1));
+        let next = at.map(|i| all.swap_remove(i));
+        let id = |l: &Option<Learned>| l.as_ref().map(|l| (key(&l.fact), l.asks));
+        let on = self.answered.as_ref().map(|a| a.fact.clone());
+        let on = on.or_else(|| next.as_ref().map(|l| key(&l.fact)));
+        let waits = proposals(facts).into_iter().filter(|f| page_of(f).is_none());
+        let more = waits.filter(|f| Some(key(f)) != on).count();
+        let old = next.as_ref().and_then(|l| replaced_claim(&l.fact, facts));
+        let old = old.map(|f| text(f, "text").to_owned());
+        let had = self.shows();
+        if id(&next) != id(&self.learned) {
             self.rest.start(cx);
         }
-        let had = self.shows() || !self.lines.is_empty();
-        self.lines = lines;
+        (self.learned, self.old, self.more) = (next, old, more);
         if had || self.shows() {
             cx.notify();
         }
     }
 
-    fn act(&mut self, i: usize, act: Act, cx: &mut Context<Self>) {
+    // Approves or keeps out the one that asks, or takes back the one that is saved.
+    fn answer(&mut self, yes: bool, cx: &mut Context<Self>) {
         if self.rest.now(cx) {
             return;
         }
-        let Some(l) = self.lines.get(i) else { return };
-        let (fact, now) = (l.learned.fact.clone(), now_ms());
-        let hub = self.hub.read(cx);
-        let (pages, facts) = (hub.rows("pages"), hub.rows("facts"));
-        let what = text(&fact, "text");
-        let (changes, done): (Vec<Change>, String) = match act {
-            Act::Undo => (vec![undone(&fact, now)], format!("Removed from Memory: {what}")),
-            Act::Approve => (approve_changes(&fact, pages, facts, now), format!("Remembered: {what}")),
-            Act::Reject => (
-                reject_changes(std::slice::from_ref(&fact), pages, facts, None, now),
-                format!("Rejected: {what}"),
-            ),
+        let Some(Learned { fact, asks }) = &self.learned else {
+            return;
         };
-        self.note.say(done, changes.clone());
+        let (fact, now) = (fact.clone(), now_ms());
+        let facts = self.hub.read(cx).rows("facts");
+        let changes: Vec<Change> = match (asks, yes) {
+            (true, true) => approved(&fact, None, facts, now),
+            (true, false) => reject_changes(std::slice::from_ref(&fact), &[], facts, None, now),
+            (false, _) => vec![undone(&fact, now)],
+        };
+        let mut note = Note::default();
+        note.say("", changes.clone());
+        self.answered = Some(Answered {
+            fact: key(&fact),
+            kept: yes.then(|| text(&fact, "text").to_owned()),
+            replaced: yes && self.old.is_some(),
+            note,
+        });
         self.hub.update(cx, |h, cx| h.apply(&changes, cx));
         cx.notify();
     }
 
-    // What the shown Undo of the last button does, also for ⌘Z.
+    // Undo of the answer, also for ⌘Z.
     pub fn take_back(&mut self, cx: &mut Context<Self>) {
-        if !self.shows() || !self.note.can_undo() {
+        if !self.shows() {
             return;
         }
-        self.note.close(true, &self.hub, cx);
-        cx.notify();
+        if let Some(mut a) = self.answered.take() {
+            self.first = Some(a.fact);
+            a.note.close(true, &self.hub, cx);
+            cx.notify();
+        }
+    }
+
+    // What the card says over the memory.
+    fn head(&self) -> &'static str {
+        match (&self.answered, &self.learned) {
+            (Some(a), _) if a.kept.is_none() => "Not remembered.",
+            (Some(a), _) if a.replaced => "Remembered. It replaces an older one.",
+            (Some(_), _) => "Remembered.",
+            (None, Some(l)) => l.head(),
+            (None, None) => "",
+        }
+    }
+
+    fn words(&self) -> Option<&str> {
+        match &self.answered {
+            Some(a) => a.kept.as_deref(),
+            None => self.learned.as_ref().map(|l| text(&l.fact, "text")),
+        }
+    }
+
+    // The words it takes the place of, while it asks.
+    fn asks_over(&self) -> Option<&str> {
+        let asks = self.answered.is_none() && self.learned.as_ref().is_some_and(|l| l.asks);
+        self.old.as_deref().filter(|_| asks)
     }
 
     pub fn bridge_state(&self) -> Value {
         json!({
-            "lines": self.lines.iter().map(|l| l.learned.line()).collect::<Vec<_>>(),
-            "note": self.note.text,
+            "head": self.head(),
+            "text": self.words(),
+            "old": self.asks_over(),
+            "more": more_wait(self.more),
             "shown": self.shows(),
         })
     }
 
-    fn line_el(&self, i: usize, l: &Line, c: &Colors, cx: &mut Context<Self>) -> Div {
+    fn buttons_el(&self, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let rests = self.rest.now(cx);
-        let button = |label: &'static str, act: Act, cx: &mut Context<Self>| {
-            let name = format!("learned-{label}-{i}");
-            let button = kit::button(SharedString::from(name.clone()), label, c).debug_selector(|| name);
-            unless(rests, button, |b| {
-                b.on_click(cx.listener(move |l, _, _, cx| l.act(i, act, cx)))
+        if self.answered.is_none()
+            && let Some(l) = self.learned.as_ref().filter(|l| l.asks)
+        {
+            let k = key(&l.fact);
+            return vec![
+                press(
+                    "learned-approve",
+                    "Approve",
+                    Look::Outlined,
+                    rests,
+                    c,
+                    cx,
+                    |l, _, cx| {
+                        l.answer(true, cx);
+                    },
+                ),
+                press("learned-reject", "Reject", Look::Outlined, rests, c, cx, |l, _, cx| {
+                    l.answer(false, cx);
+                }),
+                press("learned-open", "Open", Look::Plain, rests, c, cx, move |_, _, cx| {
+                    cx.emit(OpenMemory(k.clone()));
+                }),
+            ];
+        }
+        let done = self.answered.is_some();
+        let undo = press("learned-undo", "Undo", Look::Outlined, rests, c, cx, move |l, _, cx| {
+            if done {
+                l.take_back(cx);
+            } else {
+                l.answer(false, cx);
+            }
+        });
+        let more = more_wait(self.more).map(|t| {
+            press("learned-more", t, Look::Plain, false, c, cx, |_, _, cx| {
+                cx.emit(OpenMemory(String::new()));
             })
-        };
-        let buttons = if l.learned.asks {
-            vec![button("Reject", Act::Reject, cx), button("Approve", Act::Approve, cx)]
-        } else {
-            vec![button("Undo", Act::Undo, cx)]
-        };
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_2)
-            .child(row(l.learned.line(), buttons, c))
-            .children(l.old.as_ref().map(|t| struck(t, "Replaces", c).pl(px(22.))))
+        });
+        [undo].into_iter().chain(more).collect()
     }
-}
-
-fn row(said: String, buttons: Vec<Stateful<Div>>, c: &Colors) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_8)
-        .child(kit::icon("lightbulb", px(14.), c.fg_muted))
-        .child(div().flex_1().min_w_0().child(said))
-        .child(div().flex().flex_none().gap(tokens::SPACE_6).children(buttons))
 }
 
 impl Render for LearnedLine {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let note = self.note.text.clone().map(|t| {
-            let undo = self.note.can_undo().then(|| {
-                kit::button("learned-back", "Undo", &c)
-                    .debug_selector(|| "learned-back".into())
-                    .on_click(cx.listener(|l, _, _, cx| l.take_back(cx)))
-            });
-            row(t, undo.into_iter().collect(), &c)
+        let buttons = self.buttons_el(&c, cx);
+        let old = self.asks_over().map(|t| {
+            div()
+                .mb(px(10.))
+                .child(div().text_color(c.fg_muted).child("In place of"))
+                .child(div().text_color(c.fg).child(t.to_owned()))
         });
-        let lines: Vec<Div> = (0..self.lines.len())
-            .map(|i| self.line_el(i, &self.lines[i], &c, cx))
-            .collect();
+        let card = div()
+            .flex()
+            .flex_col()
+            .pt(px(14.))
+            .border_t_1()
+            .border_color(c.border)
+            .child(div().text_color(c.fg_muted).child(self.head()))
+            .children(self.words().map(|t| {
+                div()
+                    .mt(tokens::SPACE_2)
+                    .mb(px(10.))
+                    .text_size(px(15.))
+                    .line_height(px(22.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.fg_strong)
+                    .child(t.to_owned())
+            }))
+            .children(old)
+            .when(self.words().is_none(), |d| d.gap(tokens::SPACE_4))
+            .child(div().flex().flex_wrap().gap(tokens::SPACE_8).children(buttons));
         // Drawn from the cache, a root without a width would shrink to its text and its buttons would move.
         div()
             .w_full()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_6)
-            .px(tokens::SPACE_24)
-            .pb(tokens::SPACE_8)
+            .px(tokens::SPACE_16)
+            .pb(tokens::SPACE_16)
             .text_size(tokens::TEXT_SMALL)
-            .text_color(c.fg_muted)
-            .children(lines)
-            .children(note)
+            .child(card)
     }
 }

@@ -29,12 +29,6 @@ sealed interface Need {
         override val key get() = taskKey(row)
         override val at get() = row.madeAt
     }
-
-    // A memory that waits for your OK. The Memory page goes through these; the thread leaves them out.
-    data class Claim(val fact: Row) : Need {
-        override val key get() = "claim:${fact.key}"
-        override val at get() = fact.long("at") ?: 0L
-    }
 }
 
 private fun taskKey(r: Row) = taskKey(r.key)

@@ -21,7 +21,6 @@ fun needTitle(n: Need) = when (n) {
     is Need.Chat -> n.chat.title.ifBlank { UNTITLED }
     is Need.Ask -> withoutEstimate(shownTitle(n.row))
     is Need.Confirm -> withoutEstimate(shownTitle(n.row))
-    is Need.Claim -> n.fact.str("text").orEmpty()
 }
 
 // What the chat asks or why its run waits, on one line.
@@ -46,7 +45,6 @@ fun needWhere(n: Need, now: Long, titles: (String) -> String?): String = when (n
         joined(who, askPlace(n.row), agoShort(n.at, now, " ago"))
     }
     is Need.Confirm -> joined(TO_CONFIRM, originOf(n.row, titles), agoShort(n.at, now, " ago"))
-    is Need.Claim -> joined("Wants to remember", agoShort(n.at, now, " ago"))
 }
 
 // When a meeting that is on or starts within the hour is: "Now, until 22:35" or "In 12 min, until 22:35".

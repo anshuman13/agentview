@@ -42,35 +42,49 @@ fn a_chat_says_what_it_learned(cx: &mut TestAppContext) {
         row.extend(obj(json!({ "state": state, "added_by": "claude:s1" })));
         Change::added("facts", row, json!({}))
     };
+    let replaces = |mut c: Change, id: &str| {
+        c.row.insert("replaces".into(), json!(id));
+        c
+    };
     let facts = [
         fact("said:a", "live", "Use pnpm", 2000),
-        fact("learn:b", "proposed", "Never use npm", 3000),
+        replaces(fact("learn:b", "proposed", "Never use npm", 3000), "said:a"),
     ];
     hub.update(cx, |h, cx| h.apply(&facts, cx));
     cx.run_until_parked();
-    let (saved, asks) = ("Remembered: Use pnpm", "Wants to remember: Never use npm");
-    assert_eq!(state(&shell, cx)["learned"]["lines"], json!([saved, asks]));
-
-    press("learned-Undo-0", cx);
-    let s = &state(&shell, cx)["learned"];
-    assert_eq!(
-        (&s["lines"], &s["note"]),
-        (&json!([asks]), &json!("Removed from Memory: Use pnpm"))
-    );
-    press("learned-back", cx);
-    assert_eq!(state(&shell, cx)["learned"]["lines"], json!([saved, asks]));
-    press("learned-Approve-1", cx);
-    let s = &state(&shell, cx)["learned"];
-    assert_eq!(
-        (&s["lines"], &s["note"]),
-        (&json!([saved]), &json!("Remembered: Never use npm"))
-    );
+    let card = |cx: &mut VisualTestContext| {
+        let s = &state(&shell, cx)["learned"];
+        json!([s["head"], s["text"], s["old"], s["more"]])
+    };
+    let asks = json!([
+        "May every new chat remember this?",
+        "Never use npm",
+        "Use pnpm",
+        Value::Null
+    ]);
+    // One at a time: the one that asks first, with what it takes the place of.
+    assert_eq!(card(cx), asks);
+    press("learned-approve", cx);
+    let kept = json!([
+        "Remembered. It replaces an older one.",
+        "Never use npm",
+        Value::Null,
+        Value::Null
+    ]);
+    assert_eq!(card(cx), kept);
+    press("learned-undo", cx);
+    assert_eq!(card(cx), asks);
+    let other = fact("learn:c", "proposed", "Keep it short", 500);
+    hub.update(cx, |h, cx| h.apply(&[other], cx));
+    cx.run_until_parked();
+    press("learned-reject", cx);
+    let more = "One more waits in Memory";
+    assert_eq!(card(cx), json!(["Not remembered.", Value::Null, Value::Null, more]));
+    press("learned-more", cx);
+    assert_eq!(state(&shell, cx)["page"], "memory");
+    assert_eq!(state(&shell, cx)["memory"]["asks"], "suggested:work:learn:c");
 
     let next = json!({ "kind": "user", "id": "u2", "text": "And now", "at": 4000 });
     chat(&json!([sent, next]), true, &shell, cx);
-    let s = &state(&shell, cx)["learned"];
-    assert_eq!(
-        (&s["lines"], &s["note"], &s["shown"]),
-        (&json!([]), &Value::Null, &json!(false))
-    );
+    assert_eq!(state(&shell, cx)["learned"]["shown"], false);
 }

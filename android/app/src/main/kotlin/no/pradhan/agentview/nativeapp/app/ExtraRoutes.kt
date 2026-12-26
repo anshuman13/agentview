@@ -79,7 +79,7 @@ private fun jobTitle(route: String, st: CodexState) =
     st.jobs.firstOrNull { it.key == keyOf(route) && !it.deleted }?.let(::jobName) ?: "Job"
 
 // "wiki:memory", ending in #<id> to open one: the Memory page under More, not a page of the Mordin tab.
-private const val MEMORY_ROUTE = "wiki:memory"
+internal const val MEMORY_ROUTE = "wiki:memory"
 
 fun isMemoryRoute(route: String) = route.substringBefore('#') == MEMORY_ROUTE
 

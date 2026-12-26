@@ -30,10 +30,15 @@ export const WIKI_RULES = [
 ].join(' ');
 
 // The profile's approved Memory claims for the system text, pinned first, then newest. It reads what the hub mirror holds and pulls
-// again for the next chat, so a hub that is down never delays a chat start.
+// again for the next chat, so a hub that is down never delays a chat start. The hub counts what the chat was given.
 export function preferencesText(cwd: string): string {
   void hubRows('facts').catch(() => undefined);
-  const { given, left } = givenPreferences(mirrored('facts') as (HubRow & Preference)[], profileOf(cwd));
+  const profile = profileOf(cwd);
+  const { given, left } = givenPreferences(mirrored('facts') as (HubRow & Preference)[], profile);
+  hubUsed(
+    profile,
+    given.map((r) => r.id),
+  );
   const lines = given.map((r) => preferenceLine(r.text as string));
   if (left) lines.push(`${left} more: use wiki_search`);
   return lines.length ? `The user's approved preferences:\n${lines.join('\n')}` : '';

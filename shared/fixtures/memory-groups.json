@@ -1,7 +1,6 @@
 [
   {
-    "name": "each memory is in one group: waiting newest first, yours with pinned first, old ones oldest first",
-    "now": 20000000000,
+    "name": "each memory is in one group: waiting newest first, yours with pinned first",
     "query": "",
     "facts": [
       { "id": "new", "at": 19000000000 },
@@ -28,15 +27,13 @@
     ],
     "expected": {
       "waiting": ["asked-later", "asked"],
-      "yours": ["pinned-newer", "pinned", "newer", "new", "old-but-used"],
-      "stale": ["older-pinned", "old"],
+      "yours": ["pinned-newer", "pinned", "older-pinned", "newer", "new", "old", "old-but-used"],
       "projects": ["/x/Apple", "/a/mango", "/w/zebra"],
       "retired": ["retired-later", "retired"]
     }
   },
   {
     "name": "one search covers claims, folders and files",
-    "now": 20000000000,
     "query": " Rebase  first ",
     "facts": [
       { "id": "hit", "text": "First pull, then rebase", "at": 19000000000 },
@@ -52,18 +49,16 @@
     ],
     "expected": {
       "waiting": ["waiting"],
-      "yours": ["hit"],
-      "stale": ["old"],
+      "yours": ["hit", "old"],
       "projects": ["/w/first-rebase", "/w/shop"],
       "retired": ["gone"]
     }
   },
   {
     "name": "nothing to show leaves every group empty",
-    "now": 20000000000,
     "query": "",
     "facts": [],
     "folders": [],
-    "expected": { "waiting": [], "yours": [], "stale": [], "projects": [], "retired": [] }
+    "expected": { "waiting": [], "yours": [], "projects": [], "retired": [] }
   }
 ]

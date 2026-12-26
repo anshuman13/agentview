@@ -70,8 +70,8 @@ import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
 import no.pradhan.agentview.nativeapp.chat.foldRows
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
-import no.pradhan.agentview.nativeapp.codex.memory.Learned
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
+import no.pradhan.agentview.nativeapp.codex.memory.LearnedTurn
 import no.pradhan.agentview.nativeapp.codex.memory.rememberLearned
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
@@ -297,7 +297,7 @@ fun Transcript(
     }
 }
 
-private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, away: List<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit, learned: List<Learned>) {
+private fun LazyListScope.transcriptRows(hub: Hub, view: ChatView, list: List<FoldRow>, newKey: String?, away: List<String>, chatId: String, cwd: String, running: Boolean, canRewind: Boolean, canFork: Boolean, fresh: FreshReplies, aloud: ReadAloud, onOpenAgent: (String) -> Unit, onOpenSteps: (String) -> Unit, learned: LearnedTurn) {
     // Fields that keep their identity while a reply streams, so the rows do not capture the view, which does not.
     val days = view.days
     val docCards = view.docCards

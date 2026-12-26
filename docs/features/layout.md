@@ -17,7 +17,7 @@ bottom, and the terminal opens over it.
 - **Activity bar**: the sidebar toggle, then Mordin, Explorer, Source control, GitHub pull requests, Sessions and
   Workspace, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the
   icons move closer, and in a very low one the part above Settings scrolls. No page is a web view; only the Sketches preview is
-- **Pages without a list** (Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
+- **Pages without a list** (Memory, Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
   they show, and it comes back on the next page
 - **One icon is selected**: the page's own, else the one of the open list. Sessions and Workspace open the chat with their
   list, but beside the editor they change only the list; Mordin opens Home. A second click closes the list, and on

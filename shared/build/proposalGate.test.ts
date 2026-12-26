@@ -11,6 +11,7 @@ type Case = {
   text: string;
   source: string;
   onPage: boolean;
+  rule?: boolean;
   expected: string | null;
 };
 const cases = JSON.parse(readFileSync(path.join(__dirname, '..', 'fixtures', 'proposal-gate.json'), 'utf8')) as Case[];
@@ -18,7 +19,9 @@ const rows = (h: Case['history']) => h.map((r, i) => ({ ...r, updated_at: i + 1 
 
 describe('gateProposal', () => {
   each('cases', cases, (c) =>
-    expect<unknown>(gateProposal(c.text, c.source, c.onPage, decisionHistory(rows(c.history)))).toBe(c.expected),
+    expect<unknown>(gateProposal(c.text, c.source, c.onPage, decisionHistory(rows(c.history)), c.rule)).toBe(
+      c.expected,
+    ),
   );
 
   it('keeps every rejection, so an old one still blocks a similar claim', () => {

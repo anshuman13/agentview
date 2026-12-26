@@ -1,22 +1,24 @@
-// How the Memory page draws. Overview: a card of rows for what waits and what is old, then what new chats get. A
-// profile: its memories, with the card that adds one. A row shows the memory over where it came from and when, with
-// the chat as a link; its actions show while it is hovered or has the keys.
+// All memories: one search and a filter over what new chats are told, what waits, the folders and what was retired. A row
+// shows the memory over where it came from and when, with the chat as a link; its actions show while it is hovered or
+// has the keys.
 use std::rc::Rc;
 
-use gpui_kit::component::input::{Input, InputState, Textarea};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 
+use super::ask::retired;
 use super::groups::{Folder, Groups, file_hit, name_of};
-use super::rules::{can_undo, chat_title, is_said, reach_line};
-use super::{Memory, OpenSession, Place};
+use super::page::COLUMN_W;
+use super::rules::{can_undo, chat_title, is_said};
+use super::{Filter, Memory, OpenSession, Place};
 use crate::format::plural;
-use crate::hub::long::{card_row, in_column};
+use crate::hub::long::card_row;
 use crate::hub::rows::key;
 use crate::hub::tasks::actions::profile_label;
 use crate::hub::wiki::claims::{chat_of, proposal_source, state};
 use crate::hub::wiki::rules::{contest_of, replaced_claim};
+use crate::shell::history::Top;
 use crate::theme::kit::Tip;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -25,20 +27,16 @@ use crate::time::{now_ms, when};
 
 const GAP: Pixels = px(24.);
 const INSET: Pixels = px(14.);
-const REACH: &str = "What new chats are told";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Group {
     Waiting,
     Yours,
-    Stale,
     Retired,
 }
 
 #[derive(Clone, Copy)]
 enum Item {
-    Draft,
-    Reach,
     Empty,
     Section(&'static str),
     Claim(Group, usize),
@@ -46,21 +44,13 @@ enum Item {
     Folders,
 }
 
-const REACHED: [&str; 2] = ["work", "personal"];
-
-fn reach_key(profile: &str) -> String {
-    format!("reach:{profile}")
-}
-
 fn folder_key(path: &str) -> String {
     format!("folder:{path}")
 }
 
-// What the row with this key opens; a memory opens nothing.
-pub fn place_of(k: &str) -> Option<Place> {
-    let reached = REACHED.into_iter().find(|p| reach_key(p) == k);
-    let folder = || k.strip_prefix("folder:").map(|path| Place::Folder(path.to_string()));
-    reached.map(Place::Profile).or_else(folder)
+// The folder that the row with this key opens; a memory opens nothing.
+pub fn folder_of(k: &str) -> Option<Place> {
+    k.strip_prefix("folder:").map(|path| Place::Folder(path.to_owned()))
 }
 
 // "Rules and 6 memory files" of a folder.
@@ -74,109 +64,87 @@ pub fn folder_line(f: &Folder) -> String {
     }
 }
 
-// "Work chats" or "Personal chats", with its icon in the side list.
-fn chats_of(profile: &str) -> (&'static str, &'static str) {
-    if profile == "personal" {
-        ("person", "Personal chats")
-    } else {
-        ("briefcase", "Work chats")
+const FILTERS: [Filter; 6] = [
+    Filter::All,
+    Filter::Work,
+    Filter::Personal,
+    Filter::Waiting,
+    Filter::Folders,
+    Filter::Retired,
+];
+
+impl Filter {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::All => "All",
+            Self::Work => "Work",
+            Self::Personal => "Personal",
+            Self::Waiting => "Waiting for you",
+            Self::Folders => "Folders",
+            Self::Retired => "Retired",
+        }
     }
 }
 
+fn in_page(row: impl IntoElement, above: Pixels) -> Div {
+    let row = div()
+        .w_full()
+        .max_w(COLUMN_W)
+        .mx_auto()
+        .px(px(32.))
+        .pt(above)
+        .child(row);
+    div().child(row)
+}
+
 impl Memory {
-    pub fn reach(&self, cx: &App) -> Option<String> {
-        let shown = self.profile().map_or_else(|| vec!["work", "personal"], |p| vec![p]);
-        reach_line(self.facts(cx), &shown)
-    }
-
-    pub fn head_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let search = field(kit::icon("search", px(14.), c.fg_muted), &self.search, &c).flex_1();
-        let (head, tools) = match self.profile() {
-            None => (kit::title_bar("Overview", None, &c), div().flex().child(search)),
-            Some(p) => {
-                let add = kit::primary("memory-add", "Add memory", "add", &c)
-                    .on_click(cx.listener(|m, _, window, cx| m.start_draft(window, cx)));
-                (
-                    kit::title_bar(profile_label(p), None, &c).child(add),
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(tokens::SPACE_8)
-                        .child(search)
-                        .child(self.kind_el(cx)),
-                )
-            }
+    // The title, the search and the filter over the list.
+    pub(super) fn list_page(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
+        let search = kit::search(&self.search, c).flex_1();
+        let tools = div()
+            .flex()
+            .items_center()
+            .gap(tokens::SPACE_8)
+            .child(search)
+            .child(self.filter_el(cx));
+        let head = div()
+            .flex()
+            .flex_col()
+            .gap(tokens::SPACE_8)
+            .child(kit::title("All memories", c))
+            .child(tools);
+        let list = self.list_el(cx);
+        // The edge the rows go under, once they do.
+        let edge = if self.list.at() == Top::default() {
+            transparent_black()
+        } else {
+            c.border_strong
         };
-        div().flex().flex_col().gap(GAP).child(head).child(tools)
+        let list = div().flex_1().min_h_0().border_t_1().border_color(edge).child(list);
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(in_page(head, px(32.)).flex_none().pb(tokens::SPACE_16))
+            .child(list)
+            .into_any_element()
     }
 
-    // Active or Retired.
-    fn kind_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn filter_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let me = cx.entity();
-        let entry = |label: &'static str, retired: bool| {
+        let entry = |f: Filter| {
             let me = me.clone();
-            let icon = if self.retired == retired { "check" } else { "blank" };
-            Entry::new(label, icon, move |_, cx| {
+            let icon = if self.filter == f { "check" } else { "blank" };
+            Entry::new(f.name(), icon, move |_, cx| {
                 me.update(cx, |m, cx| {
-                    m.retired = retired;
-                    m.drafting = false;
+                    m.filter = f;
+                    m.cursor = None;
                     m.list.top();
                     cx.notify();
                 });
             })
         };
-        let shown = if self.retired { "Retired" } else { "Active" };
-        menu::select(
-            "memory-kind",
-            shown,
-            Rc::new(vec![entry("Active", false), entry("Retired", true)]),
-        )
-    }
-
-    // The card that adds a memory.
-    fn draft_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let save = if self.draft.text(cx).trim().is_empty() {
-            kit::primary_off("memory-save", "Save", "check", &c)
-        } else {
-            kit::primary("memory-save", "Save", "check", &c)
-                .on_click(cx.listener(|m, _, window, cx| m.save_draft(window, cx)))
-        };
-        let cancel = kit::action("memory-cancel", "Cancel", "close", &c)
-            .on_click(cx.listener(|m, _, window, cx| m.close_draft(window, cx)));
-        kit::card(&c)
-            .bg(c.card)
-            .gap(tokens::SPACE_12)
-            .p(tokens::SPACE_16)
-            .child(Textarea::new(&self.draft.input))
-            .child(
-                foot("One fact, in a sentence. Never paste keys or passwords.", &c)
-                    .child(cancel)
-                    .child(save),
-            )
-    }
-
-    // How many memories new chats of each profile get.
-    fn reach_el(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let row = |p: &'static str| {
-            let (icon, title) = chats_of(p);
-            let line = reach_line(self.facts(cx), &[p]).unwrap_or_else(|| "Nothing remembered yet".into());
-            let k = reach_key(p);
-            kit::row(SharedString::from(format!("memory-reach-{p}")), &c)
-                .when(self.cursor.as_ref() == Some(&k), |d| kit::at(d, Some(&self.focus), &c))
-                .py(tokens::SPACE_12)
-                .child(kit::icon(icon, px(16.), c.fg_muted))
-                .child(kit::lines(title, Some(line), &c))
-                .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-                .on_click(cx.listener(move |m, _, window, cx| {
-                    m.cursor = Some(k.clone());
-                    m.go(Place::Profile(p), window, cx);
-                }))
-                .into_any_element()
-        };
-        kit::list(REACHED.map(row).into(), kit::LEAD_INSET, &c)
+        menu::select("memory-filter", self.filter.name(), Rc::new(FILTERS.map(entry).into()))
     }
 
     fn empty_el(&self, query: &str, c: &Colors, cx: &App) -> Div {
@@ -185,58 +153,56 @@ impl Memory {
             return div();
         }
         if !query.is_empty() {
-            let text = "Try fewer words, or look in another part of Memory.";
+            let text = "Try fewer words, or another filter.";
             return kit::empty_state("search", format!("Nothing matches “{query}”"), text, c);
         }
-        match self.profile() {
-            None => hub.empty_state(
+        let (icon, title, text) = match self.filter {
+            Filter::Waiting => (
                 "pass",
-                "No memories to review",
+                "No memory waits for you",
                 "What a chat wants to remember shows up here for your OK.",
-                c,
             ),
-            Some(_) if self.retired => hub.empty_state(
+            Filter::Retired => (
                 "archive",
                 "Nothing retired",
                 "A memory you retire is kept here, and chats no longer get it.",
-                c,
             ),
-            Some(_) => hub.empty_state(
+            Filter::Folders => (
+                "folder",
+                "No folders",
+                "A folder with rules or memory files shows up here.",
+            ),
+            _ => (
                 "lightbulb",
-                "Nothing remembered yet",
-                "Tell a chat how you like to work, or add a memory here.",
-                c,
+                "Nothing is remembered yet",
+                "Tell a chat how you like to work, or add a memory with the + on the page before.",
             ),
-        }
+        };
+        hub.empty_state(icon, title, text, c)
     }
 
     // Where a memory came from and when, with its chat as a link.
-    fn meta_el(&self, f: &Row, group: Group, cx: &mut Context<Self>) -> Div {
+    fn meta_el(&self, f: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let (at, now) = (num(f, "at"), now_ms());
         let mut parts: Vec<String> = Vec::new();
-        if self.profile().is_none() {
+        if self.filter.profile().is_none() {
             parts.push(profile_label(text(f, "profile")).into());
         }
         if num(f, "pinned") > 0 {
             parts.push("Pinned".into());
         }
-        if group == Group::Stale {
-            let months = (now - at) / (30 * 86_400_000);
-            parts.push(format!("Saved {} ago", plural(months as usize, "month")));
+        let from = if is_said(f) {
+            Some("You said it")
         } else {
-            let from = if is_said(f) {
-                Some("You said it")
-            } else {
-                match proposal_source(f) {
-                    Some("You") => Some("Added by you"),
-                    from => from,
-                }
-            };
-            parts.extend(from.map(str::to_string));
-            if at > 0 {
-                parts.push(when(at, now));
+            match proposal_source(f) {
+                Some("You") => Some("Added by you"),
+                from => from,
             }
+        };
+        parts.extend(from.map(str::to_string));
+        if at > 0 {
+            parts.push(when(at, now));
         }
         let contest = contest_of(f).map(|c| match c.note.as_str() {
             "" => format!("Contested by {}, so chats do not get it", c.by),
@@ -278,20 +244,11 @@ impl Memory {
         };
         let (a, b) = (f.clone(), f.clone());
         let rests = self.rest.now(cx);
-        let old = self.desk.similar(cx).get(&k).cloned();
-        let replace = old.filter(|_| group == Group::Waiting).map(|old| {
-            let row = f.clone();
-            btn("replace", "Replace")
-                .tip("Save it in place of the similar one")
-                .when(rests, |b| b.opacity(0.4))
-                .on_click(cx.listener(move |m, _, _, cx| m.replace(&row, &old, cx)))
-        });
-        let live = matches!(group, Group::Yours | Group::Stale);
-        let resolve = contest_of(f).filter(|_| live).map(|_| {
+        let resolve = contest_of(f).filter(|_| group == Group::Yours).map(|_| {
             let row = f.clone();
             btn("resolve", "Resolve").on_click(cx.listener(move |m, _, _, cx| m.act(cx, |d, cx| d.resolve(&row, cx))))
         });
-        let mut out: Vec<Stateful<Div>> = replace.into_iter().chain(resolve).collect();
+        let mut out: Vec<Stateful<Div>> = resolve.into_iter().collect();
         out.extend(match group {
             Group::Waiting => vec![
                 btn("reject", "Reject")
@@ -306,16 +263,6 @@ impl Memory {
                         cx.stop_propagation();
                         m.decide(&b, true, cx);
                     })),
-            ],
-            Group::Stale => vec![
-                btn("retire", "Retire").on_click(cx.listener(move |m, _, _, cx| {
-                    cx.stop_propagation();
-                    m.act(cx, |d, cx| d.set_state(&a, true, cx));
-                })),
-                btn("confirm", "Confirm").on_click(cx.listener(move |m, _, _, cx| {
-                    cx.stop_propagation();
-                    m.act(cx, |d, cx| d.confirm(&b, cx));
-                })),
             ],
             Group::Retired => vec![btn("restore", "Restore").on_click(cx.listener(move |m, _, _, cx| {
                 cx.stop_propagation();
@@ -343,7 +290,7 @@ impl Memory {
                 .tip(label)
         };
         let mut out = Vec::new();
-        if matches!(group, Group::Yours | Group::Stale) {
+        if group == Group::Yours {
             let (row, pinned) = (f.clone(), num(f, "pinned") > 0);
             out.push(
                 btn("pin", "pinned", if pinned { "Unpin" } else { "Pin to the top" })
@@ -358,7 +305,7 @@ impl Memory {
             let row = f.clone();
             out.push(
                 btn("retire", "archive", "Retire")
-                    .on_click(cx.listener(move |m, _, _, cx| m.act(cx, |d, cx| d.set_state(&row, true, cx)))),
+                    .on_click(cx.listener(move |m, _, _, cx| m.answer(vec![retired(&row, now_ms())], "Retired", cx))),
             );
         }
         out
@@ -446,7 +393,7 @@ impl Memory {
                             .items_end()
                             .gap_x(tokens::SPACE_12)
                             .gap_y(tokens::SPACE_8)
-                            .child(self.meta_el(f, group, cx).flex_1().min_w(px(160.)))
+                            .child(self.meta_el(f, cx).flex_1().min_w(px(160.)))
                             .children(buttons),
                     ),
             )
@@ -490,61 +437,43 @@ impl Memory {
         kit::failed(why, Some(retry), &c)
     }
 
-    // The page's rows from the top, each with its key.
+    // The list's rows from the top, each with its key. A search under All looks through everything.
     fn items(&self, g: &Groups, cx: &App) -> Vec<(Item, String)> {
-        let q = self.query(cx);
+        let everything = self.filter == Filter::All && !self.query(cx).is_empty();
         let mut items: Vec<(Item, String)> = vec![];
-        let (over, none) = (
-            self.profile().is_none(),
-            g.waiting.is_empty() && g.yours.is_empty() && g.stale.is_empty(),
-        );
-        if self.drafting {
-            items.push((Item::Draft, "draft".into()));
-        }
-        let empty = match (over, q.is_empty()) {
-            (true, true) => g.waiting.is_empty() && g.stale.is_empty(),
-            (true, false) => none && g.projects.is_empty() && g.retired.is_empty(),
-            (false, _) if self.retired => g.retired.is_empty(),
-            (false, _) => none,
-        };
-        if empty && !self.drafting {
-            items.push((Item::Empty, "empty".into()));
-        }
-        let mut add = |group: Group, title: &'static str, rows: &[Row]| {
-            if rows.is_empty() {
-                return;
+        let mut add = |on: bool, title: &'static str, rows: Vec<(Item, String)>| {
+            if (on || everything) && !rows.is_empty() {
+                if everything {
+                    items.push((Item::Section(title), title.into()));
+                }
+                items.extend(rows);
             }
-            items.push((Item::Section(title), title.into()));
-            let rows = rows.iter().enumerate();
-            items.extend(rows.map(|(i, f)| (Item::Claim(group, i), key(f))));
         };
-        // A profile says how many of its memories wait on Overview, in the side list.
-        if over {
-            add(Group::Waiting, "Needs your OK", &g.waiting);
-        }
-        let live = over || !self.retired;
-        if live && !(over && q.is_empty()) {
-            add(Group::Yours, "Remembered", &g.yours);
-        }
-        if live {
-            add(Group::Stale, "Still true?", &g.stale);
-        }
-        if if over { !q.is_empty() } else { self.retired } {
-            add(Group::Retired, "Retired", &g.retired);
-        }
-        // After what waits for an answer.
-        if over && q.is_empty() && !self.hub.read(cx).unread() {
-            items.push((Item::Section(REACH), "reach-label".into()));
-            items.push((Item::Reach, "reach".into()));
-        }
-        let folders = &self.folders;
-        if over && !q.is_empty() && !g.projects.is_empty() {
-            items.push((Item::Section("Projects"), "Projects".into()));
-            let rows = g.projects.iter().enumerate();
-            items.extend(rows.map(|(i, f)| (Item::Folder(i), folder_key(&f.path))));
-        }
-        if over && (folders.error.is_some() || !folders.loaded) {
+        let claims = |group: Group, rows: &[Row]| {
+            let rows = rows.iter().enumerate();
+            rows.map(|(i, f)| (Item::Claim(group, i), key(f))).collect::<Vec<_>>()
+        };
+        let folders = g.projects.iter().enumerate();
+        let folders = folders.map(|(i, f)| (Item::Folder(i), folder_key(&f.path))).collect();
+        add(
+            self.filter == Filter::Waiting,
+            "Waiting for you",
+            claims(Group::Waiting, &g.waiting),
+        );
+        let told = matches!(self.filter, Filter::All | Filter::Work | Filter::Personal);
+        add(told, "Remembered", claims(Group::Yours, &g.yours));
+        add(self.filter == Filter::Folders, "Folders", folders);
+        add(
+            self.filter == Filter::Retired,
+            "Retired",
+            claims(Group::Retired, &g.retired),
+        );
+        let reads = everything || self.filter == Filter::Folders;
+        if reads && (self.folders.error.is_some() || !self.folders.loaded) {
             items.push((Item::Folders, "folders".into()));
+        }
+        if items.is_empty() {
+            items.push((Item::Empty, "empty".into()));
         }
         items
     }
@@ -555,7 +484,6 @@ impl Memory {
         items
             .flat_map(|(item, k)| match item {
                 Item::Claim(..) | Item::Folder(_) => vec![k],
-                Item::Reach => REACHED.map(reach_key).into(),
                 _ => Vec::new(),
             })
             .collect()
@@ -565,14 +493,11 @@ impl Memory {
         let q = self.query(cx);
         let g = self.shown(cx);
         let items = self.items(&g, cx);
-        let cursor = self.cursor.as_ref().and_then(|at| {
-            // Both of its rows are one item of the list.
-            let reach = REACHED.iter().any(|p| reach_key(p) == *at);
-            let at = if reach { "reach" } else { at.as_str() };
-            items.iter().position(|(_, k)| k == at)
-        });
+        let cursor = self
+            .cursor
+            .as_ref()
+            .and_then(|at| items.iter().position(|(_, k)| k == at));
         let field = |item: Item, k: &String| match item {
-            Item::Draft => Some(self.draft.input.focus_handle(cx)),
             Item::Claim(..) if self.desk.editing.as_ref() == Some(k) => Some(self.desk.edit.input.focus_handle(cx)),
             _ => None,
         };
@@ -587,18 +512,15 @@ impl Memory {
             let ends = |i: usize, n: usize| (i == 0, i + 1 == n);
             let card = |el: AnyElement, (first, last): (bool, bool), inset: Pixels| {
                 let above = if first { tokens::SPACE_8 } else { px(0.) };
-                in_column(card_row(el, first, last, Some(inset), &c), above)
+                in_page(card_row(el, first, last, Some(inset), &c), above)
             };
             let el = match items[i] {
-                Item::Draft => in_column(m.draft_el(cx), tokens::SPACE_16),
-                Item::Reach => in_column(m.reach_el(cx), tokens::SPACE_8),
-                Item::Empty => in_column(m.empty_el(&q, &c, cx), tokens::SPACE_16),
-                Item::Section(title) => in_column(kit::section(title, &c), GAP),
+                Item::Empty => in_page(m.empty_el(&q, &c, cx), tokens::SPACE_16),
+                Item::Section(title) => in_page(kit::section(title, &c), GAP),
                 Item::Claim(group, i) => {
                     let rows = match group {
                         Group::Waiting => &g.waiting,
                         Group::Yours => &g.yours,
-                        Group::Stale => &g.stale,
                         Group::Retired => &g.retired,
                     };
                     let ends = ends(i, rows.len());
@@ -608,7 +530,7 @@ impl Memory {
                     let el = m.folder_el(&g.projects[i], &q, cx).into_any_element();
                     card(el, ends(i, g.projects.len()), px(41.))
                 }
-                Item::Folders => in_column(m.folders_el(cx), tokens::SPACE_16),
+                Item::Folders => in_page(m.folders_el(cx), tokens::SPACE_16),
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         };
@@ -633,10 +555,4 @@ fn foot(hint: &'static str, c: &Colors) -> Div {
             .text_color(c.fg)
             .child(hint),
     )
-}
-
-fn field(icon: Svg, input: &Entity<InputState>, c: &Colors) -> Div {
-    kit::field(c)
-        .child(icon)
-        .child(div().flex_1().child(Input::new(input).appearance(false)))
 }

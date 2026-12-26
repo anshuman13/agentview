@@ -10,7 +10,6 @@ import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.chatOf
 import no.pradhan.agentview.nativeapp.codex.wiki.contestOf
-import no.pradhan.agentview.nativeapp.codex.wiki.pastAge
 import no.pradhan.agentview.nativeapp.codex.wiki.shortDate
 import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
 import no.pradhan.agentview.nativeapp.ui.ItemRow
@@ -19,11 +18,8 @@ import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.stateLine
-
-private const val MONTH_MS = 30 * DAY_MS
 
 fun savedAtOnce(f: Row) = f.id.startsWith("said:")
 
@@ -42,7 +38,6 @@ private fun whenText(f: Row, now: Long): String? {
     val at = f.long("at") ?: 0L
     return when {
         at <= 0 -> null
-        pastAge(f, now) -> "Saved ${plural(((now - at) / MONTH_MS).toInt(), "month")} ago"
         savedAtOnce(f) -> "You said it ${shortDate(at, now)}"
         else -> shortDate(at, now)
     }
@@ -73,18 +68,16 @@ internal fun rememberOpenChat(hub: Hub): (String) -> Unit {
 internal fun MemoryRow(f: Row, act: MemoryActs, now: Long, onOpen: () -> Unit) {
     val contest = contestOf(f)
     val line = memoryLine(f, now)
-    val stale = !act.readOnly && pastAge(f, now)
     ItemRow(
         f.str("text").orEmpty(),
         onOpen,
         RowLead.None,
         line = if (contest == null) line else stateLine("Contested by ${contest.by}", av.needsYou, line),
-        start = when {
-            stale -> RowSwipe("Confirm", "check") { act.ops.confirm(f) }
-            !act.readOnly && isRetired(f) -> RowSwipe("Restore", "history") { act.ops.restore(f) }
-            else -> null
+        start = if (!act.readOnly && isRetired(f)) {
+            RowSwipe("Restore", "history") { act.ops.restore(f) }
+        } else {
+            null
         },
-        end = if (stale) RowSwipe("Retire", "archive") { act.ops.retire(f) } else null,
         menu = { MemoryMenu(f, act, now, it) }
     )
 }

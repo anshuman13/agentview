@@ -46,6 +46,7 @@ use crate::design::step::rules::{Card, chat_width};
 use crate::hub::Hub;
 use crate::hub::board::pictures::Pictures;
 use crate::hub::setup::Setup;
+use crate::hub::wiki::OpenMemory;
 use crate::net::SavedSession;
 use crate::protocol::{ClientMessage, PendingRequest};
 use crate::shell::frames;
@@ -114,6 +115,8 @@ pub struct Transcript {
     saved: Vec<SavedSession>,
     _subs: Vec<Subscription>,
 }
+
+impl EventEmitter<OpenMemory> for Transcript {}
 
 impl Transcript {
     pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -219,6 +222,8 @@ impl Transcript {
     pub fn follow_memory(&mut self, hub: Entity<Hub>, cx: &mut Context<Self>) {
         let line = cx.new(|cx| LearnedLine::new(&self.store, hub, cx));
         self._subs.push(cx.observe(&line, |_, _, cx| cx.notify()));
+        self._subs
+            .push(cx.subscribe(&line, |_, _, open: &OpenMemory, cx| cx.emit(OpenMemory(open.0.clone()))));
         self.learned = Some(Fitted::new(line, cx));
     }
 

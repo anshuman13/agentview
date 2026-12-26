@@ -41,9 +41,6 @@ import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
-import no.pradhan.agentview.nativeapp.codex.memory.ClaimAsk
-import no.pradhan.agentview.nativeapp.codex.memory.EditClaim
-import no.pradhan.agentview.nativeapp.codex.memory.MemoryOps
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.sessions.askText
@@ -128,8 +125,7 @@ private fun FullScreen(hub: Hub) {
 }
 
 // What needs you, one at a time in the thread's order. An action slides the next one in and can be undone, which slides
-// back; a swipe goes on without deciding. With only it goes through that list instead, such as the
-// memories to approve.
+// back; a swipe goes on without deciding.
 @Composable
 fun GoThroughPage(
     hub: Hub,
@@ -139,19 +135,16 @@ fun GoThroughPage(
     replies: ReplyOps,
     onOpen: (Row) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-    only: List<Need>? = null
+    modifier: Modifier = Modifier
 ) {
     FullScreen(hub)
     val live by hub.store.state.select { it.live }
-    val needs = remember(only, live, st.items, profile, now / MINUTE_MS) {
-        only ?: homeNeeds(live, st.items, profile, now)
-    }
+    val needs = remember(live, st.items, profile, now / MINUTE_MS) { homeNeeds(live, st.items, profile, now) }
     val steps = rememberSteps(needs)
     val ops = rememberNeedOps(hub, steps)
     val shown = steps.need(steps.at)
     Column(modifier.fillMaxSize().noTaps(steps.sliding)) {
-        CloseHeader(steps.count, onClose, action = needMenu(hub, shown, ops, onOpen))
+        CloseHeader(steps.count, onClose, action = needMenu(shown, onOpen))
         Rests(steps.pager.settledPage) {
             HorizontalPager(steps.pager, Modifier.weight(1f), key = { steps.keys.getOrElse(it) { "end" } }) { page ->
                 val n = steps.need(page)
@@ -173,8 +166,6 @@ fun GoThroughPage(
 }
 
 // What the buttons do. Undo also slides back to the page it was done on.
-private class NeedOps(val task: TaskActions, val memory: MemoryOps)
-
 @Composable
 private fun rememberNeedOps(hub: Hub, steps: Steps) = remember(hub, steps) {
     val say = { text: String, undo: (() -> Unit)? ->
@@ -187,7 +178,7 @@ private fun rememberNeedOps(hub: Hub, steps: Steps) = remember(hub, steps) {
         }
         hub.notify(text, back)
     }
-    NeedOps(TaskActions(hub.codex, say), MemoryOps(hub.codex, say))
+    TaskActions(hub.codex, say)
 }
 
 private fun taskOf(n: Need?) = when (n) {
@@ -196,14 +187,8 @@ private fun taskOf(n: Need?) = when (n) {
     else -> null
 }
 
-private fun needMenu(hub: Hub, n: Need?, ops: NeedOps, onOpen: (Row) -> Unit): (@Composable () -> Unit)? {
-    val task = taskOf(n)
-    return when {
-        task != null -> { { NeedMenu(task) { onOpen(task) } } }
-        n is Need.Claim && !hub.readOnly -> { { EditClaim(n.fact, ops.memory) } }
-        else -> null
-    }
-}
+private fun needMenu(n: Need?, onOpen: (Row) -> Unit): (@Composable () -> Unit)? =
+    taskOf(n)?.let { task -> { NeedMenu(task) { onOpen(task) } } }
 
 @Composable
 private fun TheEnd(none: Boolean, onClose: () -> Unit) = EmptyState(
@@ -245,7 +230,6 @@ private fun NeedPage(hub: Hub, n: Need, now: Long, replies: ReplyOps, steps: Ste
             DraftedReply(hub, n.row, replies, enabled = steps.isOpen(n))
         }
         is Need.Confirm -> Message(n.row)
-        is Need.Claim -> ClaimAsk(hub, n.fact)
     }
 }
 
@@ -309,39 +293,28 @@ private fun RowScope.NeedButtons(
     hub: Hub,
     n: Need,
     now: Long,
-    ops: NeedOps,
+    ops: TaskActions,
     enabled: Boolean
 ) = when (n) {
     is Need.Chat -> Button("Open chat", { hub.link.value = DeepLink(chat = n.chat.id) }, Modifier.weight(1f))
     is Need.Ask -> {
-        Button("Done", { ops.task.done(n.row) }, Modifier.weight(1f), enabled = enabled)
-        Button("Later", { ops.task.putOff(n.row, now) }, Modifier.weight(1f), enabled = enabled)
+        Button("Done", { ops.done(n.row) }, Modifier.weight(1f), enabled = enabled)
+        Button("Later", { ops.putOff(n.row, now) }, Modifier.weight(1f), enabled = enabled)
         Button(
             "Not mine",
-            { ops.task.dismiss(n.row, NOT_MINE) },
+            { ops.dismiss(n.row, NOT_MINE) },
             Modifier.weight(NOT_MINE_WEIGHT),
             enabled = enabled
         )
     }
     is Need.Confirm -> {
-        Button("Not mine", { ops.task.dismiss(n.row, NOT_MINE) }, Modifier.weight(1f), enabled = enabled)
+        Button("Not mine", { ops.dismiss(n.row, NOT_MINE) }, Modifier.weight(1f), enabled = enabled)
         Button(
             "Add",
-            { ops.task.accept(n.row) },
+            { ops.accept(n.row) },
             Modifier.weight(1f),
             variant = ButtonVariant.Filled,
             enabled = enabled
-        )
-    }
-    is Need.Claim -> {
-        val act = enabled && !hub.readOnly
-        Button("Reject", { ops.memory.reject(n.fact) }, Modifier.weight(1f), enabled = act)
-        Button(
-            "Approve",
-            { ops.memory.approve(n.fact) },
-            Modifier.weight(1f),
-            variant = ButtonVariant.Filled,
-            enabled = act
         )
     }
 }

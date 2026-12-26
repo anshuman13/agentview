@@ -357,9 +357,10 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
   the files of every agent, and the folder's own CLAUDE.md or AGENTS.md (`rules`) can be saved but not removed
 - A memory row is marked Conflicts (like a Memory claim you rejected), In wiki (a current claim restates it) or Stale
   (over 90 days old), by `memoryMark` and `shared/fixtures/memory-marks.json`
-- On the desktop the files are on the Memory page ([hub.md](hub.md#memory-desktop))
-- **What a chat learned**: under the newest finished turn, "Remembered: ..." with Undo for a memory saved from
-  your words, or "Wants to remember: ..." with Approve and Reject. It comes from the synced claims by the chat's session id
+- On the desktop the files are on the Memory page ([hub.md](hub.md#memory-on-the-desktop))
+- **What a chat learned**: one memory under the newest finished turn. "May every new chat remember this?" has Approve,
+  Reject and Open, with what it takes the place of; "Remembered." has Undo, also for one saved from your words. After an
+  answer it says how many more wait in Memory. It comes from the synced claims by the chat's session id
   (`chat-learned.json`, `desktop/app/src/chat/transcript/learned.rs`, `codex/memory/Learned.kt`) and goes when the next turn starts.
   The desktop shows it within a minute; the phone asks Mordin once when the chat opens and when a turn ends
 - The turn menu (long press on the task head) lists the claims a turn used and proposed and the memories it wrote

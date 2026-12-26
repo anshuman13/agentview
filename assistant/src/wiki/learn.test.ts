@@ -383,3 +383,35 @@ describe('memories saved at once', () => {
       expect(prompt).toContain(part);
   });
 });
+
+describe('a memory a chat found to be out of date', () => {
+  const DAY = 86_400_000;
+  const run = async () => ({ claims: [], decisions: [], doubts: [{ id: '[m1]', found: 'it runs on port 4100.' }] });
+  const asked = async (doubt: string | null, extra: Record<string, string> = {}) => {
+    const db = openDb(':memory:');
+    applyChanges(db, [
+      {
+        table: 'facts',
+        id: 'm1',
+        profile: 'work',
+        updated_at: 1,
+        fields: { text: 'The test shop runs on port 4000.', state: 'live', doubt, ...extra },
+      },
+    ]);
+    await learnFromChat(db, chat([user('u1', 10)]), 200 * DAY, run);
+    const row = db.prepare("SELECT doubt FROM facts WHERE id = 'm1'").get() as { doubt: string | null };
+    return JSON.parse(row.doubt ?? 'null');
+  };
+  const open = { at: 200 * DAY, found: 'it runs on port 4100' };
+
+  it('is asked about, and again only 90 days after you called it still true', async () => {
+    expect(await asked(null)).toEqual(open);
+    expect(await asked(JSON.stringify({ settled: 111 * DAY }))).toEqual({ settled: 111 * DAY });
+    expect(await asked(JSON.stringify({ settled: 110 * DAY, beside: ['m2'] }))).toEqual({ ...open, beside: ['m2'] });
+  });
+
+  it('keeps the first reason, and a claim on a page is left alone', async () => {
+    expect(await asked(JSON.stringify({ at: 5, found: 'it moved' }))).toEqual({ at: 5, found: 'it moved' });
+    expect(await asked(null, { page_id: 'p1' })).toBeNull();
+  });
+});

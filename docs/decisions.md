@@ -199,3 +199,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **Mordin closes a task by itself only once.** A task you open again after Mordin closed it is never closed by Mordin again; before, that ended after 14 days. A chat that works on a task leaves it open too (26 Dec 2026).
 
 **A task that kept sliding is a state the hub already had.** After three moves it stays `suggested` with its `rolls`, and the apps ask about it. Do today and Another day clear `rolls`, so it starts over; Drop keeps them, which is how Finished tells it from a task that was never yours. No new column was needed (26 Dec 2026).
+
+**A memory is asked about again only with a reason.** That it is old is no reason. A chat found something newer, or no new chat was told it for 30 days while others were. Your answer is kept on the memory itself (`doubt`), so every device knows it. A rule in your own words is never held back for being like others of its kind (26 Dec 2026).

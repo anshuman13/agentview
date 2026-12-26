@@ -48,7 +48,7 @@ impl Trouble {
 }
 
 impl Home {
-    pub(super) fn mac(&self) -> &str {
+    pub fn mac(&self) -> &str {
         if self.kept.mac.is_empty() {
             "Mordin"
         } else {

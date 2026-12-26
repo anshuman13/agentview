@@ -390,7 +390,7 @@ impl Shell {
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
         let meetings = cx.new(|cx| Meetings::new(hub.clone(), &dir, window, cx));
         let wiki = cx.new(|cx| Wiki::new(hub.clone(), window, cx));
-        let memory = cx.new(|cx| Memory::new(hub.clone(), window, cx));
+        let memory = cx.new(|cx| Memory::new(hub.clone(), home.clone(), window, cx));
         let board = cx.new(|cx| Board::new(hub.clone(), &store, &dir, window, cx));
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
         let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), recent, window, cx));
@@ -398,13 +398,9 @@ impl Shell {
         let travel = cx.new(|cx| Travel::new(store.read(cx).api(), window, cx));
         let deploy = cx.new(|cx| Deploy::new(store.read(cx).api(), store.clone(), window, cx));
         let pulls = cx.new(|cx| Pulls::new(store.read(cx).api(), store.clone(), cx));
-        let memory_nav = cx.new(|cx| memory::Nav::new(memory.clone(), cx));
         let board_nav = cx.new(|cx| board::Nav::new(board.clone(), cx));
         let pulls_nav = cx.new(|cx| pulls::Nav::new(pulls.clone(), cx));
-        sidebar.update(cx, |s, _| {
-            s.pulls = Some(pulls_nav.into());
-            s.memory = Some(memory_nav.into());
-        });
+        sidebar.update(cx, |s, _| s.pulls = Some(pulls_nav.into()));
         let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
         let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), setup.clone(), dir.clone(), window, cx));
@@ -578,6 +574,9 @@ impl Shell {
                 });
             }),
             cx.subscribe_in(&wiki, window, |s, _, open: &OpenMemory, window, cx| {
+                s.open_memory(&open.0, window, cx);
+            }),
+            cx.subscribe_in(&transcript, window, |s, _, open: &OpenMemory, window, cx| {
                 s.open_memory(&open.0, window, cx);
             }),
             cx.subscribe(&wiki, |s, _, open: &OpenSession, cx| {
@@ -1256,9 +1255,12 @@ impl Shell {
             window.defer(cx, move |window, cx| page.dispatch_action(find.as_ref(), window, cx));
             return true;
         }
+        if self.page == Page::Memory {
+            self.memory.update(cx, |m, cx| m.find(window, cx));
+            return true;
+        }
         let field = match self.page {
             Page::Wiki => self.wiki.read(cx).search.clone(),
-            Page::Memory => self.memory.read(cx).search.clone(),
             Page::HubSearch => self.hub_search.read(cx).field.clone(),
             Page::Finance => self.finance.read(cx).search_field(),
             Page::Mcp => self.mcp.read(cx).query.clone(),
@@ -1891,14 +1893,13 @@ impl Shell {
     fn unsynced_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
         let why = self.unsynced.as_ref()?;
         let what = match self.page {
-            // Home says it itself.
-            Page::Home => return None,
+            // These say it themselves.
+            Page::Home | Page::Memory => return None,
             // The line under a task that was added meanwhile says it.
             Page::Tasks if self.hub.read(cx).holds_new() => return None,
             Page::Tasks => "the tasks",
             Page::Meetings => "the meetings",
             Page::Wiki => "the Library",
-            Page::Memory => "the memories",
             Page::Board => "the board",
             Page::Projects => "the projects",
             Page::Jobs => "the routines",

@@ -54,7 +54,8 @@ fun namesLine(names: List<String>): String = when {
     else -> "${names.take(FIRST_NAMES).joinToString()} and others"
 }
 
-private val COUNTS = listOf("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
+private val COUNTS =
+    listOf("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve")
 
 fun countWord(n: Int) = COUNTS.getOrNull(n - 1) ?: "$n"
 

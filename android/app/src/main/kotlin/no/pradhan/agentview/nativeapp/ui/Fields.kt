@@ -311,9 +311,10 @@ fun FilterSearch(
     placeholder: String,
     filtered: Boolean,
     onFilter: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    focus: Boolean = true
 ) = Row(modifier.padding(end = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
-    SearchField(value, onValueChange, placeholder, Modifier.weight(1f), focus = true)
+    SearchField(value, onValueChange, placeholder, Modifier.weight(1f), focus = focus)
     IconBtn("list-filter", "Filter", onFilter, on = filtered)
 }
 

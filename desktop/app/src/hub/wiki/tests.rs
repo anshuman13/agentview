@@ -154,17 +154,11 @@ fn memory_groups_in_order() {
     for c in list(&fixture("memory-groups")) {
         let facts = rows(&json!({ "profile": "work" }), &c["facts"]);
         let folders: Vec<Folder> = serde_json::from_value(c["folders"].clone()).unwrap();
-        let g = memory_groups(
-            &facts,
-            &folders,
-            c["query"].as_str().unwrap(),
-            c["now"].as_i64().unwrap(),
-        );
+        let g = memory_groups(&facts, &folders, c["query"].as_str().unwrap());
         let ids = |rows: &[Row]| rows.iter().map(|f| text(f, "id").to_string()).collect::<Vec<_>>();
         let got = json!({
             "waiting": ids(&g.waiting),
             "yours": ids(&g.yours),
-            "stale": ids(&g.stale),
             "projects": g.projects.iter().map(|f| &f.path).collect::<Vec<_>>(),
             "retired": ids(&g.retired),
         });

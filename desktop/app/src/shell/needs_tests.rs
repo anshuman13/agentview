@@ -104,7 +104,7 @@ fn a_streamed_reply_draws_no_page_without_the_chat(cx: &mut TestAppContext) {
     // The status bar's clock ticks once a second while the chat runs. In a window this narrow the chat has no room beside a
     // page with a list.
     let pages = PAGES.into_iter().map(|p| p.0);
-    let pages = pages.filter(|p| p.is_hub() || matches!(p, Page::Memory | Page::GitHub));
+    let pages = pages.filter(|p| p.is_hub() || *p == Page::GitHub);
     let over: Vec<_> = pages.map(|p| (p, drawn(p))).filter(|(_, n)| *n > 7).collect();
     assert_eq!(over, []);
 }

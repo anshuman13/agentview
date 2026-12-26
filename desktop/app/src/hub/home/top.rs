@@ -34,9 +34,9 @@ use crate::needs::{Ask, Call};
 use crate::protocol::ClientMessage;
 use crate::store;
 use crate::theme::menu::{self, Entry};
-use crate::theme::rest;
+pub use crate::theme::press::{Look, press};
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::{Theme, kit, tokens};
 use crate::time::{at_time, clock, now_ms};
 
 const MIN: i64 = 60_000;
@@ -46,14 +46,6 @@ const LINES: usize = 4;
 const REPLY_H: Pixels = px(200.);
 // The bars of the card, over the rows that are stored here.
 const CARD_BARS: usize = 2;
-
-#[derive(Clone, Copy)]
-pub enum Look {
-    Plain,
-    Outlined,
-    Filled,
-    Danger,
-}
 
 // Without a question of its own the title already names who asks.
 fn reply_to(r: &Row) -> String {
@@ -824,31 +816,4 @@ pub fn foot(buttons: impl IntoIterator<Item = AnyElement>) -> Div {
         .gap(tokens::SPACE_8)
         .pt(px(14.))
         .children(buttons)
-}
-
-pub fn press(
-    id: &'static str,
-    label: impl Into<SharedString>,
-    look: Look,
-    rests: bool,
-    c: &Colors,
-    cx: &Context<Home>,
-    on: impl Fn(&mut Home, &mut Window, &mut Context<Home>) + 'static,
-) -> AnyElement {
-    let button = match look {
-        Look::Plain => kit::quiet_button(id, label, c),
-        Look::Outlined => kit::button(id, label, c),
-        Look::Filled => kit::primary(id, label, "", c),
-        Look::Danger => kit::button(id, label, c).text_color(c.err),
-    };
-    let ring = c.focus;
-    let button = button
-        .debug_selector(|| id.into())
-        .tab_index(0)
-        .key_context(keys::CONTROL)
-        .focus_visible(move |d| d.border_1().border_color(ring));
-    rest::unless(rests, button, |b| {
-        b.on_click(cx.listener(move |h, _, window, cx| on(h, window, cx)))
-    })
-    .into_any_element()
 }

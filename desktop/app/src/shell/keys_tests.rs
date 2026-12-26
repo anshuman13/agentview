@@ -527,6 +527,8 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     cx.simulate_resize(size(px(1200.), px(700.)));
     cx.run_until_parked();
     let press = |keys: &str, cx: &mut VisualTestContext| {
+        // No hub answers here, and then the page has no answers.
+        hub.update(cx, |h, _| h.unsynced = None);
         cx.simulate_keystrokes(keys);
         cx.run_until_parked();
         let waiting = hub.read_with(cx, |h, _| {
@@ -535,7 +537,16 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
         });
         (state(&shell, cx)["memory"]["cursor"].clone(), waiting)
     };
-    assert_eq!(press("a", cx), (Value::Null, 30));
+    cx.executor().advance_clock(REST);
+    // The one on the page, and the one that comes after it.
+    assert_eq!(press("a", cx), (Value::Null, 29));
+    assert_eq!(state(&shell, cx)["memory"]["asks"], "suggested:work:p02");
+    assert_eq!(press("r", cx).1, 29);
+    assert_eq!(press("cmd-z", cx).1, 30);
+    assert_eq!(state(&shell, cx)["memory"]["asks"], "suggested:work:p01");
+    cx.executor().advance_clock(REST);
+    // The list, which a search opens.
+    assert_eq!(press("/ f a c t", cx), (Value::Null, 30));
     assert_eq!(press("down", cx), (json!("work:p01"), 30));
     assert_eq!(press("up", cx), (json!("work:p01"), 30));
     for _ in 0..29 {
@@ -554,7 +565,7 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     assert_eq!(press("a", cx).1, 29);
     assert_eq!(press("r", cx).1, 29);
     let search = shell.read_with(cx, |s, cx| s.memory.read(cx).search.clone());
-    assert_eq!(search.read_with(cx, |i, _| i.value().to_string()), "ar");
+    assert_eq!(search.read_with(cx, |i, _| i.value().to_string()), "factar");
 }
 
 #[gpui_kit::test]
@@ -732,7 +743,6 @@ fn a_held_key_approves_one_memory(cx: &mut TestAppContext) {
     let hub = shell.read_with(cx, |s, _| s.hub.clone());
     hub.update(cx, |h, cx| h.apply(&all, cx));
     go(&shell, Page::Memory, cx);
-    cx.simulate_keystrokes("down");
     let waiting = |cx: &mut VisualTestContext| {
         hub.read_with(cx, |h, _| {
             let rows = h.rows("facts").iter();
@@ -740,9 +750,10 @@ fn a_held_key_approves_one_memory(cx: &mut TestAppContext) {
         })
     };
     for (key, left) in [("a", 7), ("r", 6)] {
+        cx.executor().advance_clock(REST);
+        hub.update(cx, |h, _| h.unsynced = None);
         hold(key, cx);
         assert_eq!(waiting(cx), left, "held {key}");
-        cx.executor().advance_clock(REST);
     }
 }
 

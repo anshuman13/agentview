@@ -1,0 +1,283 @@
+// The page with a field: other words for the memory that waits, one memory in place of two, or a new one. What is typed
+// stays until it is saved, also while Mordin's Mac does not answer.
+use gpui_kit::component::input::Textarea;
+use gpui_kit::prelude::*;
+use gpui_kit::*;
+use hubstore::sync::{Row, text};
+
+use super::ask::{Ask, approved, corrected, written};
+use super::page::{from_block, lead, old_block};
+use super::{Memory, Place};
+use crate::held::Pick;
+use crate::hub::rows::{key, written as written_at};
+use crate::hub::undo::Change;
+use crate::hub::wiki::claims::state;
+use crate::hub::wiki::never_store::never_store;
+use crate::hub::wiki::rules::restated_claim;
+use crate::theme::press::{Look, press};
+use crate::theme::tokens::Colors;
+use crate::theme::{kit, tokens};
+use crate::time::now_ms;
+
+const NEW: &str = "memory:new";
+const NEW_PROFILE: &str = "work";
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Failed {
+    // The Mac with the hub does not answer.
+    Away,
+    Why(String),
+}
+
+impl Memory {
+    // The words the field starts with, and what they are kept under until they are saved.
+    fn words_of(&self, cx: &App) -> (String, String) {
+        match &self.place {
+            Place::Words(k) => (format!("memory:words:{k}"), self.text_of(k, cx)),
+            Place::Again(new, old) => (format!("memory:again:{new}:{old}"), self.text_of(new, cx)),
+            _ => (NEW.into(), String::new()),
+        }
+    }
+
+    fn text_of(&self, k: &str, cx: &App) -> String {
+        self.desk
+            .find(k, cx)
+            .map_or_else(String::new, |f| text(&f, "text").to_owned())
+    }
+
+    fn has_field(&self, cx: &App) -> bool {
+        match self.place {
+            Place::Words(_) | Place::Again(..) | Place::New => true,
+            Place::Ask => *self.ask(cx) == Ask::First,
+            _ => false,
+        }
+    }
+
+    pub(super) fn fill_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (k, row) = self.words_of(cx);
+        self.words.fill(k, &row, window, cx);
+        if matches!(self.place, Place::Words(_) | Place::Again(..) | Place::New) {
+            self.words.input.update(cx, |i, cx| i.focus(window, cx));
+        }
+    }
+
+    // A field that was not typed in shows what its memory says now.
+    pub(super) fn follow_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(self.place, Place::Words(_) | Place::Again(..)) {
+            let (_, row) = self.words_of(cx);
+            if !row.is_empty() {
+                self.words.follow(&row, window, cx);
+            }
+        }
+    }
+
+    pub(super) fn asks_words(&self, k: &str, cx: &App) -> bool {
+        matches!(&*self.ask(cx), Ask::Suggested { fact, .. } | Ask::Old { fact, .. } if key(fact) == k)
+    }
+
+    pub(super) fn asks_again(&self, a: &str, b: &str, cx: &App) -> bool {
+        matches!(&*self.ask(cx), Ask::Disagree { new, old } if key(new) == a && key(old) == b)
+    }
+
+    pub(super) fn cancel_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.words.clear(window, cx);
+        self.go(Place::Ask, window, cx);
+    }
+
+    fn typed(&self, cx: &App) -> String {
+        // A memory is one line of what a chat is told.
+        let typed = self.words.text(cx);
+        typed.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    // The memory that a new one takes the place of.
+    fn restated(&self, cx: &App) -> Option<Row> {
+        restated_claim(&self.typed(cx), self.facts(cx), NEW_PROFILE).cloned()
+    }
+
+    fn changes(&self, words: &str, cx: &App) -> Vec<Change> {
+        let (facts, now) = (self.facts(cx), now_ms());
+        let id = || uuid::Uuid::new_v4().to_string();
+        match &self.place {
+            Place::Words(k) => match self.desk.find(k, cx) {
+                Some(f) if state(&f) == Some("proposed") => approved(&f, Some(words), facts, now),
+                Some(f) if matches!(state(&f), None | Some("live")) => vec![corrected(&f, words, now)],
+                _ => Vec::new(),
+            },
+            Place::Again(new, old) => match (self.desk.find(new, cx), self.desk.find(old, cx)) {
+                (Some(new), Some(old)) => written(id(), words, text(&new, "profile"), &[&new, &old], now),
+                _ => Vec::new(),
+            },
+            _ => {
+                let old = self.restated(cx);
+                written(id(), words, NEW_PROFILE, &old.iter().collect::<Vec<_>>(), now)
+            }
+        }
+    }
+
+    pub(super) fn save_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let words = self.typed(cx);
+        if words.is_empty() || !self.has_field(cx) {
+            return;
+        }
+        self.failed = None;
+        cx.notify();
+        if let Some(kind) = never_store(&words) {
+            self.failed = Some(Failed::Why(format!("Not saved. It contains {kind}.")));
+            return;
+        }
+        if self.hub.read(cx).unsynced.is_some() {
+            self.failed = Some(Failed::Away);
+            return;
+        }
+        let (_, row) = self.words_of(cx);
+        // The line under the field asks which of the two texts stays.
+        if !row.is_empty() && !self.words.may_save(&row, cx) {
+            return;
+        }
+        let changes = self.changes(&words, cx);
+        if changes.is_empty() {
+            self.failed = Some(Failed::Why(
+                "Not saved. This memory is gone. Your words stay here.".into(),
+            ));
+            return;
+        }
+        let new = matches!(self.place, Place::New | Place::Ask);
+        let back = match &self.place {
+            Place::Words(k) => Some(k.clone()),
+            _ => None,
+        };
+        self.words.clear(window, cx);
+        self.go(Place::Ask, window, cx);
+        let said = if new {
+            "Saved. New chats know it from now on."
+        } else {
+            "Saved"
+        };
+        self.answer(changes, said, cx);
+        self.decided = back;
+    }
+
+    // Asks the hub again, and saves once it answers.
+    fn retry(&mut self, cx: &mut Context<Self>) {
+        self.retrying = true;
+        self.hub.update(cx, |h, cx| h.sync(cx));
+        cx.notify();
+    }
+
+    pub(super) fn save_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.retrying && !self.hub.read(cx).syncing {
+            self.retrying = false;
+            self.save_words(window, cx);
+        }
+    }
+
+    pub(super) fn failed_line(&self, cx: &App) -> Option<String> {
+        Some(match self.failed.as_ref()? {
+            Failed::Away => format!(
+                "Not saved. {} does not answer. Your words stay here.",
+                self.home.read(cx).mac()
+            ),
+            Failed::Why(why) => why.clone(),
+        })
+    }
+
+    // The field with what it is about under it, and its buttons.
+    pub(super) fn words_el(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let now = now_ms();
+        let ask = self.ask(cx);
+        let (head, save, about) = match (&self.place, &*ask) {
+            (Place::Words(k), Ask::Suggested { fact, old }) if key(fact) == *k => {
+                let from = self.source_el("memory-from", fact, now, c, cx);
+                let old = old.iter().map(|o| old_block("In place of", &[o], c));
+                (
+                    "Change the words",
+                    "Save and approve",
+                    [from].into_iter().chain(old).collect(),
+                )
+            }
+            (Place::Words(k), asked) => {
+                let why = match asked {
+                    Ask::Old { fact, why } if key(fact) == *k => Some(from_block("Why you are asked", Some(why), c)),
+                    _ => None,
+                };
+                let old = self.desk.find(k, cx).map(|f| old_block("In place of", &[&f], c));
+                ("Change the words", "Save", why.into_iter().chain(old).collect())
+            }
+            (Place::Again(new, old), _) => {
+                let both: Vec<Row> = [new, old].iter().filter_map(|k| self.desk.find(k, cx)).collect();
+                let both: Vec<&Row> = both.iter().collect();
+                ("Write it again", "Save", vec![old_block("In place of both", &both, c)])
+            }
+            _ => {
+                let old = self.restated(cx);
+                let old = old.iter().map(|o| old_block("In place of", &[o], c)).collect();
+                ("What should chats remember?", "Save", old)
+            }
+        };
+        let (_, row) = self.words_of(cx);
+        let clash = if let Place::Words(k) = &self.place
+            && let Some(f) = self.desk.find(k, cx)
+        {
+            let settle = cx.listener(move |m, pick: &Pick, window, cx| {
+                m.words.settle(&row, *pick, window, cx);
+                cx.notify();
+            });
+            let from = written_at(&f, "text", now);
+            self.words
+                .line("memory-words", text(&f, "text"), &from, settle, c, cx)
+                .map(|l| l.mb(tokens::SPACE_16))
+        } else {
+            None
+        };
+        let about: Vec<Div> = about;
+        let first = self.place == Place::Ask;
+        div()
+            .flex()
+            .flex_col()
+            .when(!first, |d| d.child(lead(head, c)))
+            .child(div().mb(tokens::SPACE_16).child(Textarea::new(&self.words.input)))
+            .children(clash)
+            .children(about)
+            .children(
+                self.failed_line(cx)
+                    .map(|t| kit::notice(c).mb(tokens::SPACE_12).text_color(c.fg).child(t)),
+            )
+            .child(self.save_el(save, first, c, cx))
+    }
+
+    fn save_el(&self, save: &'static str, first: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
+        let button = if self.failed == Some(Failed::Away) {
+            press(
+                "memory-retry-save",
+                "Retry",
+                Look::Filled,
+                self.retrying,
+                c,
+                cx,
+                |m, _, cx| {
+                    m.retry(cx);
+                },
+            )
+        } else {
+            let off = self.typed(cx).is_empty();
+            press("memory-save", save, Look::Filled, off, c, cx, |m, window, cx| {
+                m.save_words(window, cx);
+            })
+        };
+        let cancel = (!first).then(|| {
+            press(
+                "memory-cancel",
+                "Cancel",
+                Look::Outlined,
+                false,
+                c,
+                cx,
+                |m, window, cx| {
+                    m.cancel_words(window, cx);
+                },
+            )
+        });
+        super::page::buttons([button].into_iter().chain(cancel))
+    }
+}

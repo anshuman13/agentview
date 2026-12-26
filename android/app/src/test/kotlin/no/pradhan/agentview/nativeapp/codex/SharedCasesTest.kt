@@ -879,8 +879,7 @@ class SharedCasesTest {
             val g = memoryGroups(
                 facts,
                 c.getValue("folders").decode<List<MemoryFolder>>(),
-                c.str("query"),
-                c.getValue("now").jsonPrimitive.long
+                c.str("query")
             )
             assertEquals(
                 c.str("name"),
@@ -888,7 +887,6 @@ class SharedCasesTest {
                 mapOf(
                     "waiting" to g.waiting.map { it.id },
                     "yours" to g.yours.map { it.id },
-                    "stale" to g.stale.map { it.id },
                     "projects" to g.projects.map { it.path },
                     "retired" to g.retired.map { it.id }
                 )
@@ -900,15 +898,15 @@ class SharedCasesTest {
         for (c in cases("chat-learned")) {
             val facts = c.getValue("facts").jsonArray.map { it.jsonObject }.map { o ->
                 val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()
-                for (k in listOf("text", "added_by", "at", "state", "page_id", "superseded_by")) o[k]?.let { f[k] = it }
+                for (k in f.keys.toList()) o[k]?.let { f[k] = it }
                 Row("facts", o.str("id"), "work", deleted = "deleted" in o, f = f)
             }
             val want = c.getValue("want").jsonArray.map { it.jsonObject }.map { o ->
-                o.str("id") to o.str("text")
+                o.str("id") to o.str("head")
             }
             val turn = c.getValue("turn").jsonPrimitive.long.takeUnless { c.getValue("running").jsonPrimitive.boolean }
             val got = chatLearned(facts, c.str("chat"), turn)
-            assertEquals(c.str("name"), want, got.map { it.fact.id to it.line })
+            assertEquals(c.str("name"), want, got.map { it.fact.id to it.head })
         }
     }
 

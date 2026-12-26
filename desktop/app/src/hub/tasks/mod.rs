@@ -11,7 +11,7 @@ pub(crate) mod capture;
 mod choices;
 mod date;
 mod from;
-mod moves;
+pub(crate) mod moves;
 pub(crate) mod old;
 pub(crate) mod pages;
 pub(crate) mod parts;

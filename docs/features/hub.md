@@ -640,8 +640,8 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   claim, Retire or Restore, each with Undo. Contest is on the desktop only. There the first ones are icons on a page's
   claims, on hover and on the claim the arrow keys are at, and all are in the claim's menu (… or a right click), with Open for a
   source that has a link
-- **Memory** never expires by age: a memory over 90 days old stays in the list, with Confirm. It has Remember, which saves a live claim at once and replaces one it restates; a page has Propose, which saves
-  a proposal for Review
+- **Memory** never expires by age. A new memory is saved at once and replaces one it restates; a page has Propose, which
+  saves a proposal for Review
 - **Review** lists every proposal for a page with filter chips per source, and leaves a proposed memory to the Memory page; picked claims are approved, or rejected with a
   reason, in one step (`review-batch.json`)
 - **Review on the desktop**: one claim has the focus. A approves, R rejects, S skips, and the next one follows; after the
@@ -656,44 +656,53 @@ The desktop shows what mentions a claim only on the claim the keys are at. The d
 meeting. The phone also has Notes, Rename, Copy as Markdown, Open chat on a claim a chat proposed, and swipes to approve
 and reject. In read-only mode it hides every write.
 
-### Memory (desktop)
+### Memory
 
-What every new chat is told, and the rules and memory files of each folder. The page has its own list in the side column
-(`nav.rs`): Overview, Work chats, Personal chats and the folders.
+What every new chat is told. The page asks about one memory at a time, and All memories lists the rest. Both apps show the
+same question in the same words (`shared/fixtures/memory-ask.json`, `memory-from.json`; `hub/memory/ask.rs`,
+`codex/memory/MemoryAsk.kt`).
 
-- **Overview** has what needs your OK, then "Still true?" (over 90 days old and not used lately), then how many memories
-  reach new chats (`preferences-left.json`). Its search covers memories, folders and files, retired ones too
-- **Work chats and Personal chats** list their memories, pinned first, then newest (`memory-groups.json`), or the retired
-  ones. The title and search stay while the list scrolls
-- **A row** says where the memory came from, when, and its chat as a link when the chat has a name. A suggestion has Approve
-  and Reject, and Replace when it is like a memory you have; a memory saved from your words has Undo for 14 days, an old one
-  Retire and Confirm. These, Edit, Pin and Retire show on the row under the pointer or with the keys. All have Undo. What replaces a pinned memory is pinned too
-- **By keyboard** ↑ and ↓ go through all rows, also those out of view. On a suggestion A approves and R rejects, the next
-  one follows after half a second, and ⌘Z goes back to it
-- **Add memory** saves a memory at once in the profile shown, in place of one it restates
+- **What it asks**, the first of these that there is:
+  1. A suggestion, newest first: "May every new chat remember this?" with Approve, Edit and Reject. It says which chat it
+     came from and your words there, and what it takes the place of
+  2. Two memories that disagree: the same words with other numbers, or a "never" in one of them. Each has Keep this one;
+     below them are Write it again, which saves one memory in place of both, and Keep both, which does not ask again
+  3. "Is this still true?" with the reason, Still true, Edit and Retire. It asks when a chat found something newer, or
+     when a memory over 90 days old was in no new chat for 30 days while others were. It asks about one a day at most, and
+     not again for 90 days after an answer
+- **Nothing to ask**: a search over All memories. Before the first memory, a field to write one
+- **+** saves a memory at once, in place of one it restates
+- **All memories** has one search and a filter: All, Waiting for you, Folders and Retired, with Work and Personal on the
+  desktop; the phone follows its own work and personal filter. A search under All covers everything, files too.
+  Pinned ones come first, then the newest (`memory-groups.json`)
+- **Without an answer from Mordin's Mac** the page shows its copy, how old it is and Retry, and has no answers. Words that
+  could not be saved stay in the field with Retry
+- Every answer has Undo, which brings the question back. The next question's buttons rest for half a second
+
+#### Memory on the desktop
+
+`desktop/app/src/hub/memory/`. The page stands alone, with no list in the side column.
+
+- **By keyboard** A approves and R rejects the suggestion, and ⌘Z goes back to it. ⌘F or / opens the list, where ↑ and ↓ go
+  through all rows, also those out of view
+- **A row** says where the memory came from, when, and its chat as a link when the chat has a name. Pin, Edit and Retire
+  show under the pointer or with the keys. A memory saved from your words has Undo for 14 days
 - **A folder** opens with its rules, the global instructions and its memory files, with the marks Conflicts, In wiki
   and Stale (`memory-marks.json`). The folder's own rule file has Edit, a memory file Edit and Forget, both with Undo.
   The files are read when the folder opens and after an edit. A file an agent changed meanwhile is not written over
 - A search hit on a memory opens it here
 
-The page is `desktop/app/src/hub/memory/`. The line a chat shows about what it learned is in
-[chats.md](chats.md#memory).
-
 #### Memory page on the phone
 
 More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memory open it, at that memory.
 
-- **To approve**: one row, "2 memories to approve", opens them in [Go through](#home) with Approve and Reject, and Edit in
-  the header. A memory says there what it would replace, and "From Fix the login bug" opens that chat
-- **Groups**, hidden when empty (`memoryGroups`): Remembered (pinned first, then newest, seven and then "Show N more"),
-  Still true? (over 90 days old; a swipe right is Confirm, left Retire), Projects and a folded Retired (a swipe right is
-  Restore). One search covers the claims and the files, and the header's + is Remember
 - **Row**: the text and one muted line: pinned or contested, when, and where it came from. A tap opens the memory's own
   page with its whole text, the chat as a link and whether new chats get it (up to 6000 characters do,
   `preferences-left.json`). The page and a long press have Copy, Edit, Pin, Resolve, Retire and Open chat, each change with
   Undo. Undo on a rule saved from a chat rejects it with the reason "Undone", so it is not learned again
-- **Projects**: the folders with rule or memory files. A folder opens its files, with Edit, Forget and Add a rule
-- **Offline**: claims show and change from the phone's copy; the files need the Mac
+- **Folders** opens their files, with Edit, Forget and Add a rule. The files need the Mac
+
+The card a chat shows about what it learned is in [chats.md](chats.md#memory).
 
 ### Routines
 
