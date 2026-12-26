@@ -14,6 +14,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.DateDialog
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TimeDialog
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.later
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
@@ -21,17 +32,6 @@ import no.pradhan.agentview.nativeapp.codex.atHour
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.localDay
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.DateDialog
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.OneLine
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TimeDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import java.time.LocalDate
 
 // Later on a card: until when. The times count from when the sheet opens.
@@ -48,7 +48,7 @@ internal fun LaterSheet(p: Pending, hub: Hub, onDismiss: () -> Unit) {
         for (t in laterTimes(now, p.deadline)) {
             ListRow(
                 t.label,
-                trailing = { Text(clock(t.at), style = Type.subheadline, color = av.fgMuted) },
+                trailing = { Text(clock(t.at), style = Type.subheadline, color = palette.fgMuted) },
                 onClick = { put(t.at) }
             )
         }
@@ -83,7 +83,7 @@ private fun PickTime(now: Long, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
 @Composable
 internal fun LaterLine(hub: Hub, chat: String, until: Long) = Row(
     Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)
-        .clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+        .clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.sunken)
         .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)

@@ -96,11 +96,14 @@ pub fn card(said: Said, at: i64, page: Entity<BuildPage>, c: &Colors) -> AnyElem
                         .text_color(c.fg_strong)
                         .child(said.title.clone()),
                 )
-                .child(div().flex().flex_none().items_center().h(px(20.)).child(kit::icon(
-                    "chevron-right",
-                    px(12.),
-                    c.fg_muted,
-                ))),
+                .child(
+                    div()
+                        .flex()
+                        .flex_none()
+                        .items_center()
+                        .h(tokens::H_PILL)
+                        .child(kit::icon("chevron-right", tokens::ICON_SMALL, c.fg_muted)),
+                ),
         )
         .child(div().text_color(c.fg_muted).child(detail))
         .on_click(move |_, _, cx| page.update(cx, |p, cx| p.show_said(&said, cx)))
@@ -119,10 +122,10 @@ pub fn plan_card(said: &Said, page: Entity<BuildPage>, c: &Colors, cx: &App) -> 
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
-        .min_h(px(46.))
+        .min_h(tokens::H_BAR)
         .pl(tokens::SPACE_16)
         .pr(tokens::SPACE_8)
-        .child(kit::icon("checklist", px(16.), c.fg_muted))
+        .child(kit::icon("checklist", tokens::ICON_ROW, c.fg_muted))
         .child(
             div()
                 .flex_1()

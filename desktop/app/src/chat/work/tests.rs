@@ -175,9 +175,9 @@ fn a_row_opens_its_page_and_what_does_not_load_has_retry(cx: &mut TestAppContext
     until(&mut page, |s| s["pages"][0]["steps"] == 2);
     page.follow("log-step-x1");
     until(&mut page, |s| s["pages"][1]["text"] == "18 pass");
-    page.follow("work-all");
+    page.follow("All work");
     assert_eq!(state(&mut page)["pages"], json!([]));
-    page.follow("work-back");
+    page.follow("New chat");
     assert_eq!(state(&mut page)["open"], false);
 }
 
@@ -252,13 +252,13 @@ fn stop_all_asks_and_stops_what_it_named(cx: &mut TestAppContext) {
     page.follow("work-stop-all");
     let text = "bun test prices and Why teal stop. What is done so far stays.";
     assert_eq!(state(&mut page)["asks"], text);
-    page.follow("dialog-cancel");
+    page.follow("question-cancel");
     assert_eq!(
         (state(&mut page)["asks"].clone(), page.sent().len()),
         (Value::Null, before)
     );
     page.follow("work-stop-all");
-    page.follow("dialog-act");
+    page.follow("question-act");
     let one = ClientMessage::StopTask {
         tool_use_id: "t1".into(),
     };

@@ -1,8 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.sheets
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -20,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -30,6 +27,19 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.InlineField
+import io.github.anshuman13.tilework.PageSheet
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.SnackState
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TickMark
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.ChangedElsewhere
 import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.NOT_MINE
@@ -58,23 +68,8 @@ import no.pradhan.agentview.nativeapp.codex.tasks.waitsForAnswer
 import no.pradhan.agentview.nativeapp.codex.tasks.whenWords
 import no.pradhan.agentview.nativeapp.codex.tasks.withoutEstimate
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Divider
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import io.github.anshuman13.tilework.IconBtn
-import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.PageFrame
-import no.pradhan.agentview.nativeapp.ui.RingState
-import no.pradhan.agentview.nativeapp.ui.RingTap
-import io.github.anshuman13.tilework.SnackHost
-import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.TickRow
-import no.pradhan.agentview.nativeapp.ui.ToastState
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // A task's page: the title, what was asked or why it is closed (TaskAsk.kt), the note, the steps, then one row for
 // every fact that has a value. Move and Done are at the bottom, the rest is in the menu (TaskChoices.kt).
@@ -115,32 +110,28 @@ internal enum class TaskEdit { Title, Note, Step }
 private class Editing(val now: TaskEdit?, val onStart: (TaskEdit) -> Unit, val onLeave: (TaskEdit) -> Unit)
 
 @Composable
-internal fun TaskPage(c: TaskCtx, m: TaskMoves, snack: ToastState) {
+internal fun TaskPage(c: TaskCtx, m: TaskMoves, snack: SnackState) {
     var edit by remember(c.row.key) { mutableStateOf<TaskEdit?>(null) }
     var choosing by remember(c.row.key) { mutableStateOf<TaskChoice?>(null) }
     var moved by remember(c.row.key) { mutableStateOf(false) }
     // A field that goes away also loses its focus, so only the one that is still open closes the edit.
     val e = Editing(edit, { if (!c.readOnly) edit = it }, { if (edit == it) edit = null })
-    if (moved && firstDue(c.row) != null) return MovedPage(c) { moved = false }
+    if (moved && firstDue(c.row) != null) return MovedPage(c, m.onClose) { moved = false }
     val sending = c.answer.edit.sending != null
-    val menu = @Composable { IconBtn("kebab-vertical", "More", { choosing = TaskChoice.Menu }) }
+    val menu: @Composable RowScope.() -> Unit = { IconBtn("kebab-vertical", "More", { choosing = TaskChoice.Menu }) }
     val buttons: @Composable RowScope.() -> Unit = { TaskButtons(c, m) { choosing = TaskChoice.Move } }
-    Box {
-        PageFrame(
-            m.onClose,
-            back = true,
-            end = menu.takeIf { !sending && !isClosed(c.row) } ?: {},
-            buttons = buttons.takeIf { !sending }
-        ) {
-            TaskHead(c, e)
-            Verdict(c)
-            TaskNote(c, e)
-            Answer(c)
-            TaskSteps(c, e)
-            TaskFacts(c, m, { choosing = it }) { moved = true }
-        }
-        val above = if (sending) Tokens.sp6 else Tokens.touch + Tokens.sp6 * 2
-        SnackHost(snack, Modifier.align(Alignment.BottomCenter).padding(bottom = above))
+    PageSheet(
+        m.onClose,
+        end = menu.takeIf { !sending && !isClosed(c.row) },
+        buttons = buttons.takeIf { !sending },
+        snack = snack
+    ) {
+        TaskHead(c, e)
+        Verdict(c)
+        TaskNote(c, e)
+        Answer(c)
+        TaskSteps(c, e)
+        TaskFacts(c, m, { choosing = it }) { moved = true }
     }
     choosing?.let { choice ->
         TaskChoices(choice, c, m, { choosing = it }) { e.onStart(TaskEdit.Step) }
@@ -149,18 +140,17 @@ internal fun TaskPage(c: TaskCtx, m: TaskMoves, snack: ToastState) {
 
 // How the task came to the day it is on.
 @Composable
-private fun MovedPage(c: TaskCtx, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
+private fun MovedPage(c: TaskCtx, onClose: () -> Unit, onBack: () -> Unit) {
     val trail = trailOf(c.row, taskTitle(c.row), c.now)
-    PageFrame(onBack, back = true) {
+    PageSheet(onClose, onBack = onBack) {
         // Undo of the last move leaves nothing to show.
-        if (trail == null) return@PageFrame
-        Text(trail.heading, InPage.semantics { heading() }, style = Type.title, color = av.fg)
-        Text(trail.says, InPage.padding(vertical = Tokens.sp4), style = Type.body, color = av.fgMuted)
+        if (trail == null) return@PageSheet
+        Text(trail.heading, InPage.semantics { heading() }, style = Type.title, color = palette.fg)
+        Text(trail.says, InPage.padding(vertical = Tokens.sp4), style = Type.body, color = palette.fgMuted)
         trail.rows.forEach { (day, what) ->
             Row(InPage.padding(vertical = Tokens.sp4)) {
-                Text(day, Modifier.width(Tokens.rowStateW), style = Type.body, color = av.fgMuted)
-                Text(what, Modifier.weight(1f), style = Type.body, color = av.fg)
+                Text(day, Modifier.width(Tokens.rowStateW), style = Type.body, color = palette.fgMuted)
+                Text(what, Modifier.weight(1f), style = Type.body, color = palette.fg)
             }
         }
     }
@@ -180,7 +170,7 @@ private fun ColumnScope.TaskHead(c: TaskCtx, e: Editing) {
                 .clickable(enabled = !c.readOnly, onClickLabel = "Edit title") { e.onStart(TaskEdit.Title) }
                 .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).semantics { heading() },
             style = Type.title,
-            color = av.fg
+            color = palette.fg
         )
     }
     ChangedElsewhere(title, InPage)
@@ -222,6 +212,7 @@ private fun TypedField(
     InlineField(
         value,
         onType,
+        placeholder,
         modifier.focusRequester(focus).onFocusChanged {
             if (had && !it.isFocused) onLeave()
             had = it.isFocused
@@ -257,7 +248,7 @@ private fun ColumnScope.TaskNote(c: TaskCtx, e: Editing) {
             "Add a note",
             write.heightIn(min = Tokens.touch).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             style = Type.body,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
     }
     ChangedElsewhere(text, InPage)
@@ -292,7 +283,7 @@ private fun StepField(text: HeldField, onLeave: () -> Unit) {
         label = ""
     }
     Row(Modifier.fillMaxWidth()) {
-        RingTap(RingState.Task, top = Tokens.sp6)
+        TickMark(false, Modifier.padding(start = Tokens.listPad, top = Tokens.sp6, end = Tokens.sp8))
         TypedField(
             label,
             { label = it.replace('\n', ' ') },
@@ -314,23 +305,23 @@ private fun ColumnScope.TaskFacts(c: TaskCtx, m: TaskMoves, onChoose: (TaskChoic
     if (!isClosed(c.row)) {
         val text = c.draft.text.typed
         Line()
-        FactRow("When", whenWords(c.row.at, c.now)) { onChoose(TaskChoice.Move) }
+        SettingsRow("When", value = whenWords(c.row.at, c.now)) { onChoose(TaskChoice.Move) }
         firstDue(c.row)?.let {
             Line()
-            FactRow("First due", longDate(it, c.now), leads = true, onClick = onTrail)
+            SettingsRow("First due", value = longDate(it, c.now), onClick = onTrail)
         }
         estimateOf(c.draft.title.typed)?.let {
             Line()
-            FactRow("Takes", lengthWords(it)) { onChoose(TaskChoice.Length) }
+            SettingsRow("Takes", value = lengthWords(it)) { onChoose(TaskChoice.Length) }
         }
         if (isRepeat(text)) {
             Line()
-            FactRow("Repeats", repeatWords(text)) { onChoose(TaskChoice.Repeat) }
+            SettingsRow("Repeats", value = repeatWords(text)) { onChoose(TaskChoice.Repeat) }
         }
     }
     fromLabel(c.row, m.meeting)?.let {
         Line()
-        FactRow("From", it, leads = m.onSource != null, onClick = m.onSource)
+        SettingsRow("From", value = it, onClick = m.onSource)
     }
 }
 

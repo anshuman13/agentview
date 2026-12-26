@@ -7,7 +7,7 @@ use super::frames;
 use crate::store::{Changed, Store};
 use crate::theme::{Theme, tokens};
 
-pub const H: Pixels = px(35.);
+pub const H: Pixels = tokens::H_HEADER;
 // Where the traffic lights sit, centred in the bar.
 pub const LIGHTS: Point<Pixels> = Point { x: px(13.), y: px(10.) };
 

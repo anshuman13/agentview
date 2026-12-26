@@ -1,26 +1,21 @@
-// The window's colours, light or dark from the macOS appearance or the Settings choice. Views read `Theme::of(cx)`.
-mod colours;
-pub mod dialog;
-pub mod fonts;
-pub mod icons;
-pub mod kit;
-pub mod menu;
+// The design system as Mekk uses it: every colour, size, icon and part is Tilework's. Here is only which theme the settings
+// ask for, and what Mekk answers for Tilework. Views read `Theme::of(cx)`.
 pub mod press;
-pub mod rest;
-pub mod tokens;
+mod reason;
 
-use gpui_kit::{AnyElement, App, Global, Hsla, IntoElement, Rgba, SharedString, Window, WindowAppearance, rgb};
-use tilework_gpui::{Hooks, Mode, Palettes};
-pub use tilework_gpui::{chart, file_icon, in_view, keys};
-pub use tokens::Colors;
+use gpui_kit::{AnyElement, App, Global, Hsla, IntoElement, Rgba, SharedString, Window, WindowAppearance};
+pub use tilework_gpui::{Colors, Rest, chart, dialog, file_icon, in_view, keys, kit, menu, themes, tokens};
+use tilework_gpui::{Hooks, Mode, NamedTheme};
 
 use crate::settings::prefs::Prefs;
 use crate::shell::{system, words};
 
+// The theme of a Mac where none was chosen.
+pub const FIRST: NamedTheme = themes::INK;
+
 pub struct Theme {
     pub dark: bool,
-    // The colours by name: Mekk's own, or one of `tokens::LOOKS`.
-    look: &'static str,
+    named: NamedTheme,
     pub c: Colors,
 }
 
@@ -40,31 +35,18 @@ impl Theme {
             Some(false) => Mode::Light,
             None => Mode::System,
         };
-        let look = prefs.and_then(|p| tokens::LOOKS.iter().find(|l| l.id == p.look));
-        let id = look.map_or(MEKK, |l| l.id);
+        let named = prefs.map_or(FIRST, Prefs::theme);
         let turned = tilework_gpui::Theme::follow(mode, appearance, cx);
-        let same = cx.try_global::<Theme>().is_some_and(|t| t.look == id);
+        let same = cx.try_global::<Theme>().is_some_and(|t| t.named == named);
         if same && !turned {
             return false;
         }
         if !same {
-            tilework_gpui::Theme::set(palettes(look), cx);
+            named.apply(cx);
         }
         let now = tilework_gpui::Theme::of(cx);
-        let (dark, base) = (now.dark, now.c);
-        let own = if dark { tokens::dark() } else { tokens::light() };
-        let c = match look {
-            None => Colors { base, ..own },
-            Some(_) => Colors {
-                base,
-                lane: base.surf_sidebar,
-                lane_card: base.surf_card,
-                agent: base.fg_muted,
-                needs: base.modified,
-                ..own
-            },
-        };
-        cx.set_global(Theme { dark, look: id, c });
+        let (dark, c) = (now.dark, now.c);
+        cx.set_global(Theme { dark, named, c });
         true
     }
 
@@ -78,22 +60,6 @@ impl Theme {
     }
 }
 
-// Mekk's own colours, black and white, from `shared/design/colours.json`.
-pub const MEKK: &str = "mekk";
-
-fn palettes(look: Option<&tokens::Look>) -> Palettes {
-    let Some(look) = look else {
-        return Palettes {
-            dark: tokens::dark().base,
-            light: tokens::light().base,
-        };
-    };
-    match (look.dark, look.light) {
-        (Some(dark), Some(light)) => Palettes::accents(rgb(dark).into(), rgb(light).into()),
-        _ => Palettes::default(),
-    }
-}
-
 // Tilework with what Mekk answers itself. Once, and before the first colour.
 fn start(cx: &mut App) {
     if cx.has_global::<tilework_gpui::Theme>() {
@@ -104,7 +70,7 @@ fn start(cx: &mut App) {
         tooltip_mark: |text: &SharedString| -> Option<AnyElement> {
             system::desk().map(|_| words::note(text.clone()).into_any_element())
         },
-        failure: kit::plain,
+        failure: reason::plain,
         day_text: |day, now| crate::time::day_text(day, now),
         now_ms: crate::time::now_ms,
         ..Hooks::default()

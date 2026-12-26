@@ -2,11 +2,11 @@ package no.pradhan.agentview.nativeapp.sessions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import no.pradhan.agentview.nativeapp.net.Continuation
 import io.github.anshuman13.tilework.ListRow
 import io.github.anshuman13.tilework.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.StateIcon
-import no.pradhan.agentview.nativeapp.ui.Tokens
+import io.github.anshuman13.tilework.StateIcon
+import io.github.anshuman13.tilework.Tokens
+import no.pradhan.agentview.nativeapp.net.Continuation
 
 // A chat typed in after a build.
 @Composable

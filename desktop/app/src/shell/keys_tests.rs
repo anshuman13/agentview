@@ -14,7 +14,8 @@ use crate::hub::{meetings, memory, tasks};
 use crate::protocol::ClientMessage;
 use crate::settings::prefs::Prefs;
 use crate::sidebar::Page;
-use crate::theme::rest::REST;
+// How long a new card rests in Tilework.
+const REST: std::time::Duration = std::time::Duration::from_millis(500);
 
 fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     state(shell, cx)["page"].clone()

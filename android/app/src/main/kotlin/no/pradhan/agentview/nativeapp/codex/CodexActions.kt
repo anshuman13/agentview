@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import io.github.anshuman13.tilework.plural
 import kotlinx.serialization.json.JsonNull
 import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
 import no.pradhan.agentview.nativeapp.codex.tasks.isRepeat
@@ -7,7 +8,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
 import no.pradhan.agentview.nativeapp.codex.tasks.movedWords
 import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
-import io.github.anshuman13.tilework.plural
 
 // Each action edits through the store and offers one undo.
 private val UNROLL = mapOf<String, Any?>("rolls" to null, "rolled_from" to null)

@@ -20,6 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.InlineField
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Tokens
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
@@ -28,12 +34,6 @@ import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.decodeOrKeep
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.InlineField
-import no.pradhan.agentview.nativeapp.ui.ReadChip
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 private const val NEW_WORDS = "tasks.new"
@@ -71,17 +71,22 @@ fun ReadChips(
 ) {
     val words = new.words
     if (words == null) {
-        ReadChip(new.whenRead(now), null)
+        Chip(new.whenRead(now), null)
     } else {
-        ReadChip(new.whenRead(now), { onOff(words) }, close = "Take off the time")
+        Chip(
+            new.whenRead(now),
+            { onOff(words) },
+            trailingIcon = "close",
+            trailingLabel = "Take off the time"
+        )
     }
     side()
-    new.more.forEach { ReadChip(it, null) }
+    new.more.forEach { Chip(it, null) }
 }
 
 @Composable
 fun SideChip(profile: String, modifier: Modifier = Modifier, onPick: (String) -> Unit) =
-    ReadChip(profileLabel(profile), { onPick(if (profile == WORK) PERSONAL else WORK) }, modifier)
+    Chip(profileLabel(profile), { onPick(if (profile == WORK) PERSONAL else WORK) }, modifier)
 
 // One line becomes a task: "call the bank tomorrow 10" is due tomorrow at 10:00. profile is the one the page shows, and
 // day the one of its page. onKeep: it was left with words in it.
@@ -121,6 +126,7 @@ internal fun AddSheet(
             InlineField(
                 words.text,
                 { kept.put(words.copy(text = it)) },
+                "What do you need to do?",
                 Modifier.fillMaxWidth().focusRequester(focus),
                 placeholder = "What do you need to do?",
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),

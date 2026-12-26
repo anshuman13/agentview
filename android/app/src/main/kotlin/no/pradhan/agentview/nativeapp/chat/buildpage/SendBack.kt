@@ -13,17 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import no.pradhan.agentview.nativeapp.net.BuildActs
-import no.pradhan.agentview.nativeapp.net.BuildScreen
-import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
 import io.github.anshuman13.tilework.Chip
 import io.github.anshuman13.tilework.Panel
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import no.pradhan.agentview.nativeapp.net.BuildActs
+import no.pradhan.agentview.nativeapp.net.BuildScreen
+import no.pradhan.agentview.nativeapp.net.EngineBuild
 
 // Asks what is wrong with a built screen, and with which one when the task has several.
 @Composable
@@ -39,7 +39,7 @@ internal fun SendBack(page: BuildPage, build: EngineBuild, screens: List<BuildSc
             "What is wrong with it?",
             Modifier.semantics { heading() },
             style = Type.body.copy(fontWeight = FontWeight.Medium),
-            color = av.fg
+            color = palette.fg
         )
         if (screens.size > 1) {
             FlowRow(

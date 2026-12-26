@@ -18,6 +18,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Banner
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ButtonsAcross
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PageTitle
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Status
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.RowPick
@@ -25,24 +44,6 @@ import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.TaskRowView
 import no.pradhan.agentview.nativeapp.codex.togglePick
 import no.pradhan.agentview.nativeapp.ui.AskCard
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ButtonsAcross
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PageHeading
-import io.github.anshuman13.tilework.Panel
-import no.pradhan.agentview.nativeapp.ui.QuietHeading
-import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.RetryBox
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as TaskRow
 
 // The question about a task that kept sliding, on top of Tasks, and the page where many are answered at once. What is
@@ -55,15 +56,15 @@ internal fun OldOnTop(ask: OldAsk, now: Long, actions: TaskActions, through: () 
     val around = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
     when (ask) {
         is OldAsk.One -> AskCard(taskTitle(ask.row), around) {
-            Text(oldQuestion(ask.row, now), style = Type.body, color = av.fg)
+            Text(oldQuestion(ask.row, now), style = Type.body, color = palette.fg)
             // The next question comes up under the finger that answered the last one.
-            Rests(ask.row.key) { AskButtons(ask.row, now, actions) }
+            Rest(ask.row.key) { AskButtons(ask.row, now, actions) }
         }
         is OldAsk.Many -> Panel(around) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Tokens.sp6), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(manyTitle(ask), style = Type.headline, color = av.fg)
-                    Text(manyLine(ask, now), style = Type.meta, color = av.fgMuted)
+                    Text(manyTitle(ask), style = Type.headline, color = palette.fg)
+                    Text(manyLine(ask, now), style = Type.meta, color = palette.fgMuted)
                 }
                 Button(GO_THROUGH_THEM, through, size = ButtonSize.Sm)
             }
@@ -145,11 +146,11 @@ internal fun OldTasksPage(
         val back = { if (month == null) links.back() else month = null }
         OldHeader(if (picking) chosen.size else 0, { picks.set(null) }, back)
         if (waiting.isEmpty()) {
-            PageHeading(WAITING)
+            PageTitle(WAITING)
             return@Column AllAnswered(told.over ?: WENT_THROUGH) { links.go(TaskView.First) }
         }
         LazyColumn(Modifier.weight(1f)) {
-            item(key = "title") { PageHeading(WAITING) }
+            item(key = "title") { PageTitle(WAITING) }
             item(key = "head") {
                 OldHead(left, { told.again { answer(it, left) } }, month == null, chosen.size == waiting.size) { all ->
                     picks.set(waiting.mapTo(HashSet()) { it.key }.takeIf { all })
@@ -171,7 +172,7 @@ private fun LazyListScope.oldRows(
     go: (TaskView) -> Unit
 ) {
     page.parts.forEach { part ->
-        if (part.label.isNotEmpty()) item(key = "month") { QuietHeading(part.label) }
+        if (part.label.isNotEmpty()) item(key = "month") { SectionHeader(part.label) }
         items(part.rows, key = { it.key }) { r ->
             val pick = RowPick(true, r.key in picks.keys.orEmpty()) { picks.set(togglePick(picks.keys, r.key)) }
             TaskRowView(r, now, actions, End.First, pick, lined = true, onOpen = pick.toggle)
@@ -183,10 +184,10 @@ private fun LazyListScope.oldRows(
 
 @Composable
 private fun OldHeader(n: Int, clear: () -> Unit, back: () -> Unit) {
-    if (n == 0) return PageHeader("", back)
+    if (n == 0) return PageHeader("", onBack = back)
     Row(Modifier.fillMaxWidth().padding(Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
         IconBtn("close", "Exit selection", clear)
-        Text("$n selected", style = Type.headline, color = av.fg)
+        Text("$n selected", style = Type.headline, color = palette.fg)
     }
 }
 
@@ -194,7 +195,13 @@ private fun OldHeader(n: Int, clear: () -> Unit, back: () -> Unit) {
 @Composable
 private fun OldHead(left: List<TaskRow>, retry: () -> Unit, first: Boolean, all: Boolean, tick: (Boolean) -> Unit) =
     if (left.isNotEmpty()) {
-        RetryBox(notSaved(left.map(::taskTitle)), retry, Modifier.padding(Tokens.listPad))
+        Banner(
+            notSaved(left.map(::taskTitle)),
+            Modifier.padding(Tokens.listPad),
+            status = Status.Neutral,
+            action = "Retry",
+            onAction = retry
+        )
     } else {
         Intro(first, all, tick)
     }
@@ -204,7 +211,7 @@ private fun Intro(first: Boolean, all: Boolean, tick: (Boolean) -> Unit) = Colum
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
     Arrangement.spacedBy(Tokens.sp4)
 ) {
-    if (first) Text(OLD_INTRO, style = Type.body, color = av.fgMuted)
+    if (first) Text(OLD_INTRO, style = Type.body, color = palette.fgMuted)
     Button(if (all) "Take off all ticks" else "Tick all", { tick(!all) }, size = ButtonSize.Sm)
 }
 
@@ -213,7 +220,7 @@ private fun AllAnswered(over: String, today: () -> Unit) = Column(
     Modifier.padding(Tokens.listPad),
     Arrangement.spacedBy(Tokens.sp6)
 ) {
-    Text(over, style = Type.body, color = av.fg)
+    Text(over, style = Type.body, color = palette.fg)
     Button("Go to today", today)
 }
 
@@ -235,7 +242,7 @@ private fun AnswerRow(n: Int, today: () -> Int, answer: (OldAnswer) -> Unit) = B
     if (again) {
         val close = { again = false }
         Sheet(close, "Put $n tasks on today?") {
-            Text(againWords(remember { today() }), style = Type.body, color = av.fg)
+            Text(againWords(remember { today() }), style = Type.body, color = palette.fg)
             ButtonRow(Modifier.padding(vertical = Tokens.sp6)) {
                 Button("Cancel", close, Modifier.weight(1f))
                 Button("Put $n on today", {

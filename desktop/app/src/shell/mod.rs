@@ -13,7 +13,6 @@ mod root;
 mod settle;
 mod statusbar;
 mod steps;
-pub mod swipe;
 pub mod system;
 mod titlebar;
 pub(crate) mod update;
@@ -232,7 +231,6 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<link::Target>>, 
     sketches::init(cx);
     crate::design::init(cx);
     crate::settings::init(cx);
-    crate::theme::fonts::load(cx);
     crate::workspace::editor::init(cx);
     crate::workspace::changes::init(cx);
     crate::workspace::files::init(cx);
@@ -2035,7 +2033,7 @@ impl Shell {
                 // The board is as wide as the window.
                 .when(!self.page.has_board(), |d| d.max_w(kit::COLUMN_W))
                 .mx_auto()
-                .px(px(32.))
+                .px(tokens::SPACE_32)
                 .pt(tokens::SPACE_16)
                 .child(kit::failed(line, Some(retry), c)),
         )

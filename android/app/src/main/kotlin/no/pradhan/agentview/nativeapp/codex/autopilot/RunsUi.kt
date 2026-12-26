@@ -1,13 +1,13 @@
 package no.pradhan.agentview.nativeapp.codex.autopilot
 
 import androidx.compose.runtime.Composable
+import io.github.anshuman13.tilework.DotState
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.StatusDot
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.ui.DotState
-import io.github.anshuman13.tilework.Group
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.select
 
 // Whether the build with this run waits for an answer about its design.

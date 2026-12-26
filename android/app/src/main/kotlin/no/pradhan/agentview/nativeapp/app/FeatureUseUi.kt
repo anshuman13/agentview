@@ -12,27 +12,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.featureUseCounts
-import no.pradhan.agentview.nativeapp.app.hub.setHiddenFeatures
 import io.github.anshuman13.tilework.Chip
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import io.github.anshuman13.tilework.ErrorState
 import io.github.anshuman13.tilework.ListRow
 import io.github.anshuman13.tilework.MenuItem
 import io.github.anshuman13.tilework.MenuLabel
 import io.github.anshuman13.tilework.MenuSeparator
 import io.github.anshuman13.tilework.MoreRow
 import io.github.anshuman13.tilework.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.Sheet
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
 import io.github.anshuman13.tilework.SnackHost
-import no.pradhan.agentview.nativeapp.ui.ToastResult
-import no.pradhan.agentview.nativeapp.ui.ToastState
-import no.pradhan.agentview.nativeapp.ui.Tokens
+import io.github.anshuman13.tilework.SnackResult
+import io.github.anshuman13.tilework.SnackState
+import io.github.anshuman13.tilework.Tokens
 import io.github.anshuman13.tilework.plural
-import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import io.github.anshuman13.tilework.rememberShowSnack
+import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.featureUseCounts
+import no.pradhan.agentview.nativeapp.app.hub.setHiddenFeatures
+import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.shownRows
 import java.time.LocalDate
 
@@ -72,7 +72,7 @@ private fun <T> FeatureSection(
     var all by remember { mutableStateOf(false) }
     if (rows.isEmpty()) return
     val shown = shownRows(rows.size, all, SHOWN)
-    GroupHeading(label)
+    SectionHeader(label)
     rows.take(shown).forEach { r -> ListRow(title(r), meta(r), menu = menu(r)) }
     if (shown < rows.size) MoreRow("Show ${rows.size - shown} more", { all = true }, start = Tokens.listPad)
 }
@@ -85,12 +85,12 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
     var span by remember { mutableStateOf(30) }
     val on by hub.featureUse.collectAsStateWithLifecycle()
     val hidden by hub.hiddenFeatures.collectAsStateWithLifecycle()
-    val snackState = remember { ToastState() }
+    val snackState = remember { SnackState() }
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snackState)
     val snack = { text: String, undo: (() -> Unit)? ->
         scope.launch {
-            if (show(text, if (undo != null) "Undo" else null, SNACK_MS) == ToastResult.ActionPerformed) undo?.invoke()
+            if (show(text, if (undo != null) "Undo" else null, SNACK_MS) == SnackResult.ActionPerformed) undo?.invoke()
         }
         Unit
     }
@@ -106,7 +106,7 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
             }
         }
         if (use == null && load.error.isNotEmpty()) {
-            FailedState("Could not load feature use", reload, details = load.error)
+            ErrorState("Could not load feature use", small = false, raw = load.error, onRetry = reload)
         }
         use?.let { d ->
             val rows = remember(d, span) { featureRows(d.days, today, span, d.clients) }

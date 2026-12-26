@@ -1,8 +1,5 @@
 // The chat's header (back arrow, title, Find, more button and the "Started from" line) and what the composer reads from
 // the session: the provider's name, the running turn's meter, and the settings line.
-use gpui_kit::component::Icon;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::Value;
@@ -13,8 +10,7 @@ use crate::net::SavedSession;
 use crate::protocol::SessionInfo;
 use crate::store::{Store, ToAllChats};
 use crate::theme::kit::Tip as _;
-use crate::theme::menu::fill;
-use crate::theme::{Colors, icons, kit, tokens};
+use crate::theme::{Colors, kit, menu, tokens};
 
 pub fn provider_label(provider: Option<&str>) -> &'static str {
     match provider {
@@ -323,17 +319,7 @@ pub(super) fn tools(c: &Colors, cx: &Context<Transcript>, store: &Store) -> Vec<
         .tip("Find in chat (⌘F)")
         .on_click(cx.listener(|t, _, window, cx| t.open_find(window, cx)));
     let entries = Transcript::last_reply_menu(&cx.entity(), store);
-    let more = (!entries.is_empty()).then(|| {
-        Button::new("chat-more")
-            .icon(Icon::empty().path(icons::path("ellipsis")))
-            .ghost()
-            .size(px(28.))
-            .text_color(c.fg_muted)
-            .tooltip("More")
-            .debug_selector(|| "chat-more".into())
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
-            .into_any_element()
-    });
+    let more = (!entries.is_empty()).then(|| menu::more("chat-more", entries).into_any_element());
     std::iter::once(find.into_any_element()).chain(more).collect()
 }
 
@@ -372,7 +358,7 @@ pub fn header(
         .px(tokens::SPACE_16)
         .map(|d| match from {
             // The line under it stands close.
-            Some(_) => d.pt(tokens::SPACE_8).pb(tokens::SPACE_4).h(px(36.)),
+            Some(_) => d.pt(tokens::SPACE_8).pb(tokens::SPACE_4).h(tokens::H_HEADER),
             None => d.h(HEAD_H - px(1.)),
         })
         .when(store.read(cx).from_all, |d| {
@@ -398,7 +384,7 @@ pub fn header(
                     .truncate()
                     .text_size(tokens::TEXT_BODY)
                     .font_weight(FontWeight::MEDIUM)
-                    .line_height(px(20.))
+                    .line_height(tokens::LINE_BODY)
                     .text_color(c.fg_strong)
                     .child(title),
             ),
@@ -416,7 +402,7 @@ pub fn header(
                 .min_w_0()
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_muted)
-                .child(icon("git-branch", px(14.), c.fg_muted))
+                .child(icon("git-branch", tokens::ICON, c.fg_muted))
                 .child(div().truncate().child(text))
                 .tip(folder)
         }))
@@ -431,7 +417,7 @@ pub fn header(
         .when_some(from, |d, (session, text)| {
             let line = div()
                 .id("chat-from")
-                .h(px(18.))
+                .h(tokens::LINE_SMALL)
                 .rounded(tokens::R_CONTROL)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_muted)

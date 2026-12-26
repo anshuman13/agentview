@@ -1,10 +1,10 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.toJson
-import io.github.anshuman13.tilework.plural
 
 // Deciding proposed claims.
 class Change(val row: Row, val patch: Map<String, Any?>, val undo: Map<String, Any?>)

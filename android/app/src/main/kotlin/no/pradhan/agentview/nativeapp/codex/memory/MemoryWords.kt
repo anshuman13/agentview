@@ -19,6 +19,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.usedMac
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
@@ -26,14 +34,6 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.Change
 import no.pradhan.agentview.nativeapp.codex.wiki.neverStore
 import no.pradhan.agentview.nativeapp.codex.wiki.restatedClaim
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 private const val ASK_WORDS = "What should chats remember?"
 private const val ASK_PERSONAL = "What should personal chats remember?"
@@ -111,7 +111,7 @@ internal fun rememberWords(v: MemoryView): Words {
 internal fun ColumnScope.WordsPage(v: MemoryView) {
     val words = rememberWords(v)
     val place = v.page.place
-    PageHeader("", v.page::leave)
+    PageHeader("", onBack = v.page::leave)
     Column(
         Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad)
             .padding(top = Tokens.sp4, bottom = Tokens.sp16)
@@ -196,8 +196,8 @@ internal fun WordsButton(v: MemoryView, words: Words) {
 @Composable
 private fun NotSaved(text: String) = Text(
     text,
-    Modifier.fillMaxWidth().background(av.sunken, RoundedCornerShape(Tokens.radiusLg))
+    Modifier.fillMaxWidth().background(palette.sunken, RoundedCornerShape(Tokens.radiusLg))
         .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
     style = Type.body,
-    color = av.fg
+    color = palette.fg
 )

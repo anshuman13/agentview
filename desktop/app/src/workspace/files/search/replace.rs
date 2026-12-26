@@ -366,7 +366,7 @@ impl Search {
             kit::button("replace-all", format!("{act} {}", grouped(n)), c)
                 .on_click(cx.listener(|s, _, _, cx| s.ask_all(cx)))
         } else {
-            kit::button("replace-all", act, c).opacity(0.4).cursor_default()
+            kit::button("replace-all", act, c).opacity(tokens::OFF).cursor_default()
         };
         div().flex().child(button)
     }
@@ -392,7 +392,7 @@ impl Search {
             let stop = (!r.undo).then(|| {
                 let stop = kit::button("replace-stop", "Stop", c);
                 if r.stop {
-                    stop.opacity(0.4).cursor_default()
+                    stop.opacity(tokens::OFF).cursor_default()
                 } else {
                     stop.on_click(cx.listener(|s, _, _, cx| s.stop(cx)))
                 }

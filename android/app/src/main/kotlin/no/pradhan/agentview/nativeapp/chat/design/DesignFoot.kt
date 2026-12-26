@@ -13,6 +13,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.post
 import no.pradhan.agentview.nativeapp.chat.composer.SendCircle
@@ -22,18 +34,6 @@ import no.pradhan.agentview.nativeapp.net.DesignVersion
 import no.pradhan.agentview.nativeapp.net.ScreenVersion
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.sendAct
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import io.github.anshuman13.tilework.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.plural
 import java.util.UUID
 
 // Under a version: Approve or what comes next, and the box for changes while the design waits.
@@ -61,7 +61,7 @@ internal fun DesignFoot(
                 designFoot(facts.design, facts.building, screen),
                 inset,
                 style = Type.footnote,
-                color = av.fgMuted
+                color = palette.fgMuted
             )
         }
         if (version != null && takes) VersionBox(hub, facts, versionAt(screen, version), book)
@@ -125,7 +125,7 @@ private fun VersionBox(
                     sending = false
                     if (sent) text = ""
                 }
-            }) { AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) av.bg else av.fgMuted) }
+            }) { TileworkIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) palette.bg else palette.fgMuted) }
         }
     }
 }

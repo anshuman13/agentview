@@ -26,7 +26,7 @@ pub fn card(design: &Entity<DesignStep>, card: &Card, c: &Colors) -> Div {
             .gap(tokens::SPACE_2)
             .px(tokens::SPACE_12)
             .py(tokens::SPACE_8)
-            .rounded(px(10.))
+            .rounded(tokens::R_CARD)
             .border_1()
             .border_color(if card.shown { c.accent } else { c.border_card })
             .cursor_pointer()

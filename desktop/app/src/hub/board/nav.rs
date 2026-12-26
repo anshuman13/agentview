@@ -144,7 +144,7 @@ impl Board {
                     .cursor_pointer()
                     .when(on, |d| kit::picked(d, false, &c).text_color(c.fg_strong))
                     .when(!on, |d| d.text_color(c.fg).hover(move |d| d.bg(hover)))
-                    .child(kit::icon(icon, px(16.), color))
+                    .child(kit::icon(icon, tokens::ICON_ROW, color))
                     .child(div().flex_1().min_w_0().truncate().child(title))
                     .children(count_el(shown.under(&card.id), &c))
                     .tip(whole)

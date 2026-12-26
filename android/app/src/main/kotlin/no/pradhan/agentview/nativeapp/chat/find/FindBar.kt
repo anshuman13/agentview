@@ -15,19 +15,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.turnTo
-import no.pradhan.agentview.nativeapp.chat.ChatFinds
-import no.pradhan.agentview.nativeapp.chat.old.Found
-import no.pradhan.agentview.nativeapp.chat.old.FoundList
-import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
-import no.pradhan.agentview.nativeapp.chat.transcript.holdAtTop
 import io.github.anshuman13.tilework.IconBtn
 import io.github.anshuman13.tilework.OneLine
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.turnTo
+import no.pradhan.agentview.nativeapp.chat.ChatFinds
+import no.pradhan.agentview.nativeapp.chat.old.FoundList
+import no.pradhan.agentview.nativeapp.chat.old.FoundMessage
+import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
+import no.pradhan.agentview.nativeapp.chat.transcript.holdAtTop
 import kotlin.math.abs
 
 // Under the chat's header while it stands at a hit: the words, which hit it is, and the way to the next and the
@@ -48,7 +48,12 @@ internal fun FindBar(hub: Hub, find: ChatFind, onList: () -> Unit, onClose: () -
                 .padding(vertical = Tokens.sp4),
             style = Type.callout
         )
-        Text("${at + 1} of $count", Modifier.padding(horizontal = Tokens.sp4), style = Type.meta, color = av.fgMuted)
+        Text(
+            "${at + 1} of $count",
+            Modifier.padding(horizontal = Tokens.sp4),
+            style = Type.meta,
+            color = palette.fgMuted
+        )
         IconBtn("arrow-up", "Previous", { go(false) })
         IconBtn("arrow-down", "Next", { go(true) })
         IconBtn("close", "Close", onClose)
@@ -87,7 +92,7 @@ internal fun OpenAtGoTo(
         val fold = list.foldOf(go.id)
         val row = list.showTop(fold?.key ?: go.id) { r -> abs((view.ats[r] ?: 0L) - go.at) }
         if (fold != null && go.query != null) openSteps(fold.id)
-        finds.found.value = go.query?.let { Found(go.id, it, word = true) }
+        finds.found.value = go.query?.let { FoundMessage(go.id, it, word = true) }
         hub.goTo.value = null
         landed = row?.let { (key, at) -> Landed(key, at) }
     }

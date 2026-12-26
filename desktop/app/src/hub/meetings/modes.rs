@@ -18,8 +18,8 @@ use crate::hub::tasks::actions::{self, Shift};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::wiki::index::ago;
 use crate::hub::wiki::rules::page_of;
+use crate::theme::Colors;
 use crate::theme::menu::Entry;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{at_time, now_ms, when};
 
@@ -248,7 +248,7 @@ impl Meetings {
             .id(SharedString::from(format!("done-{id}")))
             .flex_none()
             .cursor_pointer()
-            .child(kit::done_check(done, c))
+            .child(kit::check(done, c))
             .on_click(cx.listener(move |p, _, _, cx| {
                 cx.stop_propagation();
                 let deed = if done {
@@ -333,7 +333,7 @@ impl Meetings {
     }
 
     pub(super) fn card_label(&self, b: &Block, cx: &App) -> Div {
-        in_column(header(b.label.clone(), &Theme::of(cx).c), px(28.))
+        in_column(header(b.label.clone(), &Theme::of(cx).c), tokens::SPACE_24)
     }
 
     // The title over Load and Week, under the way back to the list.

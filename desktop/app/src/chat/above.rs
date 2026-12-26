@@ -28,7 +28,7 @@ pub fn row() -> Div {
         .flex_none()
         .items_center()
         .gap(tokens::SPACE_8)
-        .min_h(px(30.))
+        .min_h(tokens::H_LIST)
 }
 
 // The line that counts the rows under it.
@@ -39,5 +39,5 @@ pub fn head(id: &'static str, mark: AnyElement) -> Stateful<Div> {
 // Whether the rows under a head show.
 pub fn chevron(open: bool, c: &Colors) -> Svg {
     let name = if open { "chevron-down" } else { "chevron-right" };
-    kit::icon(name, px(14.), c.fg_muted)
+    kit::icon(name, tokens::ICON, c.fg_muted)
 }

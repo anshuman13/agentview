@@ -20,17 +20,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
 import kotlinx.coroutines.flow.first
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.PinSheet
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.actionsOf
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import io.github.anshuman13.tilework.MoreButton
-import io.github.anshuman13.tilework.MoreRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Tokens
 
 // A meeting's page. Its name is the title. Before and during it: Join, who waits for what and your notes; after it the
 // summary, your actions and the decisions (MeetingPart.kt). The rest is under the last row and in the More menu.
@@ -98,7 +98,7 @@ internal fun MeetingPage(c: MeetingCtx, onFocusNotes: (() -> Unit)?, said: Strin
         }
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(meetingTitle(m), c.to.back) { MoreButton { close -> MeetingMenu(c, v, toNotes, close) } }
+        PageHeader(meetingTitle(m), onBack = c.to.back) { MoreButton { close -> MeetingMenu(c, v, toNotes, close) } }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), list) {
             item(key = "head") { MeetingHead(c, v) }
             val parts = meetingParts(state, isEvent(m), filled(c, v, showNotes))
@@ -159,7 +159,7 @@ private fun LazyListScope.moreSection(c: MeetingCtx, v: MeetingView, scroll: Mee
 }
 
 private fun LazyListScope.notesSection(c: MeetingCtx, v: MeetingView, scroll: MeetingScroll) {
-    item(key = NOTES_KEY) { GroupHeading("Your notes") }
+    item(key = NOTES_KEY) { SectionHeader("Your notes") }
     item(key = "notes-field") {
         val emptyAtOpen = remember(c.m.key) { c.m.str("notes").isNullOrEmpty() }
         NotesField(c.hub, c.m, v.notes, emptyAtOpen, scroll.notes)
@@ -186,6 +186,6 @@ private fun filled(c: MeetingCtx, v: MeetingView, notes: Boolean): Set<MeetingPa
 // The route of a meeting that was deleted on another device.
 @Composable
 internal fun GoneMeeting(onBack: () -> Unit) = Column(Modifier.fillMaxSize()) {
-    PageHeader("Meeting", onBack)
+    PageHeader("Meeting", onBack = onBack)
     EmptyState("This meeting is gone", small = false)
 }

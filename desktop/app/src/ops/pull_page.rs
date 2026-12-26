@@ -14,8 +14,8 @@ use super::data::{CheckState, PrCheck, PullChat, PullDetail, PullRequest};
 use super::pulls::{Pulls, StartChat};
 use super::{CARD_ROW_H, github, short};
 use crate::diff::{Patch, split_diff};
+use crate::theme::Colors;
 use crate::theme::in_view::card_part;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 
@@ -98,7 +98,7 @@ fn row_id((part, i): RowAt) -> SharedString {
 
 fn chevron(open: bool, c: &Colors) -> Svg {
     let name = if open { "chevron-down" } else { "chevron-right" };
-    kit::icon(name, px(14.), c.fg_muted)
+    kit::icon(name, tokens::ICON, c.fg_muted)
 }
 
 impl Pulls {
@@ -255,7 +255,7 @@ impl Pulls {
             };
             let url = github::web_url(&k.url, format!("{page}/checks"));
             let row = kit::stop(kit::row(row_id((CHECKS, i)), c), c, cx)
-                .child(kit::icon(icon, px(14.), color))
+                .child(kit::icon(icon, tokens::ICON, color))
                 .child(kit::lines(k.name.clone(), None, c))
                 .on_click(move |_, _, cx| cx.open_url(&url));
             if k.state != CheckState::Failure {
@@ -263,7 +263,7 @@ impl Pulls {
             }
             let id = SharedString::from(format!("gh-fix-{i}"));
             let button = if fixing == Some(i) {
-                kit::button(id, "Reading the log", c).opacity(0.6)
+                kit::button(id, "Reading the log", c).opacity(tokens::OFF)
             } else if alone {
                 kit::primary(id, "Fix in a chat", "comment", c)
             } else {
@@ -296,7 +296,7 @@ impl Pulls {
                     .on_click(move |_, _, cx| me.update(cx, |p, cx| p.toggle((REVIEWS, i), cx)))
                     .child(chevron(open, c))
             } else {
-                kit::still_row(id).child(div().flex_none().w(px(14.))).into()
+                kit::still_row(id).child(div().flex_none().w(tokens::ICON)).into()
             };
             row.min_h(CARD_ROW_H)
                 .child(kit::lines(r.author.clone(), first.map(str::to_owned), c))
@@ -327,8 +327,11 @@ impl Pulls {
                     .child(chevron(open, c))
             } else {
                 let page = page.clone();
-                row.on_click(move |_, _, cx| cx.open_url(&page))
-                    .child(kit::icon("link-external", px(14.), c.fg_muted))
+                row.on_click(move |_, _, cx| cx.open_url(&page)).child(kit::icon(
+                    "link-external",
+                    tokens::ICON,
+                    c.fg_muted,
+                ))
             };
             row.child(kit::lines(f.path.clone(), None, c))
                 .child(kit::end(format!("+{} −{}", f.additions, f.deletions), c.fg_muted))
@@ -415,7 +418,7 @@ impl Pulls {
             github::check_text(pr.checks).to_string(),
         ];
         let branch = if self.opening.is_some() {
-            kit::button("gh-branch", "Making a folder", &c).opacity(0.6)
+            kit::button("gh-branch", "Making a folder", &c).opacity(tokens::OFF)
         } else {
             kit::button("gh-branch", "Open in a new chat", &c)
                 .tip("Open the branch in a new chat, in a folder of its own")

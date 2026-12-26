@@ -4,6 +4,7 @@ use gpui_kit::*;
 
 use super::BuildPage;
 use super::rules::Entry;
+use crate::theme::tokens;
 use crate::theme::{Colors, kit};
 
 // What this body keeps for itself: nothing, the page has the choice.
@@ -26,7 +27,7 @@ impl BuildPage {
             let label = format!("{} · {}", entry.title, entry.word);
             kit::seg_item(("build-switch", i), label, entry.on, c)
                 .h_auto()
-                .min_h(px(24.))
+                .min_h(tokens::H_TREE)
                 .max_w_full()
                 .debug_selector(move || format!("build-switch-{i}"))
                 .on_click(cx.listener(move |p, _, _, cx| p.choose(pick.clone(), cx)))

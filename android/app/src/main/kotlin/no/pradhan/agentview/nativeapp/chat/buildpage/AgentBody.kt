@@ -21,6 +21,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.keepScrollInside
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.chat.agents.AgentBody
 import no.pradhan.agentview.nativeapp.chat.agents.agentWork
@@ -40,20 +54,6 @@ import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.ChipRow
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.Loading
-import io.github.anshuman13.tilework.MoreRow
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The chat of a task's or step's agent: what it did, newest at the foot, with how it stands under it. An older try is
@@ -145,7 +145,7 @@ private fun NoTranscript(feed: TaskFeed) {
     if (feed.error.isEmpty()) {
         Loading("Loading the transcript")
     } else {
-        FailedState("Could not load the transcript", again, details = feed.error, small = true)
+        ErrorState("Could not load the transcript", small = true, raw = feed.error, onRetry = again)
     }
 }
 
@@ -233,10 +233,10 @@ private fun TaskStand(page: BuildPage, build: EngineBuild, work: Work, doing: St
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         if (work.live && work.state == "building") Working(doing, work.tries.last().start) else Stands(work)
-        work.notes.forEach { Text(it, style = Type.body, color = av.fg) }
-        work.works?.let { Text("Works now: $it", style = Type.meta, color = av.metaFg) }
-        if (work.commits.isNotEmpty()) Text(commitLine(work.commits), style = Type.meta, color = av.metaFg)
-        if (asks.isEmpty()) work.needs?.let { Text(it.text, style = Type.body, color = av.fg) }
+        work.notes.forEach { Text(it, style = Type.body, color = palette.fg) }
+        work.works?.let { Text("Works now: $it", style = Type.meta, color = palette.metaFg) }
+        if (work.commits.isNotEmpty()) Text(commitLine(work.commits), style = Type.meta, color = palette.metaFg)
+        if (asks.isEmpty()) work.needs?.let { Text(it.text, style = Type.body, color = palette.fg) }
         QuestionPanel(page, build, asks, inset = false)
         if (canStartOver(build, work)) Button("Start over", { sure = true }, enabled = !page.hub.readOnly)
     }
@@ -254,7 +254,7 @@ private fun TaskStand(page: BuildPage, build: EngineBuild, work: Work, doing: St
 private fun Stands(work: Work) = Text(
     taskWord(work.state),
     style = Type.callout,
-    color = if (work.state == "blocked") av.needsYou else av.fgMuted
+    color = if (work.state == "blocked") palette.warn else palette.fgMuted
 )
 
 @Composable
@@ -265,5 +265,5 @@ private fun Working(doing: String, since: Long) = Row(
     WorkDots()
     val time = rememberMinutes(since, null)
     val text = if (time.isEmpty()) doing else "$doing \u00b7 $time"
-    Text(text, style = Type.meta, color = av.metaFg)
+    Text(text, style = Type.meta, color = palette.metaFg)
 }

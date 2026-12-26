@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat.buildpage
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
+import io.github.anshuman13.tilework.Tokens
 import no.pradhan.agentview.nativeapp.chat.design.DESIGN_STATES
 import no.pradhan.agentview.nativeapp.chat.design.PHONE_TALL
 import no.pradhan.agentview.nativeapp.chat.design.PHONE_WIDE
@@ -10,7 +11,6 @@ import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.DesignPicture
 import no.pradhan.agentview.nativeapp.net.PlanScreen
-import no.pradhan.agentview.nativeapp.ui.Tokens
 
 // Which picture stands for a screen.
 

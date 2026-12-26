@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import io.github.anshuman13.tilework.IconBtn
 import io.github.anshuman13.tilework.OneLine
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 
 // The line on top of an agent, build or side chat: to its chat, and the previous and next one of the same kind.
 @Composable
@@ -35,16 +35,16 @@ internal fun OverLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        AvIcon(icon, null, Tokens.icon, tint = av.fgMuted)
+        TileworkIcon(icon, null, Tokens.icon, tint = palette.fgMuted)
         OneLine(
             over.title,
             Modifier.weight(1f, fill = false),
             style = Type.footnote,
-            color = av.fgMuted,
+            color = palette.fgMuted,
             inRow = true,
             popup = false
         )
-        if (over.of > 1) Text("\u00b7 ${over.at} of ${over.of}", style = Type.footnote, color = av.fgMuted)
+        if (over.of > 1) Text("\u00b7 ${over.at} of ${over.of}", style = Type.footnote, color = palette.fgMuted)
     }
     if (over.of > 1) {
         IconBtn("chevron-left", "Previous $what", { over.prev?.let(onOpen) }, enabled = over.prev != null)

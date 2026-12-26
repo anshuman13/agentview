@@ -23,20 +23,20 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
 import io.github.anshuman13.tilework.CloseHeader
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MonoFont
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.Mono
 import io.github.anshuman13.tilework.Text
 import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import io.github.anshuman13.tilework.rememberCopyText
 import io.github.anshuman13.tilework.rememberPasteText
+import no.pradhan.agentview.nativeapp.ui.WhileStarted
 
 private const val NOT_A_CODE = "That is not the code. Copy it from the sign-in page, then paste again."
 
@@ -48,7 +48,7 @@ fun SignInPage(setup: SetupState, signing: Signing, modifier: Modifier = Modifie
         runCatching { uri.openUri(url) }
         Unit
     }
-    Column(modifier.fillMaxSize().background(av.bg)) {
+    Column(modifier.fillMaxSize().background(palette.bg)) {
         CloseHeader(
             "Sign in to ${signInName(setup.accounts, signing)}",
             setup::cancel,
@@ -60,7 +60,7 @@ fun SignInPage(setup: SetupState, signing: Signing, modifier: Modifier = Modifie
             Step.Done -> Loading("Signed in")
             is Step.Paste -> StepBody { PasteCode(setup, step.url) { open(step.url) } }
             is Step.Type -> StepBody { TypeCode(setup, step, signing.notYet) { open(step.url) } }
-            is Step.Failed -> FailedState(step.why, { setup.signIn(signing.id, open) })
+            is Step.Failed -> ErrorState(step.why, small = false, onRetry = { setup.signIn(signing.id, open) })
         }
     }
 }
@@ -104,7 +104,7 @@ private fun ColumnScope.PasteCode(setup: SetupState, url: String, onOpen: () -> 
         ),
         keyboardActions = KeyboardActions(onSend = { if (code.isNotBlank()) send(code) })
     )
-    if (wrong) Text(NOT_A_CODE, style = Type.subheadline, color = av.err)
+    if (wrong) Text(NOT_A_CODE, style = Type.subheadline, color = palette.err)
     if (code.isBlank()) {
         Button("Paste code", { send(paste().orEmpty()) }, variant = ButtonVariant.Filled, fill = true)
     } else {
@@ -125,7 +125,7 @@ private fun ColumnScope.TypeCode(setup: SetupState, step: Step.Type, notYet: Boo
             "The sign-in page is open in your browser. Type this code there, then come back."
         }
     )
-    SelectionContainer { Text(step.code, style = Type.headline.copy(fontFamily = MonoFont), color = av.fg) }
+    SelectionContainer { Text(step.code, style = Type.headline.copy(fontFamily = Mono.fontFamily), color = palette.fg) }
     Button("Copy code", { copy(step.code, "Code") }, variant = ButtonVariant.Filled, fill = true)
     Button("Check now", { setup.check(pressed = true) }, fill = true)
     Muted("Wrong account in the browser? Copy the link and open it in a private window.")
@@ -142,7 +142,7 @@ private fun LinkButtons(url: String, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun Say(text: String) = Text(text, style = Type.body, color = av.fg)
+private fun Say(text: String) = Text(text, style = Type.body, color = palette.fg)
 
 @Composable
-private fun Muted(text: String) = Text(text, style = Type.subheadline, color = av.fgMuted)
+private fun Muted(text: String) = Text(text, style = Type.subheadline, color = palette.fgMuted)

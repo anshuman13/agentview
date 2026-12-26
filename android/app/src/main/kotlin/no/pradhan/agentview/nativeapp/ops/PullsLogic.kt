@@ -1,13 +1,13 @@
 package no.pradhan.agentview.nativeapp.ops
 
+import io.github.anshuman13.tilework.DotState
+import io.github.anshuman13.tilework.Status
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.metaLine
-import no.pradhan.agentview.nativeapp.ui.DotState
-import io.github.anshuman13.tilework.Status
 import no.pradhan.agentview.nativeapp.workspace.PrFile
 
 // shared/protocol.ts PullRequest and PullRequestDetail.

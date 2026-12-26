@@ -13,7 +13,6 @@ import {
   movers,
   portfolioShown,
   sectorRows,
-  treemap,
   MACRO,
   REGIONS,
   regionDue,
@@ -150,24 +149,6 @@ describe('sectorRows', () => {
   each('fx.sectorRows', fx.sectorRows, (c) =>
     expect(sectorRows({ sectors: { rows: c.sectors } } as never, c.range)).toEqual(c.expected),
   );
-});
-
-describe('treemap', () => {
-  each('fx.treemap', fx.treemap, (c) => expect(treemap(c.tiles, c.width, c.height)).toEqual(c.expected));
-
-  it('fills the box with areas in proportion to the values', () => {
-    const rects = treemap(
-      WORLD_COMPANIES.map((e, i) => ({ key: e.key, value: 40 - i + (e.shares ?? 0) / 1e9 })),
-      800,
-      500,
-    );
-    expect(rects).toHaveLength(40);
-    expect(Math.abs(rects.reduce((a, r) => a + r.w * r.h, 0) - 400000)).toBeLessThan(400);
-    for (const r of rects) {
-      expect(r.x + r.w).toBeLessThanOrEqual(800.01);
-      expect(r.y + r.h).toBeLessThanOrEqual(500.01);
-    }
-  });
 });
 
 describe('portfolioShown', () => {

@@ -16,21 +16,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runControl
 import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import io.github.anshuman13.tilework.MenuItem
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 
 // Tasks and transcript as two icons in one pill. Each is as wide as a finger, the pill is a little lower.
 @Composable
 internal fun ViewSwitch(view: BuildView, onView: (BuildView) -> Unit) = Box(contentAlignment = Alignment.Center) {
     Box(
-        Modifier.width(Tokens.touch * 2).height(Tokens.buttonMd).clip(CircleShape).background(av.groupCard)
-            .border(Tokens.hairline, av.borderCard, CircleShape)
+        Modifier.width(Tokens.touch * 2).height(Tokens.buttonMd).clip(CircleShape).background(palette.groupCard)
+            .border(Tokens.hairline, palette.borderCard, CircleShape)
     )
     Row(Modifier.selectableGroup()) {
         ViewIcon("checklist", "Tasks", view == BuildView.Tasks) { onView(BuildView.Tasks) }
@@ -44,9 +44,9 @@ private fun ViewIcon(icon: String, label: String, on: Boolean, onClick: () -> Un
     contentAlignment = Alignment.Center
 ) {
     Box(
-        Modifier.size(Tokens.controlMd).clip(CircleShape).background(if (on) av.selected else Color.Transparent),
+        Modifier.size(Tokens.controlMd).clip(CircleShape).background(if (on) palette.selected else Color.Transparent),
         contentAlignment = Alignment.Center
-    ) { AvIcon(icon, label, Tokens.icon, tint = if (on) av.fg else av.fgMuted) }
+    ) { TileworkIcon(icon, label, Tokens.icon, tint = if (on) palette.fg else palette.fgMuted) }
 }
 
 @Composable

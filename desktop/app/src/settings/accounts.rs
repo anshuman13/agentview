@@ -4,7 +4,7 @@ use gpui_kit::*;
 
 use super::Settings;
 use super::data::ClaudeAccount;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 // The email and organisation, or the state when they are not known, and the button's label.
@@ -52,7 +52,7 @@ impl Settings {
                 .gap(tokens::SPACE_4)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.warn)
-                .child(kit::icon("warning", px(14.), c.warn))
+                .child(kit::icon("warning", tokens::ICON, c.warn))
                 .child(text)
         });
         div()

@@ -18,12 +18,12 @@ use crate::hub::memo::Memo;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::parse_query;
 use crate::theme::menu::{self, Entry};
-use crate::theme::press::{Look, press};
-use crate::theme::tokens::Colors;
+use crate::theme::press::{edged, press};
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
+use tilework_gpui::Button;
 
-const GAP: Pixels = px(22.);
+const GAP: Pixels = tokens::SPACE_24;
 const NAME_W: Pixels = px(64.);
 
 // What the page shows: the months, or what the words found.
@@ -59,7 +59,7 @@ impl Meetings {
         self.search.read(cx).value().trim().to_string()
     }
 
-    // The search's plain words, without its @people.
+    // The search's edged words, without its @people.
     pub(super) fn words(&self, cx: &App) -> String {
         parse_query(&self.query(cx)).words.join(" ")
     }
@@ -113,7 +113,7 @@ impl Meetings {
         })
     }
 
-    fn filter_el(&self, c: &Colors, cx: &mut Context<Self>) -> impl IntoElement {
+    fn filter_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let (me, now) = (cx.entity(), self.all.show);
         let entry = |show: Show, label: &str| {
             let me = me.clone();
@@ -138,7 +138,7 @@ impl Meetings {
                 dates.update(cx, |p, cx| p.choose_dates(window, cx));
             }),
         ];
-        menu::select("meetings-filter", now.label(now_ms()), Rc::new(entries), c)
+        menu::select("meetings-filter", now.label(now_ms()), Rc::new(entries))
     }
 
     fn choose_dates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -192,8 +192,8 @@ impl Meetings {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .child(kit::faint_search(&self.search, &c).flex_1())
-            .child(self.filter_el(&c, cx));
+            .child(kit::search(&self.search, &c).flex_1())
+            .child(self.filter_el(cx));
         let found = self.found(cx);
         let (items, keys): (Vec<Item>, Vec<String>) = self.all_items(&found, cx).into_iter().unzip();
         self.page.set(keys.into_iter().map(|k| (k, None)).collect(), None);
@@ -215,11 +215,15 @@ impl Meetings {
                     };
                     in_text(p.hit_el(&hits[j], &words, cx), first)
                 }
-                Item::Asking => in_text(under_title("Searching what was said\u{2026}", &c).py(px(10.)), first),
+                Item::Asking => in_text(
+                    under_title("Searching what was said\u{2026}", &c).py(tokens::SPACE_8),
+                    first,
+                ),
                 Item::Failed => in_text(p.unheard_el(cx), first),
                 Item::Nothing => in_text(p.nothing_el(cx), first),
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         }));
         self.framed(None, self.under_fields(fields, list, &c), cx)
     }
@@ -297,32 +301,16 @@ impl Meetings {
             } else {
                 "Search all months"
             };
-            press(
-                "meetings-all-months",
-                label,
-                Look::Outlined,
-                false,
-                &c,
-                cx,
-                |p, _, cx| {
-                    p.set_show(Show::All, cx);
-                },
-            )
+            press("meetings-all-months", label, edged, false, cx, |p, _, cx| {
+                p.set_show(Show::All, cx);
+            })
         });
         let clear = (!words.is_empty()).then(|| {
-            press(
-                "meetings-clear",
-                "Clear",
-                Look::Plain,
-                false,
-                &c,
-                cx,
-                |p, window, cx| {
-                    p.all.show = Show::All;
-                    p.search.update(cx, |i, cx| i.set_value("", window, cx));
-                    p.narrowed(cx);
-                },
-            )
+            press("meetings-clear", "Clear", Button::quiet, false, cx, |p, window, cx| {
+                p.all.show = Show::All;
+                p.search.update(cx, |i, cx| i.set_value("", window, cx));
+                p.narrowed(cx);
+            })
         });
         div()
             .flex()
@@ -341,7 +329,7 @@ impl Meetings {
     pub(super) fn said_page(&self, k: &str, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let (Some(m), Some((words, spot))) = (self.find(k, cx), self.all.said.get(k)) else {
-            let gone = in_text(under_title("This meeting is gone", &c), px(32.));
+            let gone = in_text(under_title("This meeting is gone", &c), tokens::SPACE_32);
             return self.framed(None, gone, cx);
         };
         let lines =
@@ -358,10 +346,10 @@ impl Meetings {
                 });
                 div()
                     .flex()
-                    .gap(px(14.))
-                    .mx(-px(10.))
-                    .px(px(10.))
-                    .py(px(7.))
+                    .gap(tokens::SPACE_12)
+                    .mx(-tokens::SPACE_8)
+                    .px(tokens::SPACE_8)
+                    .py(tokens::SPACE_8)
                     .when(here, |d| d.bg(c.list_selected).rounded(tokens::R_CONTROL))
                     .children(name)
                     .child(div().flex_1().min_w_0().text_color(c.fg).child(marked(
@@ -372,14 +360,14 @@ impl Meetings {
             });
         let day = starts(&m).map(|s| long_day(s, now_ms())).unwrap_or_default();
         let page = div()
-            .child(kit::title(meeting_title(&m), &c).mb(tokens::SPACE_8))
+            .child(kit::item_title(meeting_title(&m), &c).mb(tokens::SPACE_8))
             .child(under_title(format!("{day}, where \"{words}\" was mentioned"), &c).mb(GAP))
             .children(lines);
         let (to, at) = (k.to_string(), words.clone());
         let open = kit::button("said-open", "Open the meeting", &c).on_click(cx.listener(move |p, _, window, cx| {
             p.open_at(to.clone(), Some(at.clone()), window, cx);
         }));
-        let page = kit::page("meeting-said", in_text(page, px(32.)).pb(px(48.)));
+        let page = kit::page("meeting-said", in_text(page, tokens::SPACE_32).pb(tokens::SPACE_48));
         self.framed(Some(open.into_any_element()), page, cx)
     }
 

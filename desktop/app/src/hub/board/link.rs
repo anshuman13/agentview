@@ -9,11 +9,11 @@ use serde_json::{Value, json};
 use super::pictures::{Ask, Page, Pictures, Source};
 use crate::net::Api;
 use crate::protocol::LinkableSketch;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::workspace::files::fetch;
 
-const ROW_H: Pixels = px(60.);
+const ROW_H: Pixels = tokens::H_ROW_TWO;
 const PICTURE: (Pixels, Pixels) = (px(72.), px(45.));
 
 pub struct Picked(pub LinkableSketch);
@@ -219,7 +219,7 @@ impl Render for Linker {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let rows = self.shown(cx);
-        let line = |text: &'static str| kit::note_line(text, &c).into_any_element();
+        let line = |text: &'static str| kit::hint_line(text, &c).into_any_element();
         let list = match &self.all {
             None => kit::loading("link-loading", 4).into_any_element(),
             Some(Err(e)) => {

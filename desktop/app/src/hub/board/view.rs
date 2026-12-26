@@ -7,12 +7,12 @@ use gpui_kit::*;
 
 use super::rules::{COLUMNS, Card, FIRST_COLUMN, Progress, column_label};
 use super::{Board, COLUMN_GAP, COLUMN_W, CONTEXT, CardDrag, Shown};
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-const HEAD_H: Pixels = px(44.);
+const HEAD_H: Pixels = tokens::ROW_H;
 // In a page narrower than this a task has its status and project under the title.
 const NARROW: Pixels = px(820.);
 // A card dragged this near an edge scrolls what is behind it, by this much for each move of the pointer.
@@ -35,16 +35,16 @@ pub(super) fn count_el(p: Progress, c: &Colors) -> Option<Div> {
 // The icon of a column and its colour.
 pub(super) fn mark_of(col: &str, c: &Colors) -> (&'static str, Hsla) {
     match col {
-        "planned" => ("status-backlog", c.fg_muted),
-        "building" => ("status-progress", c.needs),
+        "planned" => ("mark-empty", c.fg_muted),
+        "building" => ("mark-half", c.modified),
         "done" => ("pass-filled", c.ok),
-        _ => ("status-unrefined", c.fg_muted),
+        _ => ("mark-dashed", c.fg_muted),
     }
 }
 
 pub(super) fn status_mark(col: &str, c: &Colors) -> Svg {
     let (name, color) = mark_of(col, c);
-    kit::icon(name, px(16.), color)
+    kit::icon(name, tokens::ICON_ROW, color)
 }
 
 // A scroll bar that always shows while there is more than fits.
@@ -88,7 +88,7 @@ fn lane(c: &Colors) -> Div {
         .h_full()
         .overflow_hidden()
         .rounded(tokens::R_CARD)
-        .bg(c.lane)
+        .bg(c.background_lane)
 }
 
 impl Board {
@@ -110,15 +110,15 @@ impl Board {
             shown
                 .projects
                 .iter()
-                .map(|p| choice(p, Some(p.clone())).mark("project-empty", c.fg_muted)),
+                .map(|p| choice(p, Some(p.clone())).mark("hexagon", c.fg_muted)),
         );
-        menu::narrow("board-filter", entries, c.fg_muted)
+        menu::choose("board-filter", entries).round()
     }
 
     fn head(&self, shown: &Shown, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let new = kit::action("board-new", "New task", "add", &c)
-            .h(px(30.))
+            .h(tokens::H_LIST)
             .pr(tokens::SPACE_12)
             .gap(tokens::SPACE_6)
             .border_1()
@@ -130,12 +130,12 @@ impl Board {
             .flex_none()
             .items_center()
             .gap(tokens::SPACE_12)
-            .h(px(52.))
-            .pl(px(20.))
+            .h(tokens::H_ROW_TWO)
+            .pl(tokens::SPACE_16)
             .pr(tokens::SPACE_16)
             .child(
                 div()
-                    .text_size(px(15.))
+                    .text_size(tokens::TEXT_BODY)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child("Board"),
@@ -159,11 +159,11 @@ impl Board {
         let el = div()
             .id(SharedString::from(format!("card-{}", card.id)))
             .px(tokens::SPACE_12)
-            .py(px(10.))
-            .rounded(px(10.))
+            .py(tokens::SPACE_8)
+            .rounded(tokens::R_CARD)
             .border_1()
             .border_color(if picked { c.accent } else { c.border_card })
-            .bg(c.lane_card)
+            .bg(c.background_lane_card)
             .cursor_pointer()
             .when(!picked, |d| d.hover(move |d| d.border_color(edge)))
             .child(
@@ -171,13 +171,13 @@ impl Board {
                     .flex()
                     .items_start()
                     .gap(tokens::SPACE_8)
-                    .child(status_mark(card.column, &c).mt(px(1.)))
+                    .child(status_mark(card.column, &c).mt(tokens::LINE))
                     .child(
                         div()
                             .flex_1()
                             .min_w_0()
                             .text_color(c.fg)
-                            .line_height(px(19.))
+                            .line_height(tokens::LINE_BODY)
                             .line_clamp(4)
                             .text_ellipsis()
                             .child(title),
@@ -189,8 +189,8 @@ impl Board {
                         .flex()
                         .items_center()
                         .min_w_0()
-                        .h(px(24.))
-                        .px(px(10.))
+                        .h(tokens::H_TREE)
+                        .px(tokens::SPACE_8)
                         .rounded_full()
                         .border_1()
                         .border_color(c.border_card)
@@ -209,7 +209,7 @@ impl Board {
             }))
             .on_drag(drag, |d, _, _, cx| {
                 let title = d.title.clone();
-                cx.new(|_| kit::Ghost(title))
+                cx.new(|_| kit::Dragged::new(title))
             })
             .on_click(cx.listener(move |b, _, window, cx| b.open(&id, window, cx)));
         menu::on_right_click(&card.id, el, Rc::new(self.card_menu(card, &c, cx)))
@@ -221,7 +221,7 @@ impl Board {
         let row = div().relative().px(tokens::SPACE_8).pb(tokens::SPACE_8);
         let here = cx.has_active_drag() && self.over == Some((col, at));
         let row = row.when(here, |d| {
-            let line = div().absolute().top_0().h(px(2.)).bg(c.accent);
+            let line = div().absolute().top_0().h(tokens::SPACE_2).bg(c.accent);
             d.child(line.left(tokens::SPACE_8).right(tokens::SPACE_8))
         });
         let Some(card) = cards.get(at) else {
@@ -230,14 +230,14 @@ impl Board {
                 .flex()
                 .items_center()
                 .justify_center()
-                .h(px(30.))
+                .h(tokens::H_LIST)
                 .rounded_full()
                 .border_1()
                 .border_color(c.border)
                 .cursor_pointer()
                 .hover(|d| d.bg(c.list_hover))
                 .tip("New task")
-                .child(kit::icon("add", px(16.), c.fg_muted))
+                .child(kit::icon("add", tokens::ICON_ROW, c.fg_muted))
                 .on_click(cx.listener(move |b, _, window, cx| b.new_task(col, window, cx)));
             return row.child(plus);
         };
@@ -268,7 +268,7 @@ impl Board {
             .items_center()
             .gap(tokens::SPACE_8)
             .h(HEAD_H)
-            .pl(px(14.))
+            .pl(tokens::SPACE_12)
             .pr(tokens::SPACE_8)
             .child(status_mark(col, &c))
             .child(
@@ -326,14 +326,14 @@ impl Board {
                 .mx(tokens::SPACE_8)
                 .mb(tokens::SPACE_8)
                 .px(tokens::SPACE_12)
-                .py(px(10.))
-                .rounded(px(10.))
+                .py(tokens::SPACE_8)
+                .rounded(tokens::R_CARD)
                 .border_1()
                 .border_color(c.border_card)
-                .bg(c.lane_card)
+                .bg(c.background_lane_card)
                 .child(
                     div()
-                        .h(px(14.))
+                        .h(tokens::ICON)
                         .w(relative(0.75))
                         .rounded(tokens::R_ROW)
                         .bg(c.card_hover),
@@ -393,14 +393,17 @@ impl Board {
         let failed = hub.unsynced.is_some();
         let text = "New tasks land in Unrefined backlog.";
         let state = hub.empty_state("project", "No tasks yet", text, &c);
-        div().px(px(20.)).pt(tokens::SPACE_8).child(state.when(!failed, |d| {
-            d.child(
-                div().pt(tokens::SPACE_8).child(
-                    kit::primary("board-first", "New task", "add", &c)
-                        .on_click(cx.listener(|b, _, window, cx| b.new_task(FIRST_COLUMN, window, cx))),
-                ),
-            )
-        }))
+        div()
+            .px(tokens::SPACE_16)
+            .pt(tokens::SPACE_8)
+            .child(state.when(!failed, |d| {
+                d.child(
+                    div().pt(tokens::SPACE_8).child(
+                        kit::primary("board-first", "New task", "add", &c)
+                            .on_click(cx.listener(|b, _, window, cx| b.new_task(FIRST_COLUMN, window, cx))),
+                    ),
+                )
+            }))
     }
 }
 

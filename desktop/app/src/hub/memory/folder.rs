@@ -18,11 +18,12 @@ use crate::net::{Forgotten, MemoryFile};
 use crate::page_text::PageText;
 use crate::shell::history::{PageScroll, Top};
 use crate::sidebar::is_personal;
+use crate::theme::Colors;
 use crate::theme::menu::{self, Entry};
-use crate::theme::press::{Look, press};
-use crate::theme::tokens::Colors;
+use crate::theme::press::{edged, press};
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::now_ms;
+use tilework_gpui::Button;
 
 actions!(memory_folder, [Back]);
 
@@ -397,7 +398,7 @@ impl FolderPage {
         let page = div()
             .flex()
             .flex_col()
-            .child(kit::title(name_of(&self.folder).to_owned(), &c).mb(tokens::SPACE_4));
+            .child(kit::item_title(name_of(&self.folder).to_owned(), &c).mb(tokens::SPACE_4));
         if files.is_empty() {
             return page.child(lead("It has no rules or memory files.", &c));
         }
@@ -413,7 +414,7 @@ impl FolderPage {
         let page = div()
             .flex()
             .flex_col()
-            .child(kit::title(self.title(f), &c).mb(tokens::SPACE_12));
+            .child(kit::item_title(self.title(f), &c).mb(tokens::SPACE_12));
         if self.editing {
             let off = self.busy || self.text.text(cx).trim().is_empty();
             let failed = self.note.as_ref().is_some_and(|n| n.failed);
@@ -429,20 +430,12 @@ impl FolderPage {
                 .child(div().mb(tokens::SPACE_16).child(Textarea::new(&self.text.input)))
                 .children(line.map(|l| l.mb(tokens::SPACE_16)))
                 .child(buttons([
-                    press("memory-file-save", label, Look::Filled, off, &c, cx, |p, window, cx| {
+                    press("memory-file-save", label, Button::primary, off, cx, |p, window, cx| {
                         p.save(window, cx);
                     }),
-                    press(
-                        "memory-file-cancel",
-                        "Cancel",
-                        Look::Outlined,
-                        false,
-                        &c,
-                        cx,
-                        |p, window, cx| {
-                            p.back(window, cx);
-                        },
-                    ),
+                    press("memory-file-cancel", "Cancel", edged, false, cx, |p, window, cx| {
+                        p.back(window, cx);
+                    }),
                 ]));
         }
         let mark = self.mark(f, cx).map(|m| lead(mark_line(&m, f.at, now_ms()), &c));
@@ -454,17 +447,9 @@ impl FolderPage {
             page.child(div().mb(tokens::SPACE_16).child(text))
         };
         page.children((f.editable && !self.busy).then(|| {
-            buttons([press(
-                "memory-file-edit",
-                "Edit",
-                Look::Outlined,
-                false,
-                &c,
-                cx,
-                |p, window, cx| {
-                    p.start_edit(window, cx);
-                },
-            )])
+            buttons([press("memory-file-edit", "Edit", edged, false, cx, |p, window, cx| {
+                p.start_edit(window, cx);
+            })])
         }))
     }
 
@@ -520,7 +505,7 @@ impl Render for FolderPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let file = self.shown().cloned();
-        let mut column = kit::column().max_w(TEXT_W).pt(px(32.)).gap(tokens::SPACE_12);
+        let mut column = kit::column().max_w(TEXT_W).pt(tokens::SPACE_32).gap(tokens::SPACE_12);
         if let Some(why) = self.error.clone() {
             let retry = kit::button("memory-files-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(cx)));
             column = column.child(kit::failed(why, Some(retry), &c));

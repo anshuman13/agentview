@@ -1,9 +1,9 @@
 package no.pradhan.agentview.nativeapp.chat.changes
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.net.ReviewFile
 import no.pradhan.agentview.nativeapp.net.ReviewHunk
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import io.github.anshuman13.tilework.plural
 
 // The changes of a turn as a list you step through. The Mac has the same rules in chat/changes/rules.rs
 // (`shared/fixtures/change-steps.json`).

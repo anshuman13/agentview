@@ -12,18 +12,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.buildDesign
 import no.pradhan.agentview.nativeapp.net.BuildDesign
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import io.github.anshuman13.tilework.Hairline
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -47,20 +47,25 @@ internal fun DesignPage(hub: Hub, chat: String, onBack: () -> Unit, frame: Desig
     val design = load.data ?: kept
     val facts = run?.let { r -> design?.let { DesignFacts(r, it, running, frame) } }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(design?.title?.ifEmpty { null } ?: "Design", onBack) {
+        PageHeader(design?.title?.ifEmpty { null } ?: "Design", onBack = onBack) {
             design?.let {
                 Text(
                     stepText(it),
                     Modifier.padding(horizontal = Tokens.sp4),
                     style = Type.footnote,
-                    color = av.fgMuted
+                    color = palette.fgMuted
                 )
             }
         }
         Hairline()
         when {
             facts != null -> DesignContent(hub, facts, Modifier.weight(1f))
-            load.error.isNotEmpty() -> FailedState("Could not load the design", reload, details = load.error)
+            load.error.isNotEmpty() -> ErrorState(
+                "Could not load the design",
+                small = false,
+                raw = load.error,
+                onRetry = reload
+            )
             load.busy -> Loading("Loading the design")
             else -> EmptyState("This chat has no build with a design")
         }

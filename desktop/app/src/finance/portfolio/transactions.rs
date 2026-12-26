@@ -17,7 +17,7 @@ use crate::time::{self, now_ms};
 
 const KIND_W: Pixels = px(76.);
 // The height of a day's heading, which `kit::section` has.
-const HEAD_H: Pixels = px(24.);
+const HEAD_H: Pixels = tokens::H_TREE;
 // The page is this one list, so it shows more of it than a group does.
 const FIRST: usize = 25;
 

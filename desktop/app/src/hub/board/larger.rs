@@ -8,8 +8,8 @@ use super::pictures::Page;
 use super::task::{Key, TaskPage};
 use crate::design::pins::Spot;
 use crate::design::preview::{Closing, Doc, Preview};
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 // How much a click on plus zooms.

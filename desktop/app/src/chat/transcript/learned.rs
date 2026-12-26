@@ -14,11 +14,11 @@ use crate::hub::wiki::OpenMemory;
 use crate::hub::wiki::rules::{page_of, proposals, reject_changes, replaced_claim};
 use crate::protocol::ChatEvent;
 use crate::store::{Changed, Chats, Store};
-use crate::theme::press::{Look, press};
-use crate::theme::rest::Rest;
-use crate::theme::tokens::Colors;
+use crate::theme::Rest;
+use crate::theme::press::{edged, press};
 use crate::theme::{Theme, tokens};
 use crate::time::now_ms;
+use tilework_gpui::Button;
 
 // The chat's session id, when your message that began its newest turn was sent, and whether that turn runs.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -220,34 +220,26 @@ impl LearnedLine {
         })
     }
 
-    fn buttons_el(&self, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn buttons_el(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let rests = self.rest.now(cx);
         if self.answered.is_none()
             && let Some(l) = self.learned.as_ref().filter(|l| l.asks)
         {
             let k = key(&l.fact);
             return vec![
-                press(
-                    "learned-approve",
-                    "Approve",
-                    Look::Outlined,
-                    rests,
-                    c,
-                    cx,
-                    |l, _, cx| {
-                        l.answer(true, cx);
-                    },
-                ),
-                press("learned-reject", "Reject", Look::Outlined, rests, c, cx, |l, _, cx| {
+                press("learned-approve", "Approve", edged, rests, cx, |l, _, cx| {
+                    l.answer(true, cx);
+                }),
+                press("learned-reject", "Reject", edged, rests, cx, |l, _, cx| {
                     l.answer(false, cx);
                 }),
-                press("learned-open", "Open", Look::Plain, rests, c, cx, move |_, _, cx| {
+                press("learned-open", "Open", Button::quiet, rests, cx, move |_, _, cx| {
                     cx.emit(OpenMemory(k.clone()));
                 }),
             ];
         }
         let done = self.answered.is_some();
-        let undo = press("learned-undo", "Undo", Look::Outlined, rests, c, cx, move |l, _, cx| {
+        let undo = press("learned-undo", "Undo", edged, rests, cx, move |l, _, cx| {
             if done {
                 l.take_back(cx);
             } else {
@@ -255,7 +247,7 @@ impl LearnedLine {
             }
         });
         let more = more_wait(self.more).map(|t| {
-            press("learned-more", t, Look::Plain, false, c, cx, |_, _, cx| {
+            press("learned-more", t, Button::quiet, false, cx, |_, _, cx| {
                 cx.emit(OpenMemory(String::new()));
             })
         });
@@ -266,26 +258,26 @@ impl LearnedLine {
 impl Render for LearnedLine {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let buttons = self.buttons_el(&c, cx);
+        let buttons = self.buttons_el(cx);
         let old = self.asks_over().map(|t| {
             div()
-                .mb(px(10.))
+                .mb(tokens::SPACE_8)
                 .child(div().text_color(c.fg_muted).child("In place of"))
                 .child(div().text_color(c.fg).child(t.to_owned()))
         });
         let card = div()
             .flex()
             .flex_col()
-            .pt(px(14.))
+            .pt(tokens::SPACE_12)
             .border_t_1()
             .border_color(c.border)
             .child(div().text_color(c.fg_muted).child(self.head()))
             .children(self.words().map(|t| {
                 div()
                     .mt(tokens::SPACE_2)
-                    .mb(px(10.))
-                    .text_size(px(15.))
-                    .line_height(px(22.))
+                    .mb(tokens::SPACE_8)
+                    .text_size(tokens::TEXT_BODY)
+                    .line_height(tokens::LINE_READING)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(t.to_owned())
@@ -298,7 +290,7 @@ impl Render for LearnedLine {
             .w_full()
             .px(tokens::SPACE_16)
             // With the space under its row, 18 px to the answer.
-            .pt(px(14.))
+            .pt(tokens::SPACE_12)
             .pb(tokens::SPACE_16)
             .text_size(tokens::TEXT_SMALL)
             .child(card)

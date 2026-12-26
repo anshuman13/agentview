@@ -17,17 +17,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
 import io.github.anshuman13.tilework.IconBtn
 import io.github.anshuman13.tilework.OneLine
-import no.pradhan.agentview.nativeapp.ui.Sheet
+import io.github.anshuman13.tilework.Sheet
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 
 // The files of a box over its words: three rows at most, and All files opens the rest.
 @Composable
@@ -39,14 +39,14 @@ internal fun FileList(box: BoxFiles, key: String, files: List<FileRow>, modifier
     }
     val holds = holds(files)
     Column(modifier.fillMaxWidth()) {
-        inBox(files).forEach { FileLine(box, key, it, holds, av.fgMuted) }
+        inBox(files).forEach { FileLine(box, key, it, holds, palette.fgMuted) }
         moreFiles(files)?.let { (label, state) ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(role = Role.Button) { all = true },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(label, Modifier.weight(1f), style = Type.body, color = av.fgMuted)
-                Text(state, style = Type.meta, color = av.fgMuted)
+                Text(label, Modifier.weight(1f), style = Type.body, color = palette.fgMuted)
+                Text(state, style = Type.meta, color = palette.fgMuted)
             }
         }
     }
@@ -61,7 +61,7 @@ private fun AllFiles(box: BoxFiles, key: String, files: List<FileRow>, holds: Bo
         Button("Remove all", { box.removeAll(key) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
     }
 ) {
-    files.forEach { FileLine(box, key, it, holds, av.fg) }
+    files.forEach { FileLine(box, key, it, holds, palette.fg) }
     Button("Done", onClose, Modifier.padding(top = Tokens.sp6), ButtonVariant.Filled, fill = true)
 }
 
@@ -72,15 +72,15 @@ private fun FileLine(box: BoxFiles, key: String, f: FileRow, holds: Boolean, nam
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
-    AvIcon(if (f.image) "file-media" else "file", null, Tokens.icon, tint = av.fgMuted)
+    TileworkIcon(if (f.image) "file-media" else "file", null, Tokens.icon, tint = palette.fgMuted)
     OneLine(f.name, Modifier.weight(1f), color = nameColor)
     val wrong = f.state == FileState.Failed || f.state == FileState.Large
-    Text(says(f.state, holds), style = Type.meta, color = if (wrong) av.err else av.fgMuted)
+    Text(says(f.state, holds), style = Type.meta, color = if (wrong) palette.err else palette.fgMuted)
     if (f.state == FileState.Failed && f.id != null) {
         Row(
             Modifier.heightIn(min = Tokens.touch).clickable(role = Role.Button) { box.retry(f.id) },
             verticalAlignment = Alignment.CenterVertically
-        ) { Text("Retry", style = Type.meta, color = av.fg) }
+        ) { Text("Retry", style = Type.meta, color = palette.fg) }
     }
     IconBtn("close", "Remove ${f.name}", { box.remove(key, f) }, iconSize = Tokens.iconSm)
 }

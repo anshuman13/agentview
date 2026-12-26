@@ -14,23 +14,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.neverSynced
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
 import io.github.anshuman13.tilework.EmptyState
 import io.github.anshuman13.tilework.IconBtn
 import io.github.anshuman13.tilework.ListRow
 import io.github.anshuman13.tilework.MenuItem
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.ProjectMark
-import no.pradhan.agentview.nativeapp.ui.Stage
+import io.github.anshuman13.tilework.PageHeader
 import io.github.anshuman13.tilework.Text
 import io.github.anshuman13.tilework.TextDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.neverSynced
+import no.pradhan.agentview.nativeapp.ui.ProjectMark
+import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
 private val ProgressState.stage get() = when (this) {
@@ -42,12 +42,12 @@ private val ProgressState.stage get() = when (this) {
 // The mark and the percent at the end of a row, in one width so they stand under each other.
 @Composable
 internal fun StatusCell(percent: Int?, modifier: Modifier = Modifier, mark: @Composable () -> Unit) = Row(
-    modifier.width(Tokens.statusW),
+    modifier.width(Tokens.rowStateW),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
     mark()
-    if (percent != null) Text("$percent%", style = Type.subheadline, color = av.fgMuted)
+    if (percent != null) Text("$percent%", style = Type.subheadline, color = palette.fgMuted)
 }
 
 @Composable

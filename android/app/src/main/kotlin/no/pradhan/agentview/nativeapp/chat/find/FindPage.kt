@@ -21,6 +21,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatDays
@@ -32,19 +45,6 @@ import no.pradhan.agentview.nativeapp.net.ChatDay
 import no.pradhan.agentview.nativeapp.net.FindHit
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.sessions.all.dayText
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Loading
-import io.github.anshuman13.tilework.OneLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The next letter often comes before this.
 private const val TYPING_MS = 200L
@@ -75,15 +75,15 @@ internal fun FindPage(hub: Hub, chat: String, provider: String?, find: ChatFind,
     }
     BackHandler(onBack = close)
     // The pointer input keeps a tap from the chat under it.
-    Column(Modifier.fillMaxSize().background(av.bg).pointerInput(Unit) {}) {
-        PageHeader("Find in this chat", close) { IconBtn("calendar", "Go to a day", { picks = true }) }
+    Column(Modifier.fillMaxSize().background(palette.bg).pointerInput(Unit) {}) {
+        PageHeader("Find in this chat", onBack = close) { IconBtn("calendar", "Go to a day", { picks = true }) }
         SearchField(find.query, { find.query = it }, "Find in this chat", focus = true)
         if (find.missed) {
             Text(
                 "That part of the chat did not load. Try again.",
                 Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
                 style = Type.body,
-                color = av.err
+                color = palette.err
             )
         }
         val hits = find.hits
@@ -117,7 +117,7 @@ private fun Hits(hits: List<FindHit>, query: String, agent: String, onPick: (Int
             ) {
                 OneLine(remember(h.text, query) { boldMatches(h.text, query) }, style = Type.body)
                 val who = if (h.who == "user") "You" else agent
-                OneLine("$who \u00b7 ${dayText(h.at, now)}", style = Type.meta, color = av.fgMuted)
+                OneLine("$who \u00b7 ${dayText(h.at, now)}", style = Type.meta, color = palette.fgMuted)
             }
             Box(Modifier.padding(horizontal = Tokens.listPad)) { Hairline() }
         }

@@ -61,7 +61,7 @@ const CARDS_ONLY: &str = "Board && !Input";
 const FILE: &str = "gpui-board.json";
 
 const COLUMN_W: Pixels = px(276.);
-const COLUMN_GAP: Pixels = px(10.);
+const COLUMN_GAP: Pixels = tokens::SPACE_8;
 // A card with a title of one line and a project, with the gap under it.
 const CARD_H: Pixels = px(84.);
 

@@ -9,6 +9,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Badge
+import io.github.anshuman13.tilework.BadgeTone
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.mcpProbe
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
@@ -21,20 +35,6 @@ import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.ops.mcpScope
-import io.github.anshuman13.tilework.Badge
-import io.github.anshuman13.tilework.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.Group
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
 internal fun StateBadge(state: JobState) = when (state) {
@@ -131,7 +131,13 @@ internal fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     }
     LaunchedEffect(Unit) { hub.refreshWorkspace() }
     Sheet(onDismiss, "Repo") {
-        if (repos.isEmpty()) EmptyState("No repos found", hint = "Repos come from the Mac's work folders", icon = "repo")
+        if (repos.isEmpty()) {
+            EmptyState(
+                "No repos found",
+                hint = "Repos come from the Mac's work folders",
+                icon = "repo"
+            )
+        }
         Group {
             repos.forEach { r ->
                 ChoiceRow(
@@ -208,7 +214,7 @@ internal fun Footnote(text: String) = Text(
     text,
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
     style = Type.footnote,
-    color = av.fgMuted
+    color = palette.fgMuted
 )
 
 @Composable

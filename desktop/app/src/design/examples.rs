@@ -87,7 +87,7 @@ fn loud_row(c: &Colors) -> Div {
                 .bg(c.primary)
                 .text_color(c.on_primary)
                 .font_weight(FontWeight::MEDIUM)
-                .child(kit::icon("calendar", px(18.), c.on_primary))
+                .child(kit::icon("calendar", tokens::ICON_LARGE, c.on_primary))
                 .child(div().flex_1().child("WEEKLY REVIEW"))
                 .child(kit::pill("Fri 10:00", c.on_primary))
                 .into_any_element(),
@@ -212,7 +212,7 @@ fn status_prose(c: &Colors) -> Div {
 }
 
 fn colour_only(c: &Colors) -> Div {
-    line().children([c.ok, c.warn, c.err].map(|tone| div().size(px(10.)).rounded_full().bg(tone)))
+    line().children([c.ok, c.warn, c.err].map(|tone| div().size(tokens::SPACE_8).rounded_full().bg(tone)))
 }
 
 fn icon_with(name: &'static str, c: &Colors) -> Div {

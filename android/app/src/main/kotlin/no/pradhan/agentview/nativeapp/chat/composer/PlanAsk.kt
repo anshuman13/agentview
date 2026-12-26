@@ -17,14 +17,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Choice
+import io.github.anshuman13.tilework.SegmentedControl
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.HeldDoes
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.deny
@@ -32,20 +39,7 @@ import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.ui.AskCard
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.MdBlock
-import io.github.anshuman13.tilework.Choice
-import io.github.anshuman13.tilework.SegmentedControl
-import io.github.anshuman13.tilework.TabItem
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.parseMarkdown
 import no.pradhan.agentview.nativeapp.workspace.CommentSheet
 
 // The plan of a chat and the comments on it, which are kept until they are sent.
@@ -101,7 +95,7 @@ internal fun PlanAsk(p: Pending.Permission, hub: Hub) {
 private fun FirstLine(plan: String) = Text(
     planLine(plan),
     style = Type.subheadline,
-    color = av.fgMuted,
+    color = palette.fgMuted,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis
 )
@@ -115,10 +109,6 @@ private fun WholePlan(plan: String, detail: String) {
 @Composable
 private fun PlanPage(notes: PlanNotes, chat: String, onClose: () -> Unit) {
     var editing by remember { mutableStateOf<Int?>(null) }
-    // The list waits for all paragraphs: empty ones would all fit on the screen and count as read.
-    val parsed by produceState(emptyList<List<MdBlock>>(), notes) {
-        value = withContext(Dispatchers.Default) { notes.parts.map(::parseMarkdown) }
-    }
     ReadPage("Plan", chat, onClose, foot = { at ->
         PlanFoot(notes, at, onComment = { editing = at.top().coerceIn(notes.parts.indices) }, onClose)
         editing?.let { i ->
@@ -133,12 +123,13 @@ private fun PlanPage(notes: PlanNotes, chat: String, onClose: () -> Unit) {
             )
         }
     }) {
-        itemsIndexed(parsed) { i, blocks ->
+        itemsIndexed(notes.parts) { i, part ->
             Column(
                 Modifier.fillMaxWidth().clickable { editing = i }.padding(vertical = Tokens.sp4),
                 verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
-                Markdown(blocks)
+                // At once: a paragraph without its height yet would count as read.
+                Markdown(part, atOnce = true)
                 notes.said[i].takeIf { it.isNotEmpty() }?.let { Said(it) }
             }
         }
@@ -148,7 +139,7 @@ private fun PlanPage(notes: PlanNotes, chat: String, onClose: () -> Unit) {
 @Composable
 private fun GoesOn(notes: PlanNotes) = notes.changes?.let { now ->
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-        Text("While it works", style = Type.footnote, color = av.fgMuted)
+        Text("While it works", style = Type.footnote, color = palette.fgMuted)
         SegmentedControl(
             listOf(Choice("ask", "Ask me"), Choice("change", "Allow changes")),
             if (now) "change" else "ask",
@@ -159,7 +150,7 @@ private fun GoesOn(notes: PlanNotes) = notes.changes?.let { now ->
 
 @Composable
 private fun Said(text: String) = Row(Modifier.height(IntrinsicSize.Min)) {
-    Box(Modifier.width(Tokens.bar).fillMaxHeight().background(av.borderStrong))
+    Box(Modifier.width(Tokens.bar).fillMaxHeight().background(palette.borderStrong))
     Text(text, Modifier.padding(start = Tokens.sp6), style = Type.subheadline)
 }
 

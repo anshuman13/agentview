@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,27 +13,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.WithinPadding
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
+import io.github.anshuman13.tilework.stateLine
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.Panel
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.rememberCopyText
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 // The rows of the Meetings pages.
 
@@ -47,11 +46,11 @@ internal fun NextMeeting(m: Row, now: Long, wait: String?, onPrepare: () -> Unit
     Box(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)) {
         Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).clickable(onClick = onOpen)) {
             Column {
-                Text(meetingTitle(m), style = Type.headline, color = av.fg)
-                Text(aheadLine(m, now), style = Type.meta, color = av.fgMuted)
+                Text(meetingTitle(m), style = Type.headline, color = palette.fg)
+                Text(aheadLine(m, now), style = Type.meta, color = palette.fgMuted)
             }
-            if (wait != null) Text(wait, style = Type.body, color = av.fg)
-            CompositionLocalProvider(LocalSheetPadded provides true) {
+            if (wait != null) Text(wait, style = Type.body, color = palette.fg)
+            WithinPadding {
                 ButtonRow {
                     Button("Prepare", onPrepare, Modifier.weight(1f))
                     if (link != null) {
@@ -145,7 +144,7 @@ internal fun QuestionRow(
     lead: RowLead = RowLead.Blank,
     onResolve: (Question) -> Unit
 ) {
-    val resolve = RowSwipe("Resolve", "check") { onResolve(q) }
+    val resolve = SwipeAction("Resolve", "check") { onResolve(q) }
     ItemRow(
         q.text,
         { onOpen(q.meeting) },
@@ -153,9 +152,9 @@ internal fun QuestionRow(
         line = "${meetingTitle(q.meeting)} · ${dayInLine(q.at, now)}",
         start = resolve,
         menu = { close ->
-            MenuItem(resolve.label, resolve.icon, {
+            MenuItem(resolve.label, resolve.icon.orEmpty(), {
                 close()
-                resolve.run()
+                resolve.onSwipe()
             })
         }
     )
@@ -166,18 +165,18 @@ internal fun QuestionRow(
 internal fun NudgeRow(g: Waiting, onPerson: (String) -> Unit) {
     val copyText = rememberCopyText()
     val uri = LocalUriHandler.current
-    val nudge = RowSwipe("Copy nudge", "copy") { copyText(nudgeText(g), "Nudge") }
+    val nudge = SwipeAction("Copy nudge", "copy") { copyText(nudgeText(g), "Nudge") }
     val what = g.rows.joinToString(", ") { it.title }
     ItemRow(
         g.name,
         { onPerson(g.name) },
         RowLead.None,
-        line = if (g.rows.any { it.late }) stateLine("Late", av.err, what) else what,
+        line = if (g.rows.any { it.late }) stateLine("Late", palette.err, what) else what,
         start = nudge,
         menu = { close ->
-            MenuItem(nudge.label, nudge.icon, {
+            MenuItem(nudge.label, nudge.icon.orEmpty(), {
                 close()
-                nudge.run()
+                nudge.onSwipe()
             })
             g.rows.forEach { r ->
                 val href = safeHref(r.url)

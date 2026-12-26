@@ -14,7 +14,7 @@ use super::{BuildPage, Log};
 use crate::chat::transcript::{self, timeline};
 use crate::protocol::{BuildAct, BuildNeeds, BuildState, BuildTask, BuildTry, TaskState};
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, kit, tokens};
+use crate::theme::{Colors, dialog, kit, tokens};
 
 // What this body keeps for itself: its fields and folds.
 pub(super) struct State {
@@ -147,7 +147,7 @@ impl BuildPage {
     }
 
     pub(super) fn start_over_dialog(n: u32, cx: &Context<Self>) -> impl IntoElement + use<> {
-        kit::dialog(
+        dialog::dialog(
             "build-task-over-ask",
             "Start this task over?",
             "Its agent stops, and a new one gets the task. It does not know what this one did.",

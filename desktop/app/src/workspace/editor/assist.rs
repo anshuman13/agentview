@@ -534,7 +534,7 @@ fn signature_card(s: &TsSignature, c: &Colors) -> AnyElement {
 
 // Draws `content` under or over the caret, on the other side when it does not fit, once the editor is laid out.
 fn at_caret(view: &Entity<EditorState>, mut content: AnyElement, over: bool) -> AnyElement {
-    const GAP: Pixels = px(4.);
+    const GAP: Pixels = tokens::SPACE_4;
     let view = view.clone();
     let layer = canvas(
         move |_, window, cx| {

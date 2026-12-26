@@ -13,25 +13,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
+import io.github.anshuman13.tilework.Button
 import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import io.github.anshuman13.tilework.ButtonVariant
 import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.HintLine
 import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.Loading
+import io.github.anshuman13.tilework.Loading
 import io.github.anshuman13.tilework.MoreRow
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Sheet
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Sheet
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import no.pradhan.agentview.nativeapp.app.hub.Hub
 
 private const val ROWS = 5
 
@@ -45,7 +45,7 @@ fun RouterPicker(hub: Hub, current: String?, onUse: (String) -> Unit, modifier: 
     val router = rememberRouter(hub, fresh = false)
     val view = router.view
     Column(modifier) {
-        router.failed?.let { if (view != null) Hint(it, av.err) }
+        router.failed?.let { if (view != null) HintLine(it, error = true) }
         if (view == null) {
             NoModels(router)
         } else {
@@ -64,7 +64,7 @@ fun RouterPicker(hub: Hub, current: String?, onUse: (String) -> Unit, modifier: 
 @Composable
 internal fun NoModels(router: RouterState) {
     val why = router.failed
-    if (why == null) Loading("Reading the models") else FailedState(why, { router.read(true) }, small = true)
+    if (why == null) Loading("Reading the models") else ErrorState(why, small = true, onRetry = { router.read(true) })
 }
 
 // The picker's lists: a search, the model in use under heading, the starred ones and the popular ones. A tap uses a
@@ -98,7 +98,7 @@ internal fun RouterModels(
     Column(modifier) {
         val count = remember(models) { listed(models).size }
         SearchField(query, { query = it }, if (count == 0) "Search models" else "Search $count models")
-        if (view.catalog.stale) Hint("The list may be old. Pull down or open this again to pick a model.")
+        if (view.catalog.stale) HintLine("The list may be old. Pull down or open this again to pick a model.")
         if (query.isBlank()) {
             ModelLists(rows, view, heading)
         } else {
@@ -147,7 +147,7 @@ private fun ModelGroup(rows: ModelRows, title: String, models: List<RouterModel>
     var limit by remember(key) { mutableIntStateOf(ROWS) }
     if (models.isEmpty()) return
     Column {
-        GroupHeading(title)
+        SectionHeader(title)
         models.take(limit).forEach { ModelRow(rows, it) }
         val more = minOf(models.size - limit, MORE_ROWS)
         if (more > 0) MoreRow("Show $more more", { limit += MORE_ROWS }, start = Tokens.listPad)
@@ -158,7 +158,7 @@ private fun ModelGroup(rows: ModelRows, title: String, models: List<RouterModel>
 private fun ModelRow(rows: ModelRows, model: RouterModel) {
     val current = model.id == rows.current
     val starred = model.id in rows.starred
-    val check: @Composable RowScope.() -> Unit = { AvIcon("check", "In use", Tokens.icon, tint = av.fg) }
+    val check: @Composable RowScope.() -> Unit = { TileworkIcon("check", "In use", Tokens.icon, tint = palette.fg) }
     // A long press cannot be found by touch, so TalkBack offers both of its uses.
     val spoken = listOfNotNull(
         CustomAccessibilityAction("Details") {
@@ -188,7 +188,7 @@ private fun ModelRow(rows: ModelRows, model: RouterModel) {
 @Composable
 private fun PaidSheet(model: RouterModel, onDismiss: () -> Unit, onUse: () -> Unit) =
     Sheet(onDismiss, "Use ${modelName(model.id)}?", full = false) {
-        Text(priceText(model), style = Type.body, color = av.fg)
+        Text(priceText(model), style = Type.body, color = palette.fg)
         ButtonRow(Modifier.padding(top = Tokens.sp8)) {
             Button("Cancel", onDismiss)
             Button("Use it", onUse, variant = ButtonVariant.Filled)
@@ -203,10 +203,10 @@ private fun ModelSheet(
     onStar: ((String, Boolean) -> Unit)?,
     onDismiss: () -> Unit
 ) = Sheet(onDismiss, modelName(model.id), padded = false, full = false) {
-    FactRow("ID", model.id)
-    FactRow("Context", contextText(model.context))
-    FactRow("A million tokens", shortPrice(model))
-    FactRow("Tools", if (model.tools) "Yes" else "No")
+    SettingsRow("ID", value = model.id)
+    SettingsRow("Context", value = contextText(model.context))
+    SettingsRow("A million tokens", value = shortPrice(model))
+    SettingsRow("Tools", value = if (model.tools) "Yes" else "No")
     if (onStar != null) {
         ButtonRow {
             Button(if (starred) "Remove star" else "Star", {

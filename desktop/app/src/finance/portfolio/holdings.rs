@@ -43,7 +43,7 @@ impl Finance {
         }
         let none = rows
             .is_empty()
-            .then(|| kit::card(&c).child(kit::note_line("No holdings", &c)));
+            .then(|| kit::card(&c).child(kit::hint_line("No holdings", &c)));
         rows.sort_by(|a, b| match sort.by {
             "name" => sort.words(title(a), title(b)),
             "day" => sort.numbers(self.day_pct(&a.symbol), self.day_pct(&b.symbol)),

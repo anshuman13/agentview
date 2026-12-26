@@ -33,9 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.workspace.asSketch
 import no.pradhan.agentview.nativeapp.workspace.fillFrame
 import kotlin.math.roundToInt
@@ -206,7 +206,7 @@ internal fun Pins(pins: List<Pin>, look: FrameLook, modifier: Modifier = Modifie
 
 @Composable
 internal fun PinMark(n: Int, modifier: Modifier = Modifier, label: String = "$n") = Box(
-    modifier.size(Tokens.sizeRow).clip(CircleShape).background(av.needsYou)
+    modifier.size(Tokens.sizeRow).clip(CircleShape).background(palette.warn)
         .clearAndSetSemantics { contentDescription = label },
     contentAlignment = Alignment.Center
-) { Text("$n", style = Type.label, color = av.bg) }
+) { Text("$n", style = Type.label, color = palette.bg) }

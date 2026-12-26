@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import io.github.anshuman13.tilework.Rest
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.permission
@@ -33,8 +34,6 @@ import no.pradhan.agentview.nativeapp.net.BuildProblem
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
-import no.pradhan.agentview.nativeapp.ui.REST_MS
-import no.pradhan.agentview.nativeapp.ui.Rests
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -48,6 +47,9 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
 
 // The second press of a double press never answers the card that came up under it.
+// How long Tilework holds the buttons of a new question.
+internal const val REST_MS = 500L
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-hdpi")
 class PendingRestsTest {
@@ -164,7 +166,7 @@ class PendingRestsTest {
         val page = BuildPage(fx.hub, CHAT, PagePlace())
         rule.setContent {
             AgentViewTheme("light") {
-                Rests(id) {
+                Rest(id) {
                     val allow = Choice("Allow") { done ->
                         answered += id
                         done(false)

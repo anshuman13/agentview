@@ -14,12 +14,13 @@ use crate::hub::rows::key;
 use crate::hub::tasks::actions::profile_label;
 use crate::hub::wiki::rules::replaced_claim;
 use crate::shell::history::Top;
+use crate::theme::Colors;
 use crate::theme::menu::{self, Entry};
-use crate::theme::press::{Look, press};
-use crate::theme::tokens::Colors;
+use crate::theme::press::{edged, press};
 use crate::theme::{Theme, kit, tokens};
+use tilework_gpui::Button;
 
-const GAP: Pixels = px(24.);
+const GAP: Pixels = tokens::SPACE_24;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Group {
@@ -87,19 +88,19 @@ impl Memory {
     // The title, the search and the filter over the list.
     pub(super) fn list_page(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         let away = self.hub.read(cx).unsynced.is_some();
-        let away = away.then(|| self.away_el(c, cx).mb(px(0.)));
-        let search = kit::faint_search(&self.search, c).flex_1();
+        let away = away.then(|| self.away_el(c, cx).mb_0());
+        let search = kit::search(&self.search, c).flex_1();
         let tools = div()
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
             .child(search)
-            .child(self.filter_el(c, cx));
+            .child(self.filter_el(cx));
         let head = div()
             .flex()
             .flex_col()
             .gap(tokens::SPACE_8)
-            .child(kit::title("All memories", c))
+            .child(kit::item_title("All memories", c))
             .children(away)
             .child(tools);
         let list = self.list_el(cx);
@@ -114,12 +115,12 @@ impl Memory {
             .flex()
             .flex_col()
             .size_full()
-            .child(in_text(head, px(32.)).flex_none().pb(tokens::SPACE_16))
+            .child(in_text(head, tokens::SPACE_32).flex_none().pb(tokens::SPACE_16))
             .child(list)
             .into_any_element()
     }
 
-    fn filter_el(&self, c: &Colors, cx: &mut Context<Self>) -> impl IntoElement {
+    fn filter_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let me = cx.entity();
         let entry = |f: Filter| {
             let me = me.clone();
@@ -134,12 +135,7 @@ impl Memory {
                 });
             })
         };
-        menu::select(
-            "memory-filter",
-            self.filter.name(),
-            Rc::new(FILTERS.map(entry).into()),
-            c,
-        )
+        menu::select("memory-filter", self.filter.name(), Rc::new(FILTERS.map(entry).into()))
     }
 
     fn empty_el(&self, query: &str, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -158,9 +154,8 @@ impl Memory {
                 .child(press(
                     "memory-clear",
                     "Clear search",
-                    Look::Outlined,
+                    edged,
                     false,
-                    c,
                     cx,
                     |m, window, cx| {
                         m.search.update(cx, |i, cx| i.set_value("", window, cx));
@@ -322,23 +317,16 @@ impl Memory {
                 }
                 Item::Folder(i) => line(m.folder_el(&g.projects[i], &g.projects, cx)),
                 Item::More => {
-                    let more = press(
-                        "memory-show-more",
-                        "Show more",
-                        Look::Plain,
-                        false,
-                        &c,
-                        cx,
-                        |m, _, cx| {
-                            m.rows += ROWS;
-                            cx.notify();
-                        },
-                    );
+                    let more = press("memory-show-more", "Show more", Button::quiet, false, cx, |m, _, cx| {
+                        m.rows += ROWS;
+                        cx.notify();
+                    });
                     in_text(div().flex().ml(-tokens::SPACE_12).child(more), tokens::SPACE_12)
                 }
                 Item::Folders => in_text(m.folders_el(cx), tokens::SPACE_16),
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         };
         self.list.view(cx.processor(row)).into_any_element()
     }

@@ -14,9 +14,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.gitStatus
 import no.pradhan.agentview.nativeapp.app.hub.mcpProbe
@@ -26,19 +40,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.faultLine
 import no.pradhan.agentview.nativeapp.codex.syncedAt
 import no.pradhan.agentview.nativeapp.ops.mcpSections
 import no.pradhan.agentview.nativeapp.ops.mergeMcp
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Group
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.disabledRow
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -52,7 +54,7 @@ fun ToolsScreen(hub: Hub, onBack: () -> Unit, go: (String) -> Unit, modifier: Mo
     val lines = if (offline) emptyMap() else rememberLines(hub)
     val status = statusLine(hub, offline)
     Column(modifier.fillMaxSize()) {
-        PageHeader("Tools", onBack)
+        PageHeader("Tools", onBack = onBack)
         if (offline) NoMac("These tools need it. Status still opens.", hub::retry)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             shownGroups(TOOLS, deploy, hidden).forEach { g ->
@@ -69,12 +71,7 @@ private fun ToolGroup(
     opens: (String) -> Boolean,
     go: (String) -> Unit
 ) {
-    Text(
-        g.label.orEmpty(),
-        Modifier.padding(start = Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp4),
-        style = Type.callout,
-        color = av.fgMuted
-    )
+    SectionHeader(g.label.orEmpty())
     Group {
         g.pages.forEachIndexed { i, p ->
             if (i > 0) Hairline(lead = true)
@@ -87,9 +84,10 @@ private fun ToolGroup(
 private fun ToolRow(p: MenuPage, line: CharSequence?, enabled: Boolean, onClick: () -> Unit) = ListRow(
     p.label,
     line,
-    leading = { AvIcon(p.icon, null, Tokens.iconMd) },
+    leading = { TileworkIcon(p.icon, null, Tokens.iconMd) },
     dense = true,
-    modifier = if (enabled) Modifier else Modifier.disabledRow(),
+    muted = !enabled,
+    modifier = if (enabled) Modifier else Modifier.semantics { disabled() },
     onClick = onClick.takeIf { enabled }
 )
 
@@ -106,8 +104,8 @@ internal fun NoMac(hint: String, onRetry: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically
 ) {
     Column(Modifier.weight(1f)) {
-        Text("Can't reach the Mac", style = Type.body, color = av.fg)
-        Text(hint, style = Type.meta, color = av.fgMuted)
+        Text("Can't reach the Mac", style = Type.body, color = palette.fg)
+        Text(hint, style = Type.meta, color = palette.fgMuted)
     }
     Button("Try again", onRetry, variant = ButtonVariant.Filled)
 }
@@ -142,5 +140,5 @@ private fun statusLine(hub: Hub, offline: Boolean): CharSequence? {
         }
     }
     if (offline) return syncedAt(st.lastSync, System.currentTimeMillis())
-    return faultLine(hub.setup.rows, st.scans)?.let { AnnotatedString(it, SpanStyle(color = av.err)) }
+    return faultLine(hub.setup.rows, st.scans)?.let { AnnotatedString(it, SpanStyle(color = palette.err)) }
 }

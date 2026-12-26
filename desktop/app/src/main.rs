@@ -1,5 +1,4 @@
 use agentview_desktop::shell::{self, instance, link, system};
-use agentview_desktop::theme::icons;
 use gpui_kit::App;
 
 fn main() {
@@ -8,7 +7,7 @@ fn main() {
         return;
     };
     thin_text();
-    let app = system::application().with_assets(icons::Assets);
+    let app = system::application().with_assets(tilework_gpui::Assets);
     app.on_reopen(|cx: &mut App| {
         shell::menubar::start();
         shell::raise(false, cx)

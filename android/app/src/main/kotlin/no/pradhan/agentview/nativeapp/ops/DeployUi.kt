@@ -23,6 +23,27 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import io.github.anshuman13.tilework.BadgeTone
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextDialog
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.stateLine
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -33,39 +54,18 @@ import no.pradhan.agentview.nativeapp.app.hub.rollbackDeploy
 import no.pradhan.agentview.nativeapp.app.hub.runDeploy
 import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.net.attempt
-import io.github.anshuman13.tilework.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.LoadState
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.Mono
-import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.isoMillis
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.ui.openLink
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val JOB_POLL_MS = 3000L
 private const val STATUS_POLL_MS = 60_000L
@@ -130,9 +130,9 @@ private class DeployFlow(private val hub: Hub, private val reload: () -> Unit) {
 @Composable
 private fun envMetaLine(env: DeployEnv, s: DeployStatus, now: Long): AnnotatedString {
     val badge = envBadge(env)
-    val color = when (badge?.second) { BadgeTone.Done -> av.ok
-        BadgeTone.Failed -> av.err
-        else -> av.agent }
+    val color = when (badge?.second) { BadgeTone.Done -> palette.ok
+        BadgeTone.Failed -> palette.err
+        else -> palette.fgMuted }
     return buildAnnotatedString {
         if (badge != null) {
             withStyle(SpanStyle(color = color)) { append(badge.first) }
@@ -186,7 +186,7 @@ fun DeployScreen(hub: Hub, onBack: () -> Unit) {
     LaunchedEffect(flow, flow.look) { flow.read() }
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Deploy", onBack) { IconBtn("refresh", "Refresh", reload) }
+        PageHeader("Deploy", onBack = onBack) { IconBtn("refresh", "Refresh", reload) }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
                 if (s == null || load.error.isNotEmpty()) item { DeployProblem(hub, load, reload) }
@@ -236,9 +236,9 @@ private fun DeployProblem(hub: Hub, load: Loaded<DeployStatus>, reload: () -> Un
 private fun LazyListScope.deployEnvs(s: DeployStatus?, onApps: () -> Unit, onEnv: (String) -> Unit) {
     if (s == null) return
     if (s.apps.size > 1) {
-        item { FactRow("App", s.app, leads = true, onClick = onApps) }
+        item { SettingsRow("App", value = s.app, onClick = onApps) }
     } else if (s.app.isNotEmpty()) {
-        item { GroupHeading(s.app) }
+        item { SectionHeader(s.app) }
     }
     items(s.envs, key = { it.name }) { e ->
         val line = envMetaLine(e, s, System.currentTimeMillis())
@@ -324,7 +324,7 @@ private fun EnvSheet(
             envMetaLine(env, s, System.currentTimeMillis()),
             Modifier.padding(horizontal = Tokens.listPad),
             style = Type.subheadline,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
         ListRow("Deploy a branch or commit…", onClick = { ask(asks.typed()) })
         env.deployed?.let { d ->
@@ -348,9 +348,9 @@ private fun EnvSheet(
 private fun DeployJobRows(j: DeployJob, link: (String) -> Unit, onClose: () -> Unit) {
     var log by rememberSaveable(j.id) { mutableStateOf(false) }
     val (state, color) = when {
-        !j.done -> "Deploying" to av.agent
-        j.ok -> "Deployed" to av.ok
-        else -> "Failed" to av.err
+        !j.done -> "Deploying" to palette.fgMuted
+        j.ok -> "Deployed" to palette.ok
+        else -> "Failed" to palette.err
     }
     ListRow("This deploy", stateLine(state, color), trailing = {
         if (j.done) IconBtn("close", "Close this deploy", onClose)
@@ -362,7 +362,7 @@ private fun DeployJobRows(j: DeployJob, link: (String) -> Unit, onClose: () -> U
             Modifier.horizontalScroll(rememberScrollState())
                 .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             style = Mono,
-            color = av.fg,
+            color = palette.fg,
             softWrap = false
         )
     }

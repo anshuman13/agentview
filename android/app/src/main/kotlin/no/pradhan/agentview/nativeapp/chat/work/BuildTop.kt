@@ -11,6 +11,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.buildDesign
 import no.pradhan.agentview.nativeapp.app.hub.jumpTo
@@ -27,14 +35,6 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.phaseStep
 import no.pradhan.agentview.nativeapp.codex.autopilot.waitsForYou
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.ui.AskCard
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.SectionHeader
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 // Over the tasks: what the build needs from you, else why it stands still, how it ended, or the step it is on.
@@ -53,7 +53,7 @@ internal fun BuildTop(hub: Hub, facts: BuildFacts, top: FlowTop, flow: BuildFlow
 }
 
 @Composable
-internal fun NeedsHead() = SectionHeader(FlowPart.Needs.label, color = av.needsYou)
+internal fun NeedsHead() = SectionHeader(FlowPart.Needs.label, color = palette.warn)
 
 private class CardButton(
     val label: String,
@@ -70,7 +70,7 @@ private fun TopAsk(title: String, label: String?, meta: String?, buttons: List<C
     muted = label != null
 ) {
     if (label != null) Text(title, style = Type.headline)
-    if (meta != null) Text(meta, style = Type.footnote, color = av.fgMuted)
+    if (meta != null) Text(meta, style = Type.footnote, color = palette.fgMuted)
     if (buttons.isNotEmpty()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             buttons.forEach {

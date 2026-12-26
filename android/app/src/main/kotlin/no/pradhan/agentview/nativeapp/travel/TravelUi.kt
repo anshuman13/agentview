@@ -39,6 +39,31 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewModelScope
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.TimelineRow
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.motionOff
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
+import io.github.anshuman13.tilework.pushTransition
+import io.github.anshuman13.tilework.rememberCopyText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -53,37 +78,11 @@ import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.metaLine
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.LoadState
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MenuSeparator
-import io.github.anshuman13.tilework.MoreButton
-import io.github.anshuman13.tilework.MoreRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import io.github.anshuman13.tilework.SettingsRow
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
 import no.pradhan.agentview.nativeapp.ui.TickRow
-import io.github.anshuman13.tilework.TimelineRow
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.motionOff
-import io.github.anshuman13.tilework.plural
-import io.github.anshuman13.tilework.pushTransition
-import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.shownRows
 import java.time.LocalDate
@@ -220,7 +219,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
             )
         } else {
             Column(Modifier.fillMaxSize()) {
-                PageHeader("Travel", onBack) {
+                PageHeader("Travel", onBack = onBack) {
                     if (data != null) {
                         IconBtn("add", "New trip", { adding = true })
                         MoreButton { close ->
@@ -232,7 +231,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
                         }
                     }
                 }
-                Box(Modifier.fillMaxSize().background(av.bg)) {
+                Box(Modifier.fillMaxSize().background(palette.bg)) {
                     when {
                         data == null -> LoadState("the trips", load, reload)
                         data.trips.isEmpty() -> EmptyState("No trips yet", small = false, action = {
@@ -261,8 +260,8 @@ private fun TripList(data: TravelData, filing: Int, onOpen: (String) -> Unit) {
     val (active, archived) = splitTrips(data.trips, day)
     val few = shownRows(active.size, all, FOLD)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        if (filing > 0) Hint("Adding ${plural(filing, "receipt")}…")
-        if (active.isEmpty()) Hint("No upcoming trips")
+        if (filing > 0) HintLine("Adding ${plural(filing, "receipt")}…")
+        if (active.isEmpty()) HintLine("No upcoming trips")
         active.take(few).forEach { t ->
             val state = tripStateText(t, day).ifEmpty { null }
             ItemRow(t.name, { onOpen(t.id) }, RowLead.None, line = tripDates(t), time = state)
@@ -272,7 +271,7 @@ private fun TripList(data: TravelData, filing: Int, onOpen: (String) -> Unit) {
             MoreRow("Show ${plural(archived.size, "past trip")}", { past = true }, start = Tokens.listPad)
         }
         if (past) {
-            GroupHeading("Past trips")
+            SectionHeader("Past trips")
             archived.forEach { t ->
                 val facts = tripFacts(t, data.receipts.filter { it.tripId == t.id }, day)
                 ItemRow(t.name, { onOpen(t.id) }, RowLead.None, line = tripMeta(t, facts))
@@ -321,7 +320,7 @@ private fun TripView(
     Column(Modifier.fillMaxSize()) {
         PageHeader(
             page?.title ?: trip.name,
-            if (page != null) { { page = null } } else onBack,
+            onBack = if (page != null) { { page = null } } else onBack,
             subtitle = if (page == null) tripSubtitle(trip) else null
         ) {
             if (page == null || page == TripPage.Receipts) {
@@ -337,7 +336,7 @@ private fun TripView(
             }
             if (page == null) MoreButton { close -> TripMenu(hub, trip, sorted, home, view, close) { over = it } }
         }
-        Column(Modifier.fillMaxSize().background(av.bg).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().background(palette.bg).verticalScroll(rememberScrollState())) {
             when (page) {
                 null -> {
                     Itinerary(trip, onAdd = { over = TripOver.NewItem }, onOpen = { itemSheet = it })
@@ -376,14 +375,20 @@ private fun TripOverlay(
         reload()
     }
     TripOver.Delete ->
-        ConfirmDialog("Delete ${trip.name}?", "Its receipts and their files are deleted too.", "Delete", {
-            hub.viewModelScope.launch {
-                if (hub.travelWrite("Could not delete the trip") { travel.deleteTrip(trip.id) }) {
-                    onDelete()
-                    reload()
+        ConfirmDialog(
+            "Delete ${trip.name}?",
+            "Its receipts and their files are deleted too.",
+            "Delete",
+            {
+                hub.viewModelScope.launch {
+                    if (hub.travelWrite("Could not delete the trip") { travel.deleteTrip(trip.id) }) {
+                        onDelete()
+                        reload()
+                    }
                 }
-            }
-        }, onDismiss = onDismiss)
+            },
+            onDismiss = onDismiss
+        )
 }
 
 @Composable
@@ -449,7 +454,7 @@ private fun TripPages(trip: Trip, receipts: List<Receipt>, uploading: Int, onPag
 
 private fun tripSubtitle(trip: Trip): (@Composable () -> Unit)? {
     val dates = tripDates(trip).ifEmpty { return null }
-    return { Text(metaLine(dates, tripStateText(trip, today())), style = Type.subheadline, color = av.fgMuted) }
+    return { Text(metaLine(dates, tripStateText(trip, today())), style = Type.subheadline, color = palette.fgMuted) }
 }
 
 @Composable
@@ -458,7 +463,7 @@ private fun Itinerary(trip: Trip, onAdd: () -> Unit, onOpen: (PlanItem) -> Unit)
     val next = if (tripState(trip, day) == "now") nextItem(trip.plan, LocalDateTime.now().format(NOW)) else null
     if (trip.plan.isEmpty()) EmptyState("No plan yet", action = { Button("Add item", onAdd) })
     groupPlan(trip.plan).forEach { g ->
-        GroupHeading(dayLabel(g.day, day))
+        SectionHeader(dayLabel(g.day, day))
         g.items.forEachIndexed { i, item ->
             TimelineRow(
                 item.start.ifEmpty { "All day" },
@@ -479,13 +484,15 @@ private fun Checklist(hub: Hub, trip: Trip) {
     if (trip.checklist.isEmpty()) EmptyState("No checklist for this trip", small = false)
     trip.checklist.forEach { c ->
         val done = flipped[c.id] ?: c.done
-        TickRow(c.text, done, {
+        val toggle = {
             flipped = flipped + (c.id to !done)
             scope.launch {
                 val ok = hub.travelWrite("Could not save the checklist") { travel.check(trip.id, c.id, !done) }
                 if (!ok) flipped = flipped + (c.id to done)
             }
-        })
+            Unit
+        }
+        TickRow(c.text, done, toggle)
     }
 }
 
@@ -498,7 +505,7 @@ private fun ReceiptList(
     onOpen: (String) -> Unit
 ) {
     var all by rememberSaveable { mutableStateOf(false) }
-    if (uploading > 0) Hint("Adding ${plural(uploading, "receipt")}…")
+    if (uploading > 0) HintLine("Adding ${plural(uploading, "receipt")}…")
     if (sorted.isEmpty()) {
         if (uploading == 0) {
             EmptyState("No receipts yet", small = false, action = {
@@ -514,12 +521,12 @@ private fun ReceiptList(
                 r.merchant.ifEmpty { r.name },
                 receiptMeta(r).ifEmpty { null },
                 leading = { Thumb(hub, r) },
-                state = { Text(receiptAmount(r), style = Type.subheadline, color = av.fgMuted) },
+                state = { Text(receiptAmount(r), style = Type.subheadline, color = palette.fgMuted) },
                 onClick = { onOpen(r.id) }
             )
         }
         if (few < sorted.size) MoreRow("Show ${sorted.size - few} more", { all = true }, start = Tokens.listPad)
-        FactRow("Total", totalsText(sorted).ifEmpty { "None yet" })
+        SettingsRow("Total", value = totalsText(sorted).ifEmpty { "None yet" })
     }
 }
 
@@ -572,16 +579,16 @@ private fun Notes(hub: Hub, trip: Trip, reload: () -> Unit) {
 // A small picture of a photo receipt, or a file icon for a PDF.
 @Composable
 private fun Thumb(hub: Hub, r: Receipt) {
-    val mod = Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(av.sunken)
+    val mod = Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(palette.sunken)
     if (!isImage(
             r
         )
     ) {
         return Box(
-            Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(av.sunken),
+            Modifier.size(Tokens.sp20).clip(RoundedCornerShape(Tokens.sp2)).background(palette.sunken),
             contentAlignment = Alignment.Center
         ) {
-            AvIcon(if (r.mime == "application/pdf") "file-pdf" else "file", tint = av.fgMuted)
+            TileworkIcon(if (r.mime == "application/pdf") "file-pdf" else "file", tint = palette.fgMuted)
         }
     }
     val img by produceState<ImageBitmap?>(null, r.id) { value = receiptImage(hub, r.id, THUMB_PX) }

@@ -10,21 +10,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.LeadLine
-import no.pradhan.agentview.nativeapp.ui.QuietHeading
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // A meeting that comes back, on one page: how often and with whom, what is still to do, what was decided last and the
 // way to all its meetings.
@@ -60,12 +59,12 @@ internal fun SeriesPage(
     val s = remember(st.meetings, st.items, key, now / MINUTE_MS) { Series(st, key, now) }
     val title = s.title ?: return GonePage(to.back)
     TitledPage(title, s.rhythm, to.back, s.next?.let { m -> "Open the next one" to { to.meeting(m) } }) {
-        if (s.todos.isNotEmpty()) item(key = "to-do") { GroupHeading("Still to do") }
+        if (s.todos.isNotEmpty()) item(key = "to-do") { SectionHeader("Still to do") }
         itemsIndexed(s.todos, key = { i, t -> "to-do-${t.task?.key ?: i}" }) { _, t -> TodoRow(t, actions, to) }
-        if (s.decided.isNotEmpty()) item(key = "decided") { GroupHeading("Decided") }
+        if (s.decided.isNotEmpty()) item(key = "decided") { SectionHeader("Decided") }
         items(s.decided, key = { "decided-${it.key}" }) { DecisionRow(it, now, links, named = false) }
         if (s.members.isNotEmpty()) {
-            item(key = "all") { LeadLine("All its meetings", { links.ofSeries(key) }) }
+            item(key = "all") { MoreRow("All its meetings", { links.ofSeries(key) }, icon = "chevron-right") }
         }
     }
 }
@@ -89,7 +88,7 @@ internal fun OccurrencesPage(meetings: List<Row>, key: String, now: Long, links:
         byMonth(membersOf(meetings, key, now), now) { it.startsAt ?: 0L }
     }
     TitledPage("Its meetings", "", links.pop) {
-        monthRows(months, open, { it.key }, { QuietHeading(it) }, { open++ }) { m ->
+        monthRows(months, open, { it.key }, { SectionHeader(it) }, { open++ }) { m ->
             HeldRow(m, aboutMeeting(m), links::notes) { links.meeting(m) }
         }
     }
@@ -98,4 +97,4 @@ internal fun OccurrencesPage(meetings: List<Row>, key: String, now: Long, links:
 // The muted line under the title of a page.
 @Composable
 internal fun HeadLine(text: String) =
-    Text(text, Modifier.padding(horizontal = Tokens.listPad), style = Type.subheadline, color = av.fgMuted)
+    Text(text, Modifier.padding(horizontal = Tokens.listPad), style = Type.subheadline, color = palette.fgMuted)

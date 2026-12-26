@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.transcript
 
 import androidx.compose.ui.unit.Dp
-import no.pradhan.agentview.nativeapp.ui.Tokens
+import io.github.anshuman13.tilework.Tokens
 
 internal fun gapAbove(older: Item?, it: Item): Dp? {
     if (older == null) return null

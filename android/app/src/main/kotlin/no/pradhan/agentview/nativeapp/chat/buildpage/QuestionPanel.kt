@@ -33,6 +33,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.InlineField
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.resting
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.answerAct
 import no.pradhan.agentview.nativeapp.app.hub.answer
@@ -45,20 +58,7 @@ import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.NeedsAnswer
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.InlineField
-import no.pradhan.agentview.nativeapp.ui.Mono
-import io.github.anshuman13.tilework.OneLine
-import io.github.anshuman13.tilework.Panel
-import no.pradhan.agentview.nativeapp.ui.Rests
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.takesPress
 
 // The ring of a picked answer, which leaves a small dot free.
 private val PICKED = Tokens.radiusSm
@@ -116,7 +116,7 @@ internal fun QuestionPanel(
 internal fun UnderGiven(page: BuildPage, given: List<String>, inset: Boolean = true, next: @Composable () -> Unit) {
     val answers = page.hub.answers
     val edge = if (inset) Modifier.padding(horizontal = Tokens.listPad) else Modifier
-    Rests(given) {
+    Rest(given) {
         Column {
             for (key in given) answers.of(key)?.let { HeldLine(it, { answers.undo(key) }, edge) }
             next()
@@ -134,7 +134,7 @@ private fun First(
     inset: Boolean
 ) {
     val open = question.n?.takeIf { from }?.let { n -> { page.open(Body.Task, "$n") } }
-    Rests(Unit) { AskPanel(page, build, question, rememberAnswering(page, build, question), after, open, inset) }
+    Rest(Unit) { AskPanel(page, build, question, rememberAnswering(page, build, question), after, open, inset) }
 }
 
 // A button that answers a question.
@@ -192,7 +192,7 @@ internal fun AskPanel(
     inset: Boolean = true
 ) {
     var sending by remember(read) { mutableStateOf(false) }
-    val enabled = takesPress(!sending && !page.hub.readOnly)
+    val enabled = !sending && !page.hub.readOnly && !resting
     val send = { run: (done: (Boolean) -> Unit) -> Unit ->
         sending = true
         run { taken -> if (!taken) sending = false }
@@ -223,8 +223,8 @@ internal fun From(title: String, onOpen: () -> Unit) = Row(
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    OneLine(title, Modifier.weight(1f, fill = false), style = Type.footnote, color = av.fgMuted, inRow = true)
-    AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+    OneLine(title, Modifier.weight(1f, fill = false), style = Type.footnote, color = palette.fgMuted, inRow = true)
+    TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
 }
 
 @Composable
@@ -235,10 +235,10 @@ private fun Asked(question: Question, onFrom: (() -> Unit)?) = Column {
         needs.text,
         Modifier.semantics { heading() },
         style = Type.body.copy(fontWeight = FontWeight.Medium),
-        color = av.fg
+        color = palette.fg
     )
     if (!needs.example.isNullOrEmpty()) {
-        Text(needs.example, Modifier.padding(top = Tokens.sp2), style = Type.body, color = av.fg)
+        Text(needs.example, Modifier.padding(top = Tokens.sp2), style = Type.body, color = palette.fg)
     }
 }
 
@@ -248,10 +248,10 @@ private fun Command(command: String?) {
     if (command.isNullOrEmpty()) return
     Text(
         command,
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radius)).background(av.hover)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radius)).background(palette.hover)
             .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         style = Mono,
-        color = av.fg
+        color = palette.fg
     )
 }
 
@@ -263,7 +263,7 @@ internal fun CardFoot(after: String? = null, buttons: @Composable () -> Unit) = 
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    if (after != null) Text(after, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+    if (after != null) Text(after, Modifier.weight(1f), style = Type.footnote, color = palette.fgMuted)
     FlowRow(
         if (after != null) Modifier else Modifier.weight(1f),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)
@@ -323,11 +323,11 @@ private fun AnswerRow(answer: NeedsAnswer, on: Boolean, enabled: Boolean, onPick
 ) {
     Box(
         Modifier.padding(top = Tokens.gapXs).size(Tokens.icon)
-            .border(if (on) PICKED else Tokens.stroke, if (on) av.fg else av.fgMuted, CircleShape)
+            .border(if (on) PICKED else Tokens.stroke, if (on) palette.fg else palette.fgMuted, CircleShape)
     )
     Column(Modifier.weight(1f)) {
-        Text(answer.text, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg)
-        if (answer.result.isNotEmpty()) Text(answer.result, style = Type.footnote, color = av.fgMuted)
+        Text(answer.text, style = Type.body.copy(fontWeight = FontWeight.Medium), color = palette.fg)
+        if (answer.result.isNotEmpty()) Text(answer.result, style = Type.footnote, color = palette.fgMuted)
     }
 }
 
@@ -337,7 +337,7 @@ internal fun WriteField(text: String, onText: (String) -> Unit, hint: String) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Box(
         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clip(shape)
-            .border(Tokens.hairline, av.border, shape).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
+            .border(Tokens.hairline, palette.border, shape).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         contentAlignment = Alignment.CenterStart
-    ) { InlineField(text, onText, Modifier.fillMaxWidth(), placeholder = hint) }
+    ) { InlineField(text, onText, hint, Modifier.fillMaxWidth(), placeholder = hint) }
 }

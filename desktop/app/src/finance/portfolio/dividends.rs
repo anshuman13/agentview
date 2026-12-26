@@ -8,8 +8,8 @@ use crate::finance::rules::{InstrumentDividends, YearTotals, dividends_and_fees}
 use crate::finance::table::{ROW_H, number};
 use crate::finance::view::{empty_with, list_row, nb, nok, section, today, trail};
 use crate::format::{jround, plural};
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day_text, now_ms};
 
@@ -67,10 +67,10 @@ fn year_bars(years: &[YearTotals], c: &Colors) -> Div {
                     .w(px(56.))
                     .max_w(relative(0.8))
                     .h(px(h))
-                    .rounded_t(px(4.))
+                    .rounded_t(tokens::R_ROW)
                     .bg(c.chart1),
             )
-            .child(div().w_full().h(px(1.)).bg(c.chart_grid))
+            .child(div().w_full().h(tokens::LINE).bg(c.chart_grid))
             .child(
                 div()
                     .pt(tokens::SPACE_4)
@@ -93,7 +93,7 @@ impl Finance {
         let this: i32 = today().get(..4).and_then(|y| y.parse().ok()).unwrap_or_default();
         let years = last_years(&all.years, this);
         let bars = (!years.is_empty()).then(|| {
-            let missing = (!all.note.is_empty()).then(|| kit::note_line(all.note.clone(), &c).p_0());
+            let missing = (!all.note.is_empty()).then(|| kit::hint_line(all.note.clone(), &c).p_0());
             let body = div()
                 .flex()
                 .flex_col()
@@ -120,7 +120,7 @@ impl Finance {
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .children(bars)
             .children(holdings)
             .into_any_element()
@@ -153,7 +153,7 @@ impl Finance {
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(none)
             .children(fees)
             .into_any_element()

@@ -6,10 +6,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::market::period_from;
-use super::page;
 use super::rules::{SyncFailure, VIEWS};
 use super::{CONTEXT, Finance};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::menu::{self, Entry};
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{day_text, local, now_ms, stamp};
 
@@ -95,8 +95,8 @@ pub fn qty(n: f64) -> String {
 
 pub fn tone(n: Option<f64>, c: &Colors) -> Hsla {
     match n {
-        Some(n) if n > 0.0 => page::marks(c).gain,
-        Some(n) if n < 0.0 => page::marks(c).loss,
+        Some(n) if n > 0.0 => c.gain,
+        Some(n) if n < 0.0 => c.loss,
         _ => c.fg_muted,
     }
 }
@@ -205,7 +205,7 @@ pub fn stat_tile(
         .flex_col()
         .flex_1()
         .min_w(px(140.))
-        .gap(px(2.))
+        .gap(tokens::SPACE_2)
         .child(
             div()
                 .text_size(tokens::TEXT_SMALL)
@@ -214,8 +214,8 @@ pub fn stat_tile(
         )
         .child(
             div()
-                .text_size(px(20.))
-                .line_height(px(26.))
+                .text_size(tokens::TEXT_HEADING)
+                .line_height(tokens::LINE_TITLE)
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(value_color)
                 .child(value),
@@ -263,7 +263,7 @@ pub fn group(children: impl IntoIterator<Item = impl IntoElement>) -> Div {
     div().flex().flex_col().mt(tokens::SPACE_12).children(children)
 }
 
-const VALUE_ROW_H: Pixels = px(40.);
+const VALUE_ROW_H: Pixels = tokens::ROW_H;
 
 // A section: its first item is the label row, everything after it sits in a card with hairline separators.
 #[derive(IntoElement, Default)]
@@ -300,7 +300,7 @@ impl RenderOnce for Group {
         div()
             .flex()
             .flex_col()
-            .gap(px(20.))
+            .gap(tokens::SPACE_16)
             .children(self.blocks.into_iter().map(|(head, body)| {
                 div()
                     .flex()
@@ -336,7 +336,7 @@ pub fn list_row(
         .min_h(VALUE_ROW_H)
         .px(kit::ROW_PAD)
         .py(tokens::SPACE_4)
-        .children(lead.map(|n| kit::icon(n, px(16.), c.fg_muted)))
+        .children(lead.map(|n| kit::icon(n, tokens::ICON_ROW, c.fg_muted)))
         .child(
             div()
                 .flex()
@@ -385,13 +385,19 @@ pub fn head_row(
         .flex()
         .items_center()
         .gap(tokens::SPACE_6)
-        .min_h(px(24.))
+        .min_h(tokens::H_TREE)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .when(open.is_some(), |d| {
             d.cursor_pointer().hover(move |d| d.text_color(strong))
         })
-        .children(open.map(|o| kit::icon(if o { "chevron-down" } else { "chevron-right" }, px(12.), c.fg_muted)))
+        .children(open.map(|o| {
+            kit::icon(
+                if o { "chevron-down" } else { "chevron-right" },
+                tokens::ICON_SMALL,
+                c.fg_muted,
+            )
+        }))
         .child(div().font_weight(FontWeight::MEDIUM).child(label.to_string()))
         .child(div().flex_1())
         .children(meta.map(|m| {
@@ -476,36 +482,15 @@ impl Finance {
         let mine = self.mine();
         let syncing = self.syncing();
         let eye = if mine { "eye-closed" } else { "eye" };
-        let close = |f: &mut Finance| f.menu = false;
-        let menu = self.menu.then(|| {
-            page::menu(
-                [
-                    page::menu_item("fn-ask", "sparkle", "Ask the agent", &c).on_click(cx.listener(
-                        move |f, _, _, cx| {
-                            close(f);
-                            f.ask(cx)
-                        },
-                    )),
-                    page::menu_item("fn-sync", "sync", if syncing { "Syncing…" } else { "Sync now" }, &c).on_click(
-                        cx.listener(move |f, _, _, cx| {
-                            close(f);
-                            f.sync(cx)
-                        }),
-                    ),
-                    page::menu_item("fn-statement", "file-add", "Add IB statement", &c).on_click(cx.listener(
-                        move |f, _, _, cx| {
-                            close(f);
-                            f.add_statement(cx)
-                        },
-                    )),
-                ],
-                cx.listener(|f, _: &MouseDownEvent, _, cx| {
-                    f.menu = false;
-                    cx.notify();
-                }),
-                &c,
-            )
-        });
+        let act = |label: &str, icon, run: fn(&mut Finance, &mut Context<Finance>)| {
+            let finance = cx.entity();
+            Entry::new(label.to_owned(), icon, move |_, cx| finance.update(cx, run))
+        };
+        let entries = vec![
+            act("Ask the agent", "sparkle", Finance::ask),
+            act(if syncing { "Syncing…" } else { "Sync now" }, "sync", Finance::sync).disabled(syncing),
+            act("Add IB statement", "file-add", Finance::add_statement),
+        ];
         let mut out: Vec<AnyElement> = vec![];
         let hide = if mine { "Hide amounts" } else { "Show amounts" };
         out.push(
@@ -514,20 +499,7 @@ impl Finance {
                 .on_click(cx.listener(move |f, _, _, cx| f.set_mine(!mine, cx)))
                 .into_any_element(),
         );
-        out.push(
-            div()
-                .relative()
-                .child(
-                    kit::icon_button("fn-more", "More", "ellipsis", &c)
-                        .tip("More")
-                        .on_click(cx.listener(|f, _, _, cx| {
-                            f.menu = !f.menu;
-                            cx.notify();
-                        })),
-                )
-                .children(menu)
-                .into_any_element(),
-        );
+        out.push(menu::more("fn-more", entries).into_any_element());
         out
     }
 

@@ -8,9 +8,10 @@ use jiff::tz::TimeZone;
 
 use super::moves::date as date_words;
 use super::when::ms;
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, dialog, kit, tokens};
+use crate::theme::Colors;
+use crate::theme::{Theme, kit, tokens};
 use crate::time::{MORNING, local, now_ms};
+use tilework_gpui::{Button, Modal};
 
 actions!(task_date, [Left, Right, Up, Down, Take, Leave]);
 
@@ -73,7 +74,7 @@ pub fn month_bar(month: Date, arrows: impl IntoIterator<Item = Stateful<Div>>, c
 
 // The days of a month under their weekdays. `day` finishes the cell of one.
 pub fn grid(month: Date, mut day: impl FnMut(Date, Div) -> AnyElement, c: &Colors) -> Div {
-    let cell = || div().flex().items_center().justify_center().w(DAY_W).h(px(32.));
+    let cell = || div().flex().items_center().justify_center().w(DAY_W).h(tokens::H_LIST);
     let names = ["M", "T", "W", "T", "F", "S", "S"];
     let names = names.map(|n| cell().text_color(c.fg_muted).child(n).into_any_element());
     let lead = month.weekday().to_monday_zero_offset();
@@ -152,7 +153,7 @@ impl DateDialog {
         let (c, now, on) = (Theme::of(cx).c, today(), self.day == Some(d));
         let el = cell.rounded(tokens::R_CONTROL);
         if d < now {
-            return el.text_color(c.fg_muted).opacity(0.5).into_any_element();
+            return el.text_color(c.fg_muted).opacity(tokens::OFF).into_any_element();
         }
         el.id(SharedString::from(d.to_string()))
             .debug_selector(|| format!("date-{d}"))
@@ -186,7 +187,7 @@ impl DateDialog {
             let hours = std::iter::once(None).chain(TIMES.map(Some));
             div()
                 .absolute()
-                .bottom(px(34.))
+                .bottom(tokens::SPACE_32)
                 .right_0()
                 .w(px(120.))
                 .p(tokens::SPACE_4)
@@ -200,13 +201,15 @@ impl DateDialog {
                         .id(("date-hour", hour.map_or(0, |h| h as usize)))
                         .flex()
                         .items_center()
-                        .h(px(28.))
+                        .h(tokens::H_CONTROL)
                         .px(tokens::SPACE_8)
                         .rounded(tokens::R_CONTROL)
                         .cursor_pointer()
                         .hover(|d| d.bg(c.card_hover))
                         .child(div().flex_1().child(clock_of(hour)))
-                        .when(hour == self.hour, |d| d.child(kit::icon("check", px(14.), c.fg_muted)))
+                        .when(hour == self.hour, |d| {
+                            d.child(kit::icon("check", tokens::ICON, c.fg_muted))
+                        })
                         .on_click(cx.listener(move |t, _, _, cx| {
                             t.hour = hour;
                             t.times = false;
@@ -218,7 +221,7 @@ impl DateDialog {
             .relative()
             .flex()
             .items_center()
-            .h(px(36.))
+            .h(tokens::H_HEADER)
             .mt(tokens::SPACE_8)
             .text_size(tokens::TEXT_SMALL)
             .child(
@@ -234,40 +237,14 @@ impl DateDialog {
 }
 
 impl Render for DateDialog {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let c = Theme::of(cx).c;
-        let take = if self.day.is_some() {
-            kit::primary("date-take", "Move", "", &c).on_click(cx.listener(|t, _, window, cx| t.take(window, cx)))
-        } else {
-            kit::primary_off("date-take", "Move", "", &c)
-        };
-        let buttons = div()
-            .flex()
-            .justify_end()
-            .gap(tokens::SPACE_8)
-            .pt(tokens::SPACE_8)
-            .child(
-                kit::button("date-cancel", "Cancel", &c)
-                    .on_click(cx.listener(|t, _, window, cx| t.close(None, window, cx))),
-            )
-            .child(take);
-        let card = dialog::card(&c)
-            .on_mouse_down_out(cx.listener(|t, _, window, cx| t.close(None, window, cx)))
-            .child(
-                div()
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .text_size(tokens::TEXT_TITLE)
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child("Move to"),
-            )
-            .child(self.head(cx))
-            .child(self.days(cx))
-            .child(self.chosen(cx))
-            .child(buttons);
-        let layer = div()
-            .id("task-date")
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let close = cx.listener(|t, _, window, cx| t.close(None, window, cx));
+        let cancel = cx.listener(|t, _, window, cx| t.close(None, window, cx));
+        let take = Button::new("date-take", "Move")
+            .primary()
+            .disabled(self.day.is_none())
+            .on_click(cx.listener(|t, _, window, cx| t.take(window, cx)));
+        let body = div()
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(|t, _: &Left, _, cx| t.step(-1, cx)))
@@ -275,7 +252,14 @@ impl Render for DateDialog {
             .on_action(cx.listener(|t, _: &Up, _, cx| t.step(-7, cx)))
             .on_action(cx.listener(|t, _: &Down, _, cx| t.step(7, cx)))
             .on_action(cx.listener(|t, _: &Take, window, cx| t.take(window, cx)))
-            .on_action(cx.listener(|t, _: &Leave, window, cx| t.close(None, window, cx)));
-        dialog::over(layer, card, window, &c)
+            .on_action(cx.listener(|t, _: &Leave, window, cx| t.close(None, window, cx)))
+            .child(self.head(cx))
+            .child(self.days(cx))
+            .child(self.chosen(cx));
+        Modal::new("task-date", "Move to", close)
+            .focus(&self.focus)
+            .child(body)
+            .button(Button::new("date-cancel", "Cancel").on_click(cancel))
+            .button(take)
     }
 }

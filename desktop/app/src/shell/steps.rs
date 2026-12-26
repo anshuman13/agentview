@@ -3,12 +3,12 @@
 use gpui_kit::*;
 
 use super::history::{Place, Spot};
-use super::swipe::Swipe;
 use super::{Back, Forward, Shell};
 use crate::hub::home;
 use crate::sidebar::Page;
 use crate::store::NEW;
 use crate::theme::keys;
+use tilework_gpui::swipe::Swipe;
 
 impl Shell {
     // What shows now; none while a chat, a file, the trips or the pull requests are on their way.

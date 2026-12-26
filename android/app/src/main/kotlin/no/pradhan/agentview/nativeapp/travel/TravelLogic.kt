@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.travel
 
+import io.github.anshuman13.tilework.plural
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -8,7 +9,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.PageText
 import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import io.github.anshuman13.tilework.plural
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale

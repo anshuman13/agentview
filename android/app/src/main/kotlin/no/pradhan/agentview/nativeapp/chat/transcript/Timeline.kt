@@ -20,22 +20,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.RailRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.railRowH
+import io.github.anshuman13.tilework.rememberNow
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.agents.withLiveAgents
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import io.github.anshuman13.tilework.RailRow
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lineDiff
-import io.github.anshuman13.tilework.railRowH
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
@@ -71,11 +71,11 @@ fun timelineInput(hidden: List<Item>, live: Boolean): List<TimelineInput> = hidd
 
 private fun dotColor(s: StepState): @Composable () -> Color = {
     when (s) {
-        StepState.Done -> av.ok
-        StepState.Failed -> av.err
-        StepState.Blocked -> av.warn
-        StepState.Running -> av.agent
-        StepState.Stopped -> av.fgFaint
+        StepState.Done -> palette.ok
+        StepState.Failed -> palette.err
+        StepState.Blocked -> palette.warn
+        StepState.Running -> palette.fgMuted
+        StepState.Stopped -> palette.fgFaint
     }
 }
 
@@ -93,13 +93,13 @@ internal fun RailLine(
     state: StepState,
     text: AnnotatedString,
     end: @Composable () -> Unit = {},
-    textColor: Color = av.fg,
+    textColor: Color = palette.fg,
     sub: String = "",
     startOpen: Boolean = false,
     body: (@Composable () -> Unit)? = null,
 ) {
     var open by rememberSaveable(key) { mutableStateOf(startOpen) }
-    val ring = if (state == StepState.Running) av.agentContainer else null
+    val ring = if (state == StepState.Running) palette.infoContainer else null
     RailRow(dotColor(state)(), ring, STATE_WORD.getValue(state)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = railRowH).then(
@@ -111,7 +111,7 @@ internal fun RailLine(
             Column(Modifier.weight(1f)) {
                 Text(text, style = Type.subheadline, color = textColor)
                 if (sub.isNotEmpty()) {
-                    Text(sub, style = Type.footnote, color = av.fgMuted)
+                    Text(sub, style = Type.footnote, color = palette.fgMuted)
                 }
             }
             end()
@@ -130,7 +130,7 @@ private fun labelText(verb: String, obj: String, muted: Color) = buildAnnotatedS
 }
 
 @Composable
-private fun EndText(text: String, color: Color = av.fgMuted) =
+private fun EndText(text: String, color: Color = palette.fgMuted) =
     Text(
         text,
         Modifier.widthIn(max = Tokens.fieldW / 2),
@@ -154,9 +154,9 @@ private fun FileLine(it: Item.File, live: Boolean, cwd: String, startOpen: Boole
     RailLine(
         "tl:${it.id}",
         state,
-        labelText(verb, relPath(it.path, cwd), av.fgMuted),
-        end = { if (it.error != null) EndText(it.error, av.err) else EditMarks(it.add, it.del) },
-        textColor = if (state == StepState.Failed) av.err else av.fg,
+        labelText(verb, relPath(it.path, cwd), palette.fgMuted),
+        end = { if (it.error != null) EndText(it.error, palette.err) else EditMarks(it.add, it.del) },
+        textColor = if (state == StepState.Failed) palette.err else palette.fg,
         startOpen = startOpen,
     ) {
         Column(Modifier.padding(vertical = Tokens.sp2), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
@@ -177,9 +177,9 @@ private fun StepLine(it: Item.Step, live: Boolean, cwd: String, outputs: StepOut
     RailLine(
         "tl:${it.id}",
         state,
-        labelText(label.verb, label.obj, av.fgMuted),
-        end = { if (end.isNotEmpty()) EndText(end, if (err.isNotEmpty()) av.err else av.fgMuted) },
-        textColor = if (state == StepState.Failed) av.err else av.fg,
+        labelText(label.verb, label.obj, palette.fgMuted),
+        end = { if (end.isNotEmpty()) EndText(end, if (err.isNotEmpty()) palette.err else palette.fgMuted) },
+        textColor = if (state == StepState.Failed) palette.err else palette.fg,
         startOpen = startOpen,
     ) { ToolDetail(it.use, r, outputs) }
 }
@@ -216,7 +216,7 @@ internal fun TurnAgents(
                 Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable { all = true }
                     .padding(start = Tokens.dot + Tokens.sp2 + Tokens.sp4, top = Tokens.sp2),
                 style = Type.subheadline,
-                color = av.fgMuted
+                color = palette.fgMuted
             )
         }
         if (group.combined.isNotEmpty()) {
@@ -224,7 +224,7 @@ internal fun TurnAgents(
                 group.combined,
                 Modifier.padding(start = Tokens.dot + Tokens.sp2 + Tokens.sp4, top = Tokens.sp2),
                 style = Type.footnote,
-                color = av.fgMuted
+                color = palette.fgMuted
             )
         }
     }
@@ -232,7 +232,7 @@ internal fun TurnAgents(
 
 @Composable
 private fun AgentLine(a: Agent, now: Long, onOpenAgent: (String) -> Unit) {
-    val muted = av.fgMuted
+    val muted = palette.fgMuted
     RailLine(
         "tl:${a.id}",
         itemState(a.item, false),

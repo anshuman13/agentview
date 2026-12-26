@@ -25,19 +25,19 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.Mono
-import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -50,22 +50,22 @@ fun pageRepo(hub: Hub): String {
 // The lines a file gained and lost, as the short text at the end of its row.
 @Composable
 fun lineCounts(add: Int, del: Int): AnnotatedString = buildAnnotatedString {
-    if (add > 0) withStyle(SpanStyle(color = av.diffAdd)) { append("+$add") }
+    if (add > 0) withStyle(SpanStyle(color = palette.diffAdd)) { append("+$add") }
     if (add > 0 && del > 0) append(" ")
-    if (del > 0) withStyle(SpanStyle(color = av.diffDel)) { append("-$del") }
+    if (del > 0) withStyle(SpanStyle(color = palette.diffDel)) { append("-$del") }
 }
 
 @Composable
 fun synColor(s: Syn): Color = when (s) {
-    Syn.Keyword -> av.synKeyword
-    Syn.Str -> av.synString
-    Syn.Num -> av.synNumber
-    Syn.Comment -> av.synComment
-    Syn.Type -> av.synType
-    Syn.Property -> av.synProperty
-    Syn.Definition -> av.synDefinition
-    Syn.Operator -> av.synOperator
-    Syn.Invalid -> av.synInvalid
+    Syn.Keyword -> palette.synKeyword
+    Syn.Str -> palette.synString
+    Syn.Num -> palette.synNumber
+    Syn.Comment -> palette.synComment
+    Syn.Type -> palette.synType
+    Syn.Property -> palette.synProperty
+    Syn.Definition -> palette.synDefinition
+    Syn.Operator -> palette.synOperator
+    Syn.Invalid -> palette.synInvalid
 }
 
 // Each kind's colour; comments are italic.
@@ -101,7 +101,7 @@ fun CodeLine(
     onLongClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
-    val c = av
+    val c = palette
     val bg = when (mark) { '+' -> c.ok.copy(alpha = LINE_TINT)
         '-' -> c.err.copy(alpha = LINE_TINT)
         '@' -> c.hover
@@ -234,7 +234,7 @@ fun LazyListScope.lazyDiffFiles(
         when (r) {
             is PatchRow.File -> DiffFileRow(r.file, r.changed) { onOpenFile(r.file.path.takeIf { it != openFile }) }
             is PatchRow.Line -> DiffCodeLine(r.line, lang, wrap = codeWrap, scroll = scroll)
-            is PatchRow.More -> Hint("${r.n} more lines")
+            is PatchRow.More -> HintLine("${r.n} more lines")
         }
     }
 }

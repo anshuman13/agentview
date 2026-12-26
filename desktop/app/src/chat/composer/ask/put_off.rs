@@ -1,15 +1,15 @@
 // Later on a card: its menu of times, and the field of Pick a time.
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::menu::DropdownMenu;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::{AskCard, field};
 use crate::chat::{later, note};
 use crate::protocol::ClientMessage;
-use crate::theme::menu::{self, Entry};
-use crate::theme::{Colors, Theme, tokens};
+use crate::theme::menu::Entry;
+use crate::theme::press::found;
+use crate::theme::{Colors, tokens};
 use crate::time::{clock, now_ms};
 
 // The field of Pick a time, while it is open.
@@ -21,7 +21,7 @@ pub(super) struct Picking {
 }
 
 impl AskCard {
-    // The times count from when the menu opens.
+    // The card draws itself once a minute, so the times count from now.
     pub(super) fn later_entries(card: &WeakEntity<Self>, deadline: Option<i64>) -> Vec<Entry> {
         let times = later::times(now_ms(), deadline).into_iter().map(|(label, at)| {
             let card = card.clone();
@@ -40,16 +40,13 @@ impl AskCard {
 
     // Beside the buttons of a question.
     pub(super) fn later_button(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let (card, deadline) = (cx.weak_entity(), self.request.deadline());
-        Button::new(ElementId::Name(format!("later-{}", self.key).into()))
-            .label("Later")
-            .debug_selector(|| "ask-later".into())
-            .h(tokens::H_CONTROL)
-            .ghost()
-            .text_color(Theme::of(cx).c.fg_muted)
-            .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, _, _| {
-                menu::fill(m, &Self::later_entries(&card, deadline))
-            })
+        let entries = Self::later_entries(&cx.weak_entity(), self.request.deadline());
+        found(
+            "ask-later",
+            Button::new(ElementId::Name(format!("later-{}", self.key).into()), "Later")
+                .quiet()
+                .menu_above(entries),
+        )
     }
 
     pub(in crate::chat::composer) fn pick_time(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -124,31 +121,22 @@ impl AskCard {
 
     // Under the buttons: the field of Pick a time, and why the time was not set.
     pub(super) fn later_foot(&self, c: &Colors, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let button = |name: &str| Button::new(ElementId::Name(format!("time-{name}-{}", self.key).into()));
+        let id = |name: &str| ElementId::Name(format!("time-{name}-{}", self.key).into());
         let row = self.picking.as_ref().map(|p| {
+            let set = Button::new(id("set"), "Ask me then").on_click(cx.listener(|a, _, _, cx| a.put_off_typed(cx)));
+            let cancel = Button::new(id("cancel"), "Cancel")
+                .quiet()
+                .on_click(cx.listener(|a, _, _, cx| {
+                    (a.picking, a.unset) = (None, None);
+                    cx.notify();
+                }));
             div()
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
                 .child(field(&p.text))
-                .child(
-                    button("set")
-                        .label("Ask me then")
-                        .debug_selector(|| "ask-time-set".into())
-                        .h(tokens::H_CONTROL)
-                        .on_click(cx.listener(|a, _, _, cx| a.put_off_typed(cx))),
-                )
-                .child(
-                    button("cancel")
-                        .label("Cancel")
-                        .h(tokens::H_CONTROL)
-                        .ghost()
-                        .text_color(c.fg_muted)
-                        .on_click(cx.listener(|a, _, _, cx| {
-                            (a.picking, a.unset) = (None, None);
-                            cx.notify();
-                        })),
-                )
+                .child(found("ask-time-set", set))
+                .child(cancel)
                 .into_any_element()
         });
         let why = self.unset.clone().map(|w| note(w, c.err));

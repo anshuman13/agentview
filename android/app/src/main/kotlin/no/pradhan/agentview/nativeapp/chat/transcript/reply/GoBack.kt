@@ -15,6 +15,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewModelScope
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.ToastCard
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.post
@@ -29,16 +39,6 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.rewindCmd
 import no.pradhan.agentview.nativeapp.net.undoRewindCmd
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.ToastCard
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import io.github.anshuman13.tilework.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 
 internal const val GO_BACK = "Go back to before this"
 private const val GO_BACK_TITLE = "Go back to before this answer?"
@@ -109,7 +109,7 @@ internal fun GoBackSheet(hub: Hub, chat: String, prompt: Item.User, onDismiss: (
                 known.line != null -> "$COMES_BACK ${known.line}"
                 else -> "$COMES_BACK These files get the text they had then:"
             }
-            Text(line, Modifier.padding(bottom = Tokens.sp4), style = Type.body, color = av.fgMuted)
+            Text(line, Modifier.padding(bottom = Tokens.sp4), style = Type.body, color = palette.fgMuted)
             if (asks) ChangedBack(preview)
             Column(Modifier.padding(top = Tokens.sp6), Arrangement.spacedBy(Tokens.sp4)) {
                 if (asks) {
@@ -137,11 +137,11 @@ private fun ChangedBack(preview: RewindPreview?) {
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AvIcon("file-code", null, Tokens.icon, tint = av.fgMuted)
-            Text(it, style = Type.body, color = av.fg)
+            TileworkIcon("file-code", null, Tokens.icon, tint = palette.fgMuted)
+            Text(it, style = Type.body, color = palette.fg)
         }
     }
-    preview?.note?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
+    preview?.note?.let { Text(it, style = Type.footnote, color = palette.fgMuted) }
 }
 
 // Over the box after going back, until the next message. Why an Undo was refused shows above it, so Undo can be tapped

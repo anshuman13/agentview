@@ -16,6 +16,17 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.notesTemplatePicks
@@ -27,17 +38,6 @@ import no.pradhan.agentview.nativeapp.codex.parseWhen
 import no.pradhan.agentview.nativeapp.codex.rememberHeld
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.stripWhen
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.MoreRow
-import io.github.anshuman13.tilework.SectionHeader
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.plural
 import androidx.compose.foundation.layout.Row as LRow
 
 // Held by the page, so notes scrolled out of view are still saved.
@@ -87,7 +87,12 @@ internal fun NotesField(hub: Hub, m: Row, notes: HeldField, templates: Boolean, 
 @Composable
 internal fun Pending(
     text: String
-) = Text(text, Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp2), style = Type.body, color = av.fgMuted)
+) = Text(
+    text,
+    Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp2),
+    style = Type.body,
+    color = palette.fgMuted
+)
 
 @Composable
 internal fun Fold(label: String, count: Int, open: Boolean, onToggle: () -> Unit) {
@@ -104,7 +109,7 @@ internal fun RoomQuestion(c: MeetingCtx, room: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        Text("On the room mic in $room?", Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
+        Text("On the room mic in $room?", Modifier.weight(1f), style = Type.subheadline, color = palette.fgMuted)
         Button("No", { answer(0) }, size = ButtonSize.Sm)
         Button("Yes", { answer(1) }, size = ButtonSize.Sm)
     }

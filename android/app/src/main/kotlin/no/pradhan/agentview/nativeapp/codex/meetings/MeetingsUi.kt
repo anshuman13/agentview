@@ -17,6 +17,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.resolveQuestion
@@ -29,21 +39,11 @@ import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.codex.prepText
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.shiftsAt
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MenuSeparator
-import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.shownRows
 
 // Where the title of a row with a time starts.
-internal val TimeText = Tokens.listPad + Tokens.timeW + Tokens.sp6
+internal val TimeText = Tokens.listPad + Tokens.controlMd + Tokens.sp8
 
 // What an empty Meetings page offers.
 internal class MeetingStart(val takeNotes: () -> Unit, val retry: () -> Unit)
@@ -136,7 +136,7 @@ private fun LazyListScope.pickedChip(hub: Hub, view: MeetingShow) = item(key = "
 
 private fun LazyListScope.dayRows(days: List<MeetingDay>, shown: Int, line: (Row) -> String?, to: MeetingRoutes) =
     firstDays(days, shown).forEach { d ->
-        item(key = "day-${d.label}") { GroupHeading(d.label) }
+        item(key = "day-${d.label}") { SectionHeader(d.label) }
         items(d.rows, key = ::entryKey) { e -> EntryRow(e, line, to) }
     }
 

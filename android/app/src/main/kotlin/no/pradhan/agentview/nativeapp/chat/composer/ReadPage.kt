@@ -1,17 +1,14 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -32,29 +29,27 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.FullPage
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.DialogBarIcons
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Mono
-import io.github.anshuman13.tilework.OneLine
-import no.pradhan.agentview.nativeapp.ui.Rests
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
@@ -98,12 +93,9 @@ private fun FullScreen(
     chat: String,
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
-) = Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-    DialogBarIcons()
-    Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
-        ReadHead(name, chat, onBack)
-        content()
-    }
+) = FullPage(onBack) {
+    ReadHead(name, chat, onBack)
+    content()
 }
 
 // As a chat's header: Back, the name, and the chat under it.
@@ -112,17 +104,17 @@ private fun ReadHead(name: String, chat: String, onBack: () -> Unit) = Row(
     Modifier.fillMaxWidth().padding(horizontal = Tokens.sp2, vertical = Tokens.gapXs),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+    IconBtn("arrow-left", "Back", onBack, tint = palette.fg)
     Column(Modifier.weight(1f).heightIn(min = Tokens.touch).padding(Tokens.sp2), Arrangement.Center) {
         OneLine(name, style = Type.headline.copy(fontWeight = FontWeight.Medium))
-        if (chat.isNotEmpty()) OneLine(chat, style = Type.footnote, color = av.fgMuted)
+        if (chat.isNotEmpty()) OneLine(chat, style = Type.footnote, color = palette.fgMuted)
     }
 }
 
 // The main button at the foot, once it is another one than Go to the end. It takes no taps at first: a double tap
 // must not allow.
 @Composable
-internal fun EndButton(label: String, onClick: () -> Unit) = Rests(label) {
+internal fun EndButton(label: String, onClick: () -> Unit) = Rest(label) {
     Button(label, onClick, variant = ButtonVariant.Filled, size = ButtonSize.Lg, fill = true)
 }
 
@@ -161,10 +153,15 @@ internal fun ChangePage(
             if (parts == null) {
                 Loading("Loading…", small = false)
             } else {
-                FailedState("This change could not be loaded. ${yes.label} waits until you can read it.", {
-                    change.onRetry()
-                    tries++
-                }, action = "Retry")
+                ErrorState(
+                    "This change could not be loaded. ${yes.label} waits until you can read it.",
+                    small = false,
+                    action = "Retry",
+                    onRetry = {
+                        change.onRetry()
+                        tries++
+                    }
+                )
             }
         }
         if (parts != null) ButtonRow(Modifier.padding(vertical = Tokens.sp6)) { No(no, Modifier.weight(1f)) }
@@ -196,7 +193,14 @@ private fun WholeChange(
         all.forEachIndexed { i, part ->
             // Edits of one file stand under its path together.
             if (all.size > 1 && part.title != all.getOrNull(i - 1)?.title) {
-                item { Text(part.title, Modifier.padding(vertical = Tokens.sp4), style = Mono, color = av.fgMuted) }
+                item {
+                    Text(
+                        part.title,
+                        Modifier.padding(vertical = Tokens.sp4),
+                        style = Mono,
+                        color = palette.fgMuted
+                    )
+                }
             }
             val lang = langOf(part.path)
             items(part.lines) { DiffCodeLine(it, lang, wrap = true, scroll = wide, gutter = Tokens.sp8) }

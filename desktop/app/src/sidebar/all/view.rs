@@ -7,9 +7,9 @@ use super::rules::{self, Chat, Filter, Group};
 use super::{AllChats, Deed, Question, Said};
 use crate::sidebar::list_page::{column, head};
 use crate::sidebar::parts;
+use crate::theme::Colors;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::{Theme, dialog, keys, kit, tokens};
 use crate::time::now_ms;
 
 const TITLE: &str = "All chats";
@@ -19,7 +19,10 @@ const USED_W: Pixels = px(86.);
 
 // Why nothing is listed, on the left edge of the title.
 fn muted(text: &'static str, c: &Colors) -> Div {
-    div().line_height(px(22.)).text_color(c.fg_muted).child(text)
+    div()
+        .line_height(tokens::LINE_READING)
+        .text_color(c.fg_muted)
+        .child(text)
 }
 
 // What could not be loaded or searched: a grey line with Retry.
@@ -28,11 +31,11 @@ fn failed(text: &'static str, retry: Stateful<Div>, c: &Colors) -> Div {
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
-        .min_h(px(44.))
+        .min_h(tokens::ROW_H)
         .px(tokens::SPACE_12)
         .py(tokens::SPACE_8)
         .rounded(tokens::R_CARD)
-        .bg(c.field)
+        .bg(c.background_quiet)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .child(div().flex_1().min_w_0().child(text))
@@ -50,7 +53,7 @@ impl AllChats {
                 })
             })
             .collect();
-        menu::choice("all-filter", entries, cx)
+        menu::choose("all-filter", entries).tall()
     }
 
     // The search, the filter, and Delete all while archived chats show.
@@ -70,7 +73,7 @@ impl AllChats {
             .items_center()
             .gap(tokens::SPACE_8)
             .mb(tokens::SPACE_12)
-            .child(kit::list_search(&self.search, c).flex_1())
+            .child(kit::search_small(&self.search, c).flex_1())
             .child(self.filter_el(cx))
             .children(all)
     }
@@ -118,7 +121,7 @@ impl AllChats {
             div()
                 .truncate()
                 .text_size(tokens::TEXT_META)
-                .line_height(px(18.))
+                .line_height(tokens::LINE_SMALL)
                 .text_color(c.fg_muted)
                 .child(StyledText::new(text.to_owned()).with_highlights(marks))
         });
@@ -131,9 +134,9 @@ impl AllChats {
             .relative()
             .flex()
             .items_center()
-            .gap(px(10.))
+            .gap(tokens::SPACE_8)
             .text_size(tokens::TEXT_SMALL)
-            .line_height(px(20.))
+            .line_height(tokens::LINE_BODY)
             .text_color(c.fg_strong)
             .min_h(px(if chat.line.is_some() { 52. } else { 36. }))
             .py(tokens::SPACE_4)
@@ -174,14 +177,14 @@ impl AllChats {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .h(px(38.))
+            .h(tokens::ROW_H)
             .px(tokens::SPACE_8)
             .rounded(tokens::R_CONTROL)
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg_muted)
             .cursor_pointer()
             .hover(move |d| d.text_color(strong))
-            .child(kit::icon(name, px(16.), c.fg_muted))
+            .child(kit::icon(name, tokens::ICON_ROW, c.fg_muted))
             .child(label.clone())
             .on_click(cx.listener(move |p, _, _, cx| {
                 p.folds.insert(label.clone(), !open);
@@ -203,7 +206,7 @@ impl AllChats {
             .flex_col()
             .children(chats.iter().map(|r| self.row(r, words, c, cx)));
         match self.said {
-            Said::Asking if chats.is_empty() => list.child(kit::loading_text("all-searching")),
+            Said::Asking if chats.is_empty() => list.child(kit::loading_lines("all-searching", 6)),
             Said::Failed => {
                 let retry = kit::button("all-search-retry", "Retry", c).on_click(cx.listener(|p, _, _, cx| p.look(cx)));
                 list.child(failed("What was said could not be searched.", retry, c))
@@ -244,7 +247,7 @@ impl AllChats {
             return tools(page, !whole).child(failed("The chats could not be loaded.", retry, c));
         }
         if no_saved || no_bin {
-            return tools(page, !whole).child(kit::loading_text("all-loading"));
+            return tools(page, !whole).child(kit::loading_lines("all-loading", 6));
         }
         if !words.is_empty() {
             return tools(page, true).child(self.results(&chats, &words, c, cx));
@@ -257,7 +260,7 @@ impl AllChats {
             });
             let tooled = !whole || has_bin;
             let nothing = muted(self.filter.nothing(), c)
-                .mb(px(10.))
+                .mb(tokens::SPACE_8)
                 .when(tooled, |d| d.pt(tokens::SPACE_24));
             return tools(page, tooled).child(nothing).child(div().flex().children(new));
         }
@@ -316,7 +319,7 @@ impl AllChats {
             p.question = None;
             cx.notify();
         });
-        Some(kit::dialog("all-question", title, text, "Delete for good", yes, no).for_good())
+        Some(dialog::dialog("all-question", title, text, "Delete for good", yes, no).for_good())
     }
 }
 

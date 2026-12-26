@@ -1,13 +1,11 @@
 // The MCP servers page: the chat's live servers over the probed config, other accounts' claude.ai connectors and
 // the provider's apps, with search, the Show and Source filters, and a server's detail with its actions and tools.
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::theme::menu::{self, Entry};
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
-use gpui_kit::component::{Icon, Selectable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
+use tilework_gpui::{Button, IconButton};
 
 use super::data::{ConnectorGroup, McpRow};
 use super::mcp_rules::{self as rules, Filter, Help, Labels, SHOWS};
@@ -19,11 +17,11 @@ use crate::page_text::PageText;
 use crate::protocol::ClientMessage;
 use crate::shell::history::{Spot, Top};
 use crate::store::{Changed, Store};
+use crate::theme::Colors;
 use crate::theme::in_view::{card_rows, list_in_view};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, icons, keys, kit, tokens};
+use crate::theme::{Theme, keys, kit, tokens};
 
-const SERVER_ROW_H: Pixels = px(54.);
+const SERVER_ROW_H: Pixels = tokens::H_ROW_TWO;
 // Where a server's name starts in its row.
 const ROW_INSET: Pixels = px(50.);
 
@@ -292,95 +290,59 @@ impl McpPage {
 
     fn bar(&self, counts: &rules::FilterCounts, c: &Colors, cx: &mut Context<Self>) -> Div {
         let me = cx.entity().downgrade();
-        let (filter, labels) = (self.filter.clone(), self.labels.clone());
-        let (shows, places) = (counts.show.clone(), counts.place.clone());
-        let narrowed = filter.show != "all" || filter.place != "all";
-        let filter_btn =
-            Button::new("mcp-filter")
-                .icon(codicon("list-filter"))
-                .ghost()
-                .small()
-                .tooltip("Filter")
-                .selected(narrowed)
-                .dropdown_menu_with_anchor(Anchor::TopRight, move |mut m, _, _| {
-                    m = m.min_w(px(200.)).label("Show");
-                    for (k, _) in &shows {
-                        let label = SHOWS.iter().find(|s| s.0 == k).map_or(k.as_str(), |s| s.1);
-                        let (k, me) = (k.clone(), me.clone());
-                        m = m.item(
-                            PopupMenuItem::new(label.to_string())
-                                .checked(filter.show == k)
-                                .on_click(move |_, _, cx| {
-                                    let _ = me.update(cx, |p, cx| {
-                                        p.filter.show = k.clone();
-                                        cx.notify();
-                                    });
-                                }),
-                        );
-                    }
-                    if places.len() > 2 {
-                        m = m.separator().label("Source");
-                        for (k, _) in &places {
-                            let (label, k, me) = (rules::where_label(k, &labels), k.clone(), me.clone());
-                            m = m.item(PopupMenuItem::new(label).checked(filter.place == k).on_click(
-                                move |_, _, cx| {
-                                    let _ = me.update(cx, |p, cx| {
-                                        p.filter.place = k.clone();
-                                        cx.notify();
-                                    });
-                                },
-                            ));
-                        }
-                    }
-                    m
+        let narrowed = self.filter.show != "all" || self.filter.place != "all";
+        let first = |i: usize, name: &'static str, e: Entry| if i == 0 { e.group(name) } else { e };
+        let mut entries: Vec<Entry> = vec![];
+        for (i, (k, _)) in counts.show.iter().enumerate() {
+            let label = SHOWS.iter().find(|s| s.0 == k).map_or(k.as_str(), |s| s.1).to_owned();
+            let (k, me, on) = (k.clone(), me.clone(), self.filter.show == *k);
+            let entry = Entry::toggle(label, on, move |_, cx| {
+                let _ = me.update(cx, |p, cx| {
+                    p.filter.show = k.clone();
+                    cx.notify();
                 });
-        let refresh = Button::new("mcp-refresh")
-            .icon(codicon("refresh"))
-            .ghost()
-            .small()
-            .loading(self.busy)
-            .tooltip(if self.busy { "Checking" } else { "Check again" })
+            });
+            entries.push(first(i, "Show", entry));
+        }
+        let places = counts.place.iter().filter(|_| counts.place.len() > 2);
+        for (i, (k, _)) in places.enumerate() {
+            let (k, me, on) = (k.clone(), me.clone(), self.filter.place == *k);
+            let entry = Entry::toggle(rules::where_label(&k, &self.labels), on, move |_, cx| {
+                let _ = me.update(cx, |p, cx| {
+                    p.filter.place = k.clone();
+                    cx.notify();
+                });
+            });
+            entries.push(first(i, "Source", entry));
+        }
+        let filter_btn = menu::filter_on("mcp-filter", narrowed, entries);
+        let refresh = IconButton::new("mcp-refresh", "Check again", "refresh")
+            .tip(if self.busy { "Checking" } else { "Check again" })
+            .disabled(self.busy)
             .on_click(cx.listener(|p, _, _, cx| p.load(true, cx)));
         let claude = session_field(&self.store, "provider", cx) != "codex";
         let command = if claude { "claude mcp add" } else { "codex mcp add" };
         let provider = if claude { "Claude" } else { "Codex" };
         let me = cx.entity().downgrade();
-        let add = Button::new("mcp-add")
-            .icon(codicon("add"))
-            .label("Add")
-            .primary()
-            .bg(c.primary)
-            .border_color(c.primary)
-            .text_color(c.on_primary)
-            .small()
-            .h(px(28.))
-            .rounded(px(14.))
-            .child(icon("chevron-down", px(14.), c.on_primary))
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                let me = me.clone();
-                let m = m.item(
-                    PopupMenuItem::new(format!("Add MCP server with {provider}"))
-                        .icon(codicon("terminal"))
-                        .on_click(move |_, _, cx| {
-                            cx.write_to_clipboard(ClipboardItem::new_string(command.to_string()));
-                            let _ = me.update(cx, |p, cx| {
-                                p.say(
-                                    format!("Copied \"{command}\"; run it in a terminal with the server's name"),
-                                    cx,
-                                );
-                            });
-                        }),
-                );
-                if claude {
-                    m.item(
-                        PopupMenuItem::new("Add claude.ai connector")
-                            .icon(codicon("globe"))
-                            .on_click(|_, _, cx| cx.open_url(CONNECTORS_URL)),
-                    )
-                } else {
-                    m
-                }
-            });
+        let mut ways = vec![Entry::new(
+            format!("Add MCP server with {provider}"),
+            "terminal",
+            move |_, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(command.to_string()));
+                let _ = me.update(cx, |p, cx| {
+                    p.say(
+                        format!("Copied \"{command}\"; run it in a terminal with the server's name"),
+                        cx,
+                    );
+                });
+            },
+        )];
+        if claude {
+            ways.push(Entry::new("Add claude.ai connector", "globe", |_, cx| {
+                cx.open_url(CONNECTORS_URL);
+            }));
+        }
+        let add = Button::new("mcp-add", "Add").primary().icon("add").menu(ways);
         let search = div()
             .flex()
             .items_center()
@@ -514,36 +476,30 @@ impl McpPage {
         let me = cx.entity().downgrade();
         let (row, is_hidden) = (r.clone(), self.is_hidden(r));
         let other = if group == "work" { "personal" } else { "work" };
-        let more = Button::new(SharedString::from(format!("mcp-more-{key}")))
-            .icon(codicon("ellipsis"))
-            .ghost()
-            .small()
-            .tooltip("More")
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                let (me2, row2) = (me.clone(), row.clone());
-                let m = m.item(
-                    PopupMenuItem::new(if is_hidden { "Show" } else { "Hide" })
-                        .icon(codicon(if is_hidden { "eye" } else { "eye-closed" }))
-                        .on_click(move |_, _, cx| {
-                            let _ = me2.update(cx, |p, cx| p.hide(&row2, cx));
-                        }),
-                );
-                if row.account.is_some() {
-                    return m;
-                }
-                let (me3, gk) = (me.clone(), rules::group_key(&row).to_string());
-                m.item(
-                    PopupMenuItem::new(if other == "work" {
-                        "Move to Work"
-                    } else {
-                        "Move to Personal"
-                    })
-                    .icon(codicon("arrow-swap"))
-                    .on_click(move |_, _, cx| {
-                        let _ = me3.update(cx, |p, cx| p.save_group(gk.clone(), other, cx));
-                    }),
-                )
-            });
+        let (label, icon_name) = if is_hidden {
+            ("Show", "eye")
+        } else {
+            ("Hide", "eye-closed")
+        };
+        let (page, gk) = (me.clone(), rules::group_key(&row).to_string());
+        let mut entries = vec![];
+        if row.account.is_none() {
+            let to = if other == "work" {
+                "Move to Work"
+            } else {
+                "Move to Personal"
+            };
+            entries.push(Entry::new(to, "arrow-swap", move |_, cx| {
+                let _ = page.update(cx, |p, cx| p.save_group(gk.clone(), other, cx));
+            }));
+        }
+        entries.insert(
+            0,
+            Entry::new(label, icon_name, move |_, cx| {
+                let _ = me.update(cx, |p, cx| p.hide(&row, cx));
+            }),
+        );
+        let more = menu::more(format!("mcp-more-{key}"), entries);
         div()
             .id(SharedString::from(format!("mcp-row-{key}")))
             .flex()
@@ -562,7 +518,11 @@ impl McpPage {
                     .items_center()
                     .justify_center()
                     .size(tokens::SPACE_24)
-                    .child(icon(if web { "globe" } else { "terminal" }, px(20.), c.fg_muted)),
+                    .child(icon(
+                        if web { "globe" } else { "terminal" },
+                        tokens::ICON_LARGE,
+                        c.fg_muted,
+                    )),
             )
             .child(
                 div()
@@ -589,15 +549,16 @@ impl McpPage {
         if let Some(how) = s.login {
             let row = r.clone();
             actions.push(
-                Button::new("mcp-login")
-                    .label(if how == "claudeai" {
+                Button::new(
+                    "mcp-login",
+                    if how == "claudeai" {
                         "Sign in on claude.ai"
                     } else {
                         "Sign in"
-                    })
-                    .primary()
-                    .xsmall()
-                    .on_click(cx.listener(move |p, _, _, cx| p.login(&row, how, cx))),
+                    },
+                )
+                .primary()
+                .on_click(cx.listener(move |p, _, _, cx| p.login(&row, how, cx))),
             );
         }
         if s.reconnect {
@@ -684,14 +645,14 @@ impl McpPage {
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(div().flex().flex_wrap().gap(tokens::SPACE_4).children(actions))
             .when(s.show_error, |d| {
                 d.child(kit::error_line(r.error.clone().unwrap_or_default(), &c))
             })
             .child(kit::list(facts, kit::ROW_PAD, &c))
             .when(tools.is_empty(), |d| {
-                d.child(kit::note_line(
+                d.child(kit::hint_line(
                     match s.no_tools.hint {
                         Some(h) => format!("{}. {h}", s.no_tools.title),
                         None => s.no_tools.title.to_string(),
@@ -752,12 +713,8 @@ impl Render for McpPage {
     }
 }
 
-fn codicon(name: &str) -> Icon {
-    Icon::empty().path(icons::path(name))
-}
-
 fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
-    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+    kit::icon(name, size, color)
 }
 
 fn muted(text: impl Into<SharedString>, c: &Colors) -> Div {

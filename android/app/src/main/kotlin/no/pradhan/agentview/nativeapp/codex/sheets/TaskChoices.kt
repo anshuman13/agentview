@@ -3,6 +3,10 @@ package no.pradhan.agentview.nativeapp.codex.sheets
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.otherProfile
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.repeatChoices
@@ -18,10 +22,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.whenWords
 import no.pradhan.agentview.nativeapp.codex.tasks.withEstimate
 import no.pradhan.agentview.nativeapp.codex.withRule
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The sheets a task's page opens: one list of choices each.
 
@@ -66,7 +66,7 @@ private fun MenuSheet(c: TaskCtx, m: TaskMoves, onChoose: (TaskChoice?) -> Unit,
             c.draft.save()
             c.actions.move(c.latest(), other)
         }
-        entry(AnnotatedString("Delete", SpanStyle(color = av.err))) {
+        entry(AnnotatedString("Delete", SpanStyle(color = palette.err))) {
             m.onClose()
             c.actions.delete(c.latest())
         }
@@ -92,7 +92,7 @@ private fun LengthSheet(c: TaskCtx, onDismiss: () -> Unit) {
         }
     }
     Sheet(onDismiss, "How long does it take?", padded = false) {
-        LENGTHS.forEach { n -> ChoiceRow(lengthWords(n), checked = n == set) { pick(n) } }
+        LENGTHS.forEach { n -> ChoiceRow(lengthWords(n), checked = n == set, onClick = { pick(n) }) }
         if (set != null) ListRow("No length", onClick = { pick(null) })
     }
 }
@@ -109,7 +109,9 @@ private fun RepeatSheet(c: TaskCtx, onDismiss: () -> Unit) {
     }
     Sheet(onDismiss, "Repeat", padded = false) {
         repeatChoices(at, c.now).forEach { (key, label) ->
-            ChoiceRow(label, checked = key == set) { pick(key, "Repeats ${label.replaceFirstChar(Char::lowercase)}") }
+            ChoiceRow(label, checked = key == set, onClick = {
+                pick(key, "Repeats ${label.replaceFirstChar(Char::lowercase)}")
+            })
         }
         if (set == "never") return@Sheet
         ListRow("Does not repeat", onClick = { pick(null, "Does not repeat now") })

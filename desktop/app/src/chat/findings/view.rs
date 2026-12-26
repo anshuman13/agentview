@@ -4,14 +4,16 @@ use gpui_kit::*;
 use super::Findings;
 use super::rules::{file, found, key, line as says, none, weight};
 use crate::chat::composer::message;
-use crate::chat::head::{self, HEAD_H};
+use crate::chat::head::{self};
 use crate::chat::work::{column, not_read};
 use crate::protocol::Finding;
 use crate::shell::frames;
 use crate::store::Store;
+use crate::theme::press::on;
 use crate::theme::{Colors, Theme, kit, tokens};
+use tilework_gpui::Breadcrumbs;
 
-const ROW_H: Pixels = px(42.);
+const ROW_H: Pixels = tokens::ROW_H;
 const FILE_W: Pixels = px(160.);
 const WEIGHT_W: Pixels = px(100.);
 
@@ -24,7 +26,7 @@ fn box_line(text: String, act: Stateful<Div>, c: &Colors) -> Div {
         .px(tokens::SPACE_12)
         .py(tokens::SPACE_8)
         .rounded(tokens::R_CARD)
-        .bg(c.field)
+        .bg(c.background_quiet)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg)
         .child(div().flex_1().min_w_0().child(text))
@@ -79,57 +81,23 @@ fn cell(w: Pixels) -> Div {
 
 impl Findings {
     fn header(&self, listed: bool, c: &Colors, cx: &Context<Self>) -> Div {
-        let next = || kit::icon("chevron-right", px(12.), c.fg_muted);
-        let name = if listed { "All findings" } else { "Findings" };
-        let up = listed.then(|| {
+        let path =
+            Breadcrumbs::new("findings-path").step(head::title(self.store.read(cx)), on(cx, |w, _, cx| w.close(cx)));
+        let path = match (listed, self.waiting().is_empty()) {
+            (false, _) => path.here("Findings"),
             // With none that waits there is nothing to go to.
-            let up = match self.waiting().is_empty() {
-                true => div().text_color(c.fg_muted).child("Findings").into_any_element(),
-                false => kit::crumb("findings-one", "Findings", c)
-                    .flex_none()
-                    .on_click(cx.listener(|w, _, _, cx| w.go(w.at.clone(), cx)))
-                    .into_any_element(),
-            };
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_12)
-                .child(up)
-                .child(next())
-        });
+            (true, true) => path.here("All findings"),
+            (true, false) => path
+                .step("Findings", on(cx, |w, _, cx| w.go(w.at.clone(), cx)))
+                .here("All findings"),
+        };
         let all = (!listed).then(|| {
             let all = kit::button("findings-all", "All findings", c)
                 .debug_selector(|| "findings-all".into())
                 .on_click(cx.listener(|w, _, _, cx| w.go_all(cx)));
             div().flex_none().child(all)
         });
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_12)
-            .h(HEAD_H)
-            .pl(px(22.))
-            .pr(tokens::SPACE_16)
-            .text_size(tokens::TEXT_SMALL)
-            .border_b_1()
-            .border_color(c.border)
-            .child(
-                kit::crumb("findings-back", head::title(self.store.read(cx)), c)
-                    .on_click(cx.listener(|w, _, _, cx| w.close(cx))),
-            )
-            .child(next())
-            .children(up)
-            .child(
-                div()
-                    .min_w(px(60.))
-                    .truncate()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child(name),
-            )
-            .child(div().flex_1())
-            .children(all)
+        kit::page_bar(c).child(path).children(all)
     }
 
     fn failure(&self, c: &Colors) -> Option<Div> {
@@ -141,7 +109,7 @@ impl Findings {
             div()
                 .py(tokens::SPACE_8)
                 .rounded(tokens::R_CARD)
-                .bg(c.field)
+                .bg(c.background_quiet)
                 .overflow_hidden()
                 .child(code.draw(cx))
         });
@@ -151,8 +119,8 @@ impl Findings {
             // Read whole, so it is not cut as the title of a page is.
             .child(
                 div()
-                    .text_size(tokens::TEXT_SIDE_TITLE)
-                    .line_height(px(32.))
+                    .text_size(tokens::TEXT_PAGE_TITLE)
+                    .line_height(tokens::LINE_TITLE)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child(f.summary.clone()),
@@ -196,7 +164,7 @@ impl Findings {
             .child(fix);
         div().flex_none().border_t_1().border_color(c.border).child(
             column()
-                .py(px(14.))
+                .py(tokens::SPACE_12)
                 .gap(tokens::SPACE_8)
                 .children(self.failure(c))
                 .child(row),
@@ -213,9 +181,9 @@ impl Findings {
         let find = (!self.waiting().is_empty()).then(|| kit::search(&self.field, c).border_color(c.border_card));
         let top = column()
             .flex_none()
-            .pb(px(0.))
+            .pb_0()
             .gap(tokens::SPACE_12)
-            .child(kit::side_title("All findings", None, c))
+            .child(kit::heading("All findings", None, c))
             .children(find)
             .children(missed)
             .children(self.failure(c));
@@ -228,14 +196,16 @@ impl Findings {
             let under = column().pt(tokens::SPACE_12);
             let text = match &self.review {
                 _ if self.not_read => return page,
-                None if self.read.is_some() => return page.child(under.child(kit::loading_text("findings-loading"))),
+                None if self.read.is_some() => {
+                    return page.child(under.child(kit::loading_lines("findings-loading", 6)));
+                }
                 Some(r) if !r.findings.is_empty() => "Nothing found",
                 review => none(review.as_ref().map_or(0, |r| r.done)),
             };
             return page.child(under.text_color(c.fg_muted).child(text));
         }
         let head = line(c)
-            .h(px(32.))
+            .h(tokens::H_LIST)
             .text_size(tokens::TEXT_META)
             .text_color(c.fg_muted)
             .child(div().flex_1().child("Finding"))
@@ -250,7 +220,7 @@ impl Findings {
             }),
         )
         .size_full();
-        page.child(column().flex_none().pt(tokens::SPACE_4).pb(px(0.)).child(head))
+        page.child(column().flex_none().pt(tokens::SPACE_4).pb_0().child(head))
             .child(div().flex_1().min_h_0().child(rows))
     }
 }
@@ -267,11 +237,11 @@ fn row(at: usize, f: &Finding, c: &Colors, cx: &Context<Findings>) -> Div {
         .child(div().flex_1().min_w_0().truncate().child(f.summary.clone()))
         .child(cell(FILE_W).text_color(c.fg_muted).child(file(f).to_owned()))
         .child(cell(WEIGHT_W).text_color(c.fg_muted).child(weight(f)));
-    column().pt(px(0.)).pb(px(0.)).child(row)
+    column().pt_0().pb_0().child(row)
 }
 
 impl Render for Findings {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("findings", cx);
         let c = Theme::of(cx).c;
         let one = self.one().filter(|_| !self.list);
@@ -280,10 +250,10 @@ impl Render for Findings {
             None => (true, self.all(&c, cx)),
         };
         let note = self.left.as_ref().map(|_| {
-            let undo = kit::toast_action("finding-back", "Undo")
+            let undo = kit::button("finding-back", "Undo", &c)
                 .debug_selector(|| "finding-back".into())
                 .on_click(cx.listener(|w, _, _, cx| w.take_back(cx)));
-            kit::toast("Finding left as it is", Some(undo), window, &c)
+            kit::note("Finding left as it is", c.fg_strong, vec![undo], &c)
         });
         div()
             .track_focus(&self.keys)

@@ -14,6 +14,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.changeWaiting
@@ -23,18 +35,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.joinMarks
 import no.pradhan.agentview.nativeapp.chat.composer.markName
 import no.pradhan.agentview.nativeapp.chat.composer.restoreUnsent
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 private const val LINES = 4
@@ -55,7 +55,7 @@ internal fun WaitingPage(hub: Hub, chat: String, onBack: () -> Unit) {
     }
     val can = messages.filter { it.canChange && !hub.readOnly }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Waiting messages", onBack) {
+        PageHeader("Waiting messages", onBack = onBack) {
             if (can.isNotEmpty()) {
                 IconBtn("trash", "Remove all", { remove(can.map { it.id }) }, enabled = !removing)
             }
@@ -81,14 +81,14 @@ internal fun WaitingPage(hub: Hub, chat: String, onBack: () -> Unit) {
 @Composable
 private fun WaitingRows(messages: List<WaitingMessage>, enabled: Boolean, onOpen: (WaitingMessage) -> Unit) {
     if (messages.isEmpty()) {
-        return Text("Nothing waits.", Modifier.padding(Tokens.listPad), style = Type.body, color = av.fgMuted)
+        return Text("Nothing waits.", Modifier.padding(Tokens.listPad), style = Type.body, color = palette.fgMuted)
     }
     LazyColumn {
         itemsIndexed(messages, key = { _, m -> m.id }) { i, m ->
             if (i > 0) Hairline()
             ListRow(
                 m.text,
-                leading = { Text("${i + 1}", style = Type.body, color = av.fgMuted) },
+                leading = { Text("${i + 1}", style = Type.body, color = palette.fgMuted) },
                 muted = m.sending,
                 onClick = if (m.canChange && enabled) ({ onOpen(m) }) else null
             )
@@ -137,7 +137,7 @@ private fun ChangeForm(change: Change, onClose: () -> Unit, onRemove: () -> Unit
 private fun ReadMeanwhile(change: Change, onClose: () -> Unit) =
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Words(change)
-        Text("The chat read this message while you changed it.", style = Type.body, color = av.fg)
+        Text("The chat read this message while you changed it.", style = Type.body, color = palette.fg)
         val send = {
             change.sendAsNew()
             onClose()
@@ -148,5 +148,5 @@ private fun ReadMeanwhile(change: Change, onClose: () -> Unit) =
 @Composable
 private fun Words(change: Change) {
     TextField(change.words, { change.words = it }, minLines = LINES, error = change.failed)
-    if (change.files.isNotEmpty()) Text(change.files, style = Type.meta, color = av.fgMuted)
+    if (change.files.isNotEmpty()) Text(change.files, style = Type.meta, color = palette.fgMuted)
 }

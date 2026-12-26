@@ -39,6 +39,25 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.InlineField
+import io.github.anshuman13.tilework.LevelLine
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.flow.first
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.projects
@@ -62,25 +81,6 @@ import no.pradhan.agentview.nativeapp.chat.voice.VoiceControl
 import no.pradhan.agentview.nativeapp.chat.voice.rememberVoice
 import no.pradhan.agentview.nativeapp.net.StartHow
 import no.pradhan.agentview.nativeapp.sessions.folderName
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.CloseHeader
-import io.github.anshuman13.tilework.Divider
-import io.github.anshuman13.tilework.IconBtn
-import no.pradhan.agentview.nativeapp.ui.InlineField
-import io.github.anshuman13.tilework.LevelLine
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import io.github.anshuman13.tilework.MenuEntry
-import io.github.anshuman13.tilework.OneLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 private const val STOP_CORNER_PERCENT = 25
 private const val ADD = "Add files"
@@ -164,10 +164,11 @@ private fun Words(words: String, asked: Int, calm: Boolean, onChange: (String) -
     InlineField(
         words,
         onChange,
+        "What should it do?",
         Modifier.fillMaxWidth().heightIn(Tokens.scrollShort).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
             .focusRequester(focus),
         placeholder = "What should it do?",
-        style = Type.words,
+        style = Type.lead,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
     )
 }
@@ -175,7 +176,7 @@ private fun Words(words: String, asked: Int, calm: Boolean, onChange: (String) -
 @Composable
 private fun NotStarted(why: String, onRetry: () -> Unit) = Row(
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).fillMaxWidth()
-        .clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+        .clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.sunken)
         .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
@@ -201,10 +202,10 @@ private fun StartRows(hub: Hub, f: Fresh, onSheet: (StartSheet) -> Unit) {
 @Composable
 private fun ValueRow(icon: String, name: String, value: String, onClick: () -> Unit) = ListRow(
     name,
-    leading = { AvIcon(icon, null, Tokens.icon, tint = av.fg) },
+    leading = { TileworkIcon(icon, null, Tokens.icon, tint = palette.fg) },
     trailing = {
-        OneLine(value, Modifier.widthIn(max = Tokens.menuMin), Type.meta, av.fgMuted, inRow = true)
-        AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+        OneLine(value, Modifier.widthIn(max = Tokens.menuMin), Type.meta, palette.fgMuted, inRow = true)
+        TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
     },
     onClick = onClick
 )
@@ -233,10 +234,10 @@ private fun StartBar(
         Button("Start", onStart, on, ButtonVariant.Filled)
     } else {
         Box(
-            on.heightIn(min = Tokens.buttonMd).clip(RoundedCornerShape(Tokens.radiusPill)).background(av.sunken)
+            on.heightIn(min = Tokens.buttonMd).clip(RoundedCornerShape(Tokens.radiusPill)).background(palette.sunken)
                 .clickable(enabled = false, onClick = {}),
             contentAlignment = Alignment.Center
-        ) { Text("Start", style = Type.body, color = av.fgMuted) }
+        ) { Text("Start", style = Type.body, color = palette.fgMuted) }
     }
 }
 
@@ -251,8 +252,9 @@ private fun AddFiles(attach: Attach, face: @Composable (onClick: () -> Unit) -> 
                     MenuEntry("Camera", "device-camera", onClick = attach.takePhoto),
                     MenuEntry("Photos", "file-media", onClick = attach.choosePhoto),
                     MenuEntry("Files", "file", onClick = attach.chooseFile)
-                )
-            ) { open = false }
+                ),
+                { open = false }
+            )
         }
     }
 }
@@ -261,11 +263,11 @@ private fun AddFiles(attach: Attach, face: @Composable (onClick: () -> Unit) -> 
 private fun PillIcon(icon: String, label: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusPill)
     Box(
-        Modifier.size(Tokens.fab, Tokens.touch).clip(shape).background(av.raised)
-            .border(BorderStroke(Tokens.hairline, av.borderCard), shape)
+        Modifier.size(Tokens.fab, Tokens.touch).clip(shape).background(palette.raised)
+            .border(BorderStroke(Tokens.hairline, palette.borderCard), shape)
             .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { AvIcon(icon, label, Tokens.icon, tint = av.fg) }
+    ) { TileworkIcon(icon, label, Tokens.icon, tint = palette.fg) }
 }
 
 // The chat with its first message, until the server has made it.
@@ -275,8 +277,8 @@ private fun StartingChat(hub: Hub, words: String, onBack: () -> Unit) {
     val said = remember(words) { splitMarks(words) }
     val place = f.cwd?.let(::folderName)
     Column(Modifier.fillMaxSize()) {
-        PageHeader("New chat", onBack, subtitle = {
-            Text(listOfNotNull("Working", place).joinToString(" · "), style = Type.meta, color = av.fgMuted)
+        PageHeader("New chat", onBack = onBack, subtitle = {
+            Text(listOfNotNull("Working", place).joinToString(" · "), style = Type.meta, color = palette.fgMuted)
         })
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState())
@@ -285,9 +287,9 @@ private fun StartingChat(hub: Hub, words: String, onBack: () -> Unit) {
         ) {
             UserBubble {
                 Text(said.body, style = Type.body)
-                said.marks.forEach { Text(markLabel(it), style = Type.meta, color = av.fgMuted) }
+                said.marks.forEach { Text(markLabel(it), style = Type.meta, color = palette.fgMuted) }
             }
-            Text("Starting", style = Type.body, color = av.fgMuted)
+            Text("Starting", style = Type.body, color = palette.fgMuted)
         }
         NextWords(hub)
     }
@@ -309,7 +311,7 @@ private fun NextWords(hub: Hub) {
     val shape = RoundedCornerShape(if (one) Tokens.radiusPill else Tokens.radiusLg)
     Column(
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).fillMaxWidth().clip(shape)
-            .background(av.raised).border(BorderStroke(Tokens.hairline, av.border), shape)
+            .background(palette.raised).border(BorderStroke(Tokens.hairline, palette.border), shape)
     ) {
         if (files.isNotEmpty()) {
             FileList(hub.boxFiles, NEXT_BOX, files, Modifier.padding(start = Tokens.sp6))
@@ -322,6 +324,7 @@ private fun NextWords(hub: Hub) {
                     InlineField(
                         typed,
                         { hub.fresh.typed.value = it },
+                        "Message",
                         Modifier.fillMaxWidth(),
                         placeholder = composerPlaceholder("running"),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -340,6 +343,6 @@ private fun StopStart(hub: Hub) {
         stopped = true
         hub.fresh.stop()
     }) {
-        Box(Modifier.size(Tokens.sp6).background(av.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
+        Box(Modifier.size(Tokens.sp6).background(palette.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
     }
 }

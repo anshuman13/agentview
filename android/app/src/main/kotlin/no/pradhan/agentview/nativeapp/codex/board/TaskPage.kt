@@ -26,6 +26,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -38,15 +46,7 @@ import no.pradhan.agentview.nativeapp.codex.ChangedElsewhere
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.rememberHeld
-import io.github.anshuman13.tilework.CloseHeader
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MoreButton
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
 // How long typed text waits for the next key before it is saved.
@@ -117,7 +117,7 @@ internal fun CardScreen(
     val card = rows.all.firstOrNull { it.key == key }
     if (card != null) return TaskPage(hub, api, act, card, rows, onBack, onSubtask)
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Task", onBack)
+        PageHeader("Task", onBack = onBack)
         EmptyState("This task is gone", small = false)
     }
 }
@@ -203,7 +203,7 @@ internal fun ItemHeader(onBack: () -> Unit, menu: (@Composable (close: () -> Uni
     Modifier.fillMaxWidth().heightIn(min = Tokens.tabbarH).padding(horizontal = Tokens.sp2),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+    IconBtn("arrow-left", "Back", onBack, tint = palette.fg)
     Box(Modifier.weight(1f))
     if (menu != null) MoreButton(icon = "ellipsis") { close -> menu(close) }
 }

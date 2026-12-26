@@ -9,6 +9,7 @@ use super::rules::{Opened, tasks_of};
 use super::section;
 use crate::chat::markdown;
 use crate::protocol::{BuildPlan, PlanTask};
+use crate::theme::tokens;
 use crate::theme::{Colors, kit};
 
 const PHONE_WIDE: f32 = 200.;
@@ -40,8 +41,8 @@ impl BuildPage {
         let top = div()
             .flex()
             .flex_col()
-            .gap(px(12.))
-            .child(kit::title(task.name.clone(), c))
+            .gap(tokens::SPACE_12)
+            .child(kit::item_title(task.name.clone(), c))
             .children((!task.what.trim().is_empty()).then(|| text("what", &task.what)));
         div()
             .flex()

@@ -14,7 +14,7 @@ actions!(find, [NextHit, PreviousHit, LeaveFind]);
 const BAR: &str = "FindBar";
 const WIDTH: Pixels = px(330.);
 // With the space above it.
-pub(in crate::chat) const BAR_H: Pixels = px(48.);
+pub(in crate::chat) const BAR_H: Pixels = tokens::H_BAR;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -60,17 +60,17 @@ impl FindPage {
             .flex()
             .items_center()
             .gap(tokens::SPACE_4)
-            .py(px(5.))
+            .py(tokens::SPACE_4)
             .pl(tokens::SPACE_12)
             .pr(tokens::SPACE_6)
-            .rounded(px(10.))
+            .rounded(tokens::R_CARD)
             .border_1()
             .border_color(c.border_strong)
             .bg(c.surf_overlay)
             .shadow_md()
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg)
-            .child(kit::icon("search", px(14.), c.fg_muted))
+            .child(kit::icon("search", tokens::ICON, c.fg_muted))
             .child(words)
             .child(
                 div()

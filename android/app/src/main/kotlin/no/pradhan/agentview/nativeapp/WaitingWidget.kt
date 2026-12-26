@@ -22,16 +22,16 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.colors.DarkColors
+import io.github.anshuman13.tilework.colors.LightColors
+import io.github.anshuman13.tilework.colors.TileworkColors
 import kotlinx.serialization.encodeToString
 import no.pradhan.agentview.nativeapp.app.SESSIONS_LINK
 import no.pradhan.agentview.nativeapp.app.WaitingSnapshot
 import no.pradhan.agentview.nativeapp.app.chatLink
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.colors.AvColors
-import no.pradhan.agentview.nativeapp.ui.colors.DarkColors
-import no.pradhan.agentview.nativeapp.ui.colors.LightColors
 
 // The waiting chats the ongoing notification lists, kept where the widget can read them without the app running.
 object WaitingStore {
@@ -47,7 +47,7 @@ object WaitingStore {
         } ?: WaitingSnapshot()
 }
 
-private fun pick(pair: (AvColors) -> Color) = ColorProvider(day = pair(LightColors), night = pair(DarkColors))
+private fun pick(pair: (TileworkColors) -> Color) = ColorProvider(day = pair(LightColors), night = pair(DarkColors))
 
 class WaitingWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {

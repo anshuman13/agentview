@@ -11,14 +11,16 @@ use serde_json::json;
 
 use super::first::{focus_of, made_at};
 use super::send::{Stage, can_reply};
-use super::top::{Look, foot, is_ask, press, reply_card, shown, small};
+use super::top::{foot, is_ask, press, reply_card, shown, small};
 use super::{Home, Said, View, list};
 use crate::format::plural;
 use crate::hub::rows::{deleted, key, who};
 use crate::store::UNDO;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::press::edged;
 use crate::theme::{keys, kit, tokens};
 use crate::time::at_time;
+use tilework_gpui::Button;
 
 // Kept on a request you left out, so the hub puts it together with no others.
 const ALONE: &str = "{\"alone\":1}";
@@ -434,12 +436,12 @@ impl Home {
         let items = self.hub.read(cx).rows("items");
         let all = same_rows(items, &self.leaving(), now);
         let Some(g) = all.into_iter().find(|g| g.group.key() == self.open) else {
-            let page = list::column().child(kit::title("Nobody waits for this reply", c));
+            let page = list::column().child(kit::item_title("Nobody waits for this reply", c));
             return ("One reply".into(), None, page);
         };
         let send = g.send.iter().map(|r| self.person(r, c, cx));
         let more = g.more.iter().map(|r| {
-            let cells = line(kit::check(false, c).opacity(0.4), r, "Asks for more".into(), c);
+            let cells = line(kit::check(false, c).opacity(tokens::OFF), r, "Asks for more".into(), c);
             list::lined(kit::still_row(id("person", r)).child(cells), c)
         });
         let rows: Vec<AnyElement> = send.chain(more).collect();
@@ -454,7 +456,7 @@ impl Home {
         let button = if to == 0 {
             kit::primary_off("home-send-all", label, "", c).into_any_element()
         } else {
-            press("home-send-all", label, Look::Filled, false, c, cx, move |h, _, cx| {
+            press("home-send-all", label, Button::primary, false, cx, move |h, _, cx| {
                 let gone = h.leaving();
                 let all = same_rows(h.hub.read(cx).rows("items"), &gone, now);
                 if let Some(g) = all.into_iter().find(|g| g.group.key() == k) {
@@ -496,22 +498,15 @@ impl Home {
         let going = b.steps.iter().any(|s| matches!(s.1, Stage::Waits | Stage::Goes));
         let k = b.key.clone();
         let button = if !b.due {
-            Some(press(
-                "home-undo",
-                "Undo",
-                Look::Outlined,
-                false,
-                c,
-                cx,
-                move |h, _, cx| h.undo_all(&k, cx),
-            ))
+            Some(press("home-undo", "Undo", edged, false, cx, move |h, _, cx| {
+                h.undo_all(&k, cx)
+            }))
         } else if !going && !failed.is_empty() {
             Some(press(
                 "home-send-all",
                 "Retry",
-                Look::Filled,
+                Button::primary,
                 false,
-                c,
                 cx,
                 move |h, _, cx| h.retry_all(&k, cx),
             ))
@@ -536,9 +531,8 @@ impl Home {
         let read = press(
             "home-read",
             "Read the reply",
-            Look::Filled,
+            Button::primary,
             rests,
-            c,
             cx,
             move |h, window, cx| h.open_same(k.clone(), window, cx),
         );
@@ -570,7 +564,7 @@ fn line(tick: impl IntoElement, r: &Row, place: String, c: &Colors) -> Div {
         .min_w_0()
         .items_center()
         .gap(tokens::SPACE_12)
-        .child(div().flex_none().w(px(18.)).child(tick))
+        .child(div().flex_none().w(tokens::MARK).child(tick))
         .child(kit::cut(who(r).to_owned()).flex_1().min_w_0())
         .child(div().flex_none().w(WHERE_W).child(small(place, c.fg_muted).truncate()))
 }
@@ -582,7 +576,7 @@ fn heads(sent: bool, c: &Colors) -> Div {
         .gap(tokens::SPACE_12)
         .pt(tokens::SPACE_24)
         .pb(tokens::SPACE_4)
-        .child(div().flex_none().w(px(18.)))
+        .child(div().flex_none().w(tokens::MARK))
         .child(small("Person", c.fg_muted).flex_1())
         .child(small("Where", c.fg_muted).flex_none().w(WHERE_W));
     if sent {
@@ -594,7 +588,7 @@ fn heads(sent: bool, c: &Colors) -> Div {
 
 fn sheet(same: &SameAsk, heads: Div, rows: Vec<AnyElement>, c: &Colors) -> Div {
     list::column()
-        .child(kit::title(same.ask.clone(), c))
+        .child(kit::item_title(same.ask.clone(), c))
         .child(reply_card("Each of them gets this", c).child(shown(&same.reply)))
         .child(heads)
         .children(rows)

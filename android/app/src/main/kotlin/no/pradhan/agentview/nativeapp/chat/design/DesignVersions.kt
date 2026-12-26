@@ -23,6 +23,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.TabItem
+import io.github.anshuman13.tilework.Tabs
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.designFile
 import no.pradhan.agentview.nativeapp.app.hub.resumeBuild
@@ -30,21 +45,6 @@ import no.pradhan.agentview.nativeapp.app.hub.stopTurn
 import no.pradhan.agentview.nativeapp.net.DesignScreen
 import no.pradhan.agentview.nativeapp.net.DesignVersion
 import no.pradhan.agentview.nativeapp.net.showAct
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.Loading
-import io.github.anshuman13.tilework.Menu
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.TabItem
-import io.github.anshuman13.tilework.Tabs
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.SKETCH_WIDE
 import no.pradhan.agentview.nativeapp.workspace.widePage
@@ -126,7 +126,7 @@ private fun TurnNote(hub: Hub, facts: DesignFacts, note: String) = Row(
     Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    Text(note, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+    Text(note, Modifier.weight(1f), style = Type.footnote, color = palette.fgMuted)
     if (!facts.building) TryAgain(hub, facts)
 }
 
@@ -257,12 +257,12 @@ internal fun VersionFrame(
         hub.designFile(facts.chat, file).decodeToString()
     }
     val shape = RoundedCornerShape(Tokens.radius)
-    Box(modifier.clip(shape).border(Tokens.hairline, av.borderStrong, shape)) {
+    Box(modifier.clip(shape).border(Tokens.hairline, palette.borderStrong, shape)) {
         val text = load.data
         when {
             text != null -> VersionPage(facts.frame, rememberDoc(text, on, isDarkApp(hub)), pins, onSpot)
             load.error.isEmpty() -> Loading("Loading version ${on.version.version}")
-            else -> FailedState("Could not load the design", reload, details = load.error, small = true)
+            else -> ErrorState("Could not load the design", small = true, raw = load.error, onRetry = reload)
         }
     }
 }

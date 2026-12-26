@@ -12,6 +12,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.LocalFlatGroups
+import io.github.anshuman13.tilework.ROW_TITLE_LINES
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.StateIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.chat.composer.CardChat
@@ -24,20 +37,7 @@ import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.sessions.RowAge
 import no.pradhan.agentview.nativeapp.sessions.row
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.Group
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.LocalFlatGroups
-import io.github.anshuman13.tilework.ROW_TITLE_LINES
-import io.github.anshuman13.tilework.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.StateIcon
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The other open chats. The first one that asks something shows its card, so answering clears the queue from the top.
 @Composable
@@ -63,7 +63,7 @@ private fun ColumnScope.ChatGroups(hub: Hub, rows: List<NeedsRow>, onOpen: (Stri
     val asking = rows.filter { !hub.readOnly && it.chat.request != null }.map { it.id }
     val answering = picked?.takeIf { it in asking } ?: asking.firstOrNull()
     for ((group, list) in rows.groupBy { it.state.group }) {
-        val color = if (list.any { it.state == ChatState.Needs }) av.needsYou else av.fgMuted
+        val color = if (list.any { it.state == ChatState.Needs }) palette.warn else palette.fgMuted
         SectionHeader(group, color = color)
         Group {
             for (r in list) key(r.id) {

@@ -1,9 +1,6 @@
 // The Sessions list: first the chats that need you, then the projects with their chats, and the link to all of them.
 use std::rc::Rc;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu};
-use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -15,8 +12,8 @@ use crate::needs;
 use crate::net::SavedSession;
 use crate::protocol::LiveChat;
 use crate::theme::kit::Tip as _;
-use crate::theme::menu::{self, Entry};
-use crate::theme::{Colors, Theme, icons, kit, tokens};
+use crate::theme::menu::{self, Entry, RowMenu};
+use crate::theme::{Colors, Theme, kit, tokens};
 
 struct ChatRow<'a> {
     chat: &'a SavedSession,
@@ -204,9 +201,9 @@ impl Sidebar {
             return line.child(parts::chat_time(waits, &c)).into_any_element();
         };
         let menu = self.menu(chat, live);
-        line.child(self.row_end(&menu, waits, true, cx))
-            .context_menu(menu.build(cx.entity()))
-            .into_any_element()
+        let entries = menu.entries(&cx.entity());
+        let line = line.child(Self::row_end(&menu, entries.clone(), waits, true, cx));
+        menu::on_right_click(&menu.id, line, entries)
     }
 
     // Opens the page with every chat that waits.
@@ -252,7 +249,7 @@ impl Sidebar {
                 .flex_none()
                 .items_center()
                 .h(parts::CHAT_LINE)
-                .child(parts::icon(name, px(14.), c.fg_muted))
+                .child(parts::icon(name, tokens::ICON, c.fg_muted))
                 .on_click(cx.listener(move |s, _, _, cx| {
                     cx.stop_propagation();
                     if let Some(i) = s.unfolded.iter().position(|x| *x == fold_id) {
@@ -271,7 +268,9 @@ impl Sidebar {
         let title = parts::chat_title(&chat.title).when(mark.news(), |d| {
             d.font_weight(FontWeight::MEDIUM).text_color(c.fg_strong)
         });
-        self.lit(base, &chat.session_id, viewing, focused, &c)
+        let entries = menu.entries(&cx.entity());
+        let line = self
+            .lit(base, &chat.session_id, viewing, focused, &c)
             .child(parts::chat_state(&id, state, last, &c))
             .child(match (doing, answer) {
                 (Some(at), Some(answer)) => parts::chat_lines(title, None, &c).child(
@@ -284,47 +283,38 @@ impl Sidebar {
                 (doing, _) => parts::chat_lines(title, doing, &c),
             })
             .children(fold)
-            .child(self.row_end(&menu, projects::ago(now() - last), false, cx))
-            .on_click(Self::clicked(id, cx))
-            .context_menu(menu.build(cx.entity()))
-            .into_any_element()
+            .child(Self::row_end(
+                &menu,
+                entries.clone(),
+                projects::ago(now() - last),
+                false,
+                cx,
+            ))
+            .on_click(Self::clicked(id, cx));
+        menu::on_right_click(&menu.id, line, entries)
     }
 
     // When it was used, or a pin and a crossed out bell in its place, and the menu over it while you point at the row.
     // One that waits says how long (`timed`), also when it is muted.
-    fn row_end(&self, menu: &row_menu::Menu, when: String, timed: bool, cx: &Context<Self>) -> Div {
+    fn row_end(menu: &row_menu::Menu, entries: Rc<Vec<Entry>>, when: String, timed: bool, cx: &App) -> RowMenu {
         let c = Theme::of(cx).c;
-        let open = self.menu_of.as_ref() == Some(&menu.id);
         let sign = |name: &'static str, says: &'static str| {
             div()
                 .id(SharedString::from(format!("{name}-{}", menu.id)))
-                .child(parts::icon(name, px(14.), c.fg_muted))
+                .child(parts::icon(name, tokens::ICON, c.fg_muted))
                 .tip(says)
         };
         let pin = (menu.pinned && !timed).then(|| sign("pinned", "Pinned"));
         let mute = menu.muted.then(|| sign("bell-slash", "Muted"));
         let time = timed || (pin.is_none() && mute.is_none());
-        div()
-            .relative()
+        let end = div()
             .flex()
-            .flex_none()
             .items_center()
-            .justify_end()
-            .h(parts::CHAT_LINE)
-            .min_w(px(22.))
-            .pr(tokens::SPACE_4)
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_4)
-                    .when(open, |d| d.opacity(0.))
-                    .group_hover(kit::ROW_GROUP, |s| s.opacity(0.))
-                    .children(pin)
-                    .children(mute)
-                    .when(time, |d| d.child(parts::chat_time(when, &c))),
-            )
-            .child(menu.clone().button(open, cx.entity()))
+            .gap(tokens::SPACE_4)
+            .children(pin)
+            .children(mute)
+            .when(time, |d| d.child(parts::chat_time(when, &c)));
+        menu::button(&menu.id, entries).of(menu.title.clone()).in_place_of(end)
     }
 
     // A project's row, which folds its chats. Over its end while you point at it: a new chat in it, and its menu.
@@ -370,7 +360,7 @@ impl Sidebar {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .h(px(32.))
+            .h(tokens::H_LIST)
             .mx(parts::ROW_INSET)
             .px(parts::INSET - parts::ROW_INSET)
             .rounded(tokens::R_CONTROL)
@@ -378,7 +368,7 @@ impl Sidebar {
             .hover(|d| d.bg(c.list_hover))
             .child(parts::icon(
                 if open { "folder-opened" } else { "folder" },
-                px(16.),
+                tokens::ICON_ROW,
                 c.fg_muted,
             ))
             .child(
@@ -527,16 +517,7 @@ impl Sidebar {
                     .tip("Search chats")
                     .on_click(cx.listener(|s, _, window, cx| s.toggle_search(window, cx))),
             )
-            .child(
-                Button::new("projects-new")
-                    .icon(Icon::empty().path(icons::path("add")))
-                    .ghost()
-                    .xsmall()
-                    .tooltip("New chat")
-                    .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                        menu::fill(m.max_h(px(520.)).scrollable(true), &starts)
-                    }),
-            );
+            .child(menu::icon("projects-new", "add", "New chat", starts));
         let search = self
             .searching
             .then(|| parts::search(&self.filter, &c).mb(tokens::SPACE_4));
@@ -560,7 +541,7 @@ impl Sidebar {
             return parts::nothing("The chats could not be loaded.", retry, c);
         }
         if !self.read {
-            return kit::loading_bars("sessions-loading", tokens::SPACE_12)
+            return kit::loading_lines("sessions-loading", 6)
                 .px(tokens::SPACE_16)
                 .py(tokens::SPACE_12);
         }

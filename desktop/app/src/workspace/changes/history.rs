@@ -8,11 +8,11 @@ use std::time::Duration;
 
 use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
-use gpui_kit::component::{ElementExt, Selectable, Sizable};
+use gpui_kit::component::{ElementExt, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::commit::{Shown, What};
 use super::lanes::{Half, Laid, LaneRow, layout};
@@ -21,7 +21,7 @@ use crate::diff::{DiffMode, DiffPane};
 use crate::net::{Api, GraphCommit};
 use crate::shell::FindInChat;
 use crate::sidebar::parts;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, day, day_start, now_ms, stamp};
 use crate::workspace::files::fetch;
@@ -35,8 +35,8 @@ const PAGE_ONLY: &str = "History && !Input";
 const PAGE: usize = 200;
 // How long the typing rests before a search goes out.
 const REST: Duration = Duration::from_millis(200);
-const ROW_H: Pixels = px(24.);
-const LANE_W: Pixels = px(12.);
+const ROW_H: Pixels = tokens::H_TREE;
+const LANE_W: Pixels = tokens::SPACE_12;
 const AUTHOR_W: Pixels = px(112.);
 const HASH_W: Pixels = px(64.);
 // Room for "22 Dec 2025".
@@ -770,23 +770,16 @@ impl History {
                     .gap(tokens::SPACE_8)
                     .key_context(keys::CONTROL)
                     .child(
-                        Button::new("compare-three")
-                            .label("Merge base")
-                            .small()
-                            .ghost()
-                            .selected(self.three)
-                            .when(self.three, |b| b.bg(c.list_selected).text_color(c.accent))
-                            .tooltip("Compare from the refs' merge base (three dots)")
+                        kit::toggle("compare-three", "Merge base", self.three, c)
+                            .tip("Compare from the refs' merge base (three dots)")
                             .on_click(cx.listener(|h, _, _, cx| {
                                 h.three = !h.three;
                                 cx.notify();
                             })),
                     )
                     .child(
-                        Button::new("compare-run")
-                            .label("Compare")
-                            .small()
-                            .tooltip("WORKTREE in To stands for the files on disk")
+                        Button::new("compare-run", "Compare")
+                            .tip("WORKTREE in To stands for the files on disk")
                             .on_click(cx.listener(|h, _, _, cx| h.compare(cx))),
                     ),
             )
@@ -826,7 +819,7 @@ impl History {
 
 // The height of the header's controls.
 fn quiet(id: &'static str, label: &'static str, c: &Colors) -> Stateful<Div> {
-    kit::button(id, label, c).h(px(24.)).px(tokens::SPACE_8)
+    kit::button(id, label, c).h(tokens::H_TREE).px(tokens::SPACE_8)
 }
 
 fn lanes_el(row: LaneRow, c: &Colors) -> impl IntoElement {

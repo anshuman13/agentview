@@ -22,6 +22,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.DateDialog
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.lazyGroup
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.stateLine
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.finance.Account
 import no.pradhan.agentview.nativeapp.finance.FinanceData
@@ -40,25 +59,6 @@ import no.pradhan.agentview.nativeapp.finance.staleness
 import no.pradhan.agentview.nativeapp.finance.summary
 import no.pradhan.agentview.nativeapp.finance.syncErrorHint
 import no.pradhan.agentview.nativeapp.finance.tone
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.ChipRow
-import io.github.anshuman13.tilework.DateDialog
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.Menu
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MoreRow
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.lazyGroup
-import no.pradhan.agentview.nativeapp.ui.stateLine
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -135,23 +135,23 @@ private fun LazyListScope.accounts(data: FinanceData, mine: Boolean, now: Long) 
 @Composable
 private fun updatedLine(a: Account, now: Long): AnnotatedString {
     val st = staleness(a.updatedAt, now)
-    return stateLine(st.text, if (st.stale) av.warn else av.metaFg, a.source)
+    return stateLine(st.text, if (st.stale) palette.warn else palette.metaFg, a.source)
 }
 
 @Composable
 private fun AccountRow(a: Account, value: String?, now: Long) = ListRow(
     accountName(a),
     updatedLine(a, now),
-    state = value?.let { { Text(it, style = Type.subheadline.merge(tnum), color = av.fg) } },
+    state = value?.let { { Text(it, style = Type.subheadline.merge(tnum), color = palette.fg) } },
     fitState = true,
     below = a.lastError?.let { e ->
         {
             val hint = syncErrorHint(e.message)
-            AvIcon("error", null, Tokens.iconSm, tint = av.err)
+            TileworkIcon("error", null, Tokens.iconSm, tint = palette.err)
             Text(
                 "Sync failed ${errorTime(e.at)}: ${e.message}${if (hint.isNotEmpty()) ". $hint" else ""}",
                 style = Type.caption,
-                color = av.err
+                color = palette.err
             )
         }
     }
@@ -169,7 +169,7 @@ private fun LazyListScope.holdings(
         ChipRow { HOLDING_SORTS.forEach { s -> Chip(SORT_LABEL[s] ?: s, { onSort(s) }, on = s == sort) } }
     }
     if (rows.isEmpty()) {
-        item(key = "holdings-none") { Hint("No holdings") }
+        item(key = "holdings-none") { HintLine("No holdings") }
         return
     }
     lazyGroup(rows, { "holding:${it.accountId}:${it.symbol.ifEmpty { it.name }}" }) { r ->
@@ -198,14 +198,14 @@ private fun HoldingValue(r: HoldingRow, byWeight: Boolean) {
         Text(
             if (r.valueNok == null) money(r.valueLocal, r.currency) else nokText(r.valueNok),
             style = Type.subheadline.merge(tnum),
-            color = av.fg
+            color = palette.fg
         )
         val pctText = r.gainPct?.let { " ${plus(it)}${Math.round(it)}%" } ?: ""
         val gain = r.gainNok?.let { g -> plus(g) + nokText(g) + pctText }
         Text(
             (if (byWeight) r.weight?.let { pct(it) } else gain) ?: "-",
             style = Type.caption.merge(tnum),
-            color = if (byWeight) av.fgMuted else tone(r.gainNok)
+            color = if (byWeight) palette.fgMuted else tone(r.gainNok)
         )
     }
 }
@@ -229,7 +229,7 @@ private fun LazyListScope.transactions(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("${rows.size} of ${data.txns.size}", style = Type.caption.merge(tnum), color = av.fgMuted)
+                Text("${rows.size} of ${data.txns.size}", style = Type.caption.merge(tnum), color = palette.fgMuted)
                 Button("Clear", { onFilter(TxnFilter()) }, size = ButtonSize.Sm)
             }
         }
@@ -237,7 +237,7 @@ private fun LazyListScope.transactions(
     if (rows.isEmpty()) {
         item(
             key = "txns-none"
-        ) { Hint(if (data.txns.isEmpty()) "No transactions" else "No transactions match") }
+        ) { HintLine(if (data.txns.isEmpty()) "No transactions" else "No transactions match") }
         return
     }
     lazyGroup(rows.take(limit), { "txn:${it.key}" }) { t ->
@@ -253,7 +253,7 @@ private fun LazyListScope.transactions(
             ),
             state = {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(money(t.amount, t.currency), style = Type.subheadline.merge(tnum), color = av.fg)
+                    Text(money(t.amount, t.currency), style = Type.subheadline.merge(tnum), color = palette.fg)
                     t.amountNok?.takeIf { t.currency != "NOK" }?.let {
                         Text(nokText(it), style = Type.caption.merge(tnum), color = tone(it))
                     }
@@ -351,25 +351,25 @@ private fun DateChip(label: String, value: String, onPick: (String) -> Unit) {
 private fun LazyListScope.dividendsFees(data: FinanceData) {
     val df = dividendsAndFees(data)
     if (df.years.isEmpty()) return
-    if (df.note.isNotEmpty()) item(key = "df-note") { Hint(df.note) }
+    if (df.note.isNotEmpty()) item(key = "df-note") { HintLine(df.note) }
     lazyGroup(df.years, { "year:${it.year}" }) { y ->
         ListRow(
             y.year,
             "Tax ${nokText(y.taxNok)} · Fees ${nokText(y.feesNok)}",
             fitState = true,
             menu = factsMenu("Interest ${nokText(y.interestNok)}"),
-            state = { Text(nokText(y.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
+            state = { Text(nokText(y.dividendsNok), style = Type.subheadline.merge(tnum), color = palette.fg) }
         )
     }
     if (df.byInstrument.isEmpty()) return
-    item(key = "df-inst-h") { GroupHeading("Dividends per holding") }
+    item(key = "df-inst-h") { SectionHeader("Dividends per holding") }
     lazyGroup(df.byInstrument, { "div:${it.symbol.ifEmpty { it.name }}" }) { d ->
         ListRow(
             d.name.ifEmpty { d.symbol },
             "${d.count} ${if (d.count == 1) "payment" else "payments"} · last ${d.lastDate}",
             fitState = true,
             menu = factsMenu(d.symbol.takeIf { d.name.isNotEmpty() }),
-            state = { Text(nokText(d.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
+            state = { Text(nokText(d.dividendsNok), style = Type.subheadline.merge(tnum), color = palette.fg) }
         )
     }
 }

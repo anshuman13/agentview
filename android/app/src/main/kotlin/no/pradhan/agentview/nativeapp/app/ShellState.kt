@@ -1,13 +1,13 @@
 package no.pradhan.agentview.nativeapp.app
 
+import io.github.anshuman13.tilework.SnackFloor
+import io.github.anshuman13.tilework.SnackState
 import kotlinx.coroutines.flow.MutableStateFlow
 import no.pradhan.agentview.nativeapp.app.address.AddressAsk
 import no.pradhan.agentview.nativeapp.chat.chats.ChatTrail
 import no.pradhan.agentview.nativeapp.codex.PageAsk
 import no.pradhan.agentview.nativeapp.codex.meetings.Heard
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingShow
-import io.github.anshuman13.tilework.SnackFloor
-import no.pradhan.agentview.nativeapp.ui.ToastState
 
 // A build's spec and the build's chat.
 data class SpecLink(val path: String, val chat: String)
@@ -62,7 +62,7 @@ class ShellState {
     val snackFloor = SnackFloor()
 
     // The note at the bottom, which a page over the whole window shows too, as it covers the one of the shell.
-    val snack = ToastState()
+    val snack = SnackState()
 
     // The sheet the Mordin tab's header asked its page for.
     val pageAsk = MutableStateFlow<PageAsk?>(null)

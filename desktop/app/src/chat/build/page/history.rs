@@ -94,7 +94,7 @@ fn decision(d: &BuildDecision, now: i64, c: &Colors) -> Div {
                 .flex_none()
                 // The same for each time of the day.
                 .min_w(px(36.))
-                .line_height(px(20.)),
+                .line_height(tokens::LINE_BODY),
         )
         .child(words)
 }

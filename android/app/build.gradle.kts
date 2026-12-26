@@ -95,7 +95,6 @@ tasks.withType<Test>().configureEach {
         fileTree("../../scripts/stub/fixtures/design"),
         fileTree("src/main/kotlin"),
         "../../docs/design-system.md",
-        "../tokens.css",
     ).withPropertyName("filesReadByTests").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
@@ -106,20 +105,18 @@ detekt {
     parallel = true
     config.setFrom(rootProject.file("detekt.yml"))
     baseline = rootProject.file("detekt-baseline.xml")
-    source.setFrom("src/main/kotlin", "src/debug/kotlin", "src/test/kotlin", "../buildSrc/src/main/kotlin")
+    source.setFrom("src/main/kotlin", "src/debug/kotlin", "src/test/kotlin")
     autoCorrect = providers.gradleProperty("format").isPresent
 }
 
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
-    exclude("**/ui/Tokens.kt", "**/ui/colors/Colors.kt")
     reports { html.required.set(false); sarif.required.set(false); md.required.set(false) }
 }
 
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2026.03.01")
     implementation(bom)
-    implementation("io.github.anshuman13:tilework-compose:0.1.0")
-    implementation("androidx.compose.material3:material3")
+    implementation("io.github.anshuman13:tilework-compose:0.3.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.12.4")
@@ -133,9 +130,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.1.0")
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
     implementation("org.unifiedpush.android:connector:3.3.6")
-    implementation("org.commonmark:commonmark:0.24.0")
-    implementation("org.commonmark:commonmark-ext-gfm-tables:0.24.0")
-    implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.24.0")
 
     detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
     detektPlugins("io.nlopez.compose.rules:detekt:0.4.28")
@@ -143,17 +137,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation(bom)
+    testImplementation("androidx.compose.material3:material3")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("org.robolectric:robolectric:4.18.1")
 }
 
-android.sourceSets.getByName("test").kotlin.srcDir("../buildSrc/src/main/kotlin")
-
-tasks.register("generateTokens") {
-    val css = rootProject.file("tokens.css")
-    val out = file("src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Tokens.kt")
-    inputs.file(css)
-    outputs.file(out)
-    doLast { out.writeText(no.pradhan.agentview.tokens.TokenGen.generate(css.readText(), "no.pradhan.agentview.nativeapp.ui")) }
-}

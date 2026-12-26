@@ -6,7 +6,7 @@ use gpui_kit::*;
 use super::Setup;
 use super::rules::{Kind, SetupRow, Step, where_to_open};
 use crate::shell::frames;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{kit, tokens};
 
 fn said(text: impl Into<SharedString>, color: Hsla) -> Div {
@@ -38,7 +38,7 @@ impl Setup {
         let why = self.failed.as_ref().filter(|f| f.0 == r.id);
         let id = r.id.clone();
         let press = match action {
-            _ if busy && quiet => Some(kit::button("setup-do", "Working", c).bg(c.surf_bg).opacity(0.4)),
+            _ if busy && quiet => Some(kit::button("setup-do", "Working", c).bg(c.surf_bg).opacity(tokens::OFF)),
             _ if busy => Some(kit::primary_off("setup-do", "Working", "", c)),
             Some(a) if steps.is_none() => Some(
                 if quiet {

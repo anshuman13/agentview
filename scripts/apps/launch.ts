@@ -15,7 +15,7 @@ export const USAGE = `usage: apps.ts launch [page or chat id] [--mac] [--phone] 
        apps.ts launch stop
   a stub state is a path under /stub and its body: "build working", "fail?path=/api/cmd no", "fail off", "lose phone"`;
 
-function options(args: string[]) {
+export function options(args: string[]) {
   try {
     const { values, positionals } = parseArgs({
       args,

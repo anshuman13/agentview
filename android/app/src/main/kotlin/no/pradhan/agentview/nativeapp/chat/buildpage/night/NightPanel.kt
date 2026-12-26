@@ -27,6 +27,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.TabItem
+import io.github.anshuman13.tilework.Tabs
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.TimeDialog
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.answerPlan
 import no.pradhan.agentview.nativeapp.chat.buildpage.Answering
 import no.pradhan.agentview.nativeapp.chat.buildpage.AskPanel
@@ -41,19 +53,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.NightQuestion
 import no.pradhan.agentview.nativeapp.net.PlanActs
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import io.github.anshuman13.tilework.Panel
-import no.pradhan.agentview.nativeapp.ui.PillTabs
-import no.pradhan.agentview.nativeapp.ui.Rests
-import io.github.anshuman13.tilework.TabItem
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TimeDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 private const val MORNING = 7
 private const val HOUR = 60
@@ -77,7 +77,7 @@ internal fun NightPanel(page: BuildPage, plan: BuildPlan) {
     val kept = rememberSaveableStateHolder()
     UnderGiven(page, given.map { nightKey(plan, it) }) {
         kept.SaveableStateProvider(question?.id.orEmpty()) {
-            if (question == null) SetNight(page, plan) else Rests(Unit) { Before(page, plan, question, open.size - 1) }
+            if (question == null) SetNight(page, plan) else Rest(Unit) { Before(page, plan, question, open.size - 1) }
         }
     }
 }
@@ -118,7 +118,7 @@ private fun SetNight(page: BuildPage, plan: BuildPlan) {
             "Build overnight",
             Modifier.semantics { heading() },
             style = Type.body.copy(fontWeight = FontWeight.Medium),
-            color = av.fg
+            color = palette.fg
         )
         Column {
             Setting("Stop at") { TimeChip(time) { time = it } }
@@ -128,10 +128,10 @@ private fun SetNight(page: BuildPage, plan: BuildPlan) {
         Setting("When all is built") {
             val items = listOf(TabItem("stop", "Stop"), TabItem("more", "Find more work"))
             val on = if (looks) "more" else "stop"
-            PillTabs(items, on, { looks = it == "more" }, Modifier.width(IntrinsicSize.Max))
+            Tabs(items, on, { looks = it == "more" }, Modifier.width(IntrinsicSize.Max), pills = true)
         }
         if (looks) {
-            Text("What should it look for?", style = Type.body, color = av.fg)
+            Text("What should it look for?", style = Type.body, color = palette.fg)
             WriteField(words, { words = it }, "Write what to try and look for")
             Always()
         }
@@ -169,23 +169,23 @@ private fun Setting(label: String, control: @Composable () -> Unit) = FlowRow(
     horizontalArrangement = Arrangement.SpaceBetween,
     itemVerticalAlignment = Alignment.CenterVertically
 ) {
-    Text(label, style = Type.body, color = av.fg)
+    Text(label, style = Type.body, color = palette.fg)
     control()
 }
 
 @Composable
 private fun Quiet(text: String) =
-    Text(text, Modifier.padding(top = Tokens.sp4), style = Type.footnote, color = av.fgMuted)
+    Text(text, Modifier.padding(top = Tokens.sp4), style = Type.footnote, color = palette.fgMuted)
 
 @Composable
 private fun TimeChip(minutes: Int, onPick: (Int) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Box(
-        Modifier.heightIn(min = Tokens.touch).clip(shape).border(Tokens.hairline, av.border, shape)
+        Modifier.heightIn(min = Tokens.touch).clip(shape).border(Tokens.hairline, palette.border, shape)
             .clickable(onClickLabel = "Change the time") { open = true }.padding(horizontal = Tokens.sp6),
         contentAlignment = Alignment.Center
-    ) { Text(hhmm(minutes), style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg) }
+    ) { Text(hhmm(minutes), style = Type.body.copy(fontWeight = FontWeight.Medium), color = palette.fg) }
     if (!open) return
     val close = { open = false }
     TimeDialog("Stop at", minutes / HOUR, minutes % HOUR, "Set", "Cancel", { h, m ->
@@ -202,8 +202,8 @@ private fun Always() = Column {
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("What it always does", style = Type.body, color = av.fgMuted)
-        AvIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+        Text("What it always does", style = Type.body, color = palette.fgMuted)
+        TileworkIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
     }
     if (open) Markdown(ALWAYS)
 }

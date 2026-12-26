@@ -12,6 +12,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.ToolDetail
@@ -23,11 +28,6 @@ import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.WorkPage
 import no.pradhan.agentview.nativeapp.net.WorkRow
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import io.github.anshuman13.tilework.OneLine
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
@@ -69,9 +69,9 @@ internal fun StepLines(item: Item, cwd: String, onOpen: (ChatEvent) -> Unit) = C
                 stepWords(use, cwd, (item as? Item.Step)?.result),
                 Modifier.weight(1f, fill = false),
                 style = Type.subheadline,
-                color = av.fgMuted
+                color = palette.fgMuted
             )
-            AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+            TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
         }
     }
 }

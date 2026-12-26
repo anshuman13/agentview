@@ -385,14 +385,6 @@ fn market_stock_ask() {
 #[test]
 fn world_rules() {
     let w = fixture("world");
-    for c in cases(&w["heatStep"]) {
-        assert_eq!(
-            world::heat_step(c["dayPct"].as_f64()),
-            c["expected"].as_i64().unwrap() as i32,
-            "{}",
-            name(c)
-        );
-    }
     for c in cases(&w["noDataText"]) {
         let got = world::no_data_text(c["status"].as_str().unwrap(), c["reason"].as_str());
         assert_eq!(got, c["expected"].as_str().unwrap(), "{}", name(c));
@@ -422,16 +414,6 @@ fn world_rules() {
             .into_iter()
             .map(|(r, v)| serde_json::json!({ "key": r.key, "symbol": r.symbol, "name": r.name, "value": v }))
             .collect();
-        check(name(c), got, &c["expected"]);
-    }
-    for c in cases(&w["treemap"]) {
-        let tiles: Vec<(String, f64)> = c["tiles"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|t| (t["key"].as_str().unwrap().to_string(), t["value"].as_f64().unwrap()))
-            .collect();
-        let got = world::treemap(&tiles, c["width"].as_f64().unwrap(), c["height"].as_f64().unwrap());
         check(name(c), got, &c["expected"]);
     }
     for c in cases(&w["marketsAsk"]) {

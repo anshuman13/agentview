@@ -2,8 +2,6 @@
 // decides on it, or on the picked ones (with a reason).
 use std::rc::Rc;
 
-use gpui_kit::component::Disableable;
-use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
@@ -16,8 +14,8 @@ use super::{Approve, GAP, Reject, Skip, View, Wiki};
 use crate::format::plural;
 use crate::hub::long::{card_row, in_column};
 use crate::hub::rows::key;
+use crate::theme::Colors;
 use crate::theme::menu;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 #[derive(Clone, Copy)]
@@ -211,11 +209,11 @@ impl Wiki {
         }
         parts.extend(self.said_el(f, cx).into_iter().map(IntoElement::into_any_element));
         let replaced = rules::replaced_claim(f, self.rows("facts", cx));
-        let replaced = replaced.map(|old| struck(text(old, "text"), "Replaces:", &c).px(px(0.)));
+        let replaced = replaced.map(|old| struck(text(old, "text"), "Replaces:", &c).px_0());
         let similar = self.desk.similar(cx).get(&k).cloned().map(|old| {
             let new = f.clone();
             alike(text(&old, "text"), "Similar to:", &c)
-                .px(px(0.))
+                .px_0()
                 .items_center()
                 .child(
                     small(format!("replace-{k}"), "Replace it").on_click(cx.listener(move |w, _, _, cx| {
@@ -234,7 +232,7 @@ impl Wiki {
             .items_start()
             .gap(tokens::SPACE_12)
             .px(kit::ROW_PAD)
-            .py(px(10.))
+            .py(tokens::SPACE_8)
             .cursor_pointer()
             .when(on, |d| kit::at(d, Some(&self.focus), &c))
             .hover(|d| d.bg(c.card_hover))
@@ -262,7 +260,7 @@ impl Wiki {
                     .flex_col()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(3.))
+                    .gap(tokens::SPACE_4)
                     .child(div().text_color(c.fg_strong).child(text(f, "text").to_string()))
                     .when(!parts.is_empty(), |d| d.child(Self::dotted(parts, cx)))
                     .children(replaced)
@@ -388,7 +386,8 @@ impl Wiki {
                     in_column(menu::on_right_click(&k, el, acts), above)
                 }
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         };
         let list = self.list.view(cx.processor(row));
         let bar = shown.then(|| in_column(self.bar_el(cx), px(0.)));
@@ -426,14 +425,14 @@ impl Wiki {
                 kit::button("review-reject-one", "Reject", &c)
                     .gap(tokens::SPACE_8)
                     .child(hint("R", c.fg_muted))
-                    .when(rests, |b| b.opacity(0.4))
+                    .when(rests, |b| b.opacity(tokens::OFF))
                     .on_click(cx.listener(|w, _, _, cx| w.decide_shown(false, None, cx))),
             )
             .child(
                 kit::primary("review-approve-one", "Approve", "check", &c)
                     .gap(tokens::SPACE_8)
                     .child(hint("A", c.on_primary))
-                    .when(rests, |b| b.opacity(0.4))
+                    .when(rests, |b| b.opacity(tokens::OFF))
                     .on_click(cx.listener(|w, _, _, cx| w.decide_shown(true, None, cx))),
             )
     }

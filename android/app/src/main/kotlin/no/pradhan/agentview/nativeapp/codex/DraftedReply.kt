@@ -8,18 +8,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.dp
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
-import no.pradhan.agentview.nativeapp.ui.Button
+import io.github.anshuman13.tilework.Button
 import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
+import io.github.anshuman13.tilework.ButtonVariant
 import io.github.anshuman13.tilework.Panel
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.edgePad
+import io.github.anshuman13.tilework.palette
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 
 // The reply to an ask: the drafted text on a card with Edit and Send, or Write a reply when there is no draft. Only a
 // tap on Send posts it, and the hub still refuses when the thread changed since the draft. A closed task keeps its
@@ -40,7 +39,7 @@ fun DraftedReply(
     }
     val sending = s.sending
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-        Box(Modifier.padding(horizontal = if (LocalSheetPadded.current) 0.dp else Tokens.listPad)) {
+        Box(Modifier.padding(horizontal = edgePad)) {
             Panel { if (sending == null) DraftText(s, row) else SendingText(sending, row, s.asking) }
         }
         when (sending) {
@@ -56,16 +55,16 @@ fun DraftedReply(
 
 @Composable
 private fun ColumnScope.DraftText(s: ReplyEdit, row: Row) {
-    Text(if (decides(row)) "Suggested reply, you decide" else "Your reply", style = Type.meta, color = av.fgMuted)
+    Text(if (decides(row)) "Suggested reply, you decide" else "Your reply", style = Type.meta, color = palette.fgMuted)
     ReplyWords(s, row)
 }
 
 @Composable
 internal fun SendingText(sending: Sending, row: Row, asking: AskFirst?) = Column {
-    Text(asking?.sending ?: sendingTitle(sending, row), style = Type.headline, color = av.fg)
-    Text(sendingLine(sending), style = Type.meta, color = av.fgMuted)
+    Text(asking?.sending ?: sendingTitle(sending, row), style = Type.headline, color = palette.fg)
+    Text(sendingLine(sending), style = Type.meta, color = palette.fgMuted)
     // It was not on the card before, so it can be read while Undo still stops it.
-    if (asking != null) Text(asking.question, style = Type.body, color = av.fg)
+    if (asking != null) Text(asking.question, style = Type.body, color = palette.fg)
 }
 
 @Composable

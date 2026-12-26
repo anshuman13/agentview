@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,14 +36,32 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.CardGrid
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.CoverCard
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.TextDialog
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.motionOff
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.pushTransition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,30 +76,10 @@ import no.pradhan.agentview.nativeapp.app.hub.sketches
 import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Card
-import no.pradhan.agentview.nativeapp.ui.CardGrid
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.LoadState
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import io.github.anshuman13.tilework.Menu
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MenuSeparator
-import io.github.anshuman13.tilework.MoreButton
-import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import io.github.anshuman13.tilework.TextDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.motionOff
-import io.github.anshuman13.tilework.pushTransition
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.shownRows
@@ -147,7 +144,9 @@ fun SketchesScreen(hub: Hub, direct: String, onBack: () -> Unit) {
         ) { shown ->
             if (shown != null) {
                 Box(
-                    Modifier.fillMaxSize().background(av.bg).clickable(indication = null, interactionSource = null) {}
+                    Modifier.fillMaxSize().background(
+                        palette.bg
+                    ).clickable(indication = null, interactionSource = null) {}
                 ) {
                     // A WebView ignores the Compose fade and scale, so the frame joins once the zoom has settled.
                     SketchView(
@@ -175,7 +174,7 @@ private fun SketchList(
     var query by rememberSaveable(chat) { mutableStateOf("") }
     val sketches = load.data
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Sketches", onBack) { IconBtn("refresh", "Refresh", reload) }
+        PageHeader("Sketches", onBack = onBack) { IconBtn("refresh", "Refresh", reload) }
         PageBody {
             when {
                 sketches == null -> LoadState("the sketches", load, reload)
@@ -208,7 +207,7 @@ private fun SketchCards(
     val download = rememberSketchDownload(hub)
     val matching = if (query.isBlank()) sketches else sketches.filter { sketchMatches(it.name, query) }
     val few = shownRows(matching.size, all || query.isNotBlank(), FOLD)
-    if (matching.isEmpty()) Hint("No results")
+    if (matching.isEmpty()) HintLine("No results")
     CardGrid(matching.take(few), Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)) { s ->
         SketchItem(hub, s, { onOpen(s.name) }) { close ->
             SketchMenu(close, { renaming = s }, { download(s) }) { deleting = s }
@@ -284,16 +283,12 @@ private fun SketchItem(
 ) {
     var more by remember { mutableStateOf(false) }
     val press = Press(onOpen) { more = true }
-    val touch = Modifier.combinedClickable(
-        role = Role.Button,
-        onLongClickLabel = "More",
-        onLongClick = press.long,
-        onClick = press.tap
-    )
-    Box(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).then(touch)) {
-        Card(
+    Box {
+        CoverCard(
             sketchTitle(s.name),
+            onOpen,
             meta = agoShort(s.mtime.toLong(), System.currentTimeMillis(), " ago"),
+            onLongClick = press.long,
             cover = { SketchThumb(hub, s, press) }
         )
         Menu(more, { more = false }) { menu { more = false } }
@@ -376,7 +371,7 @@ private fun SketchView(hub: Hub, file: SketchFile, ready: Boolean, onBack: () ->
     var dark by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val isDark = dark ?: appIsDark(hub)
     Column(Modifier.fillMaxSize()) {
-        PageHeader(sketchTitle(file.name), onBack) {
+        PageHeader(sketchTitle(file.name), onBack = onBack) {
             MoreButton { close ->
                 MenuItem("Desktop width", "", {
                     close()

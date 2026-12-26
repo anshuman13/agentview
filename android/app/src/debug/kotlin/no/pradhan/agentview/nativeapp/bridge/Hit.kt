@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.bridge
 
-
 // The text a label was found in, the index of the middle letter of the part that fits, and how many others fit as well.
 data class Hit(val mark: Mark, val at: Int, val others: Int)
 

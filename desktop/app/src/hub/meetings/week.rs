@@ -338,7 +338,7 @@ impl Meetings {
             .flex()
             .items_center()
             .gap(tokens::SPACE_4)
-            .min_h(px(28.))
+            .min_h(tokens::H_CONTROL)
             .child(earlier)
             .child(
                 div()
@@ -392,7 +392,7 @@ impl Meetings {
         let entries = Rc::new(entries);
         let lead = match &o.task {
             Some(r) => self.done_check(&id, r, &c, cx).into_any_element(),
-            None => kit::icon("mail", px(18.), c.fg_muted).into_any_element(),
+            None => kit::icon("mail", tokens::ICON_LARGE, c.fg_muted).into_any_element(),
         };
         let row = if o.task.is_some() || o.url.starts_with("https://") {
             let at = id.clone();
@@ -438,7 +438,10 @@ impl Meetings {
             let c = Theme::of(cx).c;
             let above = |first: bool| if first { tokens::SPACE_8 } else { px(0.) };
             let el = match items[i] {
-                Item::Label(label) => in_column(header(label, &c), if i == 0 { tokens::SPACE_4 } else { px(28.) }),
+                Item::Label(label) => in_column(
+                    header(label, &c),
+                    if i == 0 { tokens::SPACE_4 } else { tokens::SPACE_24 },
+                ),
                 Item::Done(j) => {
                     let ends = (j == 0, j + 1 == w.done.len());
                     in_column(p.week_done(&w.done[j], ends, cx), above(j == 0))
@@ -466,7 +469,8 @@ impl Meetings {
                     tokens::SPACE_4,
                 ),
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         }));
         kit::held(head, list)
     }

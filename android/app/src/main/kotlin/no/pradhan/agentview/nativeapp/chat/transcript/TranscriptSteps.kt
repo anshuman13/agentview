@@ -41,6 +41,26 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.withStyle
+import io.github.anshuman13.tilework.Badge
+import io.github.anshuman13.tilework.BadgeTone
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Chevron
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.WorkArc
+import io.github.anshuman13.tilework.keepScrollInside
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
+import io.github.anshuman13.tilework.rememberCopyText
+import io.github.anshuman13.tilework.well
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -57,29 +77,9 @@ import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.chat.work.Whole
 import no.pradhan.agentview.nativeapp.chat.work.outputParts
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import io.github.anshuman13.tilework.Badge
-import io.github.anshuman13.tilework.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.Chevron
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.Menu
-import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.MonoFont
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import io.github.anshuman13.tilework.WorkArc
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
-import io.github.anshuman13.tilework.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.lineDiff
-import io.github.anshuman13.tilework.plural
-import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.select
-import io.github.anshuman13.tilework.well
 import no.pradhan.agentview.nativeapp.workspace.CopyPathItems
 import no.pradhan.agentview.nativeapp.workspace.highlight
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
@@ -117,9 +117,9 @@ fun ChatImage(hub: Hub, chat: String, path: String) {
         Text(
             "Image: ${path.substringAfterLast('/')}",
             style = Type.footnote,
-            color = av.fgMuted,
+            color = palette.fgMuted,
             modifier = Modifier.background(
-                av.surface,
+                palette.surface,
                 RoundedCornerShape(Tokens.radiusSm)
             ).padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)
         )
@@ -135,7 +135,7 @@ fun decodeSampled(bytes: ByteArray, maxWidth: Int): Bitmap? {
 }
 
 @Composable
-private fun toneColor(t: Tone) = if (t == Tone.Agent) av.agent else av.fgMuted
+private fun toneColor(t: Tone) = if (t == Tone.Agent) palette.fgMuted else palette.fgMuted
 
 private fun stepIcon(t: Tone) = when (t) {
     Tone.Read -> "eye"
@@ -163,14 +163,14 @@ internal fun StepRow(
     Column(Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = Tokens.touch)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             StepLead(state, stepTone(it.use.name))
-            StepText(label, if (isBad(state)) av.err else av.fgMuted, Modifier.weight(1f))
+            StepText(label, if (isBad(state)) palette.err else palette.fgMuted, Modifier.weight(1f))
             StepEnd(label.note, dur)
-            AvIcon(
+            TileworkIcon(
                 if (open) "chevron-down" else "chevron-right",
                 null,
                 Tokens.iconSm,
                 Modifier.padding(start = Tokens.sp2),
-                tint = av.fgFaint
+                tint = palette.fgFaint
             )
         }
         if (open) ToolDetail(it.use, result, outputs) else ClosedStep(label, state, result)
@@ -191,9 +191,9 @@ private fun isBad(state: String) = state == "err" || state == "denied"
 private fun StepLead(state: String, tone: Tone) {
     Box(Modifier.width(Tokens.leadWidth), contentAlignment = Alignment.CenterStart) {
         if (state == "pending") {
-            WorkArc(color = av.fgMuted)
+            WorkArc(color = palette.fgMuted)
         } else {
-            AvIcon(stepIcon(tone), null, Tokens.iconSm, tint = if (isBad(state)) av.err else toneColor(tone))
+            TileworkIcon(stepIcon(tone), null, Tokens.iconSm, tint = if (isBad(state)) palette.err else toneColor(tone))
         }
     }
 }
@@ -202,14 +202,15 @@ private fun StepLead(state: String, tone: Tone) {
 private fun StepText(label: Label, color: Color, modifier: Modifier = Modifier) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     val link = label.url?.let { url -> Modifier.clickable { runCatching { uri.openUri(url) } } } ?: Modifier
+    val font = if (label.mono) Mono.fontFamily else null
     Text(
         androidx.compose.ui.text.buildAnnotatedString {
             if (label.verb.isNotEmpty()) withStyleColor(color) { append(label.verb + " ") }
-            withStyleColor(if (label.url != null) av.link else color, mono = label.mono) { append(label.obj) }
+            withStyleColor(if (label.url != null) palette.link else color, font) { append(label.obj) }
         },
         modifier.then(link),
         style = Type.subheadline,
-        color = av.fgMuted
+        color = palette.fgMuted
     )
 }
 
@@ -222,8 +223,8 @@ private fun ClosedStep(label: Label, state: String, result: ChatEvent?) {
         else -> null
     }
     Column(Modifier.padding(start = Tokens.leadWidth)) {
-        label.cmd?.let { Text(shellText(cmdPreviewSpans(it)), style = Mono, color = av.fgMuted) }
-        if (why != null) Text(why, style = Type.footnote, color = av.err)
+        label.cmd?.let { Text(shellText(cmdPreviewSpans(it)), style = Mono, color = palette.fgMuted) }
+        if (why != null) Text(why, style = Type.footnote, color = palette.err)
     }
 }
 
@@ -235,16 +236,16 @@ private fun StepEnd(note: String?, time: String) {
         end,
         Modifier.padding(start = Tokens.sp4),
         style = if (note != null) Type.subheadline else Type.footnote,
-        color = av.fgMuted
+        color = palette.fgMuted
     )
 }
 
 private fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleColor(
     color: androidx.compose.ui.graphics.Color,
-    mono: Boolean = false,
+    font: androidx.compose.ui.text.font.FontFamily? = null,
     block: () -> Unit
 ) {
-    withStyle(androidx.compose.ui.text.SpanStyle(color = color, fontFamily = if (mono) MonoFont else null)) { block() }
+    withStyle(androidx.compose.ui.text.SpanStyle(color = color, fontFamily = font)) { block() }
 }
 
 @Composable
@@ -292,7 +293,7 @@ private fun StepOutput(use: ChatEvent, result: ChatEvent, outputs: StepOutputs) 
 // Shell spans in the --syn-* colours of the web Bash step; paths and plain words keep the text colour.
 @Composable
 internal fun shellText(spans: List<ShellSpan>): androidx.compose.ui.text.AnnotatedString {
-    val c = av
+    val c = palette
     return androidx.compose.ui.text.buildAnnotatedString {
         for (sp in spans) {
             val color = when (sp.kind) {
@@ -317,7 +318,7 @@ private fun readText(text: String, path: String): androidx.compose.ui.text.Annot
     val rows = remember(text) { readRows(text) }
     val spans = remember(rows, lang) { highlight(rows.joinToString("\n") { it.second }, lang) }
     val styles = no.pradhan.agentview.nativeapp.workspace.synStyles()
-    val muted = av.fgMuted
+    val muted = palette.fgMuted
     return androidx.compose.ui.text.buildAnnotatedString {
         rows.forEachIndexed { i, (num, code) ->
             if (i > 0) append('\n')
@@ -335,13 +336,13 @@ private fun readText(text: String, path: String): androidx.compose.ui.text.Annot
 private fun WholePre(text: String, error: Boolean) {
     val copyText = rememberCopyText()
     val parts = remember(text) { outputParts(text) }
-    Box(Modifier.heightIn(max = Tokens.scrollTall).well(av.base)) {
+    Box(Modifier.heightIn(max = Tokens.scrollTall).well(palette)) {
         LazyColumn(Modifier.fillMaxWidth().keepScrollInside(), contentPadding = PaddingValues(Tokens.sp6)) {
-            items(parts) { Text(it, style = Mono, color = if (error) av.err else av.fg) }
+            items(parts) { Text(it, style = Mono, color = if (error) palette.err else palette.fg) }
         }
         IconBtn("copy", "Copy output", {
             copyText(text, "Output")
-        }, Modifier.align(Alignment.TopEnd), iconSize = Tokens.iconSm, tint = av.fgMuted)
+        }, Modifier.align(Alignment.TopEnd), iconSize = Tokens.iconSm, tint = palette.fgMuted)
     }
 }
 
@@ -353,7 +354,7 @@ private fun Pre(
     copy: Boolean = false
 ) {
     val copyText = rememberCopyText()
-    Box(Modifier.heightIn(max = Tokens.scrollTall).well(av.base)) {
+    Box(Modifier.heightIn(max = Tokens.scrollTall).well(palette)) {
         Text(
             text,
             Modifier.verticalScroll(
@@ -361,12 +362,12 @@ private fun Pre(
             ).then(if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState())).padding(Tokens.sp6),
             style = Mono,
             softWrap = wrap,
-            color = if (error) av.err else av.fg,
+            color = if (error) palette.err else palette.fg,
         )
         if (copy) {
             IconBtn("copy", "Copy output", {
                 copyText(text.text, "Output")
-            }, Modifier.align(Alignment.TopEnd), iconSize = Tokens.iconSm, tint = av.fgMuted)
+            }, Modifier.align(Alignment.TopEnd), iconSize = Tokens.iconSm, tint = palette.fgMuted)
         }
     }
 }
@@ -376,10 +377,10 @@ private fun Pre(
 internal fun AlarmCard(it: Item.Step, running: Boolean) {
     val card = alarmCard(it.use, it.result, running)
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.groupCard)) {
         ListRow(
             "Alarm",
-            leading = { AvIcon("bell", null, Tokens.icon) },
+            leading = { TileworkIcon("bell", null, Tokens.icon) },
             trailing = {
                 Button("See alarms", {
                     runCatching {
@@ -398,20 +399,24 @@ internal fun AlarmCard(it: Item.Step, running: Boolean) {
             ),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
         ) {
-            Text(card.time, style = Type.display, color = av.fgStrong)
+            Text(card.time, style = Type.display, color = palette.fgStrong)
             if (card.label.isNotEmpty()) {
                 Text(
                     card.label,
                     style = Type.body,
-                    color = av.fg
+                    color = palette.fg
                 )
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
-                if (card.tone == AlarmTone.Pending) WorkArc(color = av.fgMuted)
-                Text(card.status, style = Type.meta, color = if (card.tone == AlarmTone.Error) av.err else av.metaFg)
+                if (card.tone == AlarmTone.Pending) WorkArc(color = palette.fgMuted)
+                Text(
+                    card.status,
+                    style = Type.meta,
+                    color = if (card.tone == AlarmTone.Error) palette.err else palette.metaFg
+                )
             }
         }
     }
@@ -469,7 +474,7 @@ internal fun OpenFileCard(hub: Hub, it: Item.Step, cwd: String) {
 
 @Composable
 private fun FileSheet(hub: Hub, rel: String, title: String, onDismiss: () -> Unit) {
-    no.pradhan.agentview.nativeapp.ui.Sheet(onDismiss, title, padded = false) {
+    Sheet(onDismiss, title, padded = false) {
         Box(Modifier.height(sheetHeight()).keepScrollInside()) {
             no.pradhan.agentview.nativeapp.workspace.FileScreen(hub, rel, onDismiss, diffFirst = false)
         }
@@ -481,8 +486,8 @@ internal fun EditMarks(add: Int, del: Int) {
     val (a, d) = editMarks(add, del)
     if (a.isEmpty() && d.isEmpty()) return
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-        if (a.isNotEmpty()) Text(a, style = Type.footnote, color = av.diffAdd)
-        if (d.isNotEmpty()) Text(d, style = Type.footnote, color = av.diffDel)
+        if (a.isNotEmpty()) Text(a, style = Type.footnote, color = palette.diffAdd)
+        if (d.isNotEmpty()) Text(d, style = Type.footnote, color = palette.diffDel)
     }
 }
 
@@ -506,7 +511,7 @@ internal fun FileCard(hub: Hub, it: Item.File, cwd: String) {
                         it.error,
                         Modifier.widthIn(max = Tokens.fileError),
                         style = Type.footnote,
-                        color = if (it.denied) av.fgMuted else av.err
+                        color = if (it.denied) palette.fgMuted else palette.err
                     )
                 } else {
                     EditMarks(it.add, it.del)
@@ -555,7 +560,9 @@ internal fun AgentRow(hub: Hub, it: Item.Agent, chat: String, cwd: String, onOpe
     ) {
         if (shown.isNotEmpty()) {
             Column(
-                Modifier.padding(start = Tokens.subIndent).leftBar(av.agent, Tokens.stroke).padding(start = Tokens.sp8)
+                Modifier.padding(
+                    start = Tokens.subIndent
+                ).leftBar(palette.fgMuted, Tokens.stroke).padding(start = Tokens.sp8)
             ) {
                 shown.forEachIndexed { i, s ->
                     Box(

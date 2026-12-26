@@ -8,8 +8,8 @@ use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::Hub;
+use crate::theme::Colors;
 use crate::theme::kit;
-use crate::theme::tokens::Colors;
 use crate::time::now_ms;
 
 // One row's edit and the values its Undo writes. A row the hub copy does not have yet is added with the edit.

@@ -172,9 +172,7 @@ Bun keeps a `vi.mock`, a stubbed global and module state read at load for every 
 real one first and mocks it back in `afterAll`; one that stubs globals calls `unstubAllGlobals` there.
 
 The native Android client in `android/` speaks the same protocol; see [Phone and other Macs](macs.md#native-android-app).
-Its sizes and type come from `android/tokens.css`; `generateTokens` regenerates `Tokens.kt` from that file.
-The colours of both apps come from `shared/design/colours.json`, from which `scripts/tokens.ts` generates `colours.rs` and
-`Colors.kt`; see [One colour source](design-system.md#one-colour-source).
+The colours, sizes, icons and general parts of both apps come from Tilework; see [Tilework](design-system.md#tilework).
 
 ## GPUI desktop app
 
@@ -206,7 +204,7 @@ lanes in `lanes.rs`), `workspace/terminal/` (the ⌘J panel: an `alacritty_termi
 `/api/terms` terminal painted on a canvas, plus run-in-terminal), `hub/` (the local Mordin copy as a GPUI entity: opens
 `assistant.db` in the app data folder, keeps the shown rows per synced table and syncs through
 `/api/assistant/sync` once a minute in the active window and after each edit; `hub/home/` the Home page, `hub/tasks/` the Tasks page, `hub/meetings/` the Meetings pages, `hub/wiki/` the Library (index, page, Review), `hub/board/` the Board, `hub/jobs/` Routines, `hub/search/` Mordin's Search page, `hub/ask/` the Ask bar under Mordin pages, `hub/rows.rs` shared row helpers, `hub/plan.rs` the day planner, `hub/undo.rs` the note with Undo and the edits it takes back, `theme/menu.rs` the row menu,
-`hub/long.rs` a whole page as one list that builds only the rows in view, `theme/in_view.rs` the same for a card of equally high rows, or for groups of known heights, inside a scrolling page, `hub/memo.rs` values computed once per change of the
+`hub/long.rs` a whole page as one list that builds only the rows in view, `theme::in_view` the same for a card of equally high rows, or for groups of known heights, inside a scrolling page, `hub/memo.rs` values computed once per change of the
 rows), `time.rs` (local-time helpers every page uses), `format.rs` (plurals, capitals and rounding), `finance/` (the Finance page: Overview, Portfolio, Watchlist, Markets and a stock
 or instrument page over the server's `/api/finance*` routes, `net/finance.rs`; `finance/portfolio/` Portfolio with the pages behind it, `finance/markets/` Markets, the Watchlist and the stock and instrument page, `finance/personal/` Overview with the pages and forms behind it; `rules.rs`, `market.rs`, `markets/world.rs` and
 `personal/rules.rs` port the shared finance view logic with `finance.json`, `market.json`, `money.json`,
@@ -280,9 +278,8 @@ MIT-compatible licences only, no Zed crate but `gpui*`) for `desktop/`. Run it w
   `shared/folderSize.test.ts` fails otherwise (its allowlist holds the folders not yet split).
 - Logic that the desktop app and Android both carry (prompts, parsers, queue order, labels) changes on both sides in the same commit.
   Where a `shared/fixtures/*.json` case list exists, both test suites run it; add a case there when you change that logic.
-- UI comes from the design system ([design-system.md](design-system.md)): desktop views build from `desktop/app/src/theme/`, Android features from `nativeapp/ui/`.
-  Android's `ui/EnforceTest.kt` fails on raw controls, material3 imports or fully qualified material3 names and raw dp/sp
-  outside `ui/`; its baseline is empty.
+- UI comes from the design system ([design-system.md](design-system.md)): views build from Tilework, and from Mekk's own pieces in `desktop/app/src/theme/` and `nativeapp/ui/`.
+  Android's `ui/EnforceTest.kt` fails on raw controls, material3, raw colours and raw dp/sp.
 - Format and lint are Biome's job (`biome.json`: 120 columns, the recommended rules, cognitive complexity at most 15), for
   TypeScript. `bun run check` runs the format check, `scripts/lint.ts`, the type checks and the unit tests;
   `scripts/lint.ts` compares the findings per rule and file with `lint-baseline.json` and fails when a count rises, so

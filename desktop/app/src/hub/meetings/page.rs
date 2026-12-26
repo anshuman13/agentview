@@ -33,7 +33,7 @@ use crate::time::{now_ms, week_day};
 use crate::workspace::files::char_ranges;
 
 // Between two parts of the page.
-const GAP: Pixels = px(28.);
+const GAP: Pixels = tokens::SPACE_24;
 // The key of Prep among the groups that show all their rows.
 const PREP: &str = "Prep";
 
@@ -225,7 +225,7 @@ impl Meetings {
             .rounded(tokens::R_ROW)
             .cursor_pointer()
             .hover(|d| d.bg(c.card_hover))
-            .child(kit::icon(icon, px(14.), c.fg_muted))
+            .child(kit::icon(icon, tokens::ICON, c.fg_muted))
             .tip(tip)
             .on_click(cx.listener(move |p, _, _, cx| p.toggle_transcript(&row, cx)));
         let head = div().child(head);
@@ -303,7 +303,7 @@ impl Meetings {
             } else {
                 p.line_row(&m, i - first, lines, cx)
             };
-            el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == n, |d| d.pb(tokens::SPACE_48)).into_any_element()
         }));
         kit::held(head, list)
     }
@@ -328,7 +328,7 @@ impl Meetings {
             .text_size(tokens::TEXT_SMALL)
             .child(
                 div()
-                    .min_h(px(18.))
+                    .min_h(tokens::LINE_SMALL)
                     .child(StyledText::new(l.to_string()).with_highlights(char_ranges(l, hits, c.accent))),
             );
         let above = if top { tokens::SPACE_8 } else { px(0.) };

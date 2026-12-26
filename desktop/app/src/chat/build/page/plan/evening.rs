@@ -12,7 +12,7 @@ use super::small;
 use crate::chat::markdown;
 use crate::protocol::{BuildPlan, NightQuestion, PlanAct, PlanNight};
 use crate::theme::kit::Tip;
-use crate::theme::rest::unless;
+use crate::theme::press::{edged, press};
 use crate::theme::{Colors, keys, kit, tokens};
 use crate::time::clock_text;
 
@@ -127,7 +127,7 @@ impl BuildPage {
         let id = "build-page-overnight";
         let button = kit::button(id, "Build overnight", c).debug_selector(move || id.into());
         if let Some(why) = &plan.waits {
-            return button.opacity(0.4).cursor_default().tip(why.clone());
+            return button.opacity(tokens::OFF).cursor_default().tip(why.clone());
         }
         button.on_click(cx.listener(|p, _, window, cx| p.open_evening(window, cx)))
     }
@@ -180,8 +180,8 @@ impl BuildPage {
             .is_none()
             .then(|| self.answers(&q.needs, q.kind == "question", c, cx));
         let buttons = match two {
-            Some(two) => self.two_buttons(two, c, cx),
-            None => vec![self.answer_button(c, cx)],
+            Some(two) => self.two_buttons(two, cx),
+            None => vec![self.answer_button(c, cx).into_any_element()],
         };
         let more = self.evening_open(plan, cx).count() - 1;
         let after = if more > 0 {
@@ -265,7 +265,7 @@ impl BuildPage {
             .cursor_pointer()
             .hover(move |d| d.text_color(strong))
             .child("What it always does")
-            .child(kit::icon(sign, px(12.), c.fg_muted))
+            .child(kit::icon(sign, tokens::ICON_SMALL, c.fg_muted))
             .on_click(cx.listener(|p, _, _, cx| {
                 let state = &mut p.plan_state.evening;
                 state.always = !state.always;
@@ -288,13 +288,17 @@ impl BuildPage {
         let state = &self.plan_state.evening;
         // It comes up where the last question was answered.
         let rests = self.rest.now(cx);
-        let cancel = kit::button("build-evening-cancel", "Cancel", c).debug_selector(|| "build-evening-cancel".into());
-        let cancel = unless(rests, cancel, |b| {
-            b.on_click(cx.listener(|p, _, _, cx| {
+        let cancel = press(
+            "build-evening-cancel",
+            "Cancel",
+            edged,
+            rests,
+            cx,
+            |p: &mut Self, _, cx| {
                 p.plan_state.evening.on = false;
                 cx.notify();
-            }))
-        });
+            },
+        );
         let id = "build-evening-start";
         let until = clock_text(&state.time.read(cx).value());
         let words = state.words.read(cx).value().trim().to_owned();

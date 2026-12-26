@@ -22,6 +22,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -33,15 +40,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
 import no.pradhan.agentview.nativeapp.codex.overview.searchAll
 import no.pradhan.agentview.nativeapp.codex.overview.snippet
 import no.pradhan.agentview.nativeapp.codex.overview.transcriptHits
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.ChipRow
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 
 private const val RECENT_SAVE_MS = 2000L
@@ -76,7 +76,7 @@ private fun hitMeta(h: Hit, all: Boolean, mark: String) = buildAnnotatedString {
     hitParts(h, all).forEachIndexed { i, p ->
         if (i > 0) append(" · ")
         if (p == OVERDUE && p == h.state) {
-            withStyle(SpanStyle(color = av.err)) { append(p) }
+            withStyle(SpanStyle(color = palette.err)) { append(p) }
         } else if (p == h.snippet) {
             append(bolded(p, mark))
         } else {
@@ -220,7 +220,7 @@ private fun LazyListScope.found(
     onMore: () -> Unit,
     row: @Composable (String, Hit) -> Unit
 ) = scopeHits(found.groups, found.scope, shown).forEach { (g, rows) ->
-    item(key = "head:${g.key}") { GroupHeading(g.label) }
+    item(key = "head:${g.key}") { SectionHeader(g.label) }
     items(rows) { row(g.key, it) }
     val left = g.hits.size - rows.size
     if (left > 0) {
@@ -233,7 +233,7 @@ private fun LazyListScope.found(
 private fun LazyListScope.lastSearches(memory: SearchMemory, onQuery: (String) -> Unit) {
     val queries = memory.recent.queries
     if (queries.isEmpty()) return
-    item(key = "recent") { GroupHeading("Recent searches") }
+    item(key = "recent") { SectionHeader("Recent searches") }
     items(queries, key = { "recent-$it" }) { q -> ItemRow(queryTitle(q), { onQuery(q) }, RowLead.Blank) }
     item(key = "clear") { MoreRow("Clear recent searches", { memory.keep(clearQueries(memory.recent)) }) }
 }
@@ -258,7 +258,7 @@ private fun LazyListScope.lastOpened(
 
 @Composable
 private fun HitRow(h: Hit, all: Boolean, plain: String, onOpen: () -> Unit) {
-    val muted = av.fgMuted
+    val muted = palette.fgMuted
     val title = buildAnnotatedString {
         if (h.done) withStyle(SpanStyle(muted)) { append(bolded(h.title, plain)) } else append(bolded(h.title, plain))
     }

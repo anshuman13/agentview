@@ -24,6 +24,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ChartMarker
+import io.github.anshuman13.tilework.ChartPoint
+import io.github.anshuman13.tilework.ChartSeries
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.KeyValueItem
+import io.github.anshuman13.tilework.KeyValueList
+import io.github.anshuman13.tilework.KeyValueTone
+import io.github.anshuman13.tilework.LineChart
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SlotText
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.chartColor
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.TellPage
@@ -39,31 +61,8 @@ import no.pradhan.agentview.nativeapp.finance.stockText
 import no.pradhan.agentview.nativeapp.finance.tone
 import no.pradhan.agentview.nativeapp.finance.tradeGap
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.ChartMarker
-import io.github.anshuman13.tilework.ChartPoint
-import io.github.anshuman13.tilework.ChartSeries
-import io.github.anshuman13.tilework.Chip
-import no.pradhan.agentview.nativeapp.ui.ErrorHint
-import io.github.anshuman13.tilework.Group
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.KeyValueItem
-import io.github.anshuman13.tilework.KeyValueList
-import io.github.anshuman13.tilework.KeyValueTone
-import io.github.anshuman13.tilework.LineChart
-import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.SectionHeader
-import io.github.anshuman13.tilework.SlotText
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.chartColor
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import java.text.NumberFormat
 import java.time.Instant
@@ -149,7 +148,7 @@ fun StockScreen(
     Column(Modifier.fillMaxSize()) {
         PageHeader(
             symbol,
-            onBack,
+            onBack = onBack,
             subtitle = stock?.entry?.name?.takeIf {
                 it.isNotEmpty() && it != symbol
             }?.let { name -> { SlotText(name) } },
@@ -179,7 +178,7 @@ fun StockScreen(
         }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
-                item { ErrorHint(load.error) }
+                item { HintLine(load.error, error = true) }
                 if (load.error.isNotEmpty() && stock == null) {
                     item {
                         Button("Retry", reload, Modifier.padding(horizontal = Tokens.listPad), size = ButtonSize.Sm)
@@ -246,7 +245,7 @@ private fun PriceBlock(
                             style = Type.callout.merge(tnum),
                             color = tone(c)
                         )
-                        if (markers.isNotEmpty()) Text("▲ buy ▼ sell", style = Type.caption, color = av.fgMuted)
+                        if (markers.isNotEmpty()) Text("▲ buy ▼ sell", style = Type.caption, color = palette.fgMuted)
                     }
                 }
                 if (stock.bars.isEmpty()) {
@@ -272,7 +271,7 @@ private fun PriceBlock(
                     tradeGap(
                         data,
                         symbol
-                    )?.let { Text(tradeGapNote(it), style = Type.caption, color = av.fgMuted) }
+                    )?.let { Text(tradeGapNote(it), style = Type.caption, color = palette.fgMuted) }
                 }
             }
         }
@@ -368,14 +367,14 @@ private fun EarningsBlock(e: Earnings?) {
                             }?.let(::longDay)
                         ).joinToString(" · "),
                         style = Type.caption,
-                        color = av.fgMuted
+                        color = palette.fgMuted
                     )
-                    Text(e.summary, style = Type.body, color = av.fg)
+                    Text(e.summary, style = Type.body, color = palette.fg)
                 } else {
                     Text(
                         if (e != null) "IB has no earnings insights for this company" else "No earnings insight",
                         style = Type.caption,
-                        color = av.fgMuted
+                        color = palette.fgMuted
                     )
                 }
             }
@@ -422,10 +421,10 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: 
                 refresh()
             }, size = ButtonSize.Sm, icon = if (busy) null else "refresh", enabled = !busy)
         })
-        if (error.isNotEmpty()) Hint(error, av.err)
+        if (error.isNotEmpty()) HintLine(error, error = true)
         val s = snap
         if (s == null) {
-            Hint(
+            HintLine(
                 when {
                     done -> "No options"
                     busy -> "Loading options from IB"
@@ -438,11 +437,11 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: 
                     Text(
                         "Expiry ${longDay(s.expiry)} · strike ${num(s.strike)} · as of ${asOf(s.at)}",
                         style = Type.caption,
-                        color = av.fgMuted
+                        color = palette.fgMuted
                     )
-                    ivNote(s, market)?.let { Text(it, style = Type.caption, color = av.fgMuted) }
-                    OptionLine("", "Call", "Put", av.fgMuted)
-                    OPTION_ROWS.forEach { (label, f) -> OptionLine(label, f(s.call), f(s.put), av.fg) }
+                    ivNote(s, market)?.let { Text(it, style = Type.caption, color = palette.fgMuted) }
+                    OptionLine("", "Call", "Put", palette.fgMuted)
+                    OPTION_ROWS.forEach { (label, f) -> OptionLine(label, f(s.call), f(s.put), palette.fg) }
                 }
             }
         }
@@ -452,7 +451,7 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: 
 @Composable
 private fun OptionLine(label: String, call: String, put: String, color: androidx.compose.ui.graphics.Color) {
     Row(Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(LABEL_WEIGHT), style = Type.subheadline, color = av.fgMuted)
+        Text(label, Modifier.weight(LABEL_WEIGHT), style = Type.subheadline, color = palette.fgMuted)
         Text(call, Modifier.weight(1f), style = Type.subheadline.merge(tnum), color = color, textAlign = TextAlign.End)
         Text(put, Modifier.weight(1f), style = Type.subheadline.merge(tnum), color = color, textAlign = TextAlign.End)
     }

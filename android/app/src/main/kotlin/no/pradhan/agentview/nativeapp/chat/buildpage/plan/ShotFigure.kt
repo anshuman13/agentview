@@ -22,6 +22,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.DESKTOP_SHAPE
 import no.pradhan.agentview.nativeapp.chat.buildpage.Dots
@@ -29,10 +33,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.PageShot
 import no.pradhan.agentview.nativeapp.chat.buildpage.Shot
 import no.pradhan.agentview.nativeapp.chat.buildpage.ShotSize
 import no.pradhan.agentview.nativeapp.net.PlanScreen
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The caption of a screen's picture. One that is not drawn yet shows the screen as it is.
 internal fun Shot.name(s: PlanScreen) = if (isDrawing) s.name else "${s.name} today"
@@ -77,7 +77,7 @@ private fun Caption(text: String, muted: Boolean, modifier: Modifier = Modifier,
             text,
             Modifier.weight(1f, fill = false),
             style = Type.footnote,
-            color = if (muted) av.fgMuted else av.fg
+            color = if (muted) palette.fgMuted else palette.fg
         )
         dots()
     }
@@ -95,7 +95,7 @@ internal fun ShotMini(page: BuildPage, shot: Shot) {
 @Composable
 private fun Frame(page: BuildPage, shot: Shot, wide: Dp, tall: Dp, drawn: Dp, small: Boolean = false) {
     val shape = RoundedCornerShape(if (small) Tokens.radius else Tokens.radiusLg)
-    Box(Modifier.size(wide, tall).clip(shape).border(Tokens.hairline, av.borderCard, shape)) {
+    Box(Modifier.size(wide, tall).clip(shape).border(Tokens.hairline, palette.borderCard, shape)) {
         PageShot(
             page,
             shot,

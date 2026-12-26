@@ -10,6 +10,7 @@ use super::guides::{Example, GUIDES, Guide, Part, parse_guide};
 use super::rules::guide_link;
 use super::swatches::{TOKEN_GROUPS, TokenGroup, colours, sizes};
 use super::{COMPONENTS, Design, HELPERS, NAV, PAGE};
+use crate::settings::prefs::Prefs;
 use crate::theme::{Colors, Theme, hex, kit, tokens};
 
 const NAV_W: Pixels = px(220.);
@@ -43,7 +44,7 @@ fn do_dont(good: &Example, bad: &Example, c: &Colors) -> Div {
                     .gap(tokens::SPACE_4)
                     .text_size(tokens::TEXT_SMALL)
                     .text_color(color)
-                    .child(kit::icon(icon, px(12.), color))
+                    .child(kit::icon(icon, tokens::ICON_SMALL, color))
                     .child(label.to_string()),
             )
             .child(shown(ex, c))
@@ -88,7 +89,7 @@ impl Design {
                 .gap(tokens::SPACE_4)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.accent)
-                .child(kit::icon("check", px(12.), c.accent))
+                .child(kit::icon("check", tokens::ICON_SMALL, c.accent))
                 .child("Copied")
         } else {
             code(value.unwrap_or_default(), c.fg_muted)
@@ -118,14 +119,14 @@ impl Design {
             .map(|(name, color)| {
                 let swatch = div()
                     .flex_none()
-                    .size(px(18.))
+                    .size(tokens::MARK)
                     .rounded(tokens::R_CONTROL)
                     .border_1()
                     .border_color(theme.border_strong)
                     .bg(color);
                 let id = format!("ds-colour-{label}-{name}");
                 self.copy_row(id, name, Some(hex(color)), Some(swatch), &theme, cx)
-                    .min_h(px(32.))
+                    .min_h(tokens::H_LIST)
                     .into_any_element()
             })
             .collect();
@@ -148,8 +149,8 @@ impl Design {
                     .flex()
                     .flex_wrap()
                     .gap(tokens::SPACE_16)
-                    .child(self.colour_card("Dark", tokens::dark(), cx))
-                    .child(self.colour_card("Light", tokens::light(), cx)),
+                    .child(self.colour_card("Dark", Prefs::of(cx).theme().palettes().dark, cx))
+                    .child(self.colour_card("Light", Prefs::of(cx).theme().palettes().light, cx)),
             );
             return (head, page);
         }
@@ -159,14 +160,14 @@ impl Design {
                 let sample = match t.slug {
                     "type" => div().text_size(v).text_color(c.fg_strong).child("Aa Today"),
                     "radius" => div()
-                        .size(px(32.))
+                        .size(tokens::H_LIST)
                         .rounded(v)
                         .border_1()
                         .border_color(c.border_strong)
                         .bg(c.surf_panel),
                     // The sidebar widths do not fit the column.
                     _ if v > LEAD_W => div(),
-                    _ => div().h(px(10.)).w(v).rounded(px(2.)).bg(c.accent),
+                    _ => div().h(tokens::SPACE_8).w(v).rounded(tokens::R_ROW).bg(c.accent),
                 };
                 let lead = div().w(LEAD_W).flex_none().overflow_hidden().child(sample);
                 self.copy_row(
@@ -274,7 +275,7 @@ impl Design {
                     let at = self.narrow() && self.cursor == Some(slug);
                     let row = kit::row(SharedString::from(format!("ds-ov-{slug}")), &c)
                         .child(kit::lines(p.name, Some(p.summary.into()), &c))
-                        .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+                        .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
                         .when(at, |d| d.bg(c.list_selected))
                         .on_click(cx.listener(move |d, _, _, cx| d.open(slug, cx)));
                     if at { self.reveal.mark(row) } else { row }.into_any_element()
@@ -304,7 +305,7 @@ impl Design {
         kit::field(&c)
             .flex_none()
             .when(focused, |d| d.border_color(c.focus))
-            .child(kit::icon("search", px(14.), c.fg_muted))
+            .child(kit::icon("search", tokens::ICON, c.fg_muted))
             .child(
                 div()
                     .flex_1()

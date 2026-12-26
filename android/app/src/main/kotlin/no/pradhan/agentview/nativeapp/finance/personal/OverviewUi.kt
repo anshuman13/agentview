@@ -8,6 +8,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
+import io.github.anshuman13.tilework.BarPart
+import io.github.anshuman13.tilework.ChartEmpty
+import io.github.anshuman13.tilework.ChartSeries
+import io.github.anshuman13.tilework.LineChart
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.PartBar
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Swatch
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.chartColor
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.stateLine
 import no.pradhan.agentview.nativeapp.finance.Account
 import no.pradhan.agentview.nativeapp.finance.Amount
 import no.pradhan.agentview.nativeapp.finance.BigNumber
@@ -19,19 +31,7 @@ import no.pradhan.agentview.nativeapp.finance.Waiting
 import no.pradhan.agentview.nativeapp.finance.dayText
 import no.pradhan.agentview.nativeapp.finance.kroner
 import no.pradhan.agentview.nativeapp.finance.localDay
-import io.github.anshuman13.tilework.BarPart
-import io.github.anshuman13.tilework.ChartEmpty
-import io.github.anshuman13.tilework.ChartSeries
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import io.github.anshuman13.tilework.LineChart
-import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import io.github.anshuman13.tilework.PartBar
-import io.github.anshuman13.tilework.Swatch
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.chartColor
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val MONTH = "This month"
 
@@ -68,7 +68,7 @@ internal fun LazyListScope.overview(
             { p.page?.let(links.onPage) ?: links.onPortfolio() }
         ) { Amount(p.value(page)?.let(::kroner)) }
     }
-    item(key = "month") { GroupHeading(MONTH) }
+    item(key = "month") { SectionHeader(MONTH) }
     item(key = "left") {
         LeftOver({ links.onPage(FinancePage.Month) }) { Amount(budgetSummary(page.data).surplus?.let(::kroner)) }
     }
@@ -77,9 +77,9 @@ internal fun LazyListScope.overview(
 // The same page while amounts are hidden. It is given no data, so there is nothing it could show or read out.
 internal fun LazyListScope.hiddenOverview(onShow: () -> Unit) {
     item(key = "worth") { HiddenNumber(onShow) }
-    item(key = "bar") { PartBar(listOf(BarPart(av.chartGrid, 1f)), BAR_ROOM) }
+    item(key = "bar") { PartBar(listOf(BarPart(palette.chartGrid, 1f)), BAR_ROOM) }
     items(WorthPart.entries, key = { it.name }) { p -> PartRow(p) { Dots() } }
-    item(key = "month") { GroupHeading(MONTH) }
+    item(key = "month") { SectionHeader(MONTH) }
     item(key = "left") { LeftOver { Dots() } }
 }
 
@@ -127,5 +127,5 @@ private fun LeftOver(onClick: (() -> Unit)? = null, value: @Composable () -> Uni
 @Composable
 private fun failedLine(account: Account, today: String): AnnotatedString {
     val from = account.updatedAt.takeIf { it > 0 }?.let { "from ${dayText(localDay(it), today)}" }
-    return stateLine("Sync failed", av.err, from)
+    return stateLine("Sync failed", palette.err, from.orEmpty())
 }

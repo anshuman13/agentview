@@ -12,6 +12,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.CurveLine
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.KeyValueItem
+import io.github.anshuman13.tilework.KeyValueList
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PairBars
+import io.github.anshuman13.tilework.PairRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.chartColor
+import io.github.anshuman13.tilework.lazyGroup
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.finance.Amount
 import no.pradhan.agentview.nativeapp.finance.FinancePage
@@ -20,22 +34,8 @@ import no.pradhan.agentview.nativeapp.finance.Waiting
 import no.pradhan.agentview.nativeapp.finance.dayText
 import no.pradhan.agentview.nativeapp.finance.factsMenu
 import no.pradhan.agentview.nativeapp.finance.kroner
-import io.github.anshuman13.tilework.CurveLine
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.KeyValueItem
-import io.github.anshuman13.tilework.KeyValueList
-import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.PairBars
-import io.github.anshuman13.tilework.PairRow
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import io.github.anshuman13.tilework.chartColor
-import io.github.anshuman13.tilework.lazyGroup
 import java.text.NumberFormat
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -80,7 +80,7 @@ internal fun MoneyPage(
     val data = load.data?.data
     val onEdit: OnEdit = { e: PersonalEdit -> editing = e }.takeIf { !hub.readOnly }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(page.title, onBack) {
+        PageHeader(page.title, onBack = onBack) {
             val e = pageEdit(page)
             if (data != null && onEdit != null) IconBtn(e.icon, e.label, { onEdit(e.edit) })
         }
@@ -149,7 +149,7 @@ private fun PensionFacts(p: Pension, today: String) = KeyValueList(
 
 private fun LazyListScope.cash(data: PersonalData, today: String, onEdit: OnEdit) {
     if (data.cash.isEmpty()) {
-        item(key = "cash-none") { Hint("No cash accounts yet") }
+        item(key = "cash-none") { HintLine("No cash accounts yet") }
         return
     }
     val c = cashSummary(data)
@@ -161,7 +161,7 @@ private fun LazyListScope.cash(data: PersonalData, today: String, onEdit: OnEdit
             )
         )
     }
-    item(key = "cash-h") { GroupHeading("Accounts") }
+    item(key = "cash-h") { SectionHeader("Accounts") }
     lazyGroup(data.cash, { "cash:${it.id}" }) { a ->
         val day = a.asOf.takeIf { it.isNotEmpty() }?.let { dayText(it, today) }
         ListRow(
@@ -188,21 +188,29 @@ private fun LazyListScope.month(data: PersonalData, onEdit: OnEdit, onPay: () ->
         )
     }
     item(key = "pay") {
-        FactRow("Pay", slip?.let { "Last ${monthLabel(it.month)}" } ?: "No payslips", leads = true, onClick = onPay)
+        SettingsRow(
+            "Pay",
+            value = slip?.let { "Last ${monthLabel(it.month)}" } ?: "No payslips",
+            onClick = onPay
+        )
     }
     if (b.lines.isEmpty()) return
-    item(key = "budget-h") { GroupHeading("Outgoings") }
+    item(key = "budget-h") { SectionHeader("Outgoings") }
     items(b.lines, key = { "budget:${it.id}" }) { l ->
         // The mortgage's payment comes from the home's page, so it is not edited here.
         val edit = onEdit?.takeIf { l.id != MORTGAGE_LINE_ID }
-        FactRow(l.name, amount(l.amount), onClick = edit?.let { { it(PersonalEdit.BudgetEdit) } })
+        SettingsRow(
+            l.name,
+            value = amount(l.amount),
+            onClick = edit?.let { { it(PersonalEdit.BudgetEdit) } }
+        )
     }
 }
 
 private fun LazyListScope.pay(data: PersonalData, year: Int, onEdit: OnEdit) {
     val totals = incomeTotals(data, year)
     if (totals.years.isEmpty()) {
-        item(key = "pay-none") { Hint("No payslips yet. Import them with the finance tool's import_payslips.") }
+        item(key = "pay-none") { HintLine("No payslips yet. Import them with the finance tool's import_payslips.") }
         return
     }
     val ytd = totals.ytd
@@ -216,11 +224,11 @@ private fun LazyListScope.pay(data: PersonalData, year: Int, onEdit: OnEdit) {
         )
     }
     item(key = "pay-chart") { PayLastYear(data.payslips) }
-    item(key = "pay-years") { GroupHeading("Per year") }
+    item(key = "pay-years") { SectionHeader("Per year") }
     lazyGroup(totals.years, { "pay-year:${it.year}" }) { y -> YearRow(y) }
     val slips = data.payslips.sortedByDescending { it.month }
     if (slips.isEmpty()) return
-    item(key = "pay-months") { GroupHeading("Per month") }
+    item(key = "pay-months") { SectionHeader("Per month") }
     lazyGroup(slips, { "payslip:${it.month}" }) { p ->
         PayslipRow(p, onEdit?.let { { it(PersonalEdit.Slip(p)) } })
     }
@@ -228,7 +236,7 @@ private fun LazyListScope.pay(data: PersonalData, year: Int, onEdit: OnEdit) {
 
 @Composable
 private fun PayLastYear(payslips: List<Payslip>) = Column {
-    GroupHeading("Last 12 months")
+    SectionHeader("Last 12 months")
     Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)) {
         PairBars(
             recentPayslips(payslips).map { PairRow(it.month, monthLabel(it.month), listOf(it.gross, it.net)) },

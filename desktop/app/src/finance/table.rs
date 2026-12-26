@@ -9,12 +9,12 @@ use gpui_kit::*;
 
 use crate::theme::in_view::card_rows;
 use crate::theme::menu::{Entry, on_right_click};
-use crate::theme::tokens::{self, Colors};
+use crate::theme::{Colors, tokens};
 use crate::theme::{Theme, kit};
 
 const WIDE: Pixels = px(700.);
 // A row of two lines, on every tab of Finance; one of a single line is `tokens::ROW_H`.
-pub const ROW_H: Pixels = px(52.);
+pub const ROW_H: Pixels = tokens::H_ROW_TWO;
 const GAP: Pixels = tokens::SPACE_16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -199,7 +199,7 @@ fn heading(col: &Column, sort: Sort, pick: &Pick, day: Option<&str>, c: &Colors)
     }
     let arrow = (sort.by == col.key).then(|| {
         let name = if sort.up { "arrow-up" } else { "arrow-down" };
-        kit::icon(name, px(12.), c.fg_strong)
+        kit::icon(name, tokens::ICON_SMALL, c.fg_strong)
     });
     // The arrow stands on the side away from the numbers, so the label keeps their edge.
     let (before, after) = if col.width.is_some() {
@@ -274,7 +274,9 @@ impl RenderOnce for Table {
                 div()
                     .flex()
                     .flex_col()
-                    .when(self.n > 0, |d| d.child(div().ml(kit::ROW_PAD).h(px(1.)).bg(c.border)))
+                    .when(self.n > 0, |d| {
+                        d.child(div().ml(kit::ROW_PAD).h(tokens::LINE).bg(c.border))
+                    })
                     .child(foot)
             })))
             .on_prepaint(move |b, _, cx| {

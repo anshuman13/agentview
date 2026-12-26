@@ -34,7 +34,7 @@ val MENU = listOf(
             MenuPage(listRoute("wiki"), "Library", "book"),
             MenuPage(listRoute("jobs"), "Routines", "history"),
             MenuPage(listRoute("board"), "Board", "project"),
-            MenuPage(listRoute("projects"), "Projects", "project-empty"),
+            MenuPage(listRoute("projects"), "Projects", "hexagon"),
             MenuPage("more/memory", "Memory", "lightbulb"),
         )
     ),

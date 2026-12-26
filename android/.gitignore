@@ -1,7 +1,6 @@
 .gradle/
 /build/
 /app/build/
-/buildSrc/build/
 local.properties
 .idea/
 *.iml

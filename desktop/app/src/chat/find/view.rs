@@ -1,24 +1,23 @@
-use gpui_kit::component::Icon;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::Escape;
-use gpui_kit::component::menu::DropdownMenu;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::{Find, FindPage, searches};
-use crate::chat::head::{self, HEAD_H};
+use crate::chat::head::{self};
 use crate::chat::work::{column, not_read};
 use crate::protocol::FindHit;
 use crate::shell::frames;
 use crate::sidebar::{marks, words};
-use crate::theme::menu::{Entry, fill};
-use crate::theme::{Colors, Theme, icons, kit, tokens};
+use crate::theme::menu::Entry;
+use crate::theme::press::on;
+use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::{day, now_ms, whole_day};
+use tilework_gpui::Breadcrumbs;
 
-const ROW_H: Pixels = px(42.);
+const ROW_H: Pixels = tokens::ROW_H;
 const WHO_W: Pixels = px(60.);
 const DAY_W: Pixels = px(60.);
-const DAYS_H: Pixels = px(420.);
 
 fn line(c: &Colors) -> Div {
     div()
@@ -36,51 +35,28 @@ fn beside(text: impl Into<SharedString>, w: Pixels) -> Div {
 
 impl FindPage {
     fn header(&self, c: &Colors, cx: &Context<Self>) -> Div {
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_12)
-            .h(HEAD_H)
-            .pl(px(22.))
-            .pr(tokens::SPACE_16)
-            .text_size(tokens::TEXT_SMALL)
-            .border_b_1()
-            .border_color(c.border)
-            .child(
-                kit::crumb("find-back", head::title(self.store.read(cx)), c)
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(Find::Leave))),
+        let path = Breadcrumbs::new("find-path")
+            .step(
+                head::title(self.store.read(cx)),
+                on(cx, |_: &mut Self, _, cx| cx.emit(Find::Leave)),
             )
-            .child(kit::icon("chevron-right", px(12.), c.fg_muted))
-            .child(
-                div()
-                    .flex_none()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child("Find"),
-            )
+            .here("Find");
+        kit::page_bar(c).child(path)
     }
 
     fn day_button(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let days = self.days.clone().filter(|days| !days.is_empty())?;
         let page = cx.weak_entity();
-        let button = Button::new("find-day")
-            .icon(Icon::empty().path(icons::path("calendar")))
-            .label("Go to a day")
-            .debug_selector(|| "find-day".into())
-            .h(px(32.))
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                let now = now_ms();
-                let entries: Vec<Entry> = (days.iter().cloned())
-                    .map(|to| {
-                        let page = page.clone();
-                        Entry::new(whole_day(to.at, now), "", move |_, cx| {
-                            let _ = page.update(cx, |f, cx| f.go_to_day(&to, cx));
-                        })
-                    })
-                    .collect();
-                fill(m.min_w(px(220.)).max_h(DAYS_H).scrollable(true), &entries)
-            });
+        let now = now_ms();
+        let entries = days.iter().cloned().map(|to| {
+            let page = page.clone();
+            Entry::new(whole_day(to.at, now), "", move |_, cx| {
+                let _ = page.update(cx, |f, cx| f.go_to_day(&to, cx));
+            })
+        });
+        let button = Button::new("find-day", "Go to a day")
+            .icon("calendar")
+            .menu(entries.collect());
         Some(button.into_any_element())
     }
 
@@ -90,7 +66,7 @@ impl FindPage {
         let field = div()
             .flex()
             .items_center()
-            .gap(px(10.))
+            .gap(tokens::SPACE_8)
             .child(kit::search(&self.field, c).border_color(c.border_card).flex_1())
             .children(self.day_button(cx).filter(|_| !none));
         let retry = |id: &'static str| kit::button(id, "Retry", c).debug_selector(|| id.into());
@@ -109,7 +85,7 @@ impl FindPage {
         });
         let top = column()
             .flex_none()
-            .pb(px(0.))
+            .pb_0()
             .gap(tokens::SPACE_12)
             .child(field)
             .children(failed)
@@ -120,7 +96,11 @@ impl FindPage {
             return page;
         }
         let Some(hits) = &self.hits else {
-            return page.child(column().pt(tokens::SPACE_12).child(kit::loading_text("find-loading")));
+            return page.child(
+                column()
+                    .pt(tokens::SPACE_12)
+                    .child(kit::loading_lines("find-loading", 6)),
+            );
         };
         if none {
             let clear = kit::button("find-clear", "Clear search", c)
@@ -143,7 +123,7 @@ impl FindPage {
             );
         }
         let head = line(c)
-            .h(px(32.))
+            .h(tokens::H_LIST)
             .border_t_1()
             .text_size(tokens::TEXT_META)
             .text_color(c.fg_muted)
@@ -163,7 +143,7 @@ impl FindPage {
         )
         .track_scroll(&self.scroll)
         .size_full();
-        page.child(column().flex_none().pt(tokens::SPACE_12).pb(px(0.)).child(head))
+        page.child(column().flex_none().pt(tokens::SPACE_12).pb_0().child(head))
             .child(div().flex_1().min_h_0().child(rows))
     }
 
@@ -195,7 +175,7 @@ impl FindPage {
                     .child(StyledText::new(hit.text.clone()).with_highlights(marks)),
             )
             .child(beside(day(hit.at, now), DAY_W).text_color(c.fg_muted));
-        column().pt(px(0.)).pb(px(0.)).child(row)
+        column().pt_0().pb_0().child(row)
     }
 }
 

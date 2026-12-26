@@ -11,14 +11,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.PageHeader
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.app.SAVED_ROUTE
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatPlace
 import no.pradhan.agentview.nativeapp.app.hub.go
 import no.pradhan.agentview.nativeapp.net.openSessionCmd
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 
 // Opens a side chat or build of `chat` that is not open on the server.
 internal fun Hub.openSavedChat(chat: String, session: String) = go(Place(SAVED_ROUTE, session, chat))
@@ -48,7 +48,7 @@ internal fun SavedChatPage(hub: Hub, chat: String, session: String, onBack: () -
     var failed by remember(session) { mutableStateOf(false) }
     LaunchedEffect(session, tries) { failed = !hub.bringBack(session) }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(hub.allWork.row(chat, session)?.title.orEmpty(), onBack)
+        PageHeader(hub.allWork.row(chat, session)?.title.orEmpty(), onBack = onBack)
         if (failed) {
             Missing("This chat could not be loaded.") {
                 failed = false

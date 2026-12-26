@@ -12,8 +12,7 @@
 
 use super::system;
 use super::words::sheet::{self, Sheet};
-use crate::theme::MEKK;
-use crate::theme::tokens::LOOKS;
+use crate::theme::themes;
 use gpui_kit::{ClipboardItem, Keystroke, Modifiers, NavigationDirection};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -237,8 +236,7 @@ fn theme(body: &str) -> Option<(&'static str, Option<&'static str>)> {
     };
     let look = match words.next() {
         None => None,
-        Some(MEKK) => Some(MEKK),
-        Some(id) => Some(LOOKS.iter().find(|l| l.id == id)?.id),
+        Some(id) => Some(themes::by_id(id)?.id()),
     };
     Some((theme, look))
 }
@@ -259,7 +257,7 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             None => {
                 return (
                     400,
-                    "body: light or dark, then maybe the colours, such as mekk or rose".to_string(),
+                    "body: light or dark, then maybe the colours, such as ink or rose".to_string(),
                 );
             }
         },
@@ -413,6 +411,13 @@ fn stroke(spec: &str) -> Option<Keystroke> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_theme_is_light_or_dark_and_maybe_a_look() {
+        assert_eq!(theme("dark"), Some(("dark", None)));
+        assert_eq!(theme("light rose"), Some(("light", Some("rose"))));
+        assert_eq!([theme("dark mekk"), theme("rose"), theme("")], [None; 3]);
+    }
 
     #[test]
     fn a_label_is_quoted_when_flags_follow() {

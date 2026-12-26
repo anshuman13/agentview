@@ -18,16 +18,16 @@ use crate::store::{Changed, Store};
 use crate::theme::dialog::Dialog;
 use crate::theme::in_view::list_in_view;
 use crate::theme::kit::Tip as _;
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::{Theme, dialog, keys, kit, tokens};
 use crate::time::now_ms;
 use rules::{SEARCH_MIN, by_age, sketch_matches, sketch_problem, sketch_rename, sketch_title};
 
 actions!(sketches, [Back, NewSketch]);
 
 const CONTEXT: &str = "Sketches";
-const STAGE_PAD: Pixels = px(16.);
+const STAGE_PAD: Pixels = tokens::SPACE_16;
 // Two lines: the title and when it changed.
-const ROW_H: Pixels = px(57.);
+const ROW_H: Pixels = tokens::H_ROW_TWO;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
@@ -387,7 +387,7 @@ impl Sketches {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .h(px(52.))
+            .h(tokens::H_ROW_TWO)
             .px(tokens::SPACE_16)
             .border_b_1()
             .border_color(c.border)
@@ -430,15 +430,15 @@ impl Sketches {
                     let retry = kit::button("sk-retry", "Retry", &c)
                         .on_click(cx.listener(move |s, _, window, cx| s.open_sketch(file.clone(), window, cx)));
                     let line = format!("Could not load the sketch: {}", self.why);
-                    div().p(px(32.)).child(kit::failed(line, Some(retry), &c))
+                    div().p(tokens::SPACE_32).child(kit::failed(line, Some(retry), &c))
                 }
                 Some(p) => {
                     let file = file.clone();
-                    div().p(px(32.)).child(
+                    div().p(tokens::SPACE_32).child(
                         kit::card(&c)
                             .items_center()
                             .gap(tokens::SPACE_8)
-                            .py(px(28.))
+                            .py(tokens::SPACE_24)
                             .child(
                                 div()
                                     .font_weight(FontWeight::MEDIUM)
@@ -463,7 +463,7 @@ impl Sketches {
                     )
                 }
                 None if self.html.is_some() => div().size_full().child(self.preview.clone()),
-                None => div().p(px(32.)).child(kit::loading("sk-one-loading", 4)),
+                None => div().p(tokens::SPACE_32).child(kit::loading("sk-one-loading", 4)),
             };
         div()
             .flex()
@@ -487,7 +487,7 @@ impl Sketches {
                 .child(
                     kit::field(&c)
                         .flex_1()
-                        .h(px(30.))
+                        .h(tokens::H_LIST)
                         .child(div().flex_1().child(Input::new(&self.rename).appearance(false))),
                 )
                 .child(
@@ -525,7 +525,7 @@ impl Sketches {
                     },
                 )),
             )
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
             .on_click(cx.listener(move |s, _, window, cx| s.open_sketch(file.clone(), window, cx)))
             .into_any_element()
     }
@@ -615,7 +615,7 @@ impl Sketches {
     // Asks before a sketch goes.
     fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
         let name = self.deleting.as_ref()?;
-        let ask = kit::dialog(
+        let ask = dialog::dialog(
             "sk-ask",
             format!("Delete {}?", sketch_title(name)),
             "This cannot be undone.",

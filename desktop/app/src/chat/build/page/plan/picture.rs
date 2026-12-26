@@ -126,7 +126,7 @@ impl BuildPage {
         kit::field(c)
             .debug_selector(|| "build-picture-field".into())
             .w_full()
-            .when(self.busy, |d| d.opacity(0.5))
+            .when(self.busy, |d| d.opacity(tokens::OFF))
             .child(
                 div()
                     .flex_1()
@@ -180,7 +180,7 @@ impl BuildPage {
         };
         let send = kit::button("build-notes-send", "Send notes", c)
             .debug_selector(|| "build-notes-send".into())
-            .when(self.busy, |b| b.opacity(0.5))
+            .when(self.busy, |b| b.opacity(tokens::OFF))
             .on_click(cx.listener(move |p, _, _, cx| p.plan_act(act.clone(), cx, |_, _, _| {})));
         let body = div()
             .flex()

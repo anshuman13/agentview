@@ -20,9 +20,9 @@ use crate::hub::undo::Change;
 use crate::hub::wiki::claims::{DecisionKey, decision_key, may_change, state, title_words};
 use crate::hub::wiki::never_store::never_store;
 use crate::hub::wiki::rules::{new_fact, new_page, next_sort, page_title, sections};
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day, now_ms, week_day};
 
@@ -325,7 +325,7 @@ impl Meetings {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .min_h(px(24.))
+            .min_h(tokens::H_TREE)
             .px(tokens::SPACE_4)
             .rounded(tokens::R_ROW)
             .cursor_pointer()

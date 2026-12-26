@@ -19,6 +19,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.color
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
+import io.github.anshuman13.tilework.stateLine
 import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.actOnPull
@@ -30,42 +53,19 @@ import no.pradhan.agentview.nativeapp.app.hub.pulls
 import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.sessions.metaLine
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.LoadState
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MoreButton
-import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.color
 import no.pradhan.agentview.nativeapp.ui.isoMillis
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.openLink
-import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.shownRows
-import no.pradhan.agentview.nativeapp.ui.stateLine
 import no.pradhan.agentview.nativeapp.workspace.Findings
 import no.pradhan.agentview.nativeapp.workspace.lazyDiffFiles
 import no.pradhan.agentview.nativeapp.workspace.patchRows
@@ -97,7 +97,7 @@ fun PullsScreen(hub: Hub, onBack: () -> Unit, initial: Int? = null) {
     val now = System.currentTimeMillis()
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Pull requests", onBack) {
+        PageHeader("Pull requests", onBack = onBack) {
             IconBtn("refresh", "Refresh", refresh, enabled = !load.busy)
         }
         PageBody {
@@ -214,11 +214,11 @@ private fun PullScreen(hub: Hub, pr: PullRequest, onBack: () -> Unit, onChanged:
     val c = PullCtx(hub, pr, ui, reading, reload, onChanged)
     var text by rememberSaveable(pr.number) { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(pr.title, onBack, subtitle = {
+        PageHeader(pr.title, onBack = onBack, subtitle = {
             Text(
                 metaLine("#${pr.number}", pr.author, if (pr.draft) "Draft" else null, updated(pr)),
                 style = Type.subheadline,
-                color = av.fgMuted
+                color = palette.fgMuted
             )
         }) { PullMenu(c, reading.read, onBack) }
         Box(Modifier.weight(1f)) { PageBody { PullBody(c, load, reload) } }
@@ -354,7 +354,7 @@ private fun PullBody(c: PullCtx, load: Loaded<PullRequestDetail>, reload: () -> 
     val all = rememberSaveable(number) { mutableStateOf(listOf<String>()) }
     val files = rememberFiles(c.reading, FILES in all.value, openFile, { all.value += FILES }) { openFile = it }
     LazyColumn(Modifier.fillMaxSize()) {
-        if (c.ui.busy.isNotEmpty()) item { Hint("${c.ui.busy}…") }
+        if (c.ui.busy.isNotEmpty()) item { HintLine("${c.ui.busy}…") }
         c.reading.waiting?.let { (_, new) -> item { ListRow(newerText(new), "Nothing you have not read goes out") } }
         if (d == null || load.error.isNotEmpty()) item { LoadState("the pull request", load, reload) }
         if (d == null) return@LazyColumn
@@ -405,7 +405,7 @@ private fun rememberFiles(
     val patch = remember(files, few, diffs, open) { patchRows(files.take(few), diffs, open, changed) }
     val scroll = rememberScrollState()
     return {
-        if (files.isNotEmpty()) item { GroupHeading("Files changed") }
+        if (files.isNotEmpty()) item { SectionHeader("Files changed") }
         lazyDiffFiles(patch, open, scroll, onOpen)
         if (few < files.size) {
             item { MoreRow("Show ${files.size - few} more", onAll, start = Tokens.listPad) }
@@ -435,11 +435,11 @@ private fun CheckRow(pc: PullCtx, c: PrCheck) {
     val link = openLink()
     val line = when (c.state) {
         "success" -> "Passed"
-        "failure" -> stateLine("Failed", av.err)
-        "pending" -> stateLine("Running", av.agent)
+        "failure" -> stateLine("Failed", palette.err)
+        "pending" -> stateLine("Running", palette.fgMuted)
         else -> null
     }
-    val fix = RowSwipe("Fix with the agent", "wrench") { pc.fix(c) }
+    val fix = SwipeAction("Fix with the agent", "wrench") { pc.fix(c) }
         .takeIf { c.state == "failure" && pc.ui.idle && !pc.hub.readOnly }
     if (c.url.isEmpty() && fix == null) {
         ListRow(c.name, line)
@@ -448,12 +448,12 @@ private fun CheckRow(pc: PullCtx, c: PrCheck) {
     val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { close ->
         MenuItem("Fix with the agent", "wrench", {
             close()
-            fix?.run?.invoke()
+            fix?.onSwipe?.invoke()
         })
     }
     ItemRow(
         c.name,
-        { if (c.url.isEmpty()) fix?.run?.invoke() else link(c.url) },
+        { if (c.url.isEmpty()) fix?.onSwipe?.invoke() else link(c.url) },
         RowLead.None,
         line = line,
         start = fix,

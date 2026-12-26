@@ -11,7 +11,7 @@ use super::review_rules::{problem_title, takes_work};
 use crate::chat::build::plain_name;
 use crate::chat::composer::pending::more_after;
 use crate::protocol::{BuildAct, BuildProblem, BuildView};
-use crate::theme::rest::unless;
+use crate::theme::press::{edged, press};
 use crate::theme::{Colors, kit, tokens};
 
 // from: what it is about, which opens. more: how many cards come after it.
@@ -20,7 +20,7 @@ pub(super) struct Card<'a> {
     pub title: SharedString,
     pub texts: &'a [String],
     pub more: usize,
-    pub buttons: Vec<Stateful<Div>>,
+    pub buttons: Vec<AnyElement>,
 }
 
 // A card that says what is wrong. Without a button it has no foot.
@@ -105,16 +105,10 @@ impl BuildPage {
         let rests = self.rest.of(&held, cx);
         let button = |id: &'static str, label: &'static str, again: bool| {
             let (held, id_of) = (held.clone(), problem.id.clone());
-            unless(
-                rests,
-                kit::button(id, label, c).debug_selector(move || id.into()),
-                |b| {
-                    b.on_click(cx.listener(move |p, _, _, cx| {
-                        let id = id_of.clone();
-                        p.hold_card(&held, label, BuildAct::Problem { id, again }, cx);
-                    }))
-                },
-            )
+            press(id, label, edged, rests, cx, move |p: &mut BuildPage, _, cx| {
+                let id = id_of.clone();
+                p.hold_card(&held, label, BuildAct::Problem { id, again }, cx);
+            })
         };
         let shown = self.shown_problem.as_ref() == Some(&problem.id);
         let id = problem.id.clone();
@@ -133,7 +127,7 @@ impl BuildPage {
                 title: problem_title(problem).into(),
                 texts: if shown { &problem.texts } else { &[] },
                 more,
-                buttons: [show, leave].into_iter().chain(again).collect(),
+                buttons: [show.into_any_element(), leave].into_iter().chain(again).collect(),
             },
             c,
         )

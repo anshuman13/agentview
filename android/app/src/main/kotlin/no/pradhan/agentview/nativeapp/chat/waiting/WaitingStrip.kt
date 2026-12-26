@@ -14,19 +14,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.openWaiting
 import no.pradhan.agentview.nativeapp.app.hub.sendNow
 import no.pradhan.agentview.nativeapp.chat.transcript.Late
 import no.pradhan.agentview.nativeapp.codex.meetingWhen
 import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.OneLine
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 // What waits in `chat`: the messages the server has, then those still on the phone.
@@ -65,17 +65,17 @@ internal fun WaitingStrip(hub: Hub, chat: String, session: SessionInfo?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        AvIcon("history", null, Tokens.icon, tint = av.fgMuted)
+        TileworkIcon("history", null, Tokens.icon, tint = palette.fgMuted)
         OneLine(
             waitingNext(messages),
             Modifier.weight(1f),
             style = Type.subheadline,
-            color = av.fgMuted,
+            color = palette.fgMuted,
             inRow = true,
             popup = false
         )
         if (first.sending) Late(first.id)
-        if (line.isNotEmpty()) Text(line, style = Type.subheadline, color = av.fgMuted)
+        if (line.isNotEmpty()) Text(line, style = Type.subheadline, color = palette.fgMuted)
         if (WaitingAction.SendNow in first.actions && first.id != tapped) {
             IconBtn(
                 WaitingAction.SendNow.icon,

@@ -7,6 +7,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.ClosedByCodex
 import no.pradhan.agentview.nativeapp.codex.ReplyEdit
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
@@ -24,14 +32,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.askedLine
 import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
 import no.pradhan.agentview.nativeapp.codex.tasks.longDate
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import io.github.anshuman13.tilework.Panel
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // On a task's page: who asked for it with the answer to send, and why Mordin closed it.
 
@@ -64,7 +64,7 @@ internal fun Verdict(c: TaskCtx) {
 
 @Composable
 private fun Said(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier.padding(vertical = Tokens.sp2), style = Type.body, color = av.fgMuted)
+    Text(text, modifier.padding(vertical = Tokens.sp2), style = Type.body, color = palette.fgMuted)
 
 private fun notDone(c: TaskCtx) {
     c.draft.save()
@@ -81,7 +81,7 @@ private fun Proof(closed: ClosedByCodex?) {
     if (reason.isEmpty() && url == null) return
     val open = if (url == null) Modifier else Modifier.clickable(onClickLabel = "Open") { uri.openUri(url) }
     Panel(InPage.padding(vertical = Tokens.sp4).then(open)) {
-        Text(reason.ifEmpty { "Open where it was said" }, style = Type.body, color = av.fg)
+        Text(reason.ifEmpty { "Open where it was said" }, style = Type.body, color = palette.fg)
     }
 }
 
@@ -103,7 +103,7 @@ internal fun Answer(c: TaskCtx) {
     val out = s.sending != null
     if (!out && !answersIt(c.row)) return
     val written = s.picked(c.row) != null
-    GroupHeading(if (written && !out) "The answer Mordin wrote" else "Your answer")
+    SectionHeader(if (written && !out) "The answer Mordin wrote" else "Your answer")
     val change = if (out || s.editing || c.readOnly) {
         Modifier
     } else {
@@ -111,9 +111,9 @@ internal fun Answer(c: TaskCtx) {
     }
     Panel(InPage.then(change)) {
         when {
-            out -> Text(s.text(c.row), style = Type.body, color = av.fg)
+            out -> Text(s.text(c.row), style = Type.body, color = palette.fg)
             written || s.editing -> ReplyWords(s, c.row)
-            else -> Text("Write your answer", style = Type.body, color = av.fgMuted)
+            else -> Text("Write your answer", style = Type.body, color = palette.fgMuted)
         }
     }
 }

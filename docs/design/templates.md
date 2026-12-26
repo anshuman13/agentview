@@ -1,7 +1,7 @@
 # Page templates
 
 Four shapes cover every page. A new page picks one and says which in its spec. Widths and the spacing rhythm are in
-[Layout and grid](layout.md); the desktop pieces are in `theme/kit.rs`, the phone's in `nativeapp/ui/`.
+[Layout and grid](layout.md); the pieces are [Tilework](../design-system.md#tilework)'s.
 
 ## List page
 - Header: the page title and at most one action (New), then at most one row of controls: the search field when the list can

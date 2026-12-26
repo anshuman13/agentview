@@ -99,7 +99,6 @@ fn a_reply_goes_on_in_a_new_chat_with_the_cursor_in_its_box(cx: &mut TestAppCont
 fn the_message_comes_back_into_the_box_and_undo_takes_it_out(cx: &mut TestAppContext) {
     let answers = Answers::default();
     let mut page = Page::at(&serve(answers.clone()), cx);
-    page.cx.update(|_, cx| crate::theme::dialog::init(cx));
     let said = |id: &str, kind: &str, text: &str| json!({ "id": id, "kind": kind, "text": text, "at": 1 });
     let events = [said("u1", "user", "A check is 40"), said("a1", "assistant", "Done.")];
     let session = json!({ "id": "c1", "sessionId": "s-c1", "cwd": "/w" });
@@ -121,7 +120,7 @@ fn the_message_comes_back_into_the_box_and_undo_takes_it_out(cx: &mut TestAppCon
     );
     ask(&mut page);
     until(&mut page, |p| state(p)["asks"] == "ready");
-    page.follow("dialog-act");
+    page.follow("question-act");
     until(&mut page, |p| state(p)["asks"].is_null());
     assert_eq!(typed(&mut page), "A check is 40");
 

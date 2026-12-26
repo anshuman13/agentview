@@ -164,9 +164,9 @@ impl Meetings {
                     let md = decisions_markdown(&who.decisions);
                     let copy = kit::action("copy-decisions", "Copy", "copy", &c)
                         .on_click(cx.listener(move |p, _, _, cx| p.copy(md.clone(), "Decisions", cx)));
-                    in_column(header(DECISIONS, &c).child(copy), px(28.))
+                    in_column(header(DECISIONS, &c).child(copy), tokens::SPACE_24)
                 }
-                PersonItem::Label(name) => in_column(header(name, &c), px(28.)),
+                PersonItem::Label(name) => in_column(header(name, &c), tokens::SPACE_24),
                 PersonItem::Decision(i) => {
                     let d = &who.decisions[i];
                     let id = format!("pdecision-{i}");
@@ -179,9 +179,10 @@ impl Meetings {
                     card(row, i, MEETINGS, who.mine.len())
                 }
                 PersonItem::All(name, n, at) => card(Part::plain(p.all_row(name, n, cx)), at, name, n),
-                PersonItem::Claims => in_column(div().children(p.section_el(&who.claims, cx)), px(28.)),
+                PersonItem::Claims => in_column(div().children(p.section_el(&who.claims, cx)), tokens::SPACE_24),
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         }));
         kit::held(head, list)
     }
@@ -225,6 +226,6 @@ impl Meetings {
             let rows = self.folded("Open questions", asked, cx);
             groups.push(group(header("Open questions", &c), rows, &c));
         }
-        div().flex().flex_col().gap(px(28.)).children(groups)
+        div().flex().flex_col().gap(tokens::SPACE_24).children(groups)
     }
 }

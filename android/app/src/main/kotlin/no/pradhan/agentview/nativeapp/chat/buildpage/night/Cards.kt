@@ -8,6 +8,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.hub.answerBuild
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
@@ -21,14 +29,6 @@ import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
 import no.pradhan.agentview.nativeapp.chat.composer.moreAfter
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Panel
-import no.pradhan.agentview.nativeapp.ui.Rests
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 private const val OUT = "Leave it out"
 
@@ -44,8 +44,8 @@ internal fun Cards(page: BuildPage, build: EngineBuild, all: Waiting, from: Bool
     val problem = problems.firstOrNull()
     QuestionPanel(page, build, all.asks, later, from, given = keys.filter(held)) {
         when {
-            missing != null -> Rests(missing.name) { NotBuiltPanel(page, build, missing, later - 1, from) }
-            problem != null -> Rests(problem.id) { ProblemPanel(page, build, problem, later - 1, from) }
+            missing != null -> Rest(missing.name) { NotBuiltPanel(page, build, missing, later - 1, from) }
+            problem != null -> Rest(problem.id) { ProblemPanel(page, build, problem, later - 1, from) }
         }
     }
 }
@@ -72,9 +72,9 @@ private fun NotBuiltPanel(page: BuildPage, build: EngineBuild, missing: Missing,
                 missing.title,
                 Modifier.semantics { heading() },
                 style = Type.body.copy(fontWeight = FontWeight.Medium),
-                color = av.fg
+                color = palette.fg
             )
-            Text(missing.text, style = Type.body, color = av.fg)
+            Text(missing.text, style = Type.body, color = palette.fg)
         }
         if (missing.out || missing.again != null) {
             NotBuiltFoot(missing, more, !page.hub.readOnly, { out() }, { again() })

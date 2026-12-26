@@ -7,11 +7,11 @@ use super::{NeedsRow, Page, RowState, Sidebar, now, parts, projects};
 use crate::needs;
 use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
+use tilework_gpui::Breadcrumbs;
 
-const COLUMN_W: Pixels = px(727.);
-const HEAD_H: Pixels = px(49.);
+const COLUMN_W: Pixels = tokens::W_READING;
 // The table's columns after the chat's name.
 const ASKS_CHAT_W: Pixels = px(170.);
 const PROJECT_W: Pixels = px(82.);
@@ -36,7 +36,7 @@ fn names(c: &Colors) -> Div {
         .flex()
         .items_center()
         .gap(tokens::SPACE_16)
-        .h(px(32.))
+        .h(tokens::H_LIST)
         .px(tokens::SPACE_8)
         .border_y_1()
         .border_color(c.border)
@@ -52,7 +52,7 @@ fn line(id: String, c: &Colors) -> Stateful<Div> {
         .flex()
         .items_center()
         .gap(tokens::SPACE_16)
-        .min_h(px(42.))
+        .min_h(tokens::ROW_H)
         .px(tokens::SPACE_8)
         .border_b_1()
         .border_color(c.border)
@@ -67,7 +67,7 @@ fn named(title: &str) -> SharedString {
 // Its sign and the word for it. A quiet chat has neither, and one with a new reply is ready to read.
 fn state_el(state: Option<RowState>, c: &Colors) -> Div {
     let shown = state.map(|s| match s {
-        RowState::Finished => (Some(parts::icon("sign-ready", px(16.), c.ok)), "Ready"),
+        RowState::Finished => (Some(parts::icon("mark-done", tokens::ICON_ROW, c.ok)), "Ready"),
         RowState::Later => (None, s.says()),
         _ => (Some(parts::sign(s, c)), s.says()),
     });
@@ -81,32 +81,12 @@ fn state_el(state: Option<RowState>, c: &Colors) -> Div {
 // The way back to the chat, then the page's name, and a new chat in the project.
 pub(super) fn head(sidebar: &Entity<Sidebar>, name: &str, new: Option<Stateful<Div>>, c: &Colors) -> Div {
     let sidebar = sidebar.clone();
-    let back = kit::crumb("chats-back", "Sessions", c)
-        .flex_none()
-        .on_click(move |_, _, cx| sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx)));
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(tokens::SPACE_12)
-        .h(HEAD_H)
-        .pl(px(22.))
-        .pr(tokens::SPACE_16)
-        .text_size(tokens::TEXT_SMALL)
-        .border_b_1()
-        .border_color(c.border)
-        .child(back)
-        .child(kit::icon("chevron-right", px(12.), c.fg_muted))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(c.fg_strong)
-                .child(name.to_owned()),
-        )
-        .children(new)
+    let path = Breadcrumbs::new("chats-path")
+        .step("Sessions", move |_, cx| {
+            sidebar.update(cx, |s, cx| s.open_page(Page::Chat, cx))
+        })
+        .here(name.to_owned());
+    kit::page_bar(c).child(path).children(new)
 }
 
 // The page's title over what it lists.
@@ -118,17 +98,9 @@ pub(super) fn column(name: &str, body: impl IntoElement, c: &Colors) -> Div {
         .max_w(COLUMN_W + tokens::SPACE_24 * 2.)
         .mx_auto()
         .px(tokens::SPACE_24)
-        .pt(px(32.))
-        .pb(px(48.))
-        .child(
-            div()
-                .mb(tokens::SPACE_8)
-                .text_size(px(24.))
-                .line_height(px(32.))
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(c.fg_strong)
-                .child(name.to_owned()),
-        )
+        .pt(tokens::SPACE_32)
+        .pb(tokens::SPACE_48)
+        .child(kit::item_title(name.to_owned(), c).mb(tokens::SPACE_8))
         .child(body)
 }
 
@@ -300,7 +272,7 @@ impl ListPage {
         let table = div().flex().flex_col().mt(tokens::SPACE_12);
         let none = rows.is_empty();
         div()
-            .child(kit::list_search(&self.search, c))
+            .child(kit::search_small(&self.search, c))
             .child(if none {
                 table.child(kit::empty("No chat matches", c))
             } else {

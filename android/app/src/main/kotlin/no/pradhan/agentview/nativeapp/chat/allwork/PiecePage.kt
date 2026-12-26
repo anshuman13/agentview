@@ -25,6 +25,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
+import io.github.anshuman13.tilework.rememberNow
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.agents.AgentBody
@@ -33,8 +43,8 @@ import no.pradhan.agentview.nativeapp.chat.agents.buildAgents
 import no.pradhan.agentview.nativeapp.chat.findInChat
 import no.pradhan.agentview.nativeapp.chat.findStart
 import no.pradhan.agentview.nativeapp.chat.hitBeforeLoaded
-import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.old.FoundIn
+import no.pradhan.agentview.nativeapp.chat.old.FoundMessage
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
@@ -46,16 +56,6 @@ import no.pradhan.agentview.nativeapp.chat.work.Whole
 import no.pradhan.agentview.nativeapp.chat.work.outputParts
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.WorkPage
-import io.github.anshuman13.tilework.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Mono
-import io.github.anshuman13.tilework.MoreRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.rememberCopyText
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The page of a row of All work: what a command printed, what an agent was asked, said and did, or an earlier part of
@@ -98,7 +98,7 @@ private fun PieceHeader(
     val row = page?.row ?: hub.allWork.row(chat, id)
     val now by rememberNow(row?.live == true)
     val copy = rememberCopyText()
-    PageHeader(row?.title.orEmpty(), onBack, subtitle = row?.let { r -> { Sub(rowSays(r, now)) } }) {
+    PageHeader(row?.title.orEmpty(), onBack = onBack, subtitle = row?.let { r -> { Sub(rowSays(r, now)) } }) {
         val whole = page?.takeIf { it.command != null }?.let { wholeText(it, outputs) }
         if (!whole.isNullOrEmpty()) IconBtn("copy", "Copy output", { copy(whole, "Output") })
         if (row?.stop == true) StopButton(hub, row)
@@ -120,13 +120,20 @@ private fun ColumnScope.CommandBody(page: WorkPage, command: String, outputs: St
     Box(Modifier.weight(1f).padding(Tokens.listPad)) {
         SelectionContainer {
             LazyColumn(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.sunken),
                 contentPadding = PaddingValues(Tokens.sp6)
             ) {
-                item { Text(shellText(spans), Modifier.padding(bottom = Tokens.sp6), style = Mono, color = av.fgMuted) }
-                items(parts) { Text(it, style = Mono, color = av.fg) }
+                item {
+                    Text(
+                        shellText(spans),
+                        Modifier.padding(bottom = Tokens.sp6),
+                        style = Mono,
+                        color = palette.fgMuted
+                    )
+                }
+                items(parts) { Text(it, style = Mono, color = palette.fg) }
                 if (parts.isEmpty() && !page.row.live) {
-                    item { Text("(no output)", style = Mono, color = av.fgMuted) }
+                    item { Text("(no output)", style = Mono, color = palette.fgMuted) }
                 }
             }
         }
@@ -199,14 +206,14 @@ private fun EarlierPart(hub: Hub, chat: String, page: WorkPage, piece: Piece) {
 
 // What the search that opened this part looked for. Older pages load until it is there.
 @Composable
-private fun rememberFound(hub: Hub, page: WorkPage, piece: Piece): Found? {
+private fun rememberFound(hub: Hub, page: WorkPage, piece: Piece): FoundMessage? {
     val find = hub.findRequest.collectAsStateWithLifecycle().value?.takeIf { it.sub == page.row.id }
-    var found by remember(page.row.id) { mutableStateOf<Found?>(null) }
+    var found by remember(page.row.id) { mutableStateOf<FoundMessage?>(null) }
     LaunchedEffect(find, page.events) {
         if (find == null) return@LaunchedEffect
         if (page.earlier > 0 && hitBeforeLoaded(page.events, find.query, find.at)) return@LaunchedEffect piece.more()
         val hits = findInChat(page.events, find.query, find.at)
-        found = hits.getOrNull(findStart(page.events, hits, find.at))?.let { Found(it, find.query) }
+        found = hits.getOrNull(findStart(page.events, hits, find.at))?.let { FoundMessage(it, find.query) }
         hub.findRequest.value = null
     }
     return found

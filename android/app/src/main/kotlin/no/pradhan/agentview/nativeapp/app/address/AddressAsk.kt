@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.app.address
 
 import androidx.lifecycle.viewModelScope
+import io.github.anshuman13.tilework.SNACK_MS
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.MacOption
 import no.pradhan.agentview.nativeapp.app.Tab
@@ -14,7 +15,6 @@ import no.pradhan.agentview.nativeapp.app.macName
 import no.pradhan.agentview.nativeapp.app.macUrl
 import no.pradhan.agentview.nativeapp.app.push.sameAddress
 import no.pradhan.agentview.nativeapp.net.attempt
-import io.github.anshuman13.tilework.SNACK_MS
 
 // An address another app or a web link gave, as it came, and how far you are with it. `now` is the Mac in use.
 data class AddressAsk(val address: String, val now: String, val step: AddressStep = AddressStep.Ask)

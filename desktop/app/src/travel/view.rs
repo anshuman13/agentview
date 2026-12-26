@@ -10,10 +10,10 @@ use super::data::{PlanItem, Receipt, Trip};
 use super::rules;
 use super::{CONTEXT, FOLD, Sheet, Travel, notes_key, today};
 use crate::held::{ELSEWHERE, Unsaved};
+use crate::theme::Colors;
 use crate::theme::dialog::Dialog;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::{Theme, dialog, keys, kit, tokens};
 
 fn kind_icon(kind: &str) -> &'static str {
     match kind {
@@ -67,7 +67,7 @@ fn fold_head(id: &'static str, label: &'static str, open: bool, c: &Colors) -> S
         .flex()
         .items_center()
         .gap(tokens::SPACE_6)
-        .min_h(px(24.))
+        .min_h(tokens::H_TREE)
         .px(tokens::SPACE_4)
         .cursor_pointer()
         .text_size(tokens::TEXT_SMALL)
@@ -76,7 +76,7 @@ fn fold_head(id: &'static str, label: &'static str, open: bool, c: &Colors) -> S
         .hover(move |d| d.text_color(strong))
         .child(kit::icon(
             if open { "chevron-down" } else { "chevron-right" },
-            px(12.),
+            tokens::ICON_SMALL,
             c.fg_muted,
         ))
         .child(label)
@@ -138,7 +138,7 @@ impl Travel {
             .child(
                 div().flex().child(
                     kit::action("tv-back", back_label, "arrow-left", &c)
-                        .ml(px(-8.))
+                        .ml(-tokens::SPACE_8)
                         .on_click(cx.listener(|t, _, window, cx| t.back(window, cx))),
                 ),
             )
@@ -244,14 +244,18 @@ impl Travel {
             .py(tokens::SPACE_12)
             .cursor_pointer()
             .hover(|d| d.bg(c.card_hover))
-            .child(kit::tile(trip_icon(t), tone).size(px(36.)).rounded(px(9.)))
+            .child(
+                kit::tile(trip_icon(t), tone)
+                    .size(tokens::ROW_H)
+                    .rounded(tokens::RADIUS_PILL),
+            )
             .child(
                 div()
                     .flex()
                     .flex_col()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(2.))
+                    .gap(tokens::SPACE_2)
                     .child(
                         div()
                             .text_size(tokens::TEXT_HEADLINE)
@@ -275,7 +279,7 @@ impl Travel {
             .when(!f.state_text.is_empty(), |d| {
                 d.child(kit::pill(f.state_text.clone(), tone))
             })
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
             .on_click(cx.listener(move |t, _, window, cx| t.open_trip(id.clone(), window, cx)));
         kit::stop(card, &c, cx)
     }
@@ -331,7 +335,7 @@ impl Travel {
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(kit::group(kit::section("Upcoming", &c), upcoming))
             .when(!archived.is_empty(), |d| {
                 let head = fold_head("tv-archived", "Archived", open, &c).on_click(cx.listener(|t, _, _, cx| {
@@ -416,7 +420,7 @@ impl Travel {
                         div()
                             .w(px(52.))
                             .flex_none()
-                            .pt(px(6.))
+                            .pt(tokens::SPACE_6)
                             .text_right()
                             .text_size(tokens::TEXT_SMALL)
                             .font_weight(FontWeight::MEDIUM)
@@ -433,16 +437,16 @@ impl Travel {
                             .flex()
                             .flex_none()
                             .justify_center()
-                            .w(px(28.))
+                            .w(tokens::H_CONTROL)
                             .child(kit::tile(kind_icon(&i.kind), tone))
                             .when(n < last, |d| {
                                 d.child(
                                     div()
                                         .absolute()
-                                        .top(px(32.))
-                                        .bottom(px(-4.))
+                                        .top(tokens::SPACE_32)
+                                        .bottom(-tokens::SPACE_4)
                                         .left(px(13.5))
-                                        .w(px(1.))
+                                        .w(tokens::LINE)
                                         .bg(c.border_strong),
                                 )
                             }),
@@ -453,9 +457,9 @@ impl Travel {
                             .flex_col()
                             .flex_1()
                             .min_w_0()
-                            .min_h(px(36.))
+                            .min_h(tokens::H_HEADER)
                             .pb(tokens::SPACE_8)
-                            .child(div().pt(px(4.)).text_color(c.fg_strong).child(i.title.clone()))
+                            .child(div().pt(tokens::SPACE_4).text_color(c.fg_strong).child(i.title.clone()))
                             .children(Self::item_line(i, &c, cx)),
                     )
             })
@@ -479,7 +483,7 @@ impl Travel {
                 .cursor_pointer()
                 .hover(move |d| d.text_color(strong))
                 .child(code.clone())
-                .child(kit::icon("copy", px(12.), c.fg_muted))
+                .child(kit::icon("copy", tokens::ICON_SMALL, c.fg_muted))
                 .tip("Copy the booking code")
                 .on_click(cx.listener(move |t, _, _, cx| t.copy_code(&code, cx)))
         });
@@ -519,7 +523,7 @@ impl Travel {
             (
                 "Notes",
                 "note",
-                c.agent,
+                c.fg_muted,
                 if Unsaved::has(&notes_key(&trip.id), cx) {
                     "Not saved yet".into()
                 } else {
@@ -533,7 +537,7 @@ impl Travel {
                 .child(kit::tile(icon, tone))
                 .child(div().flex_1().text_color(c.fg_strong).child(sub))
                 .child(kit::meta(value, c.fg_muted))
-                .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+                .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
                 .on_click(cx.listener(move |t, _, window, cx| t.open_sub(sub, window, cx)))
                 .into_any_element()
         })
@@ -541,7 +545,7 @@ impl Travel {
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(self.itinerary_el(trip, cx))
             .child(kit::list(rows, kit::LEAD_INSET, &c))
     }
@@ -660,7 +664,7 @@ impl Travel {
         if !self.confirm {
             return None;
         }
-        let ask = kit::dialog(
+        let ask = dialog::dialog(
             "tv-delete",
             "Delete this trip?",
             "Its receipts and their files are deleted too.",

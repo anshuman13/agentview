@@ -173,3 +173,9 @@ fn the_menu_of_macs_has_the_one_in_use_first() {
     );
     assert_eq!(lines("http://localhost:7777", None), [line("This computer", "", true)]);
 }
+
+#[test]
+fn a_saved_look_that_no_theme_has_gives_ink() {
+    let id = |look: &str| Prefs::parse(&format!(r#"{{"look":"{look}"}}"#)).theme().id();
+    assert_eq!([id("teal"), id(""), id("mekk")], ["teal", "ink", "ink"]);
+}

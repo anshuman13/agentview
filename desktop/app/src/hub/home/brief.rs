@@ -8,7 +8,7 @@ use super::first::{Kind, Need, OFFLINE};
 use super::list::lined;
 use super::rules::{CHATS, Line, last_read, left, lines, nothing_waits, together};
 use super::today::{Today, span_of};
-use super::top::{Look, fault_words, foot, is_fault, plain, press, small, words};
+use super::top::{fault_words, foot, is_fault, plain, press, small, words};
 use super::trouble::CALENDAR;
 use super::{Home, OpenTask, View};
 use crate::hub::rows::meeting_title;
@@ -16,9 +16,11 @@ use crate::hub::tasks::actions::{Deed, due_patch};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::undo::Change;
 use crate::needs::Call;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::press::edged;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{at_hour, at_time, clock, day_start, now_ms};
+use tilework_gpui::Button;
 
 const HELLO: &str = "Good morning";
 const NOON: i8 = 12;
@@ -61,12 +63,12 @@ impl Home {
                 .mx(-kit::ROW_PAD)
                 .rounded(tokens::R_ROW)
                 .child(two_lines(l, &c))
-                .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+                .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
                 .on_click(cx.listener(move |h, _, window, cx| h.start(Some(card.clone()), window, cx)));
             lined(row, &c)
         });
         let rows: Vec<AnyElement> = rows.collect();
-        let start = press("home-start", "Start", Look::Filled, false, &c, cx, |h, window, cx| {
+        let start = press("home-start", "Start", Button::primary, false, cx, |h, window, cx| {
             h.start(None, window, cx);
         });
         let page = div()
@@ -90,18 +92,10 @@ impl Home {
     fn quiet_page(t: &Today, now: i64, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let meetings = t.all.iter().map(|m| (meeting_title(m), span_of(m).0));
-        let all = press(
-            "home-all",
-            "All of today",
-            Look::Outlined,
-            false,
-            &c,
-            cx,
-            |h, window, cx| {
-                h.start(None, window, cx);
-                h.show(View::Today, window, cx);
-            },
-        );
+        let all = press("home-all", "All of today", edged, false, cx, |h, window, cx| {
+            h.start(None, window, cx);
+            h.show(View::Today, window, cx);
+        });
         words(HELLO, nothing_waits(meetings, now), &c)
             .pt(tokens::SPACE_4)
             .child(foot([all]))
@@ -129,7 +123,7 @@ impl Home {
         };
         let act = self.setup.update(cx, |s, cx| s.act_quiet(&r, c, cx));
         let notice = kit::notice(c)
-            .child(kit::icon("error", px(16.), c.err))
+            .child(kit::icon("error", tokens::ICON_ROW, c.err))
             .child(div().flex_1().min_w(NOTICE_W).text_color(c.fg_strong).child(head))
             .child(act);
         let line = (!line.is_empty()).then(|| small(line, c.fg_muted).pt(tokens::SPACE_6));
@@ -181,15 +175,15 @@ impl Home {
         let title = task_title(r);
         let later = self.later("home-later", Vec::new(), title.clone(), vec![r.clone()], None, cx);
         let slot = l.slot.filter(|s| s.0 > now);
-        let look = if slot.is_some() { Look::Plain } else { Look::Filled };
+        let look = if slot.is_some() { Button::quiet } else { Button::primary };
         let row = r.clone();
-        let open = press("home-task", "Open", look, rests, c, cx, move |_, _, cx| {
+        let open = press("home-task", "Open", look, rests, cx, move |_, _, cx| {
             cx.emit(OpenTask(row.clone()));
         });
         let keep = slot.map(|(from, to)| {
             let (row, name) = (r.clone(), title.clone());
             let label = format!("Keep {} for it", clock(from));
-            press("home-keep", label, Look::Filled, rests, c, cx, move |h, _, cx| {
+            press("home-keep", label, Button::primary, rests, cx, move |h, _, cx| {
                 let patch = Value::Object(due_patch(Some(from), now_ms()));
                 let deed = Deed {
                     said: format!("{} to {} is kept for {name}", clock(from), clock(to)),
@@ -212,9 +206,8 @@ impl Home {
         let open = press(
             "home-chat",
             "Open the first",
-            Look::Filled,
+            Button::primary,
             rests,
-            c,
             cx,
             move |h, _, cx| {
                 h.needs.update(cx, |n, cx| n.open(&first, cx));
@@ -225,7 +218,7 @@ impl Home {
 }
 
 pub(super) fn hello(c: &Colors) -> Div {
-    kit::title(HELLO, c).pt(tokens::SPACE_4).pb(tokens::SPACE_8)
+    kit::item_title(HELLO, c).pt(tokens::SPACE_4).pb(tokens::SPACE_8)
 }
 
 fn chat_key(x: &Call) -> String {

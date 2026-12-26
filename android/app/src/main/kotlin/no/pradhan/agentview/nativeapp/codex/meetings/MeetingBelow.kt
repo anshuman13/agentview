@@ -13,6 +13,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.codex.DigestGroup
 import no.pradhan.agentview.nativeapp.codex.DigestLine
@@ -24,12 +28,8 @@ import no.pradhan.agentview.nativeapp.codex.meetingAskText
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.pinsOf
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import io.github.anshuman13.tilework.plural
 
 // What a meeting's page has under Show links, series and more, from what the last meetings left to the transcript.
 
@@ -65,7 +65,7 @@ internal fun LazyListScope.meetingBelow(c: MeetingCtx, v: MeetingView, scroll: M
     v.prep?.let { prepSections(c, it) }
     val pins = pinsOf(c.st.items, listOf(c.m))
     if (pins.isNotEmpty()) {
-        item(key = "pinned") { GroupHeading("Pinned") }
+        item(key = "pinned") { SectionHeader("Pinned") }
         item(key = "pins") { PinList(pins, c.ops) }
     }
     linkSection(linksOf(c.m))

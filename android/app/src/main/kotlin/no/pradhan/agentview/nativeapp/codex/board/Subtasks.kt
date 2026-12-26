@@ -15,13 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import no.pradhan.agentview.nativeapp.app.hub.Hub
 import io.github.anshuman13.tilework.IconBtn
 import io.github.anshuman13.tilework.Text
 import io.github.anshuman13.tilework.TextDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
 // The name of a list on the page of a task or a project, with its plus.
@@ -31,9 +31,9 @@ internal fun ListHead(label: String, add: String, onAdd: (() -> Unit)?) = Row(
         .heightIn(min = Tokens.touch),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    Text(label, Modifier.semantics { heading() }, style = Type.subheadline, color = av.fgMuted)
+    Text(label, Modifier.semantics { heading() }, style = Type.subheadline, color = palette.fgMuted)
     Box(Modifier.weight(1f))
-    if (onAdd != null) IconBtn("add", add, onAdd, tint = av.fg)
+    if (onAdd != null) IconBtn("add", add, onAdd, tint = palette.fg)
 }
 
 // The subtasks on the page of their task.

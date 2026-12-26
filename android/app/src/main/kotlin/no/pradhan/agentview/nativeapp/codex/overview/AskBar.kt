@@ -18,6 +18,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.flow.update
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
@@ -47,19 +60,6 @@ import no.pradhan.agentview.nativeapp.codex.thread.jobTitle
 import no.pradhan.agentview.nativeapp.codex.thread.nextPick
 import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
 import no.pradhan.agentview.nativeapp.codex.thread.waitingJob
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.Group
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import io.github.anshuman13.tilework.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 private const val MAX_LINES = 4
@@ -222,7 +222,7 @@ private fun NotSent(hub: Hub, text: String, onRetry: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Not sent: $why", Modifier.weight(1f), style = Type.subheadline, color = av.err)
+        Text("Not sent: $why", Modifier.weight(1f), style = Type.subheadline, color = palette.err)
         Button("Retry", onRetry, size = ButtonSize.Sm)
     }
 }
@@ -241,7 +241,7 @@ private fun AskChips(label: String, onMode: () -> Unit, hint: String, read: @Com
     ) {
         Chip(label, onMode)
         read()
-        if (hint.isNotEmpty()) Text(hint, Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
+        if (hint.isNotEmpty()) Text(hint, Modifier.weight(1f), style = Type.subheadline, color = palette.fgMuted)
     }
 }
 

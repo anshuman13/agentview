@@ -20,6 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.MESSAGE_AGENT
@@ -58,17 +66,9 @@ import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.BuildTask
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.RingState
-import io.github.anshuman13.tilework.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.StateRing
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The page of a task while it is built and after: its text, what goes on, its own screens, how it is checked and what
 // comes before it. A check or review has the same page with what it found.
@@ -93,7 +93,7 @@ internal fun TaskBody(page: BuildPage, build: EngineBuild, n: Int, modifier: Mod
     val needs = work.needs?.text?.takeIf { free }
     val inset = Modifier.padding(horizontal = Tokens.listPad)
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
-        item(key = "name") { PageText(row.name, Type.title, av.fgStrong) }
+        item(key = "name") { PageText(row.name, Type.title, palette.fgStrong) }
         if (free && back.isEmpty()) item(key = "now") { Now(page, row, work) }
         if (text.isNotEmpty()) item(key = "text") { Markdown(text, inset.padding(vertical = Tokens.sp2)) }
         if (needs != null) item(key = "needs") { PageText(needs) }
@@ -133,7 +133,9 @@ private fun NowLine(row: WorkRow, onOpen: (() -> Unit)?) {
     val open = if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = "Open its chat", onClick = onOpen)
     Row(
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).fillMaxWidth()
-            .heightIn(min = Tokens.touch).clip(shape).background(av.raised).border(Tokens.hairline, av.border, shape)
+            .heightIn(
+                min = Tokens.touch
+            ).clip(shape).background(palette.raised).border(Tokens.hairline, palette.border, shape)
             .then(open)
             .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
@@ -141,8 +143,8 @@ private fun NowLine(row: WorkRow, onOpen: (() -> Unit)?) {
     ) {
         // The word beside it says the same.
         WorkMark(row.mark, Modifier.clearAndSetSemantics {})
-        Text(row.word.orEmpty(), Modifier.weight(1f), style = Type.body, color = av.fg)
-        if (onOpen != null) AvIcon("chevron-right", null, Tokens.icon, tint = av.fgMuted)
+        Text(row.word.orEmpty(), Modifier.weight(1f), style = Type.body, color = palette.fg)
+        if (onOpen != null) TileworkIcon("chevron-right", null, Tokens.icon, tint = palette.fgMuted)
     }
 }
 

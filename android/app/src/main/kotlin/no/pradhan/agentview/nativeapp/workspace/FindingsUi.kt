@@ -9,6 +9,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.fixFinding
 import no.pradhan.agentview.nativeapp.app.hub.leaveFinding
@@ -20,21 +33,8 @@ import no.pradhan.agentview.nativeapp.chat.findings.openFindings
 import no.pradhan.agentview.nativeapp.chat.findings.weightWord
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.ReviewFindings
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -56,7 +56,7 @@ fun rememberFindings(hub: Hub, target: String): ReadFindings {
 @Composable
 fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
     val read = rememberFindings(hub, target)
-    if (read.review != null || read.failed) GroupHeading("Findings")
+    if (read.review != null || read.failed) SectionHeader("Findings")
     when {
         read.review != null -> {
             if (read.failed) MoreRow("Not updated, try again", read.retry, start = Tokens.listPad)
@@ -71,14 +71,14 @@ private fun FindingList(hub: Hub, review: ReviewFindings, onOpen: ((Finding) -> 
     val chat = hub.pageChat
     var shown by remember(review.repo, review.target) { mutableStateOf<Finding?>(null) }
     val open = review.findings
-    if (open.isEmpty()) return Hint(noFindings(review.done))
+    if (open.isEmpty()) return HintLine(noFindings(review.done))
     val fix = { f: Finding? -> hub.fixFinding(chat, review, f) { ok -> if (ok) hub.showChat(chat) } }
         .takeIf { !hub.readOnly }
     open.take(FEW).forEach { f ->
         val swipes = fix?.let {
             listOf(
-                RowSwipe("Fix", "sparkle") { fix(f) },
-                RowSwipe("Leave", "close") { hub.leaveFinding(chat, review, f) }
+                SwipeAction("Fix", "sparkle") { fix(f) },
+                SwipeAction("Leave", "close") { hub.leaveFinding(chat, review, f) }
             )
         }.orEmpty()
         key(findingKey(f)) { FindingRow(f, swipes) { shown = f } }
@@ -98,7 +98,7 @@ private fun FindingList(hub: Hub, review: ReviewFindings, onOpen: ((Finding) -> 
 
 // A finding with its file and weight. A swipe right is the first of `swipes` when there are two.
 @Composable
-internal fun FindingRow(f: Finding, swipes: List<RowSwipe>, onClick: () -> Unit) = ItemRow(
+internal fun FindingRow(f: Finding, swipes: List<SwipeAction>, onClick: () -> Unit) = ItemRow(
     f.summary,
     onClick,
     RowLead.None,
@@ -110,9 +110,9 @@ internal fun FindingRow(f: Finding, swipes: List<RowSwipe>, onClick: () -> Unit)
     } else {
         { close ->
             swipes.forEach { s ->
-                MenuItem(s.label, s.icon, {
+                MenuItem(s.label, s.icon.orEmpty(), {
                     close()
-                    s.run()
+                    s.onSwipe()
                 })
             }
         }
@@ -123,11 +123,11 @@ internal fun FindingRow(f: Finding, swipes: List<RowSwipe>, onClick: () -> Unit)
 private fun FindingSheet(f: Finding, onDismiss: () -> Unit, onFix: (() -> Unit)?, onOpen: (() -> Unit)?) =
     Sheet(onDismiss, "Finding", padded = false, full = false) {
         val edge = Modifier.padding(horizontal = Tokens.listPad)
-        Text(f.summary, edge, style = Type.body, color = av.fg)
+        Text(f.summary, edge, style = Type.body, color = palette.fg)
         f.failure?.takeIf { it.isNotBlank() }?.let {
-            Text(it, edge.padding(top = Tokens.sp4), style = Type.subheadline, color = av.fgMuted)
+            Text(it, edge.padding(top = Tokens.sp4), style = Type.subheadline, color = palette.fgMuted)
         }
-        Text("${f.file}:${f.line}", edge.padding(top = Tokens.sp4), style = Type.subheadline, color = av.fgMuted)
+        Text("${f.file}:${f.line}", edge.padding(top = Tokens.sp4), style = Type.subheadline, color = palette.fgMuted)
         ButtonRow(Modifier.padding(top = Tokens.sp8)) {
             if (onOpen != null) {
                 Button("Open file", {

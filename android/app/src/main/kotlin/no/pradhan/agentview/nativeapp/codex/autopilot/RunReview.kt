@@ -8,19 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.runDiff
-import no.pradhan.agentview.nativeapp.app.hub.runReview
-import no.pradhan.agentview.nativeapp.app.hub.track
-import no.pradhan.agentview.nativeapp.net.ChatRun
 import io.github.anshuman13.tilework.Badge
 import io.github.anshuman13.tilework.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ConfirmDialog
 import io.github.anshuman13.tilework.Group
 import io.github.anshuman13.tilework.Hairline
 import io.github.anshuman13.tilework.ListRow
@@ -29,13 +22,20 @@ import io.github.anshuman13.tilework.MenuSeparator
 import io.github.anshuman13.tilework.MoreButton
 import io.github.anshuman13.tilework.MoreRow
 import io.github.anshuman13.tilework.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
+import io.github.anshuman13.tilework.Sheet
 import io.github.anshuman13.tilework.Text
 import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.runDiff
+import no.pradhan.agentview.nativeapp.app.hub.runReview
+import no.pradhan.agentview.nativeapp.app.hub.track
+import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.DiffFiles
 
@@ -123,13 +123,13 @@ fun RunReview(hub: Hub, run: ChatRun) {
                 )
                 hub.runReview("approve", run.id, "Could not open the PR") { approving = false }
             },
-            danger = false,
+            danger = false
         ) { asking = null }
         "discard" -> ConfirmDialog(
             "Discard this run?",
             "The worktree and its branch are deleted.",
             "Discard",
-            { hub.runReview("discard", run.id, "Could not discard the run") },
+            { hub.runReview("discard", run.id, "Could not discard the run") }
         ) { asking = null }
     }
     if (revising) {
@@ -161,7 +161,7 @@ private fun ReviseSheet(send: (String, (Boolean) -> Unit) -> Unit, onDismiss: ()
                 "Could not send the note. Your note is still here.",
                 Modifier.padding(top = Tokens.sp4),
                 style = Type.meta,
-                color = av.err
+                color = palette.err
             )
         }
         Button(

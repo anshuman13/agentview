@@ -34,7 +34,7 @@ use crate::protocol::{
 use crate::shell::wake::{self, Every, Scope, Ticking};
 use crate::sidebar::Page;
 use crate::store::{Changed, Chats, Store, merge_tail};
-use crate::theme::rest::Rest;
+use crate::theme::Rest;
 use crate::time::now_ms;
 use pictures::Pictures;
 use rules::{Entry, Pick};

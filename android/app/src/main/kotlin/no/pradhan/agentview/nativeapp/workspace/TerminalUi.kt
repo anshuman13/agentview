@@ -31,29 +31,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.colors.TileworkColors
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.newTerminal
 import no.pradhan.agentview.nativeapp.app.hub.terminals
 import no.pradhan.agentview.nativeapp.app.hub.write
 import no.pradhan.agentview.nativeapp.net.LiveSocket
 import no.pradhan.agentview.nativeapp.net.enc
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.Divider
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.LoadState
-import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -77,7 +78,7 @@ fun TerminalScreen(hub: Hub, onBack: () -> Unit) {
     val id = tabs.firstOrNull { it.id == active }?.id ?: tabs.lastOrNull()?.id
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Terminal", onBack) { IconBtn("refresh", "Refresh", reload) }
+        PageHeader("Terminal", onBack = onBack) { IconBtn("refresh", "Refresh", reload) }
         if (tabs.size > 1) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(
@@ -159,7 +160,7 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
     fun send(data: String) { if (hub.writes.allowed()) socket.send(termInput(data)) }
 
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth().background(av.containerLow)) {
+        Box(Modifier.weight(1f).fillMaxWidth().background(palette.containerLow)) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = Tokens.sp4), state = list) {
                 itemsIndexed(
                     lines,
@@ -170,13 +171,13 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
                         termText(l),
                         Modifier.horizontalScroll(scroll),
                         style = TermMono,
-                        color = av.fg,
+                        color = palette.fg,
                         softWrap = false
                     )
                 }
             }
         }
-        Divider(color = av.border, thickness = Tokens.hairline)
+        Divider(color = palette.border, thickness = Tokens.hairline)
         Row(
             Modifier.fillMaxWidth().horizontalScroll(
                 rememberScrollState()
@@ -207,7 +208,7 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
     }
 }
 
-internal fun termColors(c: AvColors): List<Color> = listOf(
+internal fun termColors(c: TileworkColors): List<Color> = listOf(
     c.ansi0, c.ansi1, c.ansi2, c.ansi3, c.ansi4, c.ansi5, c.ansi6, c.ansi7,
     c.ansi8, c.ansi9, c.ansi10, c.ansi11, c.ansi12, c.ansi13, c.ansi14, c.ansi15,
 )
@@ -215,11 +216,12 @@ internal fun termColors(c: AvColors): List<Color> = listOf(
 @Composable
 private fun termText(l: TermLine): AnnotatedString {
     if (l.runs.isEmpty()) return AnnotatedString(l.text)
-    val colors = termColors(av)
+    val colors = termColors(palette)
     return buildAnnotatedString {
         append(l.text)
         for (r in l.runs) if (r.end <= l.text.length) addStyle(SpanStyle(color = colors[r.color]), r.start, r.end)
     }
 }
 
-private val TermMono = Mono.copy(fontSize = Tokens.fsSm, lineHeight = Tokens.lineSm)
+private val TermMono: TextStyle
+    @Composable get() = Mono.copy(fontSize = Tokens.fsSm, lineHeight = Tokens.lineSm)

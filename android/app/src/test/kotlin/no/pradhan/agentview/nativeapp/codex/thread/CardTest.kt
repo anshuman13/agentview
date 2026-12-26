@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.thread
 
 import androidx.compose.runtime.mutableStateOf
+import io.github.anshuman13.tilework.ButtonVariant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -38,7 +39,6 @@ import no.pradhan.agentview.nativeapp.net.FakeKv
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.sessions.RowAsk
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -14,18 +14,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Checkbox
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.togglePick
-import io.github.anshuman13.tilework.Checkbox
-import io.github.anshuman13.tilework.Panel
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.plural
 
 // The actions of a meeting that is over. Choose turns those that are no task yet into boxes to tick.
 @Composable
@@ -62,8 +62,8 @@ internal fun AddedView(added: Added, st: CodexState, profile: String?, does: Car
     Panel {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Added ${plural(added.tasks.size, "task")}", style = Type.headline, color = av.fg)
-                Text(meetingTitle(meeting), style = Type.meta, color = av.fgMuted)
+                Text("Added ${plural(added.tasks.size, "task")}", style = Type.headline, color = palette.fg)
+                Text(meetingTitle(meeting), style = Type.meta, color = palette.fgMuted)
             }
             if (open.isNotEmpty()) TextAction("Undo") { does.undoAdded(added, open) }
         }

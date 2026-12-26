@@ -1,10 +1,5 @@
 package no.pradhan.agentview.nativeapp.ui
 
-import io.github.anshuman13.tilework.Spinner
-import io.github.anshuman13.tilework.WorkArc
-import io.github.anshuman13.tilework.rememberBeat
-import io.github.anshuman13.tilework.rememberCopyText
-
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -24,7 +19,7 @@ class UiRulesTest {
         fails(
             "Text coloured fgFaint",
             lines().filter {
-                Regex("""\bText\(""").containsMatchIn(it.third) && it.third.contains("color = av.fgFaint")
+                Regex("""\bText\(""").containsMatchIn(it.third) && it.third.contains("color = palette.fgFaint")
             }
         )
     }
@@ -48,12 +43,12 @@ class UiRulesTest {
     }
 
     // Work going on shows with WorkArc, which turns, or with WorkDots or StatusDot, which change once a second
-    // (rememberBeat). Besides WorkArc only voice and the spinner of a short load draw every frame.
+    // (rememberBeat). Besides those only voice draws every frame.
     private val everyFrame = Regex(
         """\b(?:rememberInfiniteTransition|infiniteRepeatable|InfiniteTransition|withInfiniteAnimationFrame\w*|""" +
             """CircularProgressIndicator|Spinner)\b"""
     )
-    private val mayDrawEveryFrame = setOf("Badges.kt", "Voice.kt", "Data.kt", "Components.kt", "Composer.kt")
+    private val mayDrawEveryFrame = setOf("Voice.kt")
 
     // A progress bar without a value moves for ever.
     private val barWithoutValue = Regex("""\bLinearProgressIndicator\((?!\s*\{)""")

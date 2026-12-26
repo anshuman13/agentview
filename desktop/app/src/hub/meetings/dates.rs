@@ -8,8 +8,9 @@ use jiff::tz::TimeZone;
 
 use super::find::long_day;
 use crate::hub::tasks::date::{self, Down, Leave, Left, Right, Take, Up};
-use crate::theme::{Theme, dialog, kit, tokens};
+use crate::theme::{Theme, kit, tokens};
 use crate::time::{local, now_ms};
+use tilework_gpui::{Button, Modal};
 
 // The first and the last day as local midnights, or None when it was left.
 pub struct Dated(pub Option<(i64, i64)>);
@@ -114,7 +115,7 @@ impl DatesDialog {
 }
 
 impl Render for DatesDialog {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let title = self.first.map_or_else(
             || "Choose the first day".to_string(),
@@ -129,24 +130,9 @@ impl Render for DatesDialog {
         ];
         let head = date::month_bar(self.month, arrows, &c);
         let grid = date::grid(self.month, |day, cell| self.day_el(day, cell, cx), &c);
-        let cancel = kit::button("dates-cancel", "Cancel", &c)
-            .on_click(cx.listener(|t, _, window, cx| t.close(None, window, cx)));
-        let card = dialog::card(&c)
-            .on_mouse_down_out(cx.listener(|t, _, window, cx| t.close(None, window, cx)))
-            .child(
-                div()
-                    .px(tokens::SPACE_8)
-                    .pb(tokens::SPACE_8)
-                    .text_size(tokens::TEXT_TITLE)
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child(title),
-            )
-            .child(head)
-            .child(grid)
-            .child(div().flex().justify_end().pt(tokens::SPACE_8).child(cancel));
-        let layer = div()
-            .id("meeting-dates")
+        let close = cx.listener(|t, _, window, cx| t.close(None, window, cx));
+        let cancel = cx.listener(|t, _, window, cx| t.close(None, window, cx));
+        let body = div()
             .key_context(date::CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(|t, _: &Left, _, cx| t.step(-1, cx)))
@@ -158,7 +144,12 @@ impl Render for DatesDialog {
                     t.press(day, window, cx);
                 }
             }))
-            .on_action(cx.listener(|t, _: &Leave, window, cx| t.close(None, window, cx)));
-        dialog::over(layer, card, window, &c)
+            .on_action(cx.listener(|t, _: &Leave, window, cx| t.close(None, window, cx)))
+            .child(head)
+            .child(grid);
+        Modal::new("meeting-dates", title, close)
+            .focus(&self.focus)
+            .child(body)
+            .button(Button::new("dates-cancel", "Cancel").on_click(cancel))
     }
 }

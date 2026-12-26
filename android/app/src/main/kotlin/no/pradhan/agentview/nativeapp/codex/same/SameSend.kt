@@ -1,13 +1,13 @@
 package no.pradhan.agentview.nativeapp.codex.same
 
 import androidx.compose.runtime.mutableStateMapOf
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SendWait
 import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
-import io.github.anshuman13.tilework.plural
 
 // Sends one reply to everybody who is ticked, each in their own thread. Undo stops all of them for the usual seconds.
 class SameSend(private val wait: SendWait, private val replies: ReplyOps, private val store: CodexStore) {

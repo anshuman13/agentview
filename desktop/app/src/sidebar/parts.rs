@@ -5,19 +5,19 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::RowState;
+use crate::theme::kit;
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::{self, Colors};
-use crate::theme::{icons, kit};
+use crate::theme::{Colors, tokens};
 use crate::time::{now_ms, stamp};
 
 // The left and right inset of titles, section headers and rows.
-pub const INSET: Pixels = px(12.);
+pub const INSET: Pixels = tokens::SPACE_12;
 
 // How far the fill of a chat or project row stays from the sidebar's edges.
-pub const ROW_INSET: Pixels = px(8.);
+pub const ROW_INSET: Pixels = tokens::SPACE_8;
 
 // The first line of a chat's row, which with the row's padding makes 32px.
-pub const CHAT_LINE: Pixels = px(24.);
+pub const CHAT_LINE: Pixels = tokens::H_TREE;
 
 // A chat's row, its fill inset and rounded, in the group its hover-only button follows; `left` is where its content starts from the sidebar's edge.
 pub fn chat_row(id: impl Into<ElementId>, left: Pixels, gap: Pixels) -> Stateful<Div> {
@@ -41,7 +41,7 @@ pub fn chat_state(id: &str, state: Option<RowState>, since: f64, c: &Colors) -> 
         .flex()
         .flex_none()
         .items_center()
-        .w(px(16.))
+        .w(tokens::ICON_ROW)
         .h(CHAT_LINE);
     match state.filter(|s| *s != RowState::Later) {
         Some(state) => {
@@ -55,12 +55,12 @@ pub fn chat_state(id: &str, state: Option<RowState>, since: f64, c: &Colors) -> 
 
 pub fn sign(state: RowState, c: &Colors) -> Svg {
     let (name, color) = match state {
-        RowState::Running => ("sign-work", c.needs),
-        RowState::Needs | RowState::Later => ("sign-needs", c.needs),
-        RowState::Failed => ("sign-stopped", c.err),
-        RowState::Finished => ("sign-new", c.fg),
+        RowState::Running => ("mark-working", c.modified),
+        RowState::Needs | RowState::Later => ("mark-question", c.modified),
+        RowState::Failed => ("mark-failed", c.err),
+        RowState::Finished => ("mark-dot", c.fg),
     };
-    icon(name, px(16.), color)
+    icon(name, tokens::ICON_ROW, color)
 }
 
 // A chat's title in one line, and under it what it does while it runs or waits.
@@ -75,7 +75,7 @@ pub fn chat_lines(title: impl IntoElement, doing: Option<String>, c: &Colors) ->
 pub fn doing_line(line: String, c: &Colors) -> Stateful<Div> {
     kit::cut(line)
         .text_size(tokens::TEXT_META)
-        .line_height(px(16.))
+        .line_height(tokens::LINE_SMALL)
         .text_color(c.fg_muted)
 }
 
@@ -86,7 +86,7 @@ pub fn answer_now(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
         .id(id)
         .flex_none()
         .text_size(tokens::TEXT_META)
-        .line_height(px(16.))
+        .line_height(tokens::LINE_SMALL)
         .text_color(c.fg)
         .cursor_pointer()
         .hover(move |d| d.text_color(strong))
@@ -111,7 +111,7 @@ pub fn chat_time(when: String, c: &Colors) -> Div {
 }
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
-    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+    kit::icon(name, size, color)
 }
 
 // A 22px icon button.
@@ -122,7 +122,7 @@ pub fn act(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> {
 
 // The icon button while it cannot be used.
 pub fn act_off(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> {
-    act_still(id, name, c).opacity(0.4)
+    act_still(id, name, c).opacity(tokens::OFF)
 }
 
 fn act_still(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> {
@@ -132,9 +132,9 @@ fn act_still(id: impl Into<ElementId>, name: &str, c: &Colors) -> Stateful<Div> 
         .flex_none()
         .items_center()
         .justify_center()
-        .size(px(22.))
+        .size(tokens::H_TREE)
         .rounded(tokens::R_ROW)
-        .child(icon(name, px(16.), c.fg_muted))
+        .child(icon(name, tokens::ICON_ROW, c.fg_muted))
 }
 
 // The pane's title row.
@@ -166,7 +166,7 @@ pub fn search(input: &Entity<InputState>, c: &Colors) -> Div {
         .px(tokens::SPACE_8)
         .gap(tokens::SPACE_2)
         .rounded(tokens::R_CONTROL)
-        .child(icon("search", px(14.), c.fg_muted))
+        .child(icon("search", tokens::ICON, c.fg_muted))
         .child(
             div()
                 .flex_1()
@@ -181,10 +181,10 @@ pub fn count_pill(n: usize, c: &Colors) -> Div {
         .flex_none()
         .items_center()
         .justify_center()
-        .min_w(px(18.))
-        .h(px(18.))
+        .min_w(tokens::MARK)
+        .h(tokens::LINE_SMALL)
         .px(tokens::SPACE_6)
-        .rounded(px(9.))
+        .rounded(tokens::RADIUS_PILL)
         .bg(c.list_selected)
         .text_size(tokens::TEXT_META)
         .font_weight(FontWeight::NORMAL)
@@ -207,8 +207,11 @@ pub fn section(id: impl Into<ElementId>, label: &str, open: Option<bool>, c: &Co
         .font_weight(FontWeight::MEDIUM)
         .text_color(c.fg)
         .when_some(open, |d, o| {
-            d.cursor_pointer()
-                .child(icon(if o { "chevron-down" } else { "chevron-right" }, px(16.), c.fg))
+            d.cursor_pointer().child(icon(
+                if o { "chevron-down" } else { "chevron-right" },
+                tokens::ICON_ROW,
+                c.fg,
+            ))
         })
         .child(div().flex_1().min_w_0().child(label.to_uppercase()))
 }
@@ -220,7 +223,7 @@ pub fn heading(label: &'static str, c: &Colors) -> Div {
         .flex_none()
         .items_center()
         .gap(tokens::SPACE_4)
-        .h(px(32.))
+        .h(tokens::H_LIST)
         .mt(tokens::SPACE_8)
         .pl(INSET)
         .pr(tokens::SPACE_8)
@@ -236,8 +239,8 @@ pub fn link(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors
         .id(id)
         .flex_none()
         .mx(ROW_INSET)
-        .py(px(5.))
-        .pl(INSET - ROW_INSET + px(24.))
+        .py(tokens::SPACE_6)
+        .pl(INSET - ROW_INSET + tokens::SPACE_24)
         .pr(INSET - ROW_INSET)
         .rounded(tokens::R_CONTROL)
         .text_color(c.fg_muted)
@@ -253,11 +256,11 @@ pub fn nothing(text: &'static str, act: Stateful<Div>, c: &Colors) -> Div {
         .flex()
         .flex_col()
         .items_start()
-        .gap(px(22.))
+        .gap(tokens::SPACE_24)
         .px(tokens::SPACE_16)
         .py(tokens::SPACE_12)
         .text_size(tokens::TEXT_BODY)
-        .line_height(px(22.))
+        .line_height(tokens::LINE_READING)
         .text_color(c.fg_muted)
         .child(text)
         .child(act)
@@ -289,7 +292,7 @@ pub fn nav_row(
                 .font_weight(FontWeight::MEDIUM)
         })
         .when(!on, |d| d.text_color(c.fg).hover(move |d| d.bg(hover)))
-        .child(icon(name, px(16.), if on { c.accent } else { c.fg_muted }))
+        .child(icon(name, tokens::ICON_ROW, if on { c.accent } else { c.fg_muted }))
         .child(
             div()
                 .flex_1()

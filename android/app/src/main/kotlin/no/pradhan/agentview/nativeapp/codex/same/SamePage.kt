@@ -14,6 +14,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Checkbox
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.ReplyOps
@@ -22,19 +35,6 @@ import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.overview.askPlace
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.togglePick
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Checkbox
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.Panel
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import io.github.anshuman13.tilework.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 
 const val SAME_ROUTE = "same:"
 
@@ -50,7 +50,7 @@ internal fun SamePage(hub: Hub, st: CodexState, route: String, replies: ReplyOps
     val rows = going?.group ?: now
     if (rows == null) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader("One reply", onBack)
+            PageHeader("One reply", onBack = onBack)
             EmptyState("Nobody waits for this reply")
         }
         return
@@ -58,7 +58,7 @@ internal fun SamePage(hub: Hub, st: CodexState, route: String, replies: ReplyOps
     var left by rememberSaveable(route) { mutableStateOf(emptySet<String>()) }
     val ops = remember(hub, replies) { SameSend(hub.replies.wait, replies, hub.codex) }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(rows.group.same.name, onBack)
+        PageHeader(rows.group.same.name, onBack = onBack)
         LazyColumn(Modifier.weight(1f)) {
             item(key = "reply") { TheReply(rows.group.same) }
             if (going == null) {
@@ -91,10 +91,10 @@ private fun TheReply(same: SameAsk) = Column(
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8),
     verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
 ) {
-    Text(same.ask, style = Type.headline, color = av.fg)
+    Text(same.ask, style = Type.headline, color = palette.fg)
     Panel {
-        Text("Each of them gets this", style = Type.meta, color = av.fgMuted)
-        Text(same.reply, style = Type.body, color = av.fg)
+        Text("Each of them gets this", style = Type.meta, color = palette.fgMuted)
+        Text(same.reply, style = Type.body, color = palette.fg)
     }
 }
 
@@ -111,7 +111,7 @@ private fun PersonTick(r: Row, line: String, ticked: Boolean = false, onTick: ((
 
 @Composable
 private fun PersonSent(r: Row, step: Sending?) = ListRow(shortPerson(r), trailing = {
-    Text(sameState(step), style = Type.meta, color = if (step is Sending.Failed) av.err else av.fgMuted)
+    Text(sameState(step), style = Type.meta, color = if (step is Sending.Failed) palette.err else palette.fgMuted)
 })
 
 private fun failedOf(rows: List<Row>, hub: Hub) = rows.filter { hub.replies.wait.of(it.key) is Sending.Failed }
@@ -119,7 +119,7 @@ private fun failedOf(rows: List<Row>, hub: Hub) = rows.filter { hub.replies.wait
 @Composable
 private fun Stays(rows: List<Row>, hub: Hub) {
     val line = staysLine(failedOf(rows, hub).map(::shortPerson)) ?: return
-    Text(line, Modifier.padding(Tokens.listPad), style = Type.body, color = av.fgMuted)
+    Text(line, Modifier.padding(Tokens.listPad), style = Type.body, color = palette.fgMuted)
 }
 
 @Composable

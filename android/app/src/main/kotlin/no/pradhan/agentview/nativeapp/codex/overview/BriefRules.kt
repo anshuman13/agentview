@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
+import io.github.anshuman13.tilework.plural
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -14,7 +15,6 @@ import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import io.github.anshuman13.tilework.plural
 import java.time.Instant
 
 // The rules of the morning brief, which Mordin stores as one row for work and one for personal (docs/assistant.md). The

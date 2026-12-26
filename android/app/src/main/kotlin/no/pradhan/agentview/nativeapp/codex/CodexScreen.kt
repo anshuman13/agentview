@@ -24,6 +24,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PageTitle
+import io.github.anshuman13.tilework.PullToRefresh
+import io.github.anshuman13.tilework.SNACK_MS
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.keepScrollInside
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -128,23 +143,7 @@ import no.pradhan.agentview.nativeapp.codex.told.ToldPage
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.ops.CONNECTORS_URL
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.Group
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.LoadingText
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MoreButton
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PageHeading
-import io.github.anshuman13.tilework.PullToRefresh
-import io.github.anshuman13.tilework.keepScrollInside
-import io.github.anshuman13.tilework.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.openLink
 
 // What a Mordin screen shows and has open: a page, or a route of ExtraRoutes.kt.
@@ -242,12 +241,9 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
     nav.onRefresh = refresh
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
-        Box(Modifier.fillMaxSize().background(av.bg)) {
+        Box(Modifier.fillMaxSize().background(palette.bg)) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
-                if (!ownHeader(nav, st)) {
-                    CodexHeader(hub, st, nav, profile, filterKey, now)
-                }
-                if (!saysItself(nav, st)) SyncLine(st, now, refresh)
+                Top(hub, st, nav, filterKey, now)
                 PullToRefresh(refreshing, refresh, Modifier.weight(1f)) {
                     Box(if (nav.typed) Modifier.keepScrollInside() else Modifier) {
                         CodexBody(hub, st, nav, profile, now, actions, ops)
@@ -258,6 +254,13 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
         }
         CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing)
     }
+}
+
+// The header and the line about the sync, on the pages that do not have their own.
+@Composable
+private fun Top(hub: Hub, st: CodexState, nav: CodexNav, filterKey: String, now: Long) {
+    if (!ownHeader(nav, st)) CodexHeader(hub, st, nav, filterKey.takeIf { it != "all" }, filterKey, now)
+    if (!saysItself(nav, st)) SyncLine(st, now, nav.onRefresh)
 }
 
 private fun codexOps(hub: Hub): Pair<TaskActions, CodexOps> {
@@ -332,11 +335,11 @@ internal fun threadSaysOffline(st: CodexState) = st.loaded && st.error != null
 @Composable
 private fun PageLoading(nav: CodexNav, st: CodexState) = when {
     titledBelow(nav) -> Column(Modifier.fillMaxSize()) {
-        PageHeader("", nav.pop)
-        PageHeading(if (nav.route == OLD_ROUTE) WAITING else routeTitle(nav.extra.orEmpty(), st))
-        LoadingText()
+        PageHeader("", onBack = nav.pop)
+        PageTitle(if (nav.route == OLD_ROUTE) WAITING else routeTitle(nav.extra.orEmpty(), st))
+        Loading("Loading…", small = false)
     }
-    onThread(nav) || onTaskPages(nav) || onMeetingPages(nav) -> LoadingText()
+    onThread(nav) || onTaskPages(nav) || onMeetingPages(nav) -> Loading("Loading…", small = false)
     else -> Loading("Loading Mordin…")
 }
 
@@ -718,7 +721,7 @@ private fun CodexTopBar(
 ) {
     PageHeader(
         title,
-        back,
+        onBack = back,
         onMenu = onMenu,
         trailing = profileLabel
     ) {

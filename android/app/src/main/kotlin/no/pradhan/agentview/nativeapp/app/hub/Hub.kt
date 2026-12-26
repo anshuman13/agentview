@@ -8,6 +8,7 @@ import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import io.github.anshuman13.tilework.SNACK_MS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -108,7 +109,6 @@ import no.pradhan.agentview.nativeapp.sessions.all.ArchivedDeeds
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
-import io.github.anshuman13.tilework.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.TextSize
 import no.pradhan.agentview.nativeapp.ui.codeFontSize
 import no.pradhan.agentview.nativeapp.ui.codeWrap
@@ -406,7 +406,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val theme = MutableStateFlow(prefs.getString("theme", null) ?: "")
 
-    // A name in Looks, or empty for Mekk's own colours.
+    // The id of a theme of Tilework, or empty for the one Mekk opens in.
     val look = MutableStateFlow(prefs.getString("look", null) ?: "")
     val transcriptView = MutableStateFlow(prefs.getString("transcriptView", null) ?: "normal")
     val chatViews =

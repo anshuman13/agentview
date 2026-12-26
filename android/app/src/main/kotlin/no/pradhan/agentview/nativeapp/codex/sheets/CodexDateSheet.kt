@@ -19,15 +19,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayOfMonth
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -58,7 +58,7 @@ internal fun MonthDays(
             month.format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH)),
             Modifier.weight(1f).padding(start = Tokens.sp4),
             style = Type.headline,
-            color = av.fg
+            color = palette.fg
         )
         val earlier = past || month > YearMonth.from(today)
         IconBtn("chevron-left", "Previous month", { onMonth(month.minusMonths(1)) }, enabled = earlier)
@@ -66,7 +66,7 @@ internal fun MonthDays(
     }
     Row(Modifier.fillMaxWidth()) {
         listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-            Text(it, Modifier.weight(1f), style = Type.caption, color = av.fgMuted, textAlign = TextAlign.Center)
+            Text(it, Modifier.weight(1f), style = Type.caption, color = palette.fgMuted, textAlign = TextAlign.Center)
         }
     }
     monthCells(month).chunked(DAYS_PER_WEEK).forEach { week ->
@@ -82,7 +82,7 @@ internal fun MonthDays(
 
 @Composable
 private fun DayCell(day: LocalDate, on: Boolean, today: LocalDate, enabled: Boolean, onClick: () -> Unit) = Box(
-    Modifier.size(Tokens.touch).clip(CircleShape).background(if (on) av.primary else Color.Transparent)
+    Modifier.size(Tokens.touch).clip(CircleShape).background(if (on) palette.primary else Color.Transparent)
         .clickable(enabled = enabled, onClick = onClick).semantics {
             contentDescription = day.format(DAY_NAME)
             selected = on
@@ -93,9 +93,9 @@ private fun DayCell(day: LocalDate, on: Boolean, today: LocalDate, enabled: Bool
         "${day.dayOfMonth}",
         style = if (day == today) Type.headline else Type.body,
         color = when {
-            on -> av.onPrimary
-            day < today -> av.fgFaint
-            else -> av.fg
+            on -> palette.onPrimary
+            day < today -> palette.fgFaint
+            else -> palette.fg
         }
     )
 }

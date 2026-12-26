@@ -19,30 +19,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.ToastCard
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.Undoable
 import no.pradhan.agentview.nativeapp.chat.transcript.isMemoryIndex
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.sessions.segmentOf
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import io.github.anshuman13.tilework.MenuEntry
-import io.github.anshuman13.tilework.MoreButton
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.TextField
-import io.github.anshuman13.tilework.ToastCard
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 import no.pradhan.agentview.nativeapp.ui.select
@@ -171,7 +171,7 @@ private fun FileList(
     when {
         offline -> EmptyState(NEEDS_MAC, small = false)
         list == null && files.error.isEmpty() -> EmptyState("Loading files…")
-        list == null -> FailedState("Could not load the files", load, details = files.error, small = true)
+        list == null -> ErrorState("Could not load the files", small = true, raw = files.error, onRetry = load)
         else -> {
             if (list.isEmpty()) {
                 EmptyState(
@@ -191,7 +191,7 @@ private fun FileRows(list: List<MemoryFile>, folder: String, onOpen: (MemoryFile
     val (memory, rules) = list.partition { "/memory/" in it.path && !it.rules }
     (rules + memory).forEach { f ->
         ItemRow(memoryTitle(f, folder, list), { onOpen(f) }, RowLead.None, lined = true, trailing = {
-            AvIcon("chevron-right", null, Tokens.iconMd, tint = av.fgMuted)
+            TileworkIcon("chevron-right", null, Tokens.iconMd, tint = palette.fgMuted)
         })
     }
 }

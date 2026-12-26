@@ -1,33 +1,26 @@
 // The Source Control pane as the web draws it: the title row, the sync bar (branch, last fetch, Fetch, Pull, Push),
 // the commit box, then Staged Changes and Changes with hover actions and the status letter on each row.
+use std::rc::Rc;
+
 use crate::theme::kit::Tip as _;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Escape, Textarea};
-use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenuItem};
-use gpui_kit::component::{Disableable, Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::rules::{self, Next, SUBJECT_MAX, Stopped};
 use super::{AskRun, CONTEXT, Changes, Draft, Keys, NextChange, OpenDiff, PreviousChange, ShowHistory, StepDiff};
 use crate::net::GitFile;
 use crate::sidebar::parts;
+use crate::theme::Colors;
 use crate::theme::dialog::Dialog;
 use crate::theme::in_view::rows_in_view;
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, file_icon, icons, kit, tokens};
+use crate::theme::menu::{self, Entry};
+use crate::theme::{Theme, dialog, file_icon, kit, tokens};
 use crate::workspace::files::OpenFile;
 
 fn icon(name: &str, color: Hsla) -> Svg {
-    svg()
-        .path(icons::path(name))
-        .size(px(16.))
-        .flex_none()
-        .text_color(color)
-}
-
-fn codicon(name: &str) -> Icon {
-    Icon::empty().path(icons::path(name))
+    kit::icon(name, tokens::ICON_ROW, color)
 }
 
 // A 22px icon button; `on` false greys it out and drops the click.
@@ -49,16 +42,6 @@ fn tone(letter: &str, c: &Colors) -> Hsla {
     }
 }
 
-// Amend's entry in the menu, whose tooltip says why it is off.
-fn amend_item(why: Option<&'static str>) -> PopupMenuItem {
-    let Some(why) = why else {
-        return kit::menu_item("Amend Last Commit", "A", false);
-    };
-    PopupMenuItem::element(move |_, cx| kit::menu_row("Amend Last Commit", "A", cx).id("scm-amend").tip(why))
-        .accessibility_label("Amend Last Commit")
-        .disabled(true)
-}
-
 impl Changes {
     fn title_row(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let me = cx.entity().downgrade();
@@ -74,47 +57,34 @@ impl Changes {
                     .tip("Refresh")
                     .on_click(cx.listener(|ch, _, _, cx| ch.refresh(cx))),
             )
-            .child(
-                Button::new("scm-more")
-                    .icon(codicon("ellipsis"))
-                    .tooltip("More")
-                    .ghost()
-                    .xsmall()
-                    .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                        let run = |item: PopupMenuItem, run: fn(&mut Changes, &mut Context<Changes>)| {
-                            let me = me.clone();
-                            item.on_click(move |_, _, cx| {
-                                let _ = me.update(cx, run);
-                            })
-                        };
-                        let item = |label: &'static str, key: &'static str, act| {
-                            run(kit::menu_item(label, key, false).disabled(!idle), act)
-                        };
-                        let amends = amend_item(why);
-                        let amends = if !idle || !has_head || halted {
-                            amends.disabled(true)
+            .child(menu::more_small("scm-more", {
+                let entry =
+                    |label: &'static str, key: &'static str, on: bool, act: fn(&mut Changes, &mut Context<Changes>)| {
+                        let me = me.clone();
+                        Entry::new(label, "", move |_, cx| {
+                            let _ = me.update(cx, act);
+                        })
+                        .note(key)
+                        .disabled(!on)
+                    };
+                let amends = idle && has_head && !halted && why.is_none();
+                vec![
+                    entry("View History", "H", idle, |_, cx| cx.emit(ShowHistory)),
+                    entry("Fetch", "", idle, Changes::fetch_remote).apart(),
+                    entry("Pull", "U", idle && !halted, Changes::pull),
+                    entry("Push", "P", idle && !halted, Changes::push),
+                    entry("Amend Last Commit", "A", amends, |ch, cx| {
+                        if ch.amend.is_some() {
+                            ch.end_amend(cx);
                         } else {
-                            amends
-                        };
-                        m.min_w(px(180.))
-                            .item(item("View History", "H", |_, cx| cx.emit(ShowHistory)))
-                            .separator()
-                            .item(item("Fetch", "", Changes::fetch_remote))
-                            .item(item("Pull", "U", Changes::pull).disabled(!idle || halted))
-                            .item(item("Push", "P", Changes::push).disabled(!idle || halted))
-                            .separator()
-                            .item(
-                                run(amends, |ch, cx| {
-                                    if ch.amend.is_some() {
-                                        ch.end_amend(cx);
-                                    } else {
-                                        ch.start_amend(cx);
-                                    }
-                                })
-                                .checked(amend),
-                            )
-                    }),
-            )
+                            ch.start_amend(cx);
+                        }
+                    })
+                    .apart()
+                    .on(amend)
+                    .about(why.unwrap_or_default()),
+                ]
+            }))
     }
 
     fn sync_bar(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -142,7 +112,7 @@ impl Changes {
                 .items_center()
                 .child(
                     act(id, if running { "loading" } else { name }, idle, c)
-                        .size(px(26.))
+                        .size(tokens::H_CONTROL)
                         .tip(tip)
                         .when(idle, |d| d.on_click(cx.listener(move |ch, _, _, cx| run(ch, cx)))),
                 )
@@ -160,7 +130,7 @@ impl Changes {
             .flex()
             .flex_none()
             .items_center()
-            .h(px(26.))
+            .h(tokens::H_CONTROL)
             .pl(tokens::SPACE_12 - tokens::SPACE_2)
             .pr(tokens::SPACE_8)
             .gap(tokens::SPACE_2)
@@ -171,7 +141,7 @@ impl Changes {
                     .flex_none()
                     .items_center()
                     .gap(tokens::SPACE_4)
-                    .h(px(22.))
+                    .h(tokens::H_PILL)
                     .px(tokens::SPACE_2)
                     .rounded(tokens::R_CONTROL)
                     .cursor_pointer()
@@ -207,15 +177,14 @@ impl Changes {
             .rounded(tokens::R_CONTROL)
             .border_1()
             .border_color(c.border_card)
-            .pl(px(5.))
+            .pl(tokens::SPACE_6)
             .pr(tokens::SPACE_24)
-            .py(px(3.))
+            .py(tokens::SPACE_4)
             .child(
                 Textarea::new(&self.message)
                     .appearance(false)
-                    .xsmall()
                     .text_size(tokens::TEXT_BODY)
-                    .line_height(px(20.)),
+                    .line_height(tokens::LINE_BODY),
             )
             .child(
                 div().absolute().top(tokens::SPACE_2).right(tokens::SPACE_2).child(
@@ -242,65 +211,28 @@ impl Changes {
                         .child(format!("{count}/{SUBJECT_MAX}")),
                 )
             });
-        let (fill, ink) = if can_commit {
-            (c.primary, c.on_primary)
+        let (push, sync) = if amend {
+            ("Amend & Push", "Amend & Sync")
         } else {
-            (c.list_selected, c.fg_muted)
+            ("Commit & Push", "Commit & Sync")
         };
-        let button = div()
-            .flex()
-            .h(px(28.))
-            .rounded(tokens::R_CONTROL)
-            .overflow_hidden()
-            .bg(fill)
-            .text_color(ink)
-            .child(
-                div()
-                    .id("scm-commit")
-                    .flex_1()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .gap(tokens::SPACE_4)
-                    .rounded_l(tokens::R_CONTROL)
-                    .child(icon("check", ink))
-                    .child(verb)
-                    .tip(if amend { "Amend (⌘Enter)" } else { "Commit (⌘Enter)" })
-                    .when(can_commit, |d| {
-                        d.cursor_pointer()
-                            .hover(|d| d.bg(ink.opacity(0.12)))
-                            .on_click(cx.listener(|ch, _, _, cx| ch.commit(cx)))
-                    }),
-            )
-            .child(div().w(px(1.)).my(tokens::SPACE_4).bg(ink.opacity(0.3)))
-            .child(
-                Button::new("scm-commit-more")
-                    .icon(codicon("chevron-down"))
-                    .text_color(ink)
-                    .ghost()
-                    .small()
-                    .w(px(26.))
-                    .rounded_none()
-                    .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| {
-                        let item = |label: &'static str, key: &'static str, sync: bool| {
-                            let me = me.clone();
-                            kit::menu_item(label, key, false)
-                                .disabled(!can_commit)
-                                .icon(codicon(if sync { "refresh" } else { "repo-push" }))
-                                .on_click(move |_, _, cx| {
-                                    let _ = me.update(cx, |ch, cx| ch.commit_then(Some(sync), cx));
-                                })
-                        };
-                        let (push, sync) = if amend {
-                            ("Amend & Push", "Amend & Sync")
-                        } else {
-                            ("Commit & Push", "Commit & Sync")
-                        };
-                        m.min_w(px(200.))
-                            .item(item(push, "⇧⌘Enter", false))
-                            .item(item(sync, "", true))
-                    }),
-            );
+        let then = |label: &'static str, icon: &'static str, sync: bool| {
+            let me = me.clone();
+            Entry::new(label, icon, move |_, cx| {
+                let _ = me.update(cx, |ch, cx| ch.commit_then(Some(sync), cx));
+            })
+        };
+        let button = Button::new("scm-commit", verb)
+            .primary()
+            .wide()
+            .icon("check")
+            .tip(if amend { "Amend (⌘Enter)" } else { "Commit (⌘Enter)" })
+            .disabled(!can_commit)
+            .on_click(cx.listener(|ch, _, _, cx| ch.commit(cx)))
+            .others(vec![
+                then(push, "repo-push", false).keys("secondary-shift-enter"),
+                then(sync, "refresh", true),
+            ]);
         div()
             .flex()
             .flex_none()
@@ -372,7 +304,7 @@ impl Changes {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .h(px(28.))
+                    .h(tokens::H_CONTROL)
                     .gap(tokens::SPACE_4)
                     .rounded(tokens::R_CONTROL)
                     .bg(if idle { c.primary } else { c.list_selected })
@@ -497,7 +429,7 @@ impl Changes {
                         .flex()
                         .items_center()
                         .gap(tokens::SPACE_8)
-                        .min_h(px(28.))
+                        .min_h(tokens::H_CONTROL)
                         .child(div().flex_1().min_w_0().text_color(ink).child(line))
                         .children(beside),
                 )
@@ -540,7 +472,7 @@ impl Changes {
     fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
         let ask = self.ask.as_ref()?;
         let discards = matches!(ask.run, AskRun::Take(..) | AskRun::Abort | AskRun::RemoveKept(_));
-        let dialog = kit::dialog(
+        let dialog = dialog::dialog(
             "scm-ask",
             ask.title.clone(),
             ask.text.clone(),
@@ -641,10 +573,8 @@ impl Changes {
                     .flex()
                     .pl(tokens::SPACE_16)
                     .child(
-                        Button::new("scm-ignore-folder")
-                            .label("Add folder to .gitignore")
-                            .ghost()
-                            .xsmall()
+                        Button::new("scm-ignore-folder", "Add folder to .gitignore")
+                            .quiet()
                             .disabled(!idle)
                             .on_click(cx.listener(move |ch, _, _, cx| ch.post("ignore", vec![ignore.clone()], cx))),
                     )
@@ -738,7 +668,7 @@ impl Changes {
         };
         let me = cx.entity().downgrade();
         let menu_path = path.clone();
-        div()
+        let row = div()
             .id((key, n))
             .group(group)
             .relative()
@@ -810,56 +740,45 @@ impl Changes {
                     path: path.clone(),
                     stay: false,
                 });
-            }))
-            .context_menu(move |m, _, _| {
-                let item = |label: &'static str, run: fn(&mut Changes, bool, String, &mut Context<Changes>)| {
-                    let (me, p) = (me.clone(), menu_path.clone());
-                    PopupMenuItem::new(label)
-                        .disabled(!idle && label != "Open File" && label != "Open Changes")
-                        .on_click(move |_, _, cx| {
-                            let _ = me.update(cx, |ch, cx| run(ch, staged, p.clone(), cx));
-                        })
-                };
-                let m = m
-                    .item(item("Open Changes", |ch, staged, p, cx| {
-                        ch.selected = Some((staged, p.clone()));
-                        cx.emit(OpenDiff { path: p, stay: false })
-                    }))
-                    .item(item("Open File", |ch, _, p, cx| {
-                        if ch.is_torn(&p) {
-                            return ch.open_torn(p, cx);
-                        }
-                        cx.emit(OpenFile { path: p, line: None })
-                    }))
-                    .separator();
-                let side = |label: &'static str, key: &'static str, side: &'static str| {
-                    let (me, p) = (me.clone(), menu_path.clone());
-                    kit::menu_item(label, key, false)
-                        .disabled(!idle)
-                        .on_click(move |_, _, cx| {
-                            let _ = me.update(cx, |ch, cx| ch.take(p.clone(), side, false, cx));
-                        })
-                };
-                let m = if sides {
-                    m.item(side("Keep mine", "M", "ours"))
-                        .item(side("Take theirs", "T", "theirs"))
-                } else {
-                    m
-                };
-                let m = if staged {
-                    m.item(item("Unstage Changes", |ch, _, p, cx| ch.stage(vec![p], false, cx)))
-                } else {
-                    m.item(item("Stage Changes", |ch, _, p, cx| ch.stage(vec![p], true, cx)))
-                };
-                let m = m.item(item("Copy Relative Path", |_, _, p, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(p))
-                }));
-                if staged || torn {
-                    return m;
-                }
-                m.separator()
-                    .item(item("Undo Changes", |ch, _, p, cx| ch.undo(vec![p], cx)))
+            }));
+        type Act = fn(&mut Changes, bool, String, &mut Context<Changes>);
+        let entry = |label: &'static str, on: bool, run: Act| {
+            let (me, p) = (me.clone(), menu_path.clone());
+            Entry::new(label, "", move |_, cx| {
+                let _ = me.update(cx, |ch, cx| run(ch, staged, p.clone(), cx));
             })
+            .disabled(!on)
+        };
+        let mut entries = vec![
+            entry("Open Changes", true, |ch, staged, p, cx| {
+                ch.selected = Some((staged, p.clone()));
+                cx.emit(OpenDiff { path: p, stay: false });
+            }),
+            entry("Open File", true, |ch, _, p, cx| {
+                if ch.is_torn(&p) {
+                    return ch.open_torn(p, cx);
+                }
+                cx.emit(OpenFile { path: p, line: None });
+            }),
+        ];
+        if sides {
+            let mine = entry("Keep mine", idle, |ch, _, p, cx| ch.take(p, "ours", false, cx));
+            let theirs = entry("Take theirs", idle, |ch, _, p, cx| ch.take(p, "theirs", false, cx));
+            entries.extend([mine.note("M").apart(), theirs.note("T")]);
+        }
+        let stage = if staged {
+            entry("Unstage Changes", idle, |ch, _, p, cx| ch.stage(vec![p], false, cx))
+        } else {
+            entry("Stage Changes", idle, |ch, _, p, cx| ch.stage(vec![p], true, cx))
+        };
+        entries.push(if sides { stage } else { stage.apart() });
+        entries.push(entry("Copy Relative Path", idle, |_, _, p, cx| {
+            cx.write_to_clipboard(ClipboardItem::new_string(p));
+        }));
+        if !staged && !torn {
+            entries.push(entry("Undo Changes", idle, |ch, _, p, cx| ch.undo(vec![p], cx)).apart());
+        }
+        menu::on_right_click(&format!("{key}-{n}"), row, Rc::new(entries))
     }
 }
 

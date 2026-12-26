@@ -13,16 +13,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.bringBack
 import no.pradhan.agentview.nativeapp.net.Archived
 import no.pradhan.agentview.nativeapp.sessions.all.dayText
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // Under the title of an archived chat. One that is not deleted by itself names no day.
 fun archivedLine(archived: Archived, now: Long): String =
@@ -41,7 +41,7 @@ internal fun RestoreFoot(hub: Hub, chat: String, sessionId: String) {
         failed?.let {
             Text(
                 "Not restored: ${it.trimEnd('.')}.",
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.selected)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.selected)
                     .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
                 style = Type.subheadline
             )

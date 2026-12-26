@@ -83,10 +83,7 @@ not a list of names lets in only this Mac.
 `no.pradhan.agentview.native`). The earlier WebView phone app was removed on 9 Nov 2026. It talks to the same
 server as the desktop app: the `/api/events` stream, `POST /api/cmd` and the `/api/assistant/*` Mordin proxy.
 
-Type and spacing come from `android/tokens.css` (the phone's own token file) and the icons from the codicons in `node_modules`:
-`./gradlew generateTokens generateIcons` writes `Tokens.kt` and `Codicons.kt`, so a change to that file reaches the app on the
-next generate and build. Colours come from `shared/design/colours.json`: `bun scripts/tokens.ts` writes `Colors.kt`. TokenGen applies native overrides, listed under Phone in `design-system.md`. Screens build from the shared components in `Components.kt`.
-The two text fonts in `res/font` are Latin subsets (Basic Latin, Latin-1 and Latin Extended-A, general punctuation, arrows): redo them with `hb-subset <font>.ttf --unicodes=... --layout-features='*'` when the UI needs a glyph outside that.
+Colours, sizes, icons and general parts come from Tilework; see [Tilework](design-system.md#tilework), also for a new version of it.
 
 Each running chat has an ongoing, silent notification on the channel "Running chats": title, status, elapsed time and Stop,
 or Allow and Deny while it waits on a permission request (one for several files shows "Needs you" and opens the
@@ -179,7 +176,7 @@ and on every connect the outbox sends the messages written for that Mac, in orde
   release build and a real phone have none. After `a forward tcp:<free port> tcp:7779`, `curl 127.0.0.1:<free port>/read`
   lists each window from back to front (page, sheet, dialog), with a line for every text, content description and
   icon that shows: left, top, width and height in screen pixels, `tap` when it can be tapped, `text`, `description` or `icon`, and the
-  words or the icon's name. An icon with a description is listed by that alone, and a line icon (`shared/text/lineIcons.ts`)
+  words or the icon's name. An icon with a description is listed by that alone, and an icon of the outline set
   without one is not listed. System dialogs, web views and other apps cannot be read; it says so when the app is not in front.
   `inspect` lists the layout mistakes on show in the Mac's form and by its rules (below), with places in screen pixels.
   The other words take their body as text (`curl -d '"Allow" long' .../click`). `click` takes a text that shows or `x y`,
@@ -273,7 +270,7 @@ window points, `text` or `icon`, and the text or the icon's file name in quotes,
 `outside` (text or a control past the window's edge) and `shortened` (an ellipsis), with place and text, as in
 `cut 10 30 110 13 "Fix the login bug" right`. To tell a list that scrolls on from a text that is cut, it scrolls such a
 place a point or two and back. The rules and their cases are in `shared/fixtures/layout-problems.json`.
-A new icon button gets its tooltip with `.tip("...")` (`theme/kit.rs`), which notes its place.
+A new icon button gets its tooltip with `.tip("...")` (`kit::Tip`), which notes its place.
 
 **Pictures.** `scripts/shots.ts` is the only way to take desktop pictures. To see a change, take one sheet:
 

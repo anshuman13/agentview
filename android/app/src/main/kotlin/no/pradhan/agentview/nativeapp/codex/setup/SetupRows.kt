@@ -10,18 +10,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import no.pradhan.agentview.nativeapp.app.DeepLink
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
 import io.github.anshuman13.tilework.ListRow
 import io.github.anshuman13.tilework.SectionHeader
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberQuietCopy
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
+import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.hub.Hub
 
 // What setup still needs or what broke, each with its fix, first in the Status sheet. onLeave closes the sheet when a
 // fix is on another page.
@@ -44,7 +44,7 @@ private fun SetupRowView(hub: Hub, row: SetupRow, onLeave: () -> Unit) {
         ListRow(
             row.text,
             leading = {
-                if (row.state == "missing") AvIcon("info") else AvIcon("warning", tint = av.warn)
+                if (row.state == "missing") TileworkIcon("info") else TileworkIcon("warning", tint = palette.warn)
             },
             dense = true,
             trailing = {
@@ -68,7 +68,7 @@ internal fun FixNote(hub: Hub, id: String, told: String?) {
         text,
         Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp8),
         style = Type.footnote,
-        color = if (why != null) av.err else av.fgMuted
+        color = if (why != null) palette.err else palette.fgMuted
     )
 }
 
@@ -103,7 +103,7 @@ internal fun rememberFix(
     say: (String) -> Unit = { hub.notify(it) }
 ): () -> Unit {
     val uri = LocalUriHandler.current
-    val copy = rememberQuietCopy()
+    val copy = rememberCopyText(quiet = true)
     return {
         when (action.kind) {
             // Settings shows a sign-in that is under way.
@@ -113,7 +113,7 @@ internal fun rememberFix(
                 hub.link.value = DeepLink(page = "settings", slug = "models")
             }
             "terminal" -> {
-                copy(action.value)
+                copy(action.value, "Command")
                 say("Command copied. Run it in a terminal on the Mac")
             }
             "post" -> hub.setup.post(row, action.value)
@@ -130,4 +130,4 @@ internal fun rememberFix(
 }
 
 @Composable
-internal fun Note(text: String) = Text(text, style = Type.footnote, color = av.fgMuted)
+internal fun Note(text: String) = Text(text, style = Type.footnote, color = palette.fgMuted)

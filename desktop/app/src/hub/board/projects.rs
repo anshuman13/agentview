@@ -17,11 +17,12 @@ use crate::held::Field;
 use crate::hub::long::LongList;
 use crate::hub::undo::Change;
 use crate::shell::history::Top;
+use crate::theme::Colors;
 use crate::theme::menu::Entry;
-use crate::theme::tokens::Colors;
+use crate::theme::tokens;
 use crate::time::now_ms;
 
-pub(super) const ROW_H: Pixels = px(44.);
+pub(super) const ROW_H: Pixels = tokens::ROW_H;
 const SUMMARY_LINES: usize = 4;
 // The tasks of a project, the ones that are worked on first.
 const ORDER: [&str; 4] = ["building", "planned", "ideas", "done"];

@@ -12,9 +12,9 @@ use crate::finance::data::{Payslip, PersonalData};
 use crate::finance::table::{self, Column, ROW_H, Sort, number, table};
 use crate::finance::view::{link, nb, nok, pct1, section, share, tone, whole};
 use crate::format::plural;
+use crate::theme::Colors;
 use crate::theme::chart;
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day_text, now_ms};
 use edit::Edit;
@@ -77,13 +77,13 @@ fn month_bars(months: &[(String, Option<&Payslip>)], c: &Colors) -> Div {
                 .left_0()
                 .w_full()
                 .h(px(h))
-                .rounded_t(px(4.))
+                .rounded_t(tokens::R_ROW)
                 .bg(color)
         };
         let bars = slip.map(|p| {
             div()
                 .relative()
-                .w(px(32.))
+                .w(tokens::H_LIST)
                 .max_w(relative(0.8))
                 .h_full()
                 .child(bar(p.gross, c.chart2))
@@ -97,7 +97,7 @@ fn month_bars(months: &[(String, Option<&Payslip>)], c: &Colors) -> Div {
             .min_w_0()
             .items_center()
             .child(div().flex().justify_center().w_full().h(px(BARS_H)).children(bars))
-            .child(div().w_full().h(px(1.)).bg(c.chart_grid))
+            .child(div().w_full().h(tokens::LINE).bg(c.chart_grid))
             .child(
                 div()
                     .pt(tokens::SPACE_4)
@@ -131,7 +131,7 @@ fn year_row(y: &IncomeTotal, c: &Colors) -> table::Row {
 }
 
 fn page() -> Div {
-    div().flex().flex_col().gap(px(28.))
+    div().flex().flex_col().gap(tokens::SPACE_24)
 }
 
 impl Finance {
@@ -190,7 +190,7 @@ impl Finance {
                     .flex()
                     .items_center()
                     .gap(tokens::SPACE_6)
-                    .child(div().size(px(8.)).rounded_full().bg(color))
+                    .child(div().size(tokens::SPACE_8).rounded_full().bg(color))
                     .child(label)
             };
             let keys = div()
@@ -239,7 +239,7 @@ impl Finance {
                 kit::group(section(label, None, &c), kit::list(rows, kit::ROW_PAD, &c))
             }))
             .children(average.then(|| {
-                kit::note_line(
+                kit::hint_line(
                     "Income is the average net of the last three payslips, holiday pay left out",
                     &c,
                 )

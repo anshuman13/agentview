@@ -213,12 +213,12 @@ fn the_arrows_walk_the_columns() {
 #[test]
 fn a_column_scrolls_into_view_from_either_side() {
     let at = |i, x: f32, view: f32| super::column_x(i, px(x), px(view));
-    // Four columns are 1166 wide with the page's sides.
+    // Four columns are 1160 wide with the page's sides.
     assert_eq!(at(3, 0., 1200.), px(0.));
-    assert_eq!(at(3, 0., 800.), px(-366.));
-    assert_eq!(at(0, -366., 800.), px(0.));
-    assert_eq!(at(1, -366., 800.), px(-286.));
-    assert_eq!(at(2, -366., 800.), px(-366.));
+    assert_eq!(at(3, 0., 800.), px(-360.));
+    assert_eq!(at(0, -360., 800.), px(0.));
+    assert_eq!(at(1, -360., 800.), px(-284.));
+    assert_eq!(at(2, -360., 800.), px(-360.));
 }
 
 #[test]

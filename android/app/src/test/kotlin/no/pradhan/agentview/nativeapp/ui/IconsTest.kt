@@ -10,7 +10,7 @@ class IconsTest {
         val dir = listOf(File("src/main/kotlin"), File("app/src/main/kotlin")).first { it.exists() }
         val q = "\"([a-z][a-z0-9-]*)\""
         val call = Regex(
-            """(?:\bicon|trailingIcon)\s*=\s*([^\n]{0,80})|\b(?:AvIcon|IconBtn|Fab)\(([^\n]{0,80})|""" +
+            """(?:\bicon|trailingIcon)\s*=\s*([^\n]{0,80})|\b(?:TileworkIcon|IconBtn|Fab)\(([^\n]{0,80})|""" +
                 """MenuItem\((?:"(?:[^"\\]|\\.)*"|[^,"]+?),""" +
                 """\s*((?:if \([^)]*\) )?"[a-z-]+"(?: else "[a-z-]+")?)\s*,"""
         )
@@ -26,6 +26,6 @@ class IconsTest {
         }.toList()
         assertTrue(used.size > 50)
         val missing = used.filter { it.second !in IconNames.all }
-        assertTrue("not in the codicon map: $missing", missing.isEmpty())
+        assertTrue("not in Tilework: $missing", missing.isEmpty())
     }
 }

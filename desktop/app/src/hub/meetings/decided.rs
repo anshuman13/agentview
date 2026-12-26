@@ -13,7 +13,7 @@ use super::{Meetings, View};
 use crate::hub::long::in_text;
 use crate::hub::rows::{key, meeting_title};
 use crate::theme::menu;
-use crate::theme::press::{Look, press};
+use crate::theme::press::{edged, press};
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 
@@ -56,7 +56,7 @@ impl Meetings {
     pub(super) fn decisions_page(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         if self.decisions_loading(cx) {
-            let page = in_text(kit::loading("decisions-loading", 5), px(32.));
+            let page = in_text(kit::loading("decisions-loading", 5), tokens::SPACE_32);
             return self.framed(None, page, cx);
         }
         let now = now_ms();
@@ -76,12 +76,16 @@ impl Meetings {
             )
         });
         let page = div()
-            .child(kit::title("Decisions", &c).mb(tokens::SPACE_8))
+            .child(kit::item_title("Decisions", &c).mb(tokens::SPACE_8))
             .child(under_title("What was decided last, one line for each meeting.", &c).mb(tokens::SPACE_16))
             .when(empty && !any, |d| d.child(self.no_decisions(cx)))
             .children(rows)
             .children(all);
-        self.framed(None, kit::page("decisions", in_text(page, px(32.)).pb(px(48.))), cx)
+        self.framed(
+            None,
+            kit::page("decisions", in_text(page, tokens::SPACE_32).pb(tokens::SPACE_48)),
+            cx,
+        )
     }
 
     fn latest_el(&self, line: &Latest, cx: &mut Context<Self>) -> AnyElement {
@@ -103,7 +107,7 @@ impl Meetings {
         } else {
             ("error", c.err, "The summary could not be made")
         };
-        let icon = kit::icon(icon, px(16.), color).into_any_element();
+        let icon = kit::icon(icon, tokens::ICON_ROW, color).into_any_element();
         let id = format!("unmade-{}", key(m));
         let row = two_lines(
             id,
@@ -191,7 +195,7 @@ impl Meetings {
     pub(super) fn all_decisions_page(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         if self.decisions_loading(cx) {
-            let page = in_text(kit::loading("decisions-loading", 5), px(32.));
+            let page = in_text(kit::loading("decisions-loading", 5), tokens::SPACE_32);
             return self.framed(None, page, cx);
         }
         let (log, months) = (self.log(cx), self.decided_months(cx));
@@ -214,7 +218,7 @@ impl Meetings {
             let el = match items[i] {
                 Item::Dated(Dated::Month(m)) => in_text(
                     section(months[m].label.clone(), &c),
-                    if i == 0 { tokens::SPACE_4 } else { px(24.) },
+                    if i == 0 { tokens::SPACE_4 } else { tokens::SPACE_24 },
                 ),
                 Item::Dated(Dated::Row(m, r)) => {
                     let (g, j) = months[m].rows[r];
@@ -228,9 +232,10 @@ impl Meetings {
                 Item::Nothing if query.is_empty() => in_text(p.no_decisions(cx), tokens::SPACE_8),
                 Item::Nothing => in_text(p.no_decision(&query, cx), tokens::SPACE_16),
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         }));
-        let field = kit::faint_search(&self.decisions, &c);
+        let field = kit::search(&self.decisions, &c);
         self.framed(None, self.under_fields(field, list, &c), cx)
     }
 
@@ -241,17 +246,9 @@ impl Meetings {
         } else {
             "this word"
         };
-        let clear = press(
-            "decisions-clear",
-            "Clear",
-            Look::Outlined,
-            false,
-            &c,
-            cx,
-            |p, window, cx| {
-                p.decisions.update(cx, |i, cx| i.set_value("", window, cx));
-            },
-        );
+        let clear = press("decisions-clear", "Clear", edged, false, cx, |p, window, cx| {
+            p.decisions.update(cx, |i, cx| i.set_value("", window, cx));
+        });
         div()
             .flex()
             .flex_col()
@@ -284,7 +281,7 @@ impl Meetings {
                 .border_1()
                 .border_color(c.border)
                 .rounded(tokens::R_CARD)
-                .px(px(14.))
+                .px(tokens::SPACE_12)
                 .py(tokens::SPACE_12)
                 .my(tokens::SPACE_12)
                 .cursor_pointer()
@@ -296,12 +293,12 @@ impl Meetings {
             }))
         });
         let page = div()
-            .child(kit::title(said.to_string(), &c).mb(tokens::SPACE_8))
+            .child(kit::item_title(said.to_string(), &c).mb(tokens::SPACE_8))
             .children(of.map(|of| under_title(of, &c)))
             .children(newer);
         self.framed(
             None,
-            kit::page("decision-changed", in_text(page, px(32.)).pb(px(48.))),
+            kit::page("decision-changed", in_text(page, tokens::SPACE_32).pb(tokens::SPACE_48)),
             cx,
         )
     }

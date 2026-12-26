@@ -16,14 +16,13 @@ mod suggest;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::theme::menu::Entry;
 use gpui_kit::component::input::{
     Enter, Escape, IndentInline, InputEvent, MoveDown, MoveUp, OutdentInline, Paste, Textarea, TextareaState,
 };
-use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
-use gpui_kit::component::{Side, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use crate::chat::head::{
     Model, account_choices, can, effort_choices, effort_label, mode_choices, mode_icon, mode_label, mode_short,
@@ -861,27 +860,8 @@ impl Composer {
 
     // A new chat has its permission in More.
     fn more_button(&self, cx: &Context<Self>) -> AnyElement {
-        let c = Theme::of(cx).c;
-        let mode = self.permission(cx);
-        let label = mode_label(Some(&mode)).to_owned();
-        let shown = if self.narrow {
-            mode_short(&mode).to_owned()
-        } else {
-            label.clone()
-        };
-        Button::new("chat-mode")
-            .track_focus(&self.keys[Control::Mode as usize])
-            .ghost()
-            .small()
-            .min_w_0()
-            .flex_shrink(1.)
-            .text_color(c.fg_muted)
-            .when(self.narrow, |b| b.tooltip(label.clone()).accessibility_label(label))
-            .child(icon("shield", px(16.), c.fg_muted))
-            .child(div().min_w_0().truncate().text_size(tokens::TEXT_SMALL).child(shown))
-            .when(!self.narrow, |b| b.child(icon("chevron-down", px(14.), c.fg_muted)))
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(OpenMore)))
-            .into_any_element()
+        let button = self.mode_button("shield", cx);
+        shrinks(button.on_click(cx.listener(|_, _, _, cx| cx.emit(OpenMore))))
     }
 
     // As the menu lists it.
@@ -890,11 +870,7 @@ impl Composer {
         permission(how.mode.as_deref(), how.review == Some(true)).to_owned()
     }
 
-    // The permission button and its menu, with More for how the chat writes.
-    fn mode_menu(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let c = Theme::of(cx).c;
-        let session = self.store.read(cx).box_session();
-        let provider = session.provider.clone();
+    fn mode_button(&self, icon: &'static str, cx: &Context<Self>) -> Button {
         let mode = self.permission(cx);
         let label = mode_label(Some(&mode)).to_owned();
         let shown = if self.narrow {
@@ -902,48 +878,44 @@ impl Composer {
         } else {
             label.clone()
         };
-        let this = cx.entity().downgrade();
-        let store = self.store.clone();
-        let field = self.input.focus_handle(cx);
-        Button::new("chat-mode")
-            .track_focus(&self.keys[Control::Mode as usize])
-            .ghost()
-            .small()
-            .min_w_0()
-            .flex_shrink(1.)
-            .text_color(c.fg_muted)
-            .when(self.narrow, |b| b.tooltip(label.clone()).accessibility_label(label))
-            .child(icon(mode_icon(Some(&mode)), px(16.), c.fg_muted))
-            .child(div().min_w_0().truncate().text_size(tokens::TEXT_SMALL).child(shown))
-            .when(!self.narrow, |b| b.child(icon("chevron-down", px(14.), c.fg_muted)))
-            .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, _, _| {
-                // A closed menu gives the keys back to the text.
-                let m = m.action_context(field.clone());
-                let m = m.min_w(px(180.)).check_side(Side::Right).label("Permission");
-                let m = mode_choices(provider.as_deref()).iter().fold(m, |m, v| {
-                    let store = store.clone();
-                    m.item(
-                        PopupMenuItem::new(mode_label(Some(v)))
-                            .checked(mode == *v)
-                            .on_click(move |_, _, cx| store.update(cx, |s, cx| s.settle(permitted(v), cx))),
-                    )
-                });
-                let this = this.clone();
-                m.separator()
-                    .item(PopupMenuItem::new("More").on_click(move |_, window, cx| {
-                        // After the menu gave its keys back, so More has them.
-                        let this = this.clone();
-                        window.defer(cx, move |_, cx| {
-                            let _ = this.update(cx, |_, cx| cx.emit(OpenMore));
-                        });
-                    }))
-            })
+        let button = Button::new("chat-mode", shown)
+            .quiet()
+            .icon(icon)
+            .focus(&self.keys[Control::Mode as usize]);
+        if self.narrow { button.tip(label) } else { button }
+    }
+
+    // The permission button and its menu, with More for how the chat writes.
+    fn mode_menu(&self, cx: &Context<Self>) -> AnyElement {
+        let mode = self.permission(cx);
+        let choices = mode_choices(self.store.read(cx).box_session().provider.as_deref());
+        let modes = choices.iter().enumerate().map(|(i, v)| {
+            let store = self.store.clone();
+            let entry = Entry::toggle(mode_label(Some(v)), mode == *v, move |_, cx| {
+                store.update(cx, |s, cx| s.settle(permitted(v), cx));
+            });
+            if i == 0 { entry.group("Permission") } else { entry }
+        });
+        let this = cx.weak_entity();
+        let more = Entry::new("More", "", move |window, cx| {
+            // After the menu gave its keys back, so More has them.
+            let this = this.clone();
+            window.defer(cx, move |_, cx| {
+                let _ = this.update(cx, |_, cx| cx.emit(OpenMore));
+            });
+        });
+        let button = self.mode_button(mode_icon(Some(&mode)), cx);
+        // A closed menu gives the keys back to the text.
+        shrinks(
+            button
+                .menu_above(modes.chain([more.apart()]).collect())
+                .back_to(&self.input.focus_handle(cx)),
+        )
     }
 
     // The model button and its menu, as Claude desktop's: the newest models with what each is for, then Effort and
     // More models.
-    fn model_menu(&self, cx: &App) -> impl IntoElement + use<> {
-        let c = Theme::of(cx).c;
+    fn model_menu(&self, cx: &App) -> AnyElement {
         let session = self.store.read(cx).box_session();
         let (name, level) = model_label(session);
         let model = model_row(session);
@@ -952,82 +924,56 @@ impl Composer {
         if models.len() > 1 && model.as_deref() != Some("default") {
             models.retain(|m| m.value != "default");
         }
-        let efforts = level.map(|l| (l, effort_choices(session)));
-        let effort = session.effort.clone();
-        let accounts = account_choices(session);
-        let store = self.store.clone();
-        let field = self.input.focus_handle(cx);
-        Button::new("chat-model")
-            .track_focus(&self.keys[Control::Model as usize])
-            .ghost()
-            .small()
-            .min_w_0()
-            .flex_shrink(1.)
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg)
-                    .child(name),
-            )
-            .children(level.map(|l| {
-                div()
-                    .flex_none()
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg_muted)
-                    .child(l)
-            }))
-            .when(!self.narrow, |b| b.child(icon("chevron-down", px(14.), c.fg_muted)))
-            .dropdown_menu_with_anchor(Anchor::BottomRight, move |m, window, cx| {
-                let mut m = m.action_context(field.clone());
-                m = m.min_w(px(260.)).check_side(Side::Right);
-                for row in &models {
-                    m = m.item(model_item(row, model.as_deref(), &store, c.fg_muted));
-                }
-                if efforts.is_some() || !older.is_empty() || !accounts.is_empty() {
-                    m = m.separator();
-                }
-                if let Some((level, efforts)) = efforts.clone() {
-                    let (effort, store) = (effort.clone(), store.clone());
-                    m = m.submenu(format!("Effort · {level}"), window, cx, move |m, _, _| {
-                        efforts.iter().fold(m.check_side(Side::Right), |m, v| {
-                            let msg = ClientMessage::SetEffort { effort: (*v).into() };
-                            m.item(
-                                PopupMenuItem::new(effort_label(v))
-                                    .checked(effort.as_deref() == Some(*v))
-                                    .on_click(sends(&store, msg)),
-                            )
-                        })
-                    });
-                }
-                if !older.is_empty() {
-                    let (older, store) = (older.clone(), store.clone());
-                    m = m.submenu("More models", window, cx, move |m, _, _| {
-                        let m = m.max_h(px(420.)).scrollable(true);
-                        older.iter().fold(m, |m, row| {
-                            let msg = ClientMessage::SetModel {
-                                model: row.value.clone(),
-                            };
-                            m.item(PopupMenuItem::new(row.name.clone()).on_click(sends(&store, msg)))
-                        })
-                    });
-                }
-                if let Some(on) = accounts.iter().find(|a| a.on) {
-                    let (accounts, store) = (accounts.clone(), store.clone());
-                    m = m.submenu(format!("Account · {}", on.name), window, cx, move |m, _, _| {
-                        accounts.iter().fold(m.check_side(Side::Right), |m, a| {
-                            let msg = ClientMessage::SetAccount { account: a.id.clone() };
-                            m.item(
-                                PopupMenuItem::new(a.name.clone())
-                                    .checked(a.on)
-                                    .on_click(sends(&store, msg)),
-                            )
-                        })
-                    });
-                }
-                m
+        let one = |m: &Model| {
+            let msg = ClientMessage::SetModel { model: m.value.clone() };
+            Entry::new(m.name.clone(), "", sends(&self.store, msg))
+        };
+        let mut entries: Vec<Entry> = models
+            .iter()
+            .map(|m| {
+                one(m)
+                    .about(m.about.clone())
+                    .on(model.as_deref() == Some(m.value.as_str()))
             })
+            .collect();
+        let mut more = vec![];
+        if let Some(level) = level {
+            let choices = effort_choices(session);
+            let efforts = choices.iter().map(|v| {
+                let msg = ClientMessage::SetEffort { effort: (*v).into() };
+                Entry::toggle(
+                    effort_label(v),
+                    session.effort.as_deref() == Some(*v),
+                    sends(&self.store, msg),
+                )
+            });
+            more.push(Entry::within(format!("Effort · {level}"), efforts.collect()));
+        }
+        if !older.is_empty() {
+            more.push(Entry::within("More models", older.iter().map(one).collect()));
+        }
+        let accounts = account_choices(session);
+        if let Some(on) = accounts.iter().find(|a| a.on) {
+            let all = accounts.iter().map(|a| {
+                let msg = ClientMessage::SetAccount { account: a.id.clone() };
+                Entry::toggle(a.name.clone(), a.on, sends(&self.store, msg))
+            });
+            more.push(Entry::within(format!("Account · {}", on.name), all.collect()));
+        }
+        entries.extend(
+            more.into_iter()
+                .enumerate()
+                .map(|(i, e)| if i == 0 { e.apart() } else { e }),
+        );
+        let button = Button::new("chat-model", name)
+            .quiet()
+            .focus(&self.keys[Control::Model as usize])
+            .menu_above(entries)
+            .back_to(&self.input.focus_handle(cx));
+        shrinks(match level {
+            Some(level) => button.note(level),
+            None => button,
+        })
     }
 
     fn stop(&mut self, cx: &mut Context<Self>) {
@@ -1037,37 +983,14 @@ impl Composer {
     }
 }
 
-fn sends(store: &Entity<Store>, msg: ClientMessage) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
+fn sends(store: &Entity<Store>, msg: ClientMessage) -> impl Fn(&mut Window, &mut App) + 'static {
     let store = store.clone();
-    move |_, _, cx| store.update(cx, |s, cx| s.send(msg.clone(), cx))
+    move |_, cx| store.update(cx, |s, cx| s.send(msg.clone(), cx))
 }
 
-// A model's row: its name over what it is for.
-fn model_item(m: &Model, current: Option<&str>, store: &Entity<Store>, muted: Hsla) -> PopupMenuItem {
-    let (name, about) = (m.name.clone(), m.about.clone());
-    let msg = ClientMessage::SetModel { model: m.value.clone() };
-    PopupMenuItem::element(move |_, _| {
-        div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .py(tokens::SPACE_4)
-            .child(name.clone())
-            .when(!about.is_empty(), |d| {
-                d.child(
-                    // The menu is at most 500 wide; longer text would run past its edge.
-                    div()
-                        .max_w(px(430.))
-                        .truncate()
-                        .text_size(tokens::TEXT_SMALL)
-                        .text_color(muted)
-                        .child(about.clone()),
-                )
-            })
-    })
-    .accessibility_label(m.name.clone())
-    .checked(current == Some(m.value.as_str()))
-    .on_click(sends(store, msg))
+// A button that gives way where the row is narrow.
+fn shrinks(button: Button) -> AnyElement {
+    div().flex().min_w_0().flex_shrink(1.).child(button).into_any_element()
 }
 
 impl Render for Composer {
@@ -1139,7 +1062,7 @@ impl Render for Composer {
                 .rounded(tokens::R_CONTROL)
                 .cursor_pointer()
                 .hover(|d| d.bg(c.list_hover))
-                .child(icon(name, px(16.), c.fg))
+                .child(icon(name, tokens::ICON_ROW, c.fg))
         };
         let action = key(div().id("send"), Control::Send)
             .debug_selector(|| "send".into())
@@ -1148,20 +1071,20 @@ impl Render for Composer {
             .items_center()
             .justify_center()
             .size(px(26.))
-            .ml(px(2.))
+            .ml(tokens::SPACE_2)
             .rounded_full()
             .when(stops || ready, Styled::cursor_pointer)
             .map(|d| match stops {
                 _ if ready => d.bg(c.primary).hover(|d| d.bg(c.primary.opacity(0.85))).child(icon(
                     "arrow-up",
-                    px(14.),
+                    tokens::ICON,
                     c.on_primary,
                 )),
                 true => d
                     .bg(c.primary)
                     .hover(|d| d.bg(c.primary.opacity(0.85)))
                     .child(div().size(px(10.)).rounded(px(2.)).bg(c.on_primary)),
-                false => d.bg(c.border).child(icon("arrow-up", px(14.), c.fg_muted)),
+                false => d.bg(c.border).child(icon("arrow-up", tokens::ICON, c.fg_muted)),
             })
             .tip(match (stops, running) {
                 (false, _) if held => "Sends once every file is uploaded",
@@ -1182,11 +1105,11 @@ impl Render for Composer {
         let foot = div()
             .flex()
             .items_center()
-            .gap(px(2.))
-            .pt(px(2.))
+            .gap(tokens::SPACE_2)
+            .pt(tokens::SPACE_2)
             .pr(tokens::SPACE_4)
             .pb(tokens::SPACE_4)
-            .pl(px(2.))
+            .pl(tokens::SPACE_2)
             .child(gives(share).debug_selector(|| "mode".into()).child(mode))
             .child(div().flex_1())
             .child(gives(1.).child(self.model_menu(cx)))
@@ -1212,14 +1135,14 @@ impl Render for Composer {
                 .flex_none()
                 .items_center()
                 .gap(tokens::SPACE_4)
-                .h(px(20.))
+                .h(tokens::H_PILL)
                 .my(px(-2.))
                 .px(tokens::SPACE_8)
                 .rounded(tokens::R_CONTROL)
                 .cursor_pointer()
                 .text_color(c.fg)
                 .hover(|d| d.bg(c.list_hover))
-                .child(icon("arrow-down", px(12.), c.fg))
+                .child(icon("arrow-down", tokens::ICON_SMALL, c.fg))
                 .child("Jump to latest")
                 .tip("Jump to latest (End)")
                 .on_click(|_, window, cx| window.dispatch_action(Box::new(crate::chat::ToLatest), cx))
@@ -1289,7 +1212,7 @@ impl Render for Composer {
                     .relative()
                     .flex()
                     .flex_col()
-                    .rounded(tokens::R_COMPOSER)
+                    .rounded(tokens::RADIUS_XLARGE)
                     .border_1()
                     .border_color(c.border_card)
                     .bg(c.surf_bg)
@@ -1305,18 +1228,18 @@ impl Render for Composer {
                                 false => d.min_h(px(50.)),
                             })
                             .text_size(tokens::TEXT_BODY)
-                            .line_height(px(20.)),
+                            .line_height(tokens::LINE_BODY),
                     )
                     .child(foot)
-                    .children(self.all_files(&c, window, cx))
+                    .children(self.all_files(&c, cx))
             }))
             .children(under.then(|| {
                 div()
                     .flex()
                     .justify_between()
-                    .h(px(16.))
+                    .h(tokens::H_PILL)
                     .text_size(tokens::TEXT_META)
-                    .line_height(px(16.))
+                    .line_height(tokens::LINE_SMALL)
                     .text_color(c.fg_muted)
                     .gap(tokens::SPACE_8)
                     .child(

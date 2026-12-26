@@ -21,7 +21,7 @@ impl HubSearch {
         let on = self.cursor == Some(i);
         kit::row(("hit", i), &c)
             .when(on, |d| self.reveal.mark(kit::at(d, Some(&self.focus), &c)))
-            .when(past, |d| d.opacity(0.6))
+            .when(past, |d| d.opacity(tokens::OFF))
             .child(kit::lines(
                 StyledText::new(title.clone()).with_highlights(char_ranges(&title, &hits, c.accent)),
                 Some(meta),
@@ -172,7 +172,7 @@ impl Render for HubSearch {
             let retry = kit::button("sr-retry", "Retry", &c).on_click(cx.listener(|s, _, _, cx| s.ask_again(cx)));
             kit::failed(format!("Could not search the transcripts: {e}"), Some(retry), &c)
         });
-        let body = kit::body().gap(px(20.)).children(failed).children(els);
+        let body = kit::body().gap(tokens::SPACE_16).children(failed).children(els);
         div()
             .id("hub-search")
             .key_context(CONTEXT)

@@ -21,6 +21,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.FINDINGS_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -30,23 +46,7 @@ import no.pradhan.agentview.nativeapp.app.hub.leaveFinding
 import no.pradhan.agentview.nativeapp.chat.allwork.Missing
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.ReviewFindings
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Loading
-import io.github.anshuman13.tilework.OneLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import io.github.anshuman13.tilework.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.FindingRow
 import no.pradhan.agentview.nativeapp.workspace.ReadFindings
@@ -128,15 +128,15 @@ private fun OneFinding(
     onFix: () -> Unit,
     onAll: () -> Unit
 ) = Column(Modifier.fillMaxSize()) {
-    val sub = @Composable { OneLine(f.file.substringAfterLast('/'), style = Type.meta, color = av.fgMuted) }
-    PageHeader("Findings", onBack, subtitle = sub) { IconBtn("list-unordered", "All findings", onAll) }
+    val sub = @Composable { OneLine(f.file.substringAfterLast('/'), style = Type.meta, color = palette.fgMuted) }
+    PageHeader("Findings", onBack = onBack, subtitle = sub) { IconBtn("list-unordered", "All findings", onAll) }
     key(findingKey(f)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Tokens.listPad),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
         ) {
-            Text(f.summary, style = Type.title, color = av.fg)
-            f.failure?.takeIf { it.isNotBlank() }?.let { Text(it, style = Type.body, color = av.fg) }
+            Text(f.summary, style = Type.title, color = palette.fg)
+            f.failure?.takeIf { it.isNotBlank() }?.let { Text(it, style = Type.body, color = palette.fg) }
             Lines(f)
         }
     }
@@ -155,7 +155,7 @@ private fun Lines(f: Finding) {
     val lang = langOf(f.file)
     val wide = rememberScrollState()
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.sunken)
             .padding(vertical = Tokens.sp4)
     ) {
         code.lines.forEach { DiffCodeLine(DiffLine(' ', it), lang, wrap = true, scroll = wide, gutter = Tokens.sp8) }
@@ -177,7 +177,7 @@ private fun AllFindings(
     val typed = query
     val review = read.review
     if (review == null && read.failed) {
-        PageHeader("All findings", onBack)
+        PageHeader("All findings", onBack = onBack)
         return@Column Missing(NOT_LOADED, read.retry)
     }
     if (typed == null) {
@@ -185,9 +185,9 @@ private fun AllFindings(
             onSearch()
             query = ""
         }
-        PageHeader("All findings", onBack) { IconBtn("search", "Search the findings", search) }
+        PageHeader("All findings", onBack = onBack) { IconBtn("search", "Search the findings", search) }
     } else {
-        PageHeader("All findings", close)
+        PageHeader("All findings", onBack = close)
         SearchField(typed, { query = it }, "Search the findings", focus = true)
     }
     when {
@@ -212,7 +212,7 @@ private fun FoundFindings(
         found.isEmpty() -> EmptyState("Nothing found", small = false) { Button("Clear search", onClear) }
         else -> LazyColumn(Modifier.fillMaxSize()) {
             items(found) { f ->
-                val leave = RowSwipe("Leave", "close") { hub.leaveFinding(chat, review, f) }
+                val leave = SwipeAction("Leave", "close") { hub.leaveFinding(chat, review, f) }
                 key(findingKey(f)) { FindingRow(f, listOf(leave).filter { !hub.readOnly }) { onOpen(f) } }
             }
         }

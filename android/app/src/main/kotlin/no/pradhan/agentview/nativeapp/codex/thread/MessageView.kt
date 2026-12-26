@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,29 +32,29 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.WithinPadding
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.listed
 import no.pradhan.agentview.nativeapp.codex.told.TELL
 import no.pradhan.agentview.nativeapp.codex.told.holds
 import no.pradhan.agentview.nativeapp.codex.told.toldAnswer
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
-import io.github.anshuman13.tilework.Menu
-import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.StateRing
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 private const val BUBBLE_WIDTH = 0.85f
@@ -78,7 +77,7 @@ class ThreadDoes(
 private fun ToldView(row: HubRow, does: ThreadDoes) {
     SayText(toldAnswer(row))
     if (!holds(row)) return
-    CompositionLocalProvider(LocalSheetPadded provides true) {
+    WithinPadding {
         ButtonRow {
             Button("Undo", { does.ops.untell(row) }, Modifier.weight(1f), ButtonVariant.Plain)
             Button("See what I told you", { does.open(Opens.Told) }, Modifier.weight(2f))
@@ -103,7 +102,7 @@ internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, do
         m.row.str("kind") in ROW_CARDS -> {
             if (m.row.str("kind") != ROUTINE_RUN) Asked(m.row.text.orEmpty())
             RowCardView(m.row, st, now, does.cards)
-            if (all) Text(profileLabel(m.row.profile), style = Type.meta, color = av.fgMuted)
+            if (all) Text(profileLabel(m.row.profile), style = Type.meta, color = palette.fgMuted)
         }
         else -> {
             Asked(m.row.text.orEmpty())
@@ -122,7 +121,7 @@ private fun ColumnScope.Greeting(onBrief: (() -> Unit)?) {
 }
 
 @Composable
-private fun Leads() = AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+private fun Leads() = TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
 
 @Composable
 private fun Asked(text: String) =
@@ -130,9 +129,11 @@ private fun Asked(text: String) =
         Text(
             text,
             Modifier.widthIn(max = maxWidth * BUBBLE_WIDTH).clip(RoundedCornerShape(Tokens.radiusLg))
-                .background(av.fg.copy(alpha = BUBBLE_FILL)).padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
+                .background(
+                    palette.fg.copy(alpha = BUBBLE_FILL)
+                ).padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
             style = Type.body,
-            color = av.fg
+            color = palette.fg
         )
     }
 
@@ -145,7 +146,7 @@ private fun ColumnScope.ReplyView(row: HubRow, st: CodexState, now: Long, all: B
             NOT_SENT,
             Modifier.align(Alignment.End).offset(y = -Tokens.sp2),
             style = Type.meta,
-            color = av.err
+            color = palette.err
         )
         is Reply.Answer -> {
             Answer(reply.text) { does.onChat(row) }
@@ -154,7 +155,7 @@ private fun ColumnScope.ReplyView(row: HubRow, st: CodexState, now: Long, all: B
         is Reply.Failed -> NoAnswer(reply.why, failed = true, again)
         Reply.Stopped -> NoAnswer("Stopped", failed = false, again)
     }
-    if (all && isSettled(row)) Text(profileLabel(row.profile), style = Type.meta, color = av.fgMuted)
+    if (all && isSettled(row)) Text(profileLabel(row.profile), style = Type.meta, color = palette.fgMuted)
 }
 
 @Composable
@@ -164,7 +165,7 @@ private fun Working(step: String) = Row(
     verticalAlignment = Alignment.CenterVertically
 ) {
     StateRing(RingState.Working)
-    Text(step, style = Type.body, color = av.fgMuted)
+    Text(step, style = Type.body, color = palette.fgMuted)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -180,7 +181,7 @@ private fun Answer(text: String, onChat: () -> Unit) = Box {
             menu = true
         }, onClick = {}).padding(end = Tokens.sp12),
         style = Type.body,
-        color = av.fg
+        color = palette.fg
     )
     Menu(menu, { menu = false }) {
         MenuItem("Copy", "copy", {
@@ -200,7 +201,7 @@ private fun NoAnswer(why: String, failed: Boolean, onAgain: (() -> Unit)?) = Row
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    Text(why, Modifier.weight(1f), style = Type.meta, color = if (failed) av.err else av.fgMuted)
+    Text(why, Modifier.weight(1f), style = Type.meta, color = if (failed) palette.err else palette.fgMuted)
     if (onAgain != null) Button("Try again", onAgain, size = ButtonSize.Sm)
 }
 
@@ -208,7 +209,9 @@ private fun NoAnswer(why: String, failed: Boolean, onAgain: (() -> Unit)?) = Row
 internal fun RowBox(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(av.groupCard).border(Tokens.hairline, av.border, shape),
+        Modifier.fillMaxWidth().clip(
+            shape
+        ).background(palette.groupCard).border(Tokens.hairline, palette.border, shape),
         content = content
     )
 }
@@ -229,13 +232,13 @@ private fun AddedTask(m: Message, task: HubRow, now: Long, all: Boolean, does: T
     // A card from before the words were kept has none.
     m.row.text?.let { Asked(it) }
     SayText(listed(task, now))
-    CompositionLocalProvider(LocalSheetPadded provides true) {
+    WithinPadding {
         ButtonRow {
             Button("Open", { does.open(Opens.Task(task)) })
             if (canUndo(m, now)) Button("Undo", { does.onUndoTask(m) }, variant = ButtonVariant.Plain)
         }
     }
-    if (all) Text(profileLabel(task.profile), style = Type.meta, color = av.fgMuted)
+    if (all) Text(profileLabel(task.profile), style = Type.meta, color = palette.fgMuted)
 }
 
 @Composable
@@ -244,5 +247,5 @@ internal fun TextAction(label: String, onClick: () -> Unit) = Text(
     Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = Tokens.touch).wrapContentHeight()
         .padding(start = Tokens.sp8),
     style = Type.callout,
-    color = av.fg
+    color = palette.fg
 )

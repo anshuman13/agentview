@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.ui
 
-import io.github.anshuman13.tilework.MenuItem
-
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -17,6 +15,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
+import io.github.anshuman13.tilework.MenuItem
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

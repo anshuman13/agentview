@@ -12,10 +12,10 @@ use super::rules::budget_summary;
 use crate::finance::Finance;
 use crate::finance::data::{CashAccount, PersonalData};
 use crate::finance::view::{empty_with, nb, section, today};
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{Theme, dialog, kit, tokens};
 
 const LABEL_W: Pixels = px(140.);
 const FIELD_W: Pixels = px(320.);
@@ -685,7 +685,7 @@ impl Finance {
             )
             .child(save);
         let ask = account.filter(|_| form.removing).map(|a| {
-            kit::dialog(
+            dialog::dialog(
                 "fn-form-ask",
                 format!("Remove {}?", a.name),
                 "Its balance leaves your net worth. This cannot be undone.",
@@ -733,7 +733,7 @@ impl Finance {
         });
         let rows: Vec<Div> = rows.collect();
         let add = kit::action("fn-line-add", "Add line", "add", &c)
-            .ml(px(-8.))
+            .ml(-tokens::SPACE_8)
             .on_click(cx.listener(|f, _, window, cx| f.add_line(window, cx)));
         div()
             .flex()

@@ -9,6 +9,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageText
@@ -18,10 +22,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.task.Subtasks
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.PlanTask
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import io.github.anshuman13.tilework.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The page of a task that is planned: its text, its own drawings, how it is checked and what comes before it.
 @Composable
@@ -32,7 +32,7 @@ internal fun PlanTaskBody(page: BuildPage, plan: BuildPlan, task: PlanTask, modi
     val inset = Modifier.padding(horizontal = Tokens.listPad)
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
         item(key = "text") {
-            PageText(task.name, Type.title, av.fgStrong)
+            PageText(task.name, Type.title, palette.fgStrong)
             Markdown(task.what, inset.padding(vertical = Tokens.sp2))
         }
         if (own.isNotEmpty()) item(key = "drawings") { Drawings(page, own) }

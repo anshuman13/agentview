@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.autopilot
 
+import io.github.anshuman13.tilework.DotState
+import io.github.anshuman13.tilework.plural
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.ChatRun
@@ -7,9 +9,7 @@ import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.workspace.PrFile
 
 // Builds and jobs.

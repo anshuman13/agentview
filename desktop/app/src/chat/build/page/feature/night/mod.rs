@@ -21,7 +21,7 @@ pub use rules::{Waiting, is_night, missing_feature, missing_task, night_line};
 
 const TIME_W: Pixels = px(44.);
 // So that a line of text has 9 points over and under it.
-const LINE: Pixels = px(38.);
+const LINE: Pixels = tokens::ROW_H;
 
 impl BuildPage {
     pub(super) fn night_says(view: &BuildView, c: &Colors) -> Option<Div> {
@@ -80,7 +80,7 @@ impl BuildPage {
             .min_h(LINE)
             .items_start()
             .gap(tokens::SPACE_16)
-            .py(px(9.))
+            .py(tokens::SPACE_8)
             .child(time)
             .child(div().flex_1().min_w_0().child(event.text.clone()))
     }

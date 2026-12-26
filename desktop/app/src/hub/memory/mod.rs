@@ -33,7 +33,7 @@ use super::wiki::rules::{next_claim, reject_changes, replaced_claim, step_claim}
 use crate::held::Field;
 use crate::page_text::{self, PageText};
 use crate::shell::history::{PageScroll, Spot, Top};
-use crate::theme::rest::Rest;
+use crate::theme::Rest;
 use crate::theme::{Theme, kit};
 use crate::time::now_ms;
 use ask::{Ask, approved, ask};

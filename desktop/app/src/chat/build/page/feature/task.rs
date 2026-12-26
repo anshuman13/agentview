@@ -136,7 +136,11 @@ impl BuildPage {
             let sign = if done {
                 mark(Mark::Done, c).into_any_element()
             } else {
-                div().size(px(4.)).rounded_full().bg(c.fg_muted).into_any_element()
+                div()
+                    .size(tokens::SPACE_4)
+                    .rounded_full()
+                    .bg(c.fg_muted)
+                    .into_any_element()
             };
             let sign = div()
                 .flex()
@@ -144,7 +148,7 @@ impl BuildPage {
                 .items_center()
                 .justify_center()
                 .w(MARK)
-                .h(px(20.))
+                .h(tokens::H_PILL)
                 .child(sign);
             let said = markdown(&format!("build-task-{}-done-{i}", t.n), line);
             div()

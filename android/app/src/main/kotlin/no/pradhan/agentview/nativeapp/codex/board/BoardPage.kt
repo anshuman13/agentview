@@ -20,17 +20,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.neverSynced
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
 import io.github.anshuman13.tilework.EmptyState
 import io.github.anshuman13.tilework.IconBtn
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PillTabs
+import io.github.anshuman13.tilework.PageHeader
 import io.github.anshuman13.tilework.TabItem
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.Tabs
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
+import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
 // The widths of the grey lines while the Board loads, as parts of the page.
@@ -69,7 +69,7 @@ internal fun BoardHeader(
 
 @Composable
 private fun Bone(part: Float, modifier: Modifier = Modifier) =
-    Box(modifier.fillMaxWidth(part).height(Tokens.sp6).background(av.sunken, CircleShape))
+    Box(modifier.fillMaxWidth(part).height(Tokens.sp6).background(palette.sunken, CircleShape))
 
 @Composable
 internal fun LoadingRows(what: String) = Column(
@@ -80,7 +80,7 @@ internal fun LoadingRows(what: String) = Column(
             Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp8)
         ) {
-            Box(Modifier.size(Tokens.icon).background(av.sunken, CircleShape))
+            Box(Modifier.size(Tokens.icon).background(palette.sunken, CircleShape))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
                 Bone(if (i % 2 == 0) BONE_LONG else BONE_SHORT)
                 Bone(BONE_PROJECT)
@@ -135,10 +135,12 @@ internal fun BoardPage(
 ) {
     val rows = place.rows(st.items)
     Column(Modifier.fillMaxSize()) {
-        PillTabs(TABS, place.tab.key, { key -> Column.of(key)?.let(place::open) })
+        Tabs(TABS, place.tab.key, { key -> Column.of(key)?.let(place::open) }, pills = true)
         when {
             !st.loaded -> LoadingRows("Loading tasks")
-            neverSynced(st) -> EmptyState("The Board could not be loaded", hint = "Your tasks are safe.", small = false) {
+            neverSynced(
+                st
+            ) -> EmptyState("The Board could not be loaded", hint = "Your tasks are safe.", small = false) {
                 Button("Retry", links.retry)
             }
             rows.all.isEmpty() -> EmptyState(

@@ -15,22 +15,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.DesignNote
 import no.pradhan.agentview.nativeapp.net.DesignScreen
 import no.pradhan.agentview.nativeapp.net.ScreenVersion
 import no.pradhan.agentview.nativeapp.net.notesAct
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Group
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The note being written: the number of one that is pinned, or null for a new one.
 internal class NoteEdit(val at: Int?, val note: DesignNote)
@@ -114,7 +114,7 @@ private fun NoteSheet(edit: NoteEdit, n: Int, onSave: (String) -> Unit, onDismis
         LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
         Column(Modifier.padding(horizontal = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
             if (edit.note.under.isNotEmpty()) {
-                Text("On \u201c${edit.note.under}\u201d", style = Type.footnote, color = av.fgMuted)
+                Text("On \u201c${edit.note.under}\u201d", style = Type.footnote, color = palette.fgMuted)
             }
             TextField(
                 text,

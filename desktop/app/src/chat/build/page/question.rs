@@ -18,9 +18,10 @@ use crate::protocol::{
     PendingRequest, PlanAct,
 };
 use crate::store::{Go, Stage};
-use crate::theme::rest::unless;
+use crate::theme::press::{Look, edged, press};
 use crate::theme::{Colors, keys, kit, tokens};
 use crate::time::now_ms;
+use tilework_gpui::Button;
 
 const AGAIN: &str = "Run it again";
 
@@ -349,8 +350,8 @@ impl BuildPage {
         let two = q.two(&self.store.read(cx).chats.pending);
         let answers = two.is_none().then(|| self.answers(needs, q.ask.task.is_some(), c, cx));
         let buttons = match two {
-            Some(two) => self.two_buttons(two, c, cx),
-            None => vec![self.answer_button(c, cx)],
+            Some(two) => self.two_buttons(two, cx),
+            None => vec![self.answer_button(c, cx).into_any_element()],
         };
         let card = AskCard {
             from,
@@ -386,9 +387,11 @@ impl BuildPage {
         let picked = self.question_state.picked.as_ref();
         let rows = answers.iter().enumerate().map(|(i, a)| {
             let text = a.text.clone();
-            unless(rests, answer_row(i, a, picked == Some(&a.text), c), |row| {
-                row.on_click(cx.listener(move |p, _, window, cx| p.pick_answer(text.clone(), window, cx)))
-            })
+            let row = answer_row(i, a, picked == Some(&a.text), c);
+            if rests {
+                return row.opacity(tokens::OFF).cursor_default();
+            }
+            row.on_click(cx.listener(move |p, _, window, cx| p.pick_answer(text.clone(), window, cx)))
         });
         let rows = (!answers.is_empty()).then(|| div().flex().flex_col().mx(-tokens::SPACE_4).children(rows));
         let own = own.then(|| {
@@ -414,28 +417,16 @@ impl BuildPage {
         button.debug_selector(move || id.into())
     }
 
-    pub(super) fn two_buttons(
-        &self,
-        two: [(SharedString, Reach); 2],
-        c: &Colors,
-        cx: &Context<Self>,
-    ) -> Vec<Stateful<Div>> {
+    pub(super) fn two_buttons(&self, two: [(SharedString, Reach); 2], cx: &Context<Self>) -> Vec<AnyElement> {
         let rests = self.rest.now(cx);
         let buttons = two.into_iter().enumerate().map(|(i, (label, reach))| {
-            let id = if i == 0 {
-                "build-question-no"
-            } else {
-                "build-question-yes"
+            let (id, look, off): (_, Look, _) = match i {
+                0 => ("build-question-no", edged, rests),
+                _ => ("build-question-yes", Button::primary, rests || self.busy),
             };
             let said = label.clone();
-            let button = match i {
-                0 => kit::button(id, label, c),
-                _ if self.busy => kit::primary_off(id, label, "", c),
-                _ => kit::primary(id, label, "", c),
-            };
-            unless(rests, button.debug_selector(move || id.into()), |b| {
-                let said = said.clone();
-                b.on_click(cx.listener(move |p, _, _, cx| p.reply(reach.clone(), &said, cx)))
+            press(id, label, look, off, cx, move |p: &mut Self, _, cx| {
+                p.reply(reach.clone(), &said, cx)
             })
         });
         buttons.collect()
@@ -571,7 +562,7 @@ pub(super) struct AskCard {
     pub from: Option<AnyElement>,
     pub after: String,
     pub answers: Option<Div>,
-    pub buttons: Vec<Stateful<Div>>,
+    pub buttons: Vec<AnyElement>,
 }
 
 pub(super) fn ask_card(needs: &BuildNeeds, card: AskCard, c: &Colors) -> Div {
@@ -619,7 +610,7 @@ pub(super) fn ask_card(needs: &BuildNeeds, card: AskCard, c: &Colors) -> Div {
 pub(super) fn card_title(text: impl Into<SharedString>, c: &Colors) -> Div {
     div()
         .text_size(tokens::TEXT_TITLE)
-        .line_height(px(24.))
+        .line_height(tokens::LINE_READING)
         .font_weight(FontWeight::MEDIUM)
         .text_color(c.fg_strong)
         .child(text.into())
@@ -667,7 +658,8 @@ mod tests {
     use crate::shell::wake;
     use crate::store::Store;
     use crate::theme::Theme;
-    use crate::theme::rest::REST;
+    // How long a new card rests in Tilework.
+    const REST: std::time::Duration = std::time::Duration::from_millis(500);
     use core::prelude::v1::test;
 
     struct Host(Option<Entity<BuildPage>>);

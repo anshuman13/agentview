@@ -1,11 +1,11 @@
 package no.pradhan.agentview.nativeapp.sessions
 
 import androidx.compose.runtime.Composable
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Sheet
 import no.pradhan.agentview.nativeapp.app.hub.archive
 import no.pradhan.agentview.nativeapp.app.hub.mute
 import no.pradhan.agentview.nativeapp.app.hub.pin
-import io.github.anshuman13.tilework.MenuItem
-import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 
 // What can be done with a chat from its row. The words, their order and when one is off are the same on the Mac

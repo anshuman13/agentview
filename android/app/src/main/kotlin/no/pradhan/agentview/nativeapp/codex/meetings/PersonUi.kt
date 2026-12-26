@@ -19,6 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.resolveQuestion
 import no.pradhan.agentview.nativeapp.codex.CodexOps
@@ -35,17 +41,12 @@ import no.pradhan.agentview.nativeapp.codex.pinsOf
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import io.github.anshuman13.tilework.MenuItem
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.RowText
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 import no.pradhan.agentview.nativeapp.ui.itemGroup
-import io.github.anshuman13.tilework.rememberCopyText
 
 // What the page of a person knows, from the meetings, tasks, messages and claims with their name.
 private class Person(st: CodexState, val name: String, now: Long, resolved: List<String>) {
@@ -78,7 +79,7 @@ internal fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, does:
     val folds = PersonFolds(opened) { opened += it }
     val copyText = rememberCopyText()
     Column(Modifier.fillMaxSize()) {
-        PageHeader(p.shown, to.back) {
+        PageHeader(p.shown, onBack = to.back) {
             IconBtn("copy", "Copy as Markdown", { copyText(p.markdown, firstName(p.shown)) })
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
@@ -96,7 +97,7 @@ internal fun PersonPage(hub: Hub, st: CodexState, name: String, now: Long, does:
                 QuestionRow(q, now, to.meeting) { hub.resolveQuestion(it, st.meetings, now) }
             }
             if (p.pins.isNotEmpty()) {
-                item(key = "pinned") { GroupHeading("Pinned") }
+                item(key = "pinned") { SectionHeader("Pinned") }
                 item(key = "pins") {
                     PinList(p.pins, does.ops) { r ->
                         p.meetings.firstOrNull { it.profile == r.profile && it.id == r.meetingId }?.let(to.meeting)
@@ -126,7 +127,7 @@ private fun <T> LazyListScope.group(
     rows: List<T>,
     key: (T) -> String,
     folds: PersonFolds,
-    start: Dp = Tokens.ringText,
+    start: Dp = RowText,
     row: @Composable (T) -> Unit
 ) = itemGroup(title, rows, { "$title:${key(it)}" }, folds.has(title), { folds.open(title) }, start = start, row = row)
 
@@ -156,7 +157,7 @@ private fun AskRow(r: Row, now: Long, readOnly: Boolean, does: PersonDoes, to: M
         RowLead.Ring(taskRing(r)),
         line = source,
         time = agoShort(r.updatedAt, now),
-        onRing = done?.run,
+        onRing = done?.onSwipe,
         start = done,
         menu = if (href == null) {
             null

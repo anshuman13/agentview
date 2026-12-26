@@ -32,6 +32,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.CodeBlock
+import io.github.anshuman13.tilework.RadioMark
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TickMark
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.resting
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.sendReplies
 import no.pradhan.agentview.nativeapp.chat.later.LaterSheet
@@ -39,19 +52,6 @@ import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.ui.AskCard
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.CodeBlock
-import no.pradhan.agentview.nativeapp.ui.RadioMark
-import no.pradhan.agentview.nativeapp.ui.Rests
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.TickMark
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.takesPress
 
 // The answers so far, and why they did not arrive.
 private class Asked(private val q: Pending.Question, private val hub: Hub) {
@@ -104,7 +104,7 @@ internal fun QuestionAsk(q: Pending.Question, hub: Hub) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         asked.failed?.let { KeptNote(notSent(it)) }
         // The next question comes up in the same place.
-        Rests(step) {
+        Rest(step) {
             AskCard(ask.question, meta = if (total > 1) "${step + 1} of $total" else "") {
                 key(step) { Choices(ask, replies[step], next, asked::reply) }
                 Foot(asked.label, ready, next, { later = true }, onBack = if (step > 0) asked::back else null)
@@ -118,10 +118,10 @@ internal fun QuestionAsk(q: Pending.Question, hub: Hub) {
 @Composable
 private fun KeptNote(text: String) = Text(
     text,
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.sunken)
         .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
     style = Type.subheadline,
-    color = av.fg
+    color = palette.fg
 )
 
 // Later is on the first question only; Back leads to it.
@@ -190,7 +190,7 @@ private fun AnswerField(text: String, focused: Boolean, onSend: () -> Unit, onTe
 @Composable
 internal fun PickRow(option: AskOption, multi: Boolean, on: Boolean, onPick: () -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
-    val takes = takesPress()
+    val takes = !resting
     val tap = if (multi) {
         Modifier.toggleable(on, takes, Role.Checkbox, onValueChange = { onPick() })
     } else {
@@ -198,16 +198,16 @@ internal fun PickRow(option: AskOption, multi: Boolean, on: Boolean, onPick: () 
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clip(shape)
-            .border(Tokens.hairline, if (on) av.fg else av.borderCard, shape).then(tap).padding(Tokens.sp6),
+            .border(Tokens.hairline, if (on) palette.fg else palette.borderCard, shape).then(tap).padding(Tokens.sp6),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
         if (multi) TickMark(on) else RadioMark(on)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
-            Text(option.label, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg)
+            Text(option.label, style = Type.body.copy(fontWeight = FontWeight.Medium), color = palette.fg)
             if (option.description.isNotEmpty()) Desc(option.description)
             if (!option.preview.isNullOrEmpty()) {
                 Column(Modifier.heightIn(max = Tokens.scrollMid).verticalScroll(rememberScrollState())) {
-                    CodeBlock(option.preview, runnable = false)
+                    CodeBlock(option.preview)
                 }
             }
         }

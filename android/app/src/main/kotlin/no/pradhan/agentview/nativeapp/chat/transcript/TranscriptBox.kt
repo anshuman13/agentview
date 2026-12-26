@@ -23,14 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.AnnotatedString
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import io.github.anshuman13.tilework.Divider
 import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 
 // A link-coloured text action at the right of a card header (web OpenLink).
 @Composable
@@ -41,7 +41,7 @@ internal fun LinkAction(label: String, onClick: () -> Unit) {
         ).clickable(onClickLabel = label, onClick = onClick).padding(horizontal = Tokens.sp4),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, style = Type.callout, color = av.link)
+        Text(label, style = Type.callout, color = palette.link)
     }
 }
 
@@ -89,27 +89,27 @@ internal fun TranscriptBox(
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp2, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgFaint)
+            TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgFaint)
             if (title is AnnotatedString) {
                 Text(
                     title,
                     Modifier.weight(1f, fill = false),
                     style = Type.footnote,
-                    color = av.fgMuted
+                    color = palette.fgMuted
                 )
             } else {
                 Text(
                     title.toString(),
                     Modifier.weight(1f, fill = false),
                     style = Type.footnote,
-                    color = av.fgMuted
+                    color = palette.fgMuted
                 )
             }
             state?.invoke(this)
         }
         return
     }
-    Column(Modifier.fillMaxWidth().border(BorderStroke(Tokens.hairline, av.borderCard), shape).clip(shape)) {
+    Column(Modifier.fillMaxWidth().border(BorderStroke(Tokens.hairline, palette.borderCard), shape).clip(shape)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).let {
                 if (onLongClick != null) {
@@ -126,32 +126,32 @@ internal fun TranscriptBox(
         ) {
             val chevron = if (shown) "chevron-down" else "chevron-right"
             if (icon != null) {
-                AvIcon(
+                TileworkIcon(
                     icon,
                     null,
                     Tokens.icon,
-                    tint = av.fgMuted
+                    tint = palette.fgMuted
                 )
             } else {
-                AvIcon(chevron, null, Tokens.iconSm, tint = av.fgMuted)
+                TileworkIcon(chevron, null, Tokens.iconSm, tint = palette.fgMuted)
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     title.toString(),
                     style = Type.headline,
-                    color = av.fg
+                    color = palette.fg
                 )
                 if (meta.isNotEmpty()) {
                     Text(
                         meta,
                         style = Type.meta,
-                        color = av.metaFg
+                        color = palette.metaFg
                     )
                 }
             }
             state?.invoke(this)
             action?.invoke(this)
-            if (icon != null && onOpen == null) AvIcon(chevron, null, Tokens.iconSm, tint = av.fgFaint)
+            if (icon != null && onOpen == null) TileworkIcon(chevron, null, Tokens.iconSm, tint = palette.fgFaint)
         }
         if (!summary.isNullOrEmpty()) {
             Text(
@@ -162,12 +162,12 @@ internal fun TranscriptBox(
                     bottom = Tokens.sp6
                 ),
                 style = Type.meta,
-                color = av.metaFg,
+                color = palette.metaFg,
                 minLines = if (reserveSummary) 2 else 1
             )
         }
         if (shown && onOpen == null) {
-            Divider(color = av.borderCard, thickness = Tokens.hairline)
+            Divider(color = palette.borderCard, thickness = Tokens.hairline)
             content()
         }
     }

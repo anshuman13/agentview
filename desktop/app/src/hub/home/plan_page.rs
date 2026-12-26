@@ -14,7 +14,7 @@ use super::plan::{
 use super::plan::{plan, short_length};
 use super::rules::has_time;
 use super::today::{Today, due_of, span_of, today};
-use super::top::{Look, foot, press, small, words};
+use super::top::{foot, press, small, words};
 use super::{Home, OpenMeeting, OpenTask, Said, Ticked, View};
 use crate::format::plural;
 use crate::hub::plan::estimate_min;
@@ -22,9 +22,11 @@ use crate::hub::rows::{deleted, key, meeting_title};
 use crate::hub::tasks::actions::{Deed, due_patch, reschedule};
 use crate::hub::tasks::parts::{task_title, with_minutes};
 use crate::hub::undo::Change;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::press::edged;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{MORNING, at_hour, at_time, clock, day_end, day_start, now_ms};
+use tilework_gpui::Button;
 
 const TIME_W: Pixels = px(44.);
 
@@ -304,11 +306,13 @@ impl Home {
                 h.save_plan(failed.clone(), failed.iter().filter(today).count(), On::Today, cx);
             }));
             let words = div().flex_1().min_w(px(200.)).text_color(c.fg).child(not_saved(&names));
-            div().pb(px(18.)).child(kit::notice(c).child(words).child(retry))
+            div()
+                .pb(tokens::SPACE_16)
+                .child(kit::notice(c).child(words).child(retry))
         })
     }
 
-    pub(super) fn plan_button(&self, t: &Today, c: &Colors, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(super) fn plan_button(&self, t: &Today, cx: &mut Context<Self>) -> Option<AnyElement> {
         // It is there while the page loads, and the page it opens loads too.
         if t.tasks.is_empty() && !self.hub.read(cx).reading() {
             return None;
@@ -319,7 +323,7 @@ impl Home {
             On::Today.title()
         };
         let open = |h: &mut Self, window: &mut Window, cx: &mut Context<Self>| h.open_plan(On::Today, window, cx);
-        Some(press("plan-day", label, Look::Outlined, false, c, cx, open))
+        Some(press("plan-day", label, edged, false, cx, open))
     }
 
     // The name in the bar, its button and the page.
@@ -334,11 +338,11 @@ impl Home {
         if t.tasks.is_empty() {
             // It was opened while the page loaded, or the last task is done.
             let line = if self.hub.read(cx).reading() {
-                Some(kit::loading_lines("plan-loading", &kit::BARS))
+                Some(kit::loading_lines("plan-loading", 6))
             } else {
                 self.no_tasks_el(t, now, &c, cx)
             };
-            let title = kit::title(on.title(), &c).pb(tokens::SPACE_8);
+            let title = kit::item_title(on.title(), &c).pb(tokens::SPACE_8);
             return (on.title().to_owned(), None, column().child(title).children(line));
         }
         let (plan, around) = self.planned(t, on, now, cx);
@@ -356,9 +360,8 @@ impl Home {
                 press(
                     "plan-next",
                     "Plan tomorrow instead",
-                    Look::Outlined,
+                    edged,
                     false,
-                    &c,
                     cx,
                     |h, window, cx| {
                         h.open_plan(On::Tomorrow, window, cx);
@@ -392,9 +395,8 @@ impl Home {
             press(
                 "plan-put",
                 on.put(slots.len(), gone),
-                Look::Filled,
+                Button::primary,
                 false,
-                &c,
                 cx,
                 move |h, window, cx| {
                     h.put_in(&slots, on, window, cx);
@@ -417,20 +419,20 @@ impl Home {
         let ids = ["plan-15", "plan-30", "plan-60", "plan-120"];
         let lengths = ids.into_iter().zip(ASKED).map(|(id, min)| {
             let r = r.clone();
-            press(id, short_length(min), Look::Outlined, rests, c, cx, move |h, _, cx| {
+            press(id, short_length(min), edged, rests, cx, move |h, _, cx| {
                 h.say_length(&r, min, cx);
             })
         });
         let lengths: Vec<AnyElement> = lengths.collect();
         let title = format!("How long does “{name}” take?");
         let label = format!("Not {}", on.word());
-        let not = press("plan-not", label, Look::Plain, rests, c, cx, move |h, _, cx| {
+        let not = press("plan-not", label, Button::quiet, rests, cx, move |h, _, cx| {
             h.leave_out(&row, on, cx);
         });
         kit::card(c)
             .mb(tokens::SPACE_16)
             .px(tokens::SPACE_16)
-            .py(px(14.))
+            .py(tokens::SPACE_12)
             .child(
                 div()
                     .font_weight(FontWeight::MEDIUM)
@@ -452,7 +454,7 @@ impl Home {
 
     fn line_el(id: String, c: &Colors, cx: &App) -> keys::Stop {
         keys::stop(row(ElementId::Name(id.into()), c), c, cx)
-            .mx(px(0.))
+            .mx_0()
             .mb(tokens::SPACE_4)
     }
 
@@ -487,7 +489,7 @@ impl Home {
             .flex_1()
             .min_w_0()
             .items_center()
-            .gap(px(10.))
+            .gap(tokens::SPACE_8)
             .child(kit::cut(name).text_color(c.fg_strong))
             .children(s.min.map(|min| small(short_length(min), c.fg_muted).flex_none()));
         Self::line_el(format!("plan-slot-{}", s.key), c, cx)
@@ -531,33 +533,17 @@ impl Home {
         };
         let task = r.clone();
         let go = label.map(|label| {
-            press(
-                "plan-move",
-                label,
-                Look::Outlined,
-                false,
-                &c,
-                cx,
-                move |h, window, cx| {
-                    h.act(reschedule(std::slice::from_ref(&task), Some(at), now_ms()), cx);
-                    h.show(page_of(on), window, cx);
-                },
-            )
+            press("plan-move", label, edged, false, cx, move |h, window, cx| {
+                h.act(reschedule(std::slice::from_ref(&task), Some(at), now_ms()), cx);
+                h.show(page_of(on), window, cx);
+            })
         });
         let k = key(r);
         let hour = (plan.free >= HOUR_MIN && min > HOUR_MIN).then(|| {
             let label = format!("Do {} of it {}", plural(1, "hour"), on.word());
-            press(
-                "plan-hour",
-                label,
-                Look::Outlined,
-                false,
-                &c,
-                cx,
-                move |h, window, cx| {
-                    h.take_hour(k.clone(), on, window, cx);
-                },
-            )
+            press("plan-hour", label, edged, false, cx, move |h, window, cx| {
+                h.take_hour(k.clone(), on, window, cx);
+            })
         });
         column()
             .child(words(task_title(r), on.long_words(min, plan.free), &c))

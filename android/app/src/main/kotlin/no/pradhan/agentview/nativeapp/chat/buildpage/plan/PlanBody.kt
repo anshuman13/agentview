@@ -22,6 +22,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.TabItem
+import io.github.anshuman13.tilework.Tabs
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.FeatureMark
@@ -36,20 +48,8 @@ import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.PlanActs
 import no.pradhan.agentview.nativeapp.net.PlanPart
 import no.pradhan.agentview.nativeapp.net.PlanTask
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.PillTabs
 import no.pradhan.agentview.nativeapp.ui.RingState
-import io.github.anshuman13.tilework.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.StateRing
-import io.github.anshuman13.tilework.TabItem
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // A plan with several features opens on their list.
 @Composable
@@ -101,11 +101,12 @@ internal fun PlanPartBody(page: BuildPage, whole: BuildPlan, part: PlanPart, mod
 }
 
 @Composable
-internal fun AppTabs(app: String, onApp: (String) -> Unit) = PillTabs(
+internal fun AppTabs(app: String, onApp: (String) -> Unit) = Tabs(
     listOf(TabItem("desktop", "Mac"), TabItem(PHONE_APP, "Phone")),
     app,
     onApp,
-    Modifier.width(IntrinsicSize.Max)
+    Modifier.width(IntrinsicSize.Max),
+    pills = true
 )
 
 // With screens of both apps you pick whose are shown.
@@ -147,8 +148,8 @@ internal fun BehaviourLine(line: Behaviour, onClick: (() -> Unit)? = null) = Col
         .then(if (onClick != null) Modifier.clickable(onClickLabel = "Change it", onClick = onClick) else Modifier)
         .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
 ) {
-    if (line.label != null) Text(line.label, style = Type.footnote, color = av.fgMuted)
-    Text(line.text, style = Type.body, color = av.fg)
+    if (line.label != null) Text(line.label, style = Type.footnote, color = palette.fgMuted)
+    Text(line.text, style = Type.body, color = palette.fg)
 }
 
 // Each task opens its own page.
@@ -192,16 +193,16 @@ internal fun AboveBuild(page: BuildPage, plan: BuildPlan) {
     val why = page.notes.waits(plan)
     if (plan.newCheck && plan.check != null) {
         val shape = RoundedCornerShape(Tokens.radiusLg)
-        PageText("New check command", Type.footnote, av.fgMuted)
+        PageText("New check command", Type.footnote, palette.fgMuted)
         Text(
             plan.check,
             Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad)
-                .border(Tokens.hairline, av.border, shape).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
+                .border(Tokens.hairline, palette.border, shape).padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
             style = Mono,
-            color = av.fg
+            color = palette.fg
         )
     }
-    if (why != null) PageText(why, Type.footnote, av.fgMuted)
+    if (why != null) PageText(why, Type.footnote, palette.fgMuted)
 }
 
 @Composable

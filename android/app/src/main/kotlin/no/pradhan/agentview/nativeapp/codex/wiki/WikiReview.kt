@@ -24,6 +24,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.CheckCircle
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
@@ -31,24 +49,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Chip
-import io.github.anshuman13.tilework.ChipRow
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.Menu
-import io.github.anshuman13.tilework.MenuEntry
-import io.github.anshuman13.tilework.MenuItem
-import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.swipeMenu
 import androidx.compose.foundation.layout.Row as LRow
 
 @Composable
@@ -59,11 +60,11 @@ private fun OldClaim(claim: Row, label: String, struck: Boolean, key: String) {
             full = !full
         }.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4)
     ) {
-        Text(label, style = Type.meta, color = av.metaFg)
+        Text(label, style = Type.meta, color = palette.metaFg)
         Text(
             claim.str("text") ?: "",
             style = Type.subheadline,
-            color = av.fgMuted,
+            color = palette.fgMuted,
             textDecoration = if (struck) TextDecoration.LineThrough else null,
             maxLines = if (full) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis
@@ -98,12 +99,12 @@ private fun ReviewClaimRow(
     val approve = approveSwipe(fact, ops)
     val reject = rejectSwipe(fact, ops)
     val entries = listOfNotNull(
-        MenuEntry(approve.label, approve.icon, onClick = approve.run),
+        MenuEntry(approve.label, approve.icon.orEmpty(), onClick = approve.onSwipe),
         MenuEntry("Edit", "edit") { editing = true },
         MenuEntry("Open page", "book") { onClaim(fact) },
         chatOf(fact)?.let { id -> MenuEntry("Open chat", "comment") { onOpenChat(id) } },
         similar?.let { MenuEntry("Replace it", "arrow-swap") { ops.replace(fact, it) } },
-        MenuEntry(reject.label, reject.icon, danger = true, onClick = reject.run)
+        MenuEntry(reject.label, reject.icon.orEmpty(), danger = true, onClick = reject.onSwipe)
     )
     Column {
         if (readOnly) {
@@ -144,12 +145,12 @@ private fun ReviewSelectionBar(
     modifier: Modifier = Modifier
 ) {
     LRow(
-        modifier.fillMaxWidth().background(av.groupCard).padding(horizontal = Tokens.sp4, vertical = Tokens.sp2),
+        modifier.fillMaxWidth().background(palette.groupCard).padding(horizontal = Tokens.sp4, vertical = Tokens.sp2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
         IconBtn("close", "Clear selection", onClear)
-        Text("$count selected", Modifier.weight(1f), color = av.fg, style = Type.callout)
+        Text("$count selected", Modifier.weight(1f), color = palette.fg, style = Type.callout)
         Button("Select all", onAll, size = ButtonSize.Sm)
         Button("Approve", onApprove, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
         var reasons by remember { mutableStateOf(false) }
@@ -223,8 +224,8 @@ private fun LazyListScope.proposalSections(
     row: @Composable (Row) -> Unit
 ) = sections.forEach { s ->
     item(key = "head:${s.key}") {
-        val all = RowSwipe("Select all", "checklist") { onSelect(s.claims.map { it.key }.toSet()) }
-        GroupHeading(s.title, hold = if (readOnly) emptyList() else listOf(all))
+        val all = SwipeAction("Select all", "checklist") { onSelect(s.claims.map { it.key }.toSet()) }
+        SectionHeader(s.title, menu = swipeMenu(if (readOnly) emptyList() else listOf(all)))
     }
     items(s.claims, key = { it.key }) { row(it) }
 }
@@ -251,7 +252,7 @@ fun ReviewListPage(
     val shown = lists.shown(filter)
     val chosen = lists.waiting(shown).filter { it.key in picked }
     // An answer moves the ones after it up under the finger.
-    Rests(remember(lists, shown) { lists.waiting(shown).map { it.key } }) {
+    Rest(remember(lists, shown) { lists.waiting(shown).map { it.key } }) {
         Box(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxWidth()) {
                 if (lists.chips.size > 1) item { ReviewChips(lists.chips, shown) { filter = it } }

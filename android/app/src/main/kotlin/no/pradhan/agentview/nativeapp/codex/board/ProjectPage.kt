@@ -25,25 +25,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.InlineField
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.ROW_TITLE_LINES
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.InlineField
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.OneLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.StageMark
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import io.github.anshuman13.tilework.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
 // What the project is for. It is saved after a pause in the typing and when the page closes, and follows another device
@@ -64,15 +64,16 @@ private fun Summary(stored: String, readOnly: Boolean, onSave: (String) -> Unit)
     DisposableEffect(Unit) { onDispose { save() } }
     val place = Modifier.fillMaxWidth().padding(top = Tokens.sp2)
     if (readOnly) {
-        if (stored.isNotEmpty()) Text(stored, place, style = Type.body, color = av.fgMuted)
+        if (stored.isNotEmpty()) Text(stored, place, style = Type.body, color = palette.fgMuted)
         return
     }
     InlineField(
         typed,
         { typed = it },
+        "What it is for",
         place,
         placeholder = "What it is for",
-        style = Type.body.copy(color = av.fgMuted),
+        style = Type.body.copy(color = palette.fgMuted),
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences)
     )
 }
@@ -119,7 +120,7 @@ internal fun ProjectPage(hub: Hub, st: CodexState, name: String, to: ProjectLink
     val project = rows.list.firstOrNull { it.name == name }
     if (project == null) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader("Project", to.back)
+            PageHeader("Project", onBack = to.back)
             EmptyState("This project is gone", small = false)
         }
         return
@@ -141,7 +142,7 @@ internal fun ProjectPage(hub: Hub, st: CodexState, name: String, to: ProjectLink
         ItemHeader(to.back, menu.takeUnless { hub.readOnly })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp12)) {
             Column(Modifier.padding(horizontal = Tokens.listPad)) {
-                Text(name, Modifier.semantics { heading() }, style = Type.title, color = av.fgStrong)
+                Text(name, Modifier.semantics { heading() }, style = Type.title, color = palette.fgStrong)
                 Summary(rows.rowOf(project)?.text.orEmpty(), hub.readOnly) { act.summary(name, it) }
             }
             val add = { to.add(name) }

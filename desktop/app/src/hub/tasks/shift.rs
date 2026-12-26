@@ -123,7 +123,7 @@ impl Tasks {
 
     pub(super) fn choose(&mut self, entries: Vec<Entry>, at: usize, window: &mut Window, cx: &mut Context<Self>) {
         let foot = self.picked.is_some();
-        let choices = cx.new(|cx| Choices::new(entries, at, foot, window, cx));
+        let choices = cx.new(|cx| Choices::new(&entries, at, foot, window, cx));
         let sub = cx.subscribe(&choices, |t, _, _: &DismissEvent, cx| {
             t.choosing = None;
             cx.notify();

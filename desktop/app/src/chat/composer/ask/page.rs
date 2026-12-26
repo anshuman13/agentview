@@ -13,10 +13,10 @@ use crate::diff::Snippet;
 use crate::protocol::PendingRequest;
 use crate::theme::{Colors, kit, tokens};
 
-const HEAD_H: Pixels = px(48.);
+const HEAD_H: Pixels = tokens::H_BAR;
 // The column of a change, and of a plan.
-const WIDE: Pixels = px(727.);
-const PLAN_W: Pixels = px(640.);
+const WIDE: Pixels = tokens::W_READING;
+const PLAN_W: Pixels = tokens::W_READING;
 // How far past the window the page is laid out.
 const AHEAD: Pixels = px(600.);
 
@@ -186,7 +186,7 @@ impl AskCard {
                 .border_color(c.border_card)
                 .cursor_pointer()
                 .hover(|d| d.bg(c.list_hover))
-                .child(kit::icon("file", px(14.), c.fg_muted))
+                .child(kit::icon("file", tokens::ICON, c.fg_muted))
                 .child(div().flex_1().min_w_0().truncate().child(path.to_owned()))
                 .child(div().flex_none().child(note(count, c.fg_muted)))
                 .on_click(cx.listener(|a, _, window, cx| a.open_page(window, cx)))
@@ -240,7 +240,7 @@ impl AskCard {
             .border_b_1()
             .border_color(c.border)
             .child(back)
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
             .child(
                 div()
                     .min_w_0()
@@ -434,7 +434,7 @@ impl AskCard {
             .px(tokens::SPACE_12)
             .py(tokens::SPACE_8)
             .rounded(tokens::R_CARD)
-            .bg(c.field)
+            .bg(c.background_quiet)
             .child(div().flex_1().min_w_0().text_color(c.fg_muted).child(line))
             .child(retry)
     }
@@ -443,7 +443,7 @@ impl AskCard {
         let body = if !self.store.read(cx).chats.settled {
             column(self.wide())
                 .pt(tokens::SPACE_16)
-                .child(kit::loading_text("read-loading"))
+                .child(kit::loading_lines("read-loading", 6))
                 .into_any_element()
         } else if self.broken() {
             column(self.wide())

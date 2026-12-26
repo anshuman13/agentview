@@ -15,28 +15,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.usage
 import io.github.anshuman13.tilework.BarChart
 import io.github.anshuman13.tilework.BarRow
 import io.github.anshuman13.tilework.ChartSeries
 import io.github.anshuman13.tilework.Chip
 import io.github.anshuman13.tilework.ChipRow
 import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
+import io.github.anshuman13.tilework.HintLine
 import io.github.anshuman13.tilework.IconBtn
 import io.github.anshuman13.tilework.KeyValueItem
 import io.github.anshuman13.tilework.KeyValueList
 import io.github.anshuman13.tilework.LineChart
-import no.pradhan.agentview.nativeapp.ui.LoadState
 import io.github.anshuman13.tilework.Meter
-import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
 import io.github.anshuman13.tilework.SettingsRow
-import no.pradhan.agentview.nativeapp.ui.Tokens
+import io.github.anshuman13.tilework.Tokens
 import io.github.anshuman13.tilework.chartColor
 import io.github.anshuman13.tilework.plural
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.usage
+import no.pradhan.agentview.nativeapp.ui.LoadState
+import no.pradhan.agentview.nativeapp.ui.PageBody
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private const val USAGE_DAYS = 30
@@ -55,7 +55,7 @@ fun UsageScreen(hub: Hub, onBack: () -> Unit) {
     var tokensOpen by rememberSaveable { mutableStateOf(false) }
     if (tokensOpen && shown != null) return TokensPage(shown.days) { tokensOpen = false }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Usage", onBack) { IconBtn("refresh", "Refresh", reload) }
+        PageHeader("Usage", onBack = onBack) { IconBtn("refresh", "Refresh", reload) }
         PageBody {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 LoadState("the usage", load, reload)
@@ -87,7 +87,7 @@ private fun AccountUsage(a: UsageAccount, now: Long, onTokens: () -> Unit) = Col
 
 @Composable
 private fun Limits(rows: List<LimitRow>) {
-    if (rows.isEmpty()) return Hint("No limits sampled yet")
+    if (rows.isEmpty()) return HintLine("No limits sampled yet")
     Column(
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp12)
@@ -99,7 +99,7 @@ private fun Limits(rows: List<LimitRow>) {
 @Composable
 private fun Week(peaks: UsagePeaks) {
     if (peaks.fiveHour.isEmpty() && peaks.week.isEmpty()) return
-    GroupHeading("Last 7 days")
+    SectionHeader("Last 7 days")
     Column(Modifier.padding(horizontal = Tokens.listPad)) {
         LineChart(
             listOf(
@@ -118,10 +118,10 @@ private fun TokensPage(days: List<UsageDay>, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val totals = remember(days) { tokenTotals(days) }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Tokens per day", onBack)
+        PageHeader("Tokens per day", onBack = onBack)
         PageBody {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                GroupHeading("Last ${plural(days.size, "day")}")
+                SectionHeader("Last ${plural(days.size, "day")}")
                 KeyValueList(TOKEN_KINDS.map { KeyValueItem(TOKEN_LABEL[it].orEmpty(), tokens(totals[it] ?: 0)) })
                 Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8)) {
                     BarChart(

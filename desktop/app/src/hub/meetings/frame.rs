@@ -11,11 +11,13 @@ use crate::hub::long::{in_text, ruled_row};
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::match_hits;
 use crate::shell::history::Top;
+use crate::theme::Colors;
 use crate::theme::menu;
-use crate::theme::tokens::Colors;
+use crate::theme::press::on;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 use crate::workspace::files::char_ranges;
+use tilework_gpui::Breadcrumbs;
 
 const DAY_W: Pixels = px(56.);
 
@@ -33,7 +35,7 @@ pub(super) fn section(label: impl Into<SharedString>, c: &Colors) -> Div {
     div()
         .flex()
         .items_center()
-        .min_h(px(28.))
+        .min_h(tokens::H_CONTROL)
         .mb(tokens::SPACE_4)
         .font_weight(FontWeight::MEDIUM)
         .text_color(c.fg_strong)
@@ -49,7 +51,7 @@ pub(super) fn month_head(label: &str, c: &Colors) -> Div {
     div()
         .flex()
         .items_center()
-        .h(px(32.))
+        .h(tokens::H_LIST)
         .px(tokens::SPACE_8)
         .border_t_1()
         .border_b_1()
@@ -78,7 +80,7 @@ pub(super) fn two_lines(
         .gap(tokens::SPACE_12)
         .mx(-tokens::SPACE_8)
         .px(tokens::SPACE_8)
-        .py(px(9.))
+        .py(tokens::SPACE_8)
         .border_b_1()
         .border_color(c.border)
         .children(icon)
@@ -153,17 +155,15 @@ impl Meetings {
     // The bar over a page, with its button, then the page.
     pub(super) fn framed(&self, end: Option<AnyElement>, page: impl IntoElement, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let over: Vec<_> = self
-            .above()
-            .into_iter()
-            .enumerate()
-            .map(|(i, to)| {
-                kit::crumb_button(("meetings-crumb", i), self.name_of(&to, cx), &c)
-                    .on_click(cx.listener(move |p, _, window, cx| p.up_to(&to, window, cx)))
-            })
-            .collect();
-        let bar = kit::bar(&c)
-            .child(kit::crumbs(over, self.name_of(&self.view, cx), &c))
+        let path = Breadcrumbs::new("meetings-path");
+        let path = self.above().into_iter().fold(path, |path, to| {
+            path.step(
+                self.name_of(&to, cx),
+                on(cx, move |p, window, cx| p.up_to(&to, window, cx)),
+            )
+        });
+        let bar = kit::page_bar(&c)
+            .child(path.here(self.name_of(&self.view, cx)))
             .children(end);
         div()
             .flex()
@@ -184,7 +184,7 @@ impl Meetings {
             .flex()
             .flex_col()
             .size_full()
-            .child(in_text(fields, px(32.)).flex_none().pb(tokens::SPACE_12))
+            .child(in_text(fields, tokens::SPACE_32).flex_none().pb(tokens::SPACE_12))
             .child(div().flex_1().min_h_0().border_t_1().border_color(edge).child(list))
     }
 
@@ -216,13 +216,13 @@ impl Meetings {
             .flex()
             .items_center()
             .gap(tokens::SPACE_6)
-            .py(px(10.))
+            .py(tokens::SPACE_8)
             .pr(tokens::SPACE_8)
             .rounded(tokens::R_ROW)
             .text_color(c.fg_muted)
             .cursor_pointer()
             .hover(move |d| d.text_color(strong))
-            .child(kit::icon("chevron-right", px(12.), c.fg_muted))
+            .child(kit::icon("chevron-right", tokens::ICON_SMALL, c.fg_muted))
             .child(label.into())
             .on_click(cx.listener(move |p, _, window, cx| on(p, window, cx)));
         div().flex().child(kit::stop(line, &c, cx))

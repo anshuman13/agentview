@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.board
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,19 +16,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.FullPage
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.buildpage.shrunk
 import no.pradhan.agentview.nativeapp.chat.design.FrameLook
 import no.pradhan.agentview.nativeapp.chat.design.WebFrame
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
-import io.github.anshuman13.tilework.CloseHeader
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.LoadState
-import no.pradhan.agentview.nativeapp.ui.PageSheet
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private val SPACES = Regex("\\s+")
@@ -42,19 +40,19 @@ fun matches(l: LinkableSketch, query: String): Boolean {
 
 // The designs of the task's project, newest first, with a small picture of each and a search.
 @Composable
-internal fun LinkSheet(work: TaskWork, onDismiss: () -> Unit) = PageSheet(onDismiss) {
+internal fun LinkSheet(work: TaskWork, onDismiss: () -> Unit) = FullPage(onDismiss) {
     var query by rememberSaveable { mutableStateOf("") }
     val (load, reload) = rememberLoad(work.sketches.owner) { work.sketches.designs().getOrThrow() }
     val found = remember(load.data, query) { load.data.orEmpty().filter { matches(it, query) } }
-    Column(Modifier.fillMaxHeight()) {
-        CloseHeader("Link a sketch", onDismiss, title = true)
+    CloseHeader("Link a sketch", onDismiss, title = true)
+    Column(Modifier.weight(1f)) {
         SearchField(query, { query = it }, "Search designs")
         LoadState("the designs", load, reload)
         when {
             load.data == null -> Unit
             load.data.isEmpty() -> EmptyState("This project has no designs yet")
             found.isEmpty() -> EmptyState("No design has that name")
-            else -> LazyColumn(Modifier.weight(1f).keepScrollInside()) {
+            else -> LazyColumn(Modifier.weight(1f)) {
                 items(found, key = { "${it.slug}/${it.screen}" }) { l ->
                     ListRow(l.name, l.title, leading = { SmallPicture(work, l) }, onClick = { work.link(l) })
                 }
@@ -69,7 +67,7 @@ private fun SmallPicture(work: TaskWork, l: LinkableSketch) {
     val name = "${l.slug}/${l.screen}/${l.version}"
     val shape = RoundedCornerShape(Tokens.radiusSm)
     Box(
-        Modifier.size(Tokens.size2xl * 2, Tokens.touch).clip(shape).border(Tokens.hairline, av.borderCard, shape)
+        Modifier.size(Tokens.size2xl * 2, Tokens.touch).clip(shape).border(Tokens.hairline, palette.borderCard, shape)
             .clearAndSetSemantics {}
     ) {
         val (load) = rememberLoad(name, l.at) { work.sketches.newest(l) }

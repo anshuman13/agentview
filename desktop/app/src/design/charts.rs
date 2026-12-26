@@ -75,7 +75,7 @@ pub fn charts(d: &Design, cx: &mut Context<Design>) -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .gap(px(28.))
+        .gap(tokens::SPACE_24)
         .child(example(
             "Rising",
             single(d, 0, Series::new("", chart_color(Some(1.0), &c), rising), plain, cx),

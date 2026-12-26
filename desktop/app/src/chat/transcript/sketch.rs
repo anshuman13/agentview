@@ -106,7 +106,7 @@ impl Sketch {
         };
         let (store, path) = (store.clone(), self.path.clone());
         frame(c)
-            .my(px(0.))
+            .my_0()
             .id(ElementId::Name(format!("sketch-{key}").into()))
             .debug_selector(|| "chat-sketch".into())
             .cursor_pointer()

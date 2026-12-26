@@ -30,6 +30,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -46,37 +69,14 @@ import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.composer.unsentWait
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatImage
 import no.pradhan.agentview.nativeapp.chat.work.unsentOn
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import io.github.anshuman13.tilework.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.LoadState
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import io.github.anshuman13.tilework.Menu
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MoreButton
-import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
-import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.shownRows
@@ -151,7 +151,7 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
         return
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Files", onBack) {
+        PageHeader("Files", onBack = onBack) {
             MoreButton { close ->
                 MenuItem(if (showHidden) "Hide ignored files" else "Show ignored files", "eye", {
                     close()
@@ -203,16 +203,21 @@ private fun searchHint(cwd: String) =
 private fun LazyListScope.foundRows(found: Result<FileHits>?, onRetry: () -> Unit, onOpen: (SearchHit) -> Unit) {
     val hits = found?.getOrNull()
     when {
-        found == null -> item { Hint("Searching…") }
+        found == null -> item { HintLine("Searching…") }
         hits == null -> item {
-            FailedState("Could not search the files", onRetry, details = found.exceptionOrNull()?.message)
+            ErrorState(
+                "Could not search the files",
+                small = false,
+                raw = found.exceptionOrNull()?.message,
+                onRetry = onRetry
+            )
         }
-        hits.hits.isEmpty() -> item { Hint("No results") }
+        hits.hits.isEmpty() -> item { HintLine("No results") }
         else -> items(hits.hits, key = { hitPlace(it) }) { h ->
             ItemRow(h.text.trim(), { onOpen(h) }, RowLead.None, line = hitPlace(h))
         }
     }
-    if (hits?.more == true) item { Hint("First 200 results") }
+    if (hits?.more == true) item { HintLine("First 200 results") }
 }
 
 // A file or folder of the tree. A long press copies its path or name.
@@ -225,11 +230,11 @@ private fun TreeLine(r: TreeRow, open: Boolean, cwd: String, onClick: () -> Unit
             modifier = Modifier.padding(start = Tokens.sp6 * minOf(r.depth, MAX_INDENT_DEPTH)),
             muted = r.hidden,
             leading = {
-                AvIcon(
+                TileworkIcon(
                     if (!r.dir) "file" else if (open) "folder-opened" else "folder",
                     null,
                     Tokens.iconMd,
-                    tint = av.fgMuted
+                    tint = palette.fgMuted
                 )
             },
             onClick = onClick,
@@ -277,7 +282,7 @@ fun FileScreen(
     val docEdit = remember(path) { DocEditState() }
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader(path.substringAfterLast('/'), onBack) {
+        PageHeader(path.substringAfterLast('/'), onBack = onBack) {
             MoreButton { close ->
                 if (isDoc) {
                     MenuItem(
@@ -323,7 +328,12 @@ fun FileScreen(
         Box(Modifier.fillMaxSize()) {
             when {
                 file == null -> LoadState("the file", load, reload)
-                file.error != null -> FailedState(fileError(file.error), reload, details = file.error)
+                file.error != null -> ErrorState(
+                    fileError(file.error),
+                    small = false,
+                    raw = file.error,
+                    onRetry = reload
+                )
                 file.image -> Column(Modifier.padding(Tokens.sp8)) { ChatImage(hub, chat, path) }
                 file.binary -> EmptyState("Binary file", small = false)
                 showDoc -> {
@@ -369,7 +379,7 @@ private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
     val few = shownRows(left.size, all)
     // An open build of this spec has comments that are not sent.
     val waits by hub.store.state.select(path) { unsentWait(unsentOn(it.runs, path)) }
-    GroupHeading("Tasks · ${specProgress(tasks)}")
+    SectionHeader("Tasks · ${specProgress(tasks)}")
     left.take(few).forEach { t ->
         ItemRow(t.text, { shown = t }, RowLead.Ring(if (t.doing) RingState.Working else RingState.Task))
     }
@@ -391,7 +401,7 @@ private fun BuildAllTasks(hub: Hub, path: String, waits: String?) {
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        waits?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
+        waits?.let { Text(it, style = Type.footnote, color = palette.fgMuted) }
         Button("Build all", {
             hub.track("action:buildAll")
             hub.askChat("/build $path")
@@ -402,11 +412,11 @@ private fun BuildAllTasks(hub: Hub, path: String, waits: String?) {
 @Composable
 private fun TaskSheet(t: SpecTask, onDismiss: () -> Unit, onStart: (() -> Unit)?, waits: String?) =
     Sheet(onDismiss, if (t.doing) "Task in progress" else "Task", padded = false, full = false) {
-        Text(t.text, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
+        Text(t.text, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = palette.fg)
         if (onStart != null) {
             if (waits != null) {
                 val pad = Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp8)
-                Text(waits, pad, style = Type.footnote, color = av.fgMuted)
+                Text(waits, pad, style = Type.footnote, color = palette.fgMuted)
             }
             ButtonRow(Modifier.padding(top = Tokens.sp8)) {
                 Button("Start", {
@@ -452,7 +462,7 @@ fun CodeView(
         LazyColumn(Modifier.weight(1f).padding(vertical = Tokens.sp4), list) {
             itemsIndexed(lines, key = { i, _ -> i }, contentType = { _, _ -> "line" }) { i, l ->
                 val picked = pick?.contains(i) == true
-                Box(Modifier.background(if (picked || i == flash) av.accentSoft else Color.Transparent)) {
+                Box(Modifier.background(if (picked || i == flash) palette.accentSoft else Color.Transparent)) {
                     CodeLine(
                         "${i + 1}",
                         spans?.getOrNull(i)?.let { highlighted(l, it) } ?: AnnotatedString(l),
@@ -474,7 +484,7 @@ fun CodeView(
         pick?.let { p ->
             Row(
                 Modifier.fillMaxWidth().background(
-                    av.groupCard
+                    palette.groupCard
                 ).padding(horizontal = Tokens.sp4, vertical = Tokens.sp4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -482,7 +492,7 @@ fun CodeView(
                 Text(
                     if (p.first == p.last) "Line ${p.first + 1}" else "Lines ${p.first + 1}-${p.last + 1}",
                     Modifier.weight(1f),
-                    color = av.fg,
+                    color = palette.fg,
                     style = Type.callout
                 )
                 Button(

@@ -1,13 +1,10 @@
 # Iconography
 
-## Two sets
-- Glyphs are codicons, except the names in `shared/text/lineIcons.ts` (add, search, sidebar, terminal, globe, folder,
-  more, mic, arrow-up, stop, copy, refresh, close, menu): Claude Code's thin outline icons as SVG paths in a 20 x 20
-  box with a 1.5 px stroke. The phone's `AvIcon` reads both sets from the generated `Codicons.kt`
-  (`./gradlew generateIcons`); the desktop draws its icons by the same names (`theme/icons.rs`). The phone draws line icons through an 18-unit viewport (their ink spans 2.75
-  to 17.25 of the 20-unit box), so a line icon's ink is as large as a codicon's at the same size.
+## One set
+- Icons come from Tilework, with the same names in both apps: codicons, and its own marks, hexagons and thin outline icons.
+  A missing one is added there.
 - Icons are muted at rest and take the colour of the control when it acts.
-- File and folder icons in file trees and lists are the exception: coloured in the file-icons theme's palette (`theme/file_icon.rs`).
+- File and folder icons in file trees and lists are the exception: coloured in the file-icons theme's palette (`theme::file_icon`).
 
 ## Sizes
 - Desktop: 16px in rows, buttons and menus, 14px in the composer's buttons and inline in text, 21px of ink in the activity bar (a 24px box, or 21px for a glyph that fills its box).

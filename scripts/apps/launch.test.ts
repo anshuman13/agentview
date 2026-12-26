@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { stopAll } from './launch';
+import { options, stopAll } from './launch';
 import { isAlive, type Proc, procOf, start } from './processes';
 
 const made: Proc[] = [];
@@ -33,4 +33,14 @@ test('a process that ended is not alive', () => {
   expect(isAlive({ ...proc, started: '' })).toBe(false);
   expect(procOf(2 ** 30).started).toBe('');
   expect(isAlive(procOf(2 ** 30))).toBe(false);
+});
+
+test('launch starts both apps out of sight unless it is told otherwise', () => {
+  expect(options([])).toMatchObject({ show: false, mac: true, phone: true });
+  expect(options(['tasks', '--mac', '--show'])).toMatchObject({
+    start: { page: 'tasks' },
+    show: true,
+    mac: true,
+    phone: false,
+  });
 });

@@ -24,14 +24,14 @@ use rules::{At, Behaviour, Opened};
 pub(super) use task::{TASK_GAP, task_fit};
 
 // How wide a page of the plan gets, and one picture of it.
-pub(super) const COLUMN: Pixels = px(688.);
+pub(super) const COLUMN: Pixels = tokens::W_READING;
 const LARGE: Pixels = px(1100.);
 // The pictures under How it looks.
 const LOOK_MIN: f32 = 140.;
 const LOOK_TALL: f32 = 196.;
 const LOOK_GAP: f32 = 16.;
 const LABEL_W: Pixels = px(184.);
-const ROW: Pixels = px(52.);
+const ROW: Pixels = tokens::H_ROW_TWO;
 
 pub(super) struct State {
     opened: Vec<Opened>,
@@ -284,7 +284,7 @@ impl BuildPage {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_12)
-            .child(kit::title(name, c))
+            .child(kit::item_title(name, c))
             .children((!text.is_empty()).then(|| div().text_color(c.fg).child(text)))
     }
 
@@ -455,7 +455,7 @@ impl BuildPage {
             let picture = chosen.or(own.first()).map(|d| self.mini(d, c, cx));
             let ring = div()
                 .flex_none()
-                .size(px(14.))
+                .size(tokens::ICON)
                 .rounded_full()
                 .border(px(1.5))
                 .border_color(c.fg_muted);

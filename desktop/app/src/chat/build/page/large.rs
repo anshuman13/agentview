@@ -446,13 +446,17 @@ impl BuildPage {
                 let chosen = s.id == open;
                 entry(s.name, chosen, s.id, pick).mark(icon, c.fg_muted)
             });
-            menu::narrow("build-picture-screen", rows.collect(), c.fg_muted).into_any_element()
+            menu::choose("build-picture-screen", rows.collect())
+                .round()
+                .into_any_element()
         });
         let states = (states.len() > 1).then(|| {
             let rows = states
                 .iter()
                 .map(|s| entry(capital(s), on == Some(s.as_str()), s.clone(), set));
-            menu::narrow("build-picture-state", rows.collect(), c.fg_muted).into_any_element()
+            menu::choose("build-picture-state", rows.collect())
+                .round()
+                .into_any_element()
         });
         screens.into_iter().chain(states).collect()
     }

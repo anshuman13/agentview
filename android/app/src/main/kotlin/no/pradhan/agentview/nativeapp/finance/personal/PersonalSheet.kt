@@ -16,25 +16,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.FieldLabel
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.finance.finance
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import io.github.anshuman13.tilework.FieldLabel
-import io.github.anshuman13.tilework.IconBtn
-import io.github.anshuman13.tilework.MenuItem
-import io.github.anshuman13.tilework.MoreButton
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import io.github.anshuman13.tilework.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import java.time.LocalDate
 
 private const val NAME_WEIGHT = 1.4f
@@ -93,7 +93,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
                         else -> KeyboardOptions.Default
                     },
                 )
-                dayNote(form, first, f)?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
+                dayNote(form, first, f)?.let { Text(it, style = Type.footnote, color = palette.fgMuted) }
             }
             if (lineLabel != null) {
                 FieldLabel(lineLabel)
@@ -137,7 +137,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
                     )
                 }
             }
-            error?.let { Text(it, style = Type.footnote, color = av.loss) }
+            error?.let { Text(it, style = Type.footnote, color = palette.loss) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
                 Button("Cancel", onClose)
                 Button(if (busy) "Saving…" else "Save", save, variant = ButtonVariant.Filled, enabled = !busy)
@@ -160,7 +160,7 @@ private fun removeMenu(edit: PersonalEdit, busy: Boolean, post: (JsonObject) -> 
             }, danger = true, enabled = !busy)
         }
         if (asking) {
-            ConfirmDialog(ask.title, ask.detail, "Remove", { post(change) }, safe = true) { asking = false }
+            ConfirmDialog(ask.title, ask.detail, "Remove", { post(change) }, forGood = true) { asking = false }
         }
     }
 }

@@ -15,8 +15,8 @@ use crate::finance::view::{
     link, list_row, nb, nok, pct1, period_words, section, share, signed, signed_nok, today, tone, trail, whole,
 };
 use crate::format::jround;
+use crate::theme::Colors;
 use crate::theme::chart::{self, Series};
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 
@@ -64,48 +64,6 @@ const PARTS: [Part; 4] = [
     },
 ];
 
-// One bar of the parts above 0, each as wide as its share of them.
-pub(super) fn split_bar(parts: impl IntoIterator<Item = (f64, Hsla)>) -> Div {
-    let parts: Vec<(f64, Hsla)> = parts.into_iter().filter(|(n, _)| *n > 0.0).collect();
-    let sum: f64 = parts.iter().map(|(n, _)| n).sum();
-    let last = parts.len().saturating_sub(1);
-    let pieces = parts.into_iter().enumerate().map(|(i, (n, color))| {
-        div()
-            .h_full()
-            .w(relative((n / sum) as f32))
-            .min_w(px(2.))
-            .bg(color)
-            .when(i == 0, |d| d.rounded_l(px(4.)))
-            .when(i == last, |d| d.rounded_r(px(4.)))
-    });
-    div().flex().w_full().h(px(12.)).gap(px(2.)).children(pieces)
-}
-
-fn mark(color: Hsla) -> Div {
-    div().flex_none().size(px(8.)).rounded_full().bg(color)
-}
-
-// What a bar's pieces are, with their amounts; one of 0 is left out, as the bar does.
-pub(super) fn legend(parts: impl IntoIterator<Item = (&'static str, f64, Hsla)>, c: &Colors) -> Div {
-    let items = parts.into_iter().filter(|p| p.1 > 0.0).map(|(label, n, color)| {
-        div()
-            .flex()
-            .items_center()
-            .gap(tokens::SPACE_6)
-            .child(mark(color))
-            .child(label)
-            .child(div().text_color(c.fg_strong).child(whole(n)))
-    });
-    div()
-        .flex()
-        .flex_wrap()
-        .gap_x(tokens::SPACE_16)
-        .gap_y(tokens::SPACE_4)
-        .text_size(tokens::TEXT_SMALL)
-        .text_color(c.fg_muted)
-        .children(items)
-}
-
 // Income, outgoings and what is left, over the bar of where the income goes.
 pub(super) fn month_el(d: &PersonalData, b: &BudgetSummary, c: &Colors) -> Div {
     // Without a line or a loan nobody knows what goes out, so nothing is said to be left either.
@@ -137,10 +95,10 @@ pub(super) fn month_el(d: &PersonalData, b: &BudgetSummary, c: &Colors) -> Div {
     });
     let m = month_parts(d, b);
     let parts = [
-        ("Interest", m.interest, c.chart3),
-        ("Principal", m.principal, c.chart4),
-        ("Other outgoings", m.other, c.chart5),
-        ("Left over", m.left, c.chart6),
+        chart::Part::new("Interest", m.interest, c.chart3),
+        chart::Part::new("Principal", m.principal, c.chart4),
+        chart::Part::new("Other outgoings", m.other, c.chart5),
+        chart::Part::new("Left over", m.left, c.chart6),
     ];
     div()
         .flex()
@@ -148,13 +106,13 @@ pub(super) fn month_el(d: &PersonalData, b: &BudgetSummary, c: &Colors) -> Div {
         .gap(tokens::SPACE_8)
         .child(div().flex().flex_wrap().gap_x(tokens::SPACE_24).children(numbers))
         .when(spent, |d| {
-            d.child(split_bar(parts.map(|(_, n, color)| (n, color))))
-                .child(legend(parts, c))
+            d.child(chart::split_bar(&parts))
+                .child(chart::split_legend(&parts, whole, c))
         })
 }
 
 fn chevron(c: &Colors) -> Svg {
-    kit::icon("chevron-right", px(14.), c.fg_muted)
+    kit::icon("chevron-right", tokens::ICON, c.fg_muted)
 }
 
 // A row's end where there is no data yet: a click opens its page with the form.
@@ -208,7 +166,7 @@ impl Finance {
             .map(|e| self.edit_button(e, cx));
         let back = div().flex().child(
             kit::action("fn-page-back", "Overview", "arrow-left", &c)
-                .ml(px(-8.))
+                .ml(-tokens::SPACE_8)
                 .on_click(cx.listener(|f, _, _, cx| f.open_page(None, cx))),
         );
         let head = div()
@@ -273,7 +231,7 @@ impl Finance {
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(self.parts_el(d, now, cx))
             .children(self.looks_el(d, cx))
             .child(self.month_row(d, cx))
@@ -332,8 +290,9 @@ impl Finance {
         let start = start_day(&days, from.as_deref());
         let paid = portfolio.zip(start).and_then(|(d, start)| paid_in(d, start, &today));
         let colors = [c.chart1, c.chart2, c.chart3, c.chart4];
-        let pieces = read.iter().zip(colors).filter_map(|(r, color)| Some(((*r)?.0, color)));
-        let bar = split_bar(pieces);
+        let pieces = PARTS.iter().zip(&read).zip(colors);
+        let pieces = pieces.filter_map(|((p, r), color)| Some(chart::Part::new(p.name, (*r)?.0, color)));
+        let bar = chart::split_bar(&pieces.collect::<Vec<_>>());
         let rows = PARTS
             .into_iter()
             .zip(read)
@@ -364,7 +323,7 @@ impl Finance {
                     .min_h(tokens::ROW_H)
                     .px(kit::ROW_PAD)
                     .when(two, |d| d.py(tokens::SPACE_6))
-                    .child(mark(color))
+                    .child(chart::swatch(color))
                     .child(name);
                 let row = match read {
                     Some((value, change)) => {

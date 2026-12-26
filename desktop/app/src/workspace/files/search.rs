@@ -18,7 +18,7 @@ use crate::page_text::PageText;
 use crate::shell::FindInChat;
 use crate::sidebar::parts;
 use crate::theme::kit::Tip as _;
-use crate::theme::{Theme, file_icon, icons, keys, kit, tokens};
+use crate::theme::{Theme, file_icon, keys, kit, tokens};
 
 #[cfg(test)]
 #[path = "search_tests.rs"]
@@ -264,13 +264,7 @@ impl Search {
 impl Render for Search {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let icon = |name: &str, color: Hsla| {
-            svg()
-                .path(icons::path(name))
-                .size(px(16.))
-                .flex_none()
-                .text_color(color)
-        };
+        let icon = |name: &str, color: Hsla| kit::icon(name, tokens::ICON_ROW, color);
         let tool = |id: &'static str, name: &'static str, on: bool| {
             div()
                 .id(id)
@@ -278,7 +272,7 @@ impl Render for Search {
                 .flex_none()
                 .items_center()
                 .justify_center()
-                .size(px(20.))
+                .size(tokens::H_PILL)
                 .rounded(tokens::R_ROW)
                 .cursor_pointer()
                 .when(on, |d| d.bg(c.accent).text_color(c.on_primary))
@@ -293,7 +287,7 @@ impl Render for Search {
             };
         let toggles = div()
             .flex()
-            .gap(px(2.))
+            .gap(tokens::SPACE_2)
             .child(flag("case", "case-sensitive", "Match case", self.case, 0, cx))
             .child(flag("word", "whole-word", "Whole word", self.word, 1, cx))
             .child(flag("regex", "regex", "Regular expression", self.regex, 2, cx));
@@ -308,7 +302,7 @@ impl Render for Search {
             if ready {
                 tool(id, "replace-all", false).tip(tip)
             } else {
-                let still = div().id(id).flex_none().p(px(2.)).opacity(0.4);
+                let still = div().id(id).flex_none().p(tokens::SPACE_2).opacity(tokens::OFF);
                 still.child(icon("replace-all", c.fg)).tip(tip)
             }
         };
@@ -381,7 +375,7 @@ impl Render for Search {
                     .flex()
                     .flex_none()
                     .gap(tokens::SPACE_8)
-                    .pl(px(48.))
+                    .pl(tokens::SPACE_48)
                     .pr(tokens::SPACE_12)
                     .h(tokens::H_TREE)
                     .items_center()
@@ -426,7 +420,7 @@ impl Render for Search {
         };
         let form = div()
             .flex()
-            .gap(px(2.))
+            .gap(tokens::SPACE_2)
             .pl(tokens::SPACE_4)
             .pr(tokens::SPACE_12)
             .child(
@@ -490,7 +484,7 @@ impl Render for Search {
                         .flex()
                         .flex_col()
                         .gap(tokens::SPACE_4)
-                        .pl(px(26.))
+                        .pl(tokens::SPACE_24)
                         .pr(tokens::SPACE_12)
                         .child(
                             div()

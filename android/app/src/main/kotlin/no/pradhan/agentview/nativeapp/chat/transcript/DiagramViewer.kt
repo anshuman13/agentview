@@ -17,12 +17,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.hub.Hub
 import io.github.anshuman13.tilework.IconBtn
-import no.pradhan.agentview.nativeapp.ui.PageHeader
+import io.github.anshuman13.tilework.PageHeader
 import io.github.anshuman13.tilework.SlotText
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.palette
 import io.github.anshuman13.tilework.rememberCopyText
+import no.pradhan.agentview.nativeapp.app.hub.Hub
 
 // A diagram full-screen: the server's diagram.html in a WebView, pinch to zoom, in the app theme. The chat stays below,
 // so Back keeps its scroll.
@@ -35,8 +35,8 @@ fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
     val copyText = rememberCopyText()
     val summary = remember(src) { diagramSummary(src) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
-            PageHeader("Diagram", onClose, subtitle = { SlotText(summary) }) {
+        Column(Modifier.fillMaxSize().background(palette.bg).systemBarsPadding()) {
+            PageHeader("Diagram", onBack = onClose, subtitle = { SlotText(summary) }) {
                 IconBtn(
                     "copy",
                     "Copy diagram source",

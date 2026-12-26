@@ -24,6 +24,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.CodeBlock
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.well
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -38,24 +52,10 @@ import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.ui.AskCard
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.CodeBlock
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.MAX_DIFF_LINES
-import io.github.anshuman13.tilework.MenuItem
-import no.pradhan.agentview.nativeapp.ui.Mono
-import io.github.anshuman13.tilework.MoreButton
-import io.github.anshuman13.tilework.MoreRow
-import no.pradhan.agentview.nativeapp.ui.Rests
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.lineDiff
-import io.github.anshuman13.tilework.well
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.Lang
 import no.pradhan.agentview.nativeapp.workspace.langOf
@@ -75,7 +75,7 @@ fun PendingList(
     val kept = rememberSaveableStateHolder()
     Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)) {
         // An answer moves the ones after it up under the finger.
-        Rests(held.map { it.id } to open.firstOrNull()?.id) {
+        Rest(held.map { it.id } to open.firstOrNull()?.id) {
             for (h in held) key(h.id) {
                 hub.answers.of(h.id)?.let { HeldLine(it, { hub.answers.undo(h.id) }) }
             }
@@ -112,7 +112,7 @@ private fun UnderAsk(
             it,
             Modifier.align(Alignment.Center).padding(vertical = Tokens.sp4),
             style = Type.body,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
     }
     if (stops) Box(Modifier.align(Alignment.CenterEnd)) { StopCircle(hub) }
@@ -132,7 +132,7 @@ val LocalCardChat = staticCompositionLocalOf<CardChat?> { null }
 fun PendingAsk(p: Pending, hub: Hub) {
     val held = hub.answers.of(p.id)
     val kept = rememberSaveableStateHolder()
-    Rests(p.id to (held == null)) {
+    Rest(p.id to (held == null)) {
         if (held != null) {
             HeldLine(held, { hub.answers.undo(p.id) })
         } else {
@@ -152,7 +152,7 @@ private fun AskOf(p: Pending, hub: Hub, auto: Boolean, still: Boolean) {
 }
 
 @Composable
-internal fun Desc(text: String) = Text(text, style = Type.subheadline, color = av.fgMuted)
+internal fun Desc(text: String) = Text(text, style = Type.subheadline, color = palette.fgMuted)
 
 @Composable
 internal fun Primary(text: String, onClick: () -> Unit) {
@@ -258,10 +258,10 @@ private fun InputBody(p: Pending.Permission) {
     when (p.toolName) {
         "Edit", "Write", "MultiEdit" -> EditBody(p.toolName, input)
         "WebFetch" -> {
-            Text(input.s("url"), style = Mono, color = av.fg)
+            Text(input.s("url"), style = Mono, color = palette.fg)
             input.s("prompt").takeIf { it.isNotEmpty() }?.let { Desc(it) }
         }
-        "WebSearch" -> Text(input.s("query"), style = Mono, color = av.fg)
+        "WebSearch" -> Text(input.s("query"), style = Mono, color = palette.fg)
         else -> {
             val rows = input.entries
                 .map { (k, v) -> k to (if (v is JsonPrimitive && v.isString) v.content else v.toString()) }
@@ -276,10 +276,10 @@ private fun InputBody(p: Pending.Permission) {
 @Composable
 private fun EditBody(tool: String, input: JsonObject) {
     val files = editFiles(tool, input)
-    if (files.isEmpty()) Text(input.s("file_path"), style = Mono, color = av.fg)
+    if (files.isEmpty()) Text(input.s("file_path"), style = Mono, color = palette.fg)
     files.forEachIndexed { i, f ->
         // Edits of one file stand under its path together.
-        if (f.title != files.getOrNull(i - 1)?.title) Text(f.title, style = Mono, color = av.fg)
+        if (f.title != files.getOrNull(i - 1)?.title) Text(f.title, style = Mono, color = palette.fg)
         val lines = lineDiff(f.old, f.new)
         if (lines.isNotEmpty()) DiffView(lines, langOf(f.path))
     }
@@ -290,11 +290,11 @@ private fun KeyValue(k: String, v: String, whole: Boolean) {
     var open by rememberSaveable(k, v) { mutableStateOf(whole) }
     val long = v.length > LONG_VALUE_CHARS || v.lines().size > LONG_VALUE_LINES
     Column {
-        Text(k, style = Mono, color = av.fgMuted)
+        Text(k, style = Mono, color = palette.fgMuted)
         Text(
             v,
             style = Type.subheadline,
-            color = av.fg,
+            color = palette.fg,
             maxLines = if (long && !open) LONG_VALUE_LINES else Int.MAX_VALUE
         )
         if (long) {
@@ -310,14 +310,14 @@ fun DiffView(lines: List<DiffLine>, lang: Lang = Lang.Plain, modifier: Modifier 
     Column(
         modifier.heightIn(
             max = Tokens.scrollMid
-        ).well(av.base).verticalScroll(rememberScrollState()).padding(vertical = Tokens.sp2)
+        ).well(palette).verticalScroll(rememberScrollState()).padding(vertical = Tokens.sp2)
     ) {
         for (l in shown) DiffCodeLine(l, lang, wrap = codeWrap, scroll = scroll, gutter = Tokens.sp8)
         if (lines.size > MAX_DIFF_LINES) {
             Text(
                 "${lines.size - MAX_DIFF_LINES} more lines",
                 style = Type.footnote,
-                color = av.fgMuted,
+                color = palette.fgMuted,
                 modifier = Modifier.padding(horizontal = Tokens.sp6)
             )
         }
@@ -336,7 +336,7 @@ fun BlockedAsk(ev: ChatEvent, hub: Hub, modifier: Modifier = Modifier) {
         CodeBlock(ev.dir ?: blockedRule(ev.rule), modifier = Modifier.heightIn(max = Tokens.scrollShort))
         if (ev.reason.isNotEmpty()) Desc(ev.reason)
         if (ev.allowed) {
-            Text(words.done, style = Type.footnote, color = av.fgMuted)
+            Text(words.done, style = Type.footnote, color = palette.fgMuted)
         } else {
             Primary(words.action) { hub.allowBlocked(ev.id) }
         }

@@ -93,7 +93,7 @@ pub fn line(store: &Entity<Store>, drafts: &Entity<Drafts>, c: &Colors, cx: &App
         .px(tokens::SPACE_12)
         .py(tokens::SPACE_8)
         .rounded(tokens::R_CARD)
-        .bg(c.field)
+        .bg(c.background_quiet)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg)
         .child(div().flex_1().min_w_0().child(said))

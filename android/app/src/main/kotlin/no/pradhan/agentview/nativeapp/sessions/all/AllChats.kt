@@ -26,6 +26,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.NoTabBar
 import no.pradhan.agentview.nativeapp.app.hub.loadBin
@@ -40,26 +57,9 @@ import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.sessions.SessionRows
 import no.pradhan.agentview.nativeapp.sessions.sessionGroups
 import no.pradhan.agentview.nativeapp.sessions.sign
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import io.github.anshuman13.tilework.CloseHeader
-import io.github.anshuman13.tilework.Divider
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.isoMillis
 
 private const val TYPED_MS = 300L
@@ -94,7 +94,7 @@ internal fun AllChats(rows: SessionRows, onBack: () -> Unit, focus: Boolean = fa
         if (picking) {
             CloseHeader("${deeds.picked.orEmpty().size} selected", { deeds.picked = null }, title = true)
         } else {
-            PageHeader("All chats", onBack) {
+            PageHeader("All chats", onBack = onBack) {
                 if (filter == Filter.Archived && !hub.readOnly) {
                     ArchivedActions(deeds, any = !bin.isNullOrEmpty(), query)
                 }
@@ -221,8 +221,8 @@ private fun GroupFold(label: String, open: Boolean, onFold: () -> Unit) = Row(
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    AvIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
-    Text(label, style = Type.subheadline, color = av.fgMuted)
+    TileworkIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
+    Text(label, style = Type.subheadline, color = palette.fgMuted)
 }
 
 private fun LazyListScope.chats(rows: SessionRows, list: List<AnyChat>, filter: Filter, query: String = "") =
@@ -265,7 +265,6 @@ private fun ChatRow(rows: SessionRows, chat: AnyChat, filter: Filter, query: Str
         if (picked == null) chat.lead() else RowLead.Tick(chat.id in picked),
         line = line.ifEmpty { null }?.let { boldMatches(it, query) },
         time = usedAt(chat.at, System.currentTimeMillis()),
-        middle = true,
         onHold = if (canPick && picked == null) ({ deeds.pick(chat.id) }) else null
     )
 }
@@ -296,9 +295,9 @@ private fun Foot(deeds: ArchivedDeeds) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         when {
-            busy != null -> Text(busy, style = Type.subheadline, color = av.fgMuted)
+            busy != null -> Text(busy, style = Type.subheadline, color = palette.fgMuted)
             failed != null -> {
-                Text(failed.why, Modifier.weight(1f), style = Type.subheadline, color = av.err)
+                Text(failed.why, Modifier.weight(1f), style = Type.subheadline, color = palette.err)
                 Button("Retry", failed.retry, size = ButtonSize.Sm)
                 IconBtn("close", "Close", { deeds.failed = null })
             }
@@ -328,7 +327,7 @@ private fun FilterSheet(filter: Filter, onPick: (Filter) -> Unit, onDismiss: () 
 private fun DeleteSheet(asked: Asked, onAnswer: (Boolean) -> Unit) {
     val (title, text) = deleteQuestion(asked.ids?.size, asked.unmerged)
     Sheet({ onAnswer(false) }, title) {
-        Text(text, Modifier.padding(bottom = Tokens.sp8), style = Type.body, color = av.fgMuted)
+        Text(text, Modifier.padding(bottom = Tokens.sp8), style = Type.body, color = palette.fgMuted)
         Button("Cancel", { onAnswer(false) }, variant = ButtonVariant.Filled, fill = true)
         Button("Delete for good", { onAnswer(true) }, variant = ButtonVariant.Danger, fill = true)
     }

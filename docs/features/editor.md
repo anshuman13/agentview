@@ -83,7 +83,7 @@ with at most 8 files and folders at its top has those folders unfolded.
   the code folder, through links, the root and `.git` (`server/src/workspace/fileOps.ts`)
 - The Outline lists the file's symbols. A Timeline row shows what that commit changed in the file, in the history view.
   A fold that did not load says why, with Retry
-- File glyphs come from file-icons (ISC) and MFixx (MIT); codicons cover the rest (`theme/file_icon.rs`)
+- File glyphs come from file-icons (ISC) and MFixx (MIT); codicons cover the rest (Tilework's `file_icon`)
 
 ## Search across files
 

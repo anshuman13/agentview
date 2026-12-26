@@ -156,7 +156,7 @@ impl Finance {
         let newest = at.unwrap_or(now);
         let as_of = quotes
             .filter(|_| !failed)
-            .map(|q| kit::note_line(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
+            .map(|q| kit::hint_line(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
         let rows: Rc<[WatchRow]> = rows.into();
         let (n, of_menu, me) = (rows.len(), rows.clone(), cx.entity());
         let today = crate::finance::view::today();

@@ -9,7 +9,7 @@ use hubstore::sync::{Row, parse_times, text};
 
 use super::first::sentence;
 use super::today::span_of;
-use super::top::{Look, foot, press, reply_card, small, words};
+use super::top::{foot, press, reply_card, small, words};
 use super::{Home, Said};
 use crate::format::plural;
 use crate::hub::meetings::rules::{State, actions_of, list_of, meeting_state};
@@ -17,9 +17,11 @@ use crate::hub::rows::{key, live, meeting_title, same_event};
 use crate::hub::tasks::actions;
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::when::due_when;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::press::edged;
 use crate::theme::{keys, kit, tokens};
 use crate::time::{at_time, now_ms};
+use tilework_gpui::Button;
 
 const DAY: i64 = 24 * 3_600_000;
 
@@ -93,7 +95,7 @@ impl Home {
         let k = a.key();
         let adds = |id, label: &str, look, cx: &mut Context<Self>| {
             let (k, rows) = (k.clone(), to_add.clone());
-            press(id, label.to_owned(), look, rests, c, cx, move |h, _, cx| {
+            press(id, label.to_owned(), look, rests, cx, move |h, _, cx| {
                 let picked = h.picked.take();
                 let on = |r: &&Row| picked.as_ref().is_none_or(|p| p.contains(&key(r)));
                 let rows: Vec<Row> = rows.iter().filter(on).cloned().collect();
@@ -103,36 +105,35 @@ impl Home {
         let picked = self.picked.as_ref();
         let buttons = match (picked, to_add.len()) {
             (Some(picked), _) => {
-                let cancel = press("home-cancel", "Cancel", Look::Plain, rests, c, cx, |h, _, cx| {
+                let cancel = press("home-cancel", "Cancel", Button::quiet, rests, cx, |h, _, cx| {
                     h.picked = None;
                     cx.notify();
                 });
                 let label = if picked.is_empty() { "Add none" } else { "Add" };
-                vec![cancel, adds("home-add", label, Look::Filled, cx)]
+                vec![cancel, adds("home-add", label, Button::primary, cx)]
             }
-            (None, 0) => vec![adds("home-ok", "OK", Look::Filled, cx)],
+            (None, 0) => vec![adds("home-ok", "OK", Button::primary, cx)],
             (None, 1) => {
                 let (k, rows) = (k.clone(), to_add.clone());
                 let no = press(
                     "home-not-mine",
                     "Not mine",
-                    Look::Plain,
+                    Button::quiet,
                     rests,
-                    c,
                     cx,
                     move |h, _, cx| {
                         h.over(&k, &rows, false, cx);
                     },
                 );
-                vec![no, adds("home-add", "Add", Look::Filled, cx)]
+                vec![no, adds("home-add", "Add", Button::primary, cx)]
             }
             (None, n) => {
-                let choose = press("home-choose", "Choose", Look::Plain, rests, c, cx, |h, _, cx| {
+                let choose = press("home-choose", "Choose", Button::quiet, rests, cx, |h, _, cx| {
                     h.picked = Some(HashSet::new());
                     cx.notify();
                 });
                 let label = if n == 2 { "Add both" } else { "Add all" };
-                vec![choose, adds("home-add", label, Look::Filled, cx)]
+                vec![choose, adds("home-add", label, Button::primary, cx)]
             }
         };
         top.children(card).child(foot(buttons))
@@ -201,18 +202,10 @@ impl Home {
     pub(super) fn unsure_top(&self, r: &Row, why: &str, rests: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
         let (no, yes) = (r.clone(), r.clone());
         let buttons = [
-            press(
-                "home-not-done",
-                "Not done",
-                Look::Outlined,
-                rests,
-                c,
-                cx,
-                move |h, _, cx| {
-                    h.act(actions::not_done(&no), cx);
-                },
-            ),
-            press("home-done", "Done", Look::Filled, rests, c, cx, move |h, _, cx| {
+            press("home-not-done", "Not done", edged, rests, cx, move |h, _, cx| {
+                h.act(actions::not_done(&no), cx);
+            }),
+            press("home-done", "Done", Button::primary, rests, cx, move |h, _, cx| {
                 h.tick(&yes, cx);
             }),
         ];

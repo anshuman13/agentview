@@ -3,8 +3,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::store::{Held, Stage};
-use crate::theme::rest::unless;
-use crate::theme::{Colors, kit, tokens};
+use crate::theme::{Colors, tokens};
+use tilework_gpui::Button;
 
 pub fn held_line(
     id: &str,
@@ -15,8 +15,9 @@ pub fn held_line(
 ) -> Div {
     let button = (held.stage == Stage::Waits).then(|| {
         let id = ElementId::Name(format!("undo-{id}").into());
-        let button = kit::button(id, "Undo", c).debug_selector(|| "answer-undo".into());
-        unless(rests, button, |b| b.on_click(undo))
+        div()
+            .debug_selector(|| "answer-undo".into())
+            .child(Button::new(id, "Undo").disabled(rests).on_click(undo))
     });
     div()
         .debug_selector(|| "answer-held".into())

@@ -16,30 +16,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Toggle
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.colors.Themes
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.knownMacs
 import no.pradhan.agentview.nativeapp.app.hub.setDefaultProvider
 import no.pradhan.agentview.nativeapp.app.hub.setFeatureUse
-import no.pradhan.agentview.nativeapp.app.hub.setQuietHours
 import no.pradhan.agentview.nativeapp.app.hub.setLook
+import no.pradhan.agentview.nativeapp.app.hub.setQuietHours
 import no.pradhan.agentview.nativeapp.app.hub.setTheme
 import no.pradhan.agentview.nativeapp.app.push.PushSetting
 import no.pradhan.agentview.nativeapp.chat.router.RouterPage
 import no.pradhan.agentview.nativeapp.codex.setup.AccountsPage
 import no.pradhan.agentview.nativeapp.codex.setup.SignInPage
 import no.pradhan.agentview.nativeapp.codex.setup.signedInText
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.Toggle
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
+import no.pradhan.agentview.nativeapp.ui.themeOf
 import no.pradhan.agentview.nativeapp.ui.transcriptText
-
-import no.pradhan.agentview.nativeapp.ui.colors.Looks
 
 private const val ACCOUNTS = "accounts"
 private const val OPENROUTER = "openrouter"
@@ -47,7 +47,7 @@ private const val TEXT = "text"
 private const val NOTICES = "notices"
 
 private val THEMES = listOf("" to "System", "light" to "Light", "dark" to "Dark")
-private val LOOKS = listOf("" to "Mekk") + Looks.keys.map { it to it.replaceFirstChar(Char::uppercase) }
+private val LOOKS = Themes.all.map { it.id to it.name }
 
 // The page a setup row opens.
 internal fun settingsGroup(page: String?) = if (page == "models") ACCOUNTS else null
@@ -87,7 +87,7 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit, start: St
 @Composable
 private fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxSize()) {
-        PageHeader(title, onBack)
+        PageHeader(title, onBack = onBack)
         PageBody {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16),
@@ -103,11 +103,10 @@ private fun ColumnScope.AgentRows(hub: Hub, onPage: (String) -> Unit) {
     val providers by hub.providers.collectAsStateWithLifecycle()
     val default by hub.defaultProvider.collectAsStateWithLifecycle()
     WhileStarted(connected) { if (connected) setup.readAccounts() }
-    GroupHeading("Agents")
-    FactRow(
+    SectionHeader("Agents")
+    SettingsRow(
         "Accounts",
-        signedInText(setup.accounts?.accounts, providers),
-        leads = true,
+        value = signedInText(setup.accounts?.accounts, providers),
         onClick = { onPage(ACCOUNTS) }
     )
     ChoiceSetting(
@@ -116,10 +115,9 @@ private fun ColumnScope.AgentRows(hub: Hub, onPage: (String) -> Unit) {
         default,
         onPick = hub::setDefaultProvider
     )
-    FactRow(
+    SettingsRow(
         "OpenRouter",
-        if (providers.any { it.id == OPENROUTER && it.enabled }) "On" else "Off",
-        leads = true,
+        value = if (providers.any { it.id == OPENROUTER && it.enabled }) "On" else "Off",
         onClick = { onPage(OPENROUTER) }
     )
 }
@@ -130,11 +128,11 @@ private fun ColumnScope.PhoneRows(hub: Hub, onPage: (String) -> Unit) {
     val look by hub.look.collectAsStateWithLifecycle()
     val notices by hub.noticesOn.collectAsStateWithLifecycle()
     val quiet by hub.quietHours.collectAsStateWithLifecycle()
-    GroupHeading("This phone")
+    SectionHeader("This phone")
     ChoiceSetting("Theme", THEMES, theme, onPick = hub::setTheme)
-    ChoiceSetting("Colours", LOOKS, look, onPick = hub::setLook)
-    FactRow("Text and code", transcriptText.label, leads = true, onClick = { onPage(TEXT) })
-    FactRow("Notifications", noticesText(notices), leads = true, onClick = { onPage(NOTICES) })
+    ChoiceSetting("Colours", LOOKS, themeOf(look).id, onPick = hub::setLook)
+    SettingsRow("Text and code", value = transcriptText.label, onClick = { onPage(TEXT) })
+    SettingsRow("Notifications", value = noticesText(notices), onClick = { onPage(NOTICES) })
     PushSetting(hub, usedMac(hub))
     ChoiceSetting(
         "Quiet hours",
@@ -146,8 +144,8 @@ private fun ColumnScope.PhoneRows(hub: Hub, onPage: (String) -> Unit) {
 
 @Composable
 private fun ColumnScope.ConnectionRows(hub: Hub, onOrigin: () -> Unit) {
-    GroupHeading("Connection")
-    FactRow("Mac", usedMac(hub), leads = true, onClick = onOrigin)
+    SectionHeader("Connection")
+    SettingsRow("Mac", value = usedMac(hub), onClick = onOrigin)
 }
 
 // The name of the Mac in use.
@@ -168,14 +166,14 @@ private fun ColumnScope.AboutRows(hub: Hub) {
     val version = remember(ctx) {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "Unknown"
     }
-    GroupHeading("About")
-    FactRow("Version", version)
+    SectionHeader("About")
+    SettingsRow("Version", value = version)
     ListRow(
         "Count which features I use",
         "Kept on the Mac for 90 days, never sent anywhere",
         toggle = Toggle(counts, enabled = !hub.readOnly) { if (it) hub.setFeatureUse(true) else turnOff = true }
     )
-    if (counts || hidden.isNotEmpty()) FactRow("Feature use", "", leads = true, onClick = { use = true })
+    if (counts || hidden.isNotEmpty()) SettingsRow("Feature use", value = "", onClick = { use = true })
     if (use) FeatureUseSheet(hub) { use = false }
     if (turnOff) {
         ConfirmDialog(

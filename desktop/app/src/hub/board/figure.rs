@@ -9,20 +9,20 @@ use gpui_kit::*;
 use super::sketch::PartKind;
 use super::task::{Got, Key, TaskEvent, TaskPage};
 use crate::protocol::DrawState;
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
-const BAR_H: Pixels = px(40.);
+const BAR_H: Pixels = tokens::ROW_H;
 // The picture of a desktop screen, as wide as the text. A phone's stands in the middle of the same frame.
 const SHAPE: f32 = 1280. / 800.;
 
 pub(crate) fn frame(c: &Colors) -> Div {
     div()
-        .mt(px(22.))
-        .mb(px(14.))
-        .rounded(px(10.))
+        .mt(tokens::SPACE_24)
+        .mb(tokens::SPACE_12)
+        .rounded(tokens::R_CARD)
         .border_1()
         .border_color(c.border_card)
         .bg(c.surf_bg)
@@ -61,7 +61,7 @@ pub(crate) fn bar(name: String, c: &Colors) -> Div {
         .border_b_1()
         .border_color(c.border)
         .text_size(tokens::TEXT_SMALL)
-        .child(kit::icon("sketch", px(16.), c.fg_muted))
+        .child(kit::icon("panels", tokens::ICON_ROW, c.fg_muted))
         .child(
             div()
                 .min_w_0()
@@ -106,7 +106,7 @@ impl TaskPage {
                 })
                 .apart()
             });
-            menu::pick(("sketch-version", i), entries.chain(again).collect(), c.fg_muted)
+            menu::choose(("sketch-version", i), entries.chain(again).collect()).quiet()
         });
         // Without a version yet the place of the picture says it.
         let drawing = drawn.filter(|_| shown.is_some()).map(|n| {
@@ -145,7 +145,7 @@ impl TaskPage {
             })
         });
         let (other, of) = (me.clone(), key.clone());
-        let replace = Entry::new("Replace", "sketch", move |window, cx| {
+        let replace = Entry::new("Replace", "panels", move |window, cx| {
             let _ = other.update(cx, |p, cx| p.choose_sketch(Some(of.clone()), window, cx));
         });
         open.into_iter().chain([replace, self.remove_entry(i, cx)]).collect()

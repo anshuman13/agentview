@@ -15,6 +15,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ChartPoint
+import io.github.anshuman13.tilework.ChartSeries
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.KeyValueItem
+import io.github.anshuman13.tilework.KeyValueList
+import io.github.anshuman13.tilework.KeyValueTone
+import io.github.anshuman13.tilework.LineChart
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SlotText
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.chartColor
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -27,28 +46,8 @@ import no.pradhan.agentview.nativeapp.finance.kvTone
 import no.pradhan.agentview.nativeapp.finance.localDay
 import no.pradhan.agentview.nativeapp.finance.tone
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import io.github.anshuman13.tilework.ChartPoint
-import io.github.anshuman13.tilework.ChartSeries
-import no.pradhan.agentview.nativeapp.ui.ErrorHint
-import io.github.anshuman13.tilework.Group
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.KeyValueItem
-import io.github.anshuman13.tilework.KeyValueList
-import io.github.anshuman13.tilework.KeyValueTone
-import io.github.anshuman13.tilework.LineChart
-import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import io.github.anshuman13.tilework.SectionHeader
-import io.github.anshuman13.tilework.SlotText
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
-import io.github.anshuman13.tilework.chartColor
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import java.text.NumberFormat
 import java.time.Instant
@@ -141,10 +140,10 @@ fun DetailScreen(
     val title = r?.symbol?.takeIf { it.isNotEmpty() } ?: symbol
     val name = r?.name?.takeIf { it.isNotEmpty() } ?: page?.opened?.name
     Column(Modifier.fillMaxSize()) {
-        PageHeader(title, onBack, subtitle = name?.takeIf { it != title }?.let { n -> { SlotText(n) } })
+        PageHeader(title, onBack = onBack, subtitle = name?.takeIf { it != title }?.let { n -> { SlotText(n) } })
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
-                item { ErrorHint(load.error) }
+                item { HintLine(load.error, error = true) }
                 if (page == null) {
                     if (load.error.isEmpty()) {
                         item { Loading("Loading $symbol…") }
@@ -160,7 +159,7 @@ fun DetailScreen(
                     }
                 } else if (page.status != "ok") {
                     item {
-                        Hint(
+                        HintLine(
                             when {
                                 page.status == "unavailable" -> "No data from IB${page.reason?.let { " ($it)" } ?: ""}"
                                 page.loading -> "Loading history"
@@ -183,7 +182,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.instrument(
 ) {
     val r = page.row
     val tags = listOfNotNull(r?.via, r?.label).filter { it.isNotEmpty() }.joinToString(" · ")
-    if (tags.isNotEmpty()) item(key = "tags") { Hint(tags) }
+    if (tags.isNotEmpty()) item(key = "tags") { HintLine(tags) }
     if (page.key == VIX_KEY && market != null) item(key = "vix") { VixTerm(market) }
     item(key = "price") { InstrumentPrice(hub, page) }
     item(key = "keys") { InstrumentKeys(page) }
@@ -228,7 +227,7 @@ private fun InstrumentPrice(hub: Hub, page: InstrumentPage) {
                             "Loading history…"
                         )
                     } else {
-                        Text("No closes stored yet", style = Type.caption, color = av.fgMuted)
+                        Text("No closes stored yet", style = Type.caption, color = palette.fgMuted)
                     }
                 } else {
                     LineChart(
@@ -244,7 +243,13 @@ private fun InstrumentPrice(hub: Hub, page: InstrumentPage) {
                         log = log,
                     )
                 }
-                n.historyFrom?.let { Text("History from ${longDay(it)}", style = Type.caption, color = av.fgMuted) }
+                n.historyFrom?.let {
+                    Text(
+                        "History from ${longDay(it)}",
+                        style = Type.caption,
+                        color = palette.fgMuted
+                    )
+                }
             }
         }
     }

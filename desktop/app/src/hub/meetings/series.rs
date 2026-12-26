@@ -69,7 +69,11 @@ impl Meetings {
         let c = Theme::of(cx).c;
         let s = self.series_of(profile, title, cx);
         if s.members.is_empty() && s.next.is_none() {
-            return self.framed(None, in_text(under_title("This meeting is gone", &c), px(32.)), cx);
+            return self.framed(
+                None,
+                in_text(under_title("This meeting is gone", &c), tokens::SPACE_32),
+                cx,
+            );
         }
         let next = s.next.clone().map(|n| {
             kit::button("open-next", "Open the next one", &c)
@@ -105,14 +109,14 @@ impl Meetings {
             (!rows.is_empty()).then(|| div().mt(tokens::SPACE_24).child(section(label, &c)).children(rows))
         };
         let page = div()
-            .child(kit::title(self.series_name(profile, title, cx), &c).mb(tokens::SPACE_8))
+            .child(kit::item_title(self.series_name(profile, title, cx), &c).mb(tokens::SPACE_8))
             .child(under_title(s.rhythm.clone(), &c))
             .children(part("Still to do", to_do))
             .children(part("Decided", decided))
             .child(div().mt(tokens::SPACE_4).children(all));
         self.framed(
             next,
-            kit::page("meeting-series", in_text(page, px(32.)).pb(px(48.))),
+            kit::page("meeting-series", in_text(page, tokens::SPACE_32).pb(tokens::SPACE_48)),
             cx,
         )
     }
@@ -123,17 +127,17 @@ impl Meetings {
             Some(r) => self
                 .done_check(&format!("series-{}", key(r)), r, &c, cx)
                 .into_any_element(),
-            None => kit::done_check(false, &c).into_any_element(),
+            None => kit::check(false, &c).into_any_element(),
         };
         let (task, of) = (t.task.clone(), t.meeting.clone());
         let row = div()
             .id(("series-todo", i))
             .flex()
             .items_center()
-            .gap(px(10.))
+            .gap(tokens::SPACE_8)
             .mx(-tokens::SPACE_8)
             .px(tokens::SPACE_8)
-            .py(px(9.))
+            .py(tokens::SPACE_8)
             .border_b_1()
             .border_color(c.border)
             .cursor_pointer()
@@ -159,10 +163,10 @@ impl Meetings {
         self.page.set(keys.into_iter().map(|k| (k, None)).collect(), None);
         let list = self.page.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let el = match i.checked_sub(1) {
-                None => in_text(kit::title("Its meetings", &c), px(32.)),
+                None => in_text(kit::item_title("Its meetings", &c), tokens::SPACE_32),
                 Some(j) => p.dated_el(&months, items[j], j == 0, about, cx),
             };
-            el.when(i == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i == items.len(), |d| d.pb(tokens::SPACE_48)).into_any_element()
         }));
         self.framed(None, list, cx)
     }

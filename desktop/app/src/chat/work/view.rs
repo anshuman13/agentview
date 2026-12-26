@@ -3,13 +3,15 @@ use gpui_kit::*;
 
 use super::AllWork;
 use super::piece::Piece;
-use crate::chat::head::{self, HEAD_H};
+use crate::chat::head::{self};
 use crate::protocol::{WorkRow, WorkState};
 use crate::shell::frames;
-use crate::theme::{Colors, Theme, kit, tokens};
+use crate::theme::press::on;
+use crate::theme::{Colors, Theme, dialog, kit, tokens};
 use crate::time::now_ms;
+use tilework_gpui::Breadcrumbs;
 
-const ROW_H: Pixels = px(42.);
+const ROW_H: Pixels = tokens::ROW_H;
 const STATE_W: Pixels = px(100.);
 const TIME_W: Pixels = px(64.);
 
@@ -33,21 +35,21 @@ pub fn failed(text: &'static str, retry: Stateful<Div>, c: &Colors) -> Div {
         .gap(tokens::SPACE_8)
         .px(tokens::SPACE_12)
         .py(tokens::SPACE_8)
-        .rounded(px(10.))
-        .bg(c.field)
+        .rounded(tokens::R_CARD)
+        .bg(c.background_quiet)
         .text_color(c.fg_muted)
-        .child(kit::icon("sign-stopped", px(16.), c.err))
+        .child(kit::icon("mark-failed", tokens::ICON_ROW, c.err))
         .child(div().flex_1().min_w_0().child(text))
         .child(retry)
 }
 
 fn state(r: &WorkRow, c: &Colors) -> Div {
     let (icon, color, word) = match r.state {
-        WorkState::Needs => ("sign-needs", c.needs, "Needs you"),
-        WorkState::Running => ("sign-work", c.needs, "Working"),
-        WorkState::Failed => ("sign-stopped", c.err, "Failed"),
+        WorkState::Needs => ("mark-question", c.modified, "Needs you"),
+        WorkState::Running => ("mark-working", c.modified, "Working"),
+        WorkState::Failed => ("mark-failed", c.err, "Failed"),
         WorkState::Stopped => ("circle-slash", c.fg_muted, "Stopped"),
-        WorkState::Done => ("sign-ready", c.ok, "Done"),
+        WorkState::Done => ("mark-done", c.ok, "Done"),
     };
     div()
         .flex()
@@ -57,7 +59,7 @@ fn state(r: &WorkRow, c: &Colors) -> Div {
         .w(STATE_W)
         .whitespace_nowrap()
         .text_color(c.fg_muted)
-        .child(kit::icon(icon, px(16.), color))
+        .child(kit::icon(icon, tokens::ICON_ROW, color))
         .child(word)
 }
 
@@ -81,67 +83,44 @@ pub fn way_in(work: &Entity<AllWork>, c: &Colors) -> Stateful<Div> {
         .flex_none()
         .items_center()
         .gap(tokens::SPACE_6)
-        .px(px(22.))
+        .px(tokens::SPACE_24)
         .pb(tokens::SPACE_8)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .cursor_pointer()
         .hover(move |d| d.text_color(hover))
         .child("All work")
-        .child(kit::icon("chevron-right", px(12.), c.fg_muted))
+        .child(kit::icon("chevron-right", tokens::ICON_SMALL, c.fg_muted))
         .on_click(move |_, window, cx| work.update(cx, |w, cx| w.show(window, cx)))
 }
 
 impl AllWork {
     fn header(&self, c: &Colors, cx: &Context<Self>) -> Div {
         let open = self.pieces.last();
-        let next = || kit::icon("chevron-right", px(12.), c.fg_muted);
         let name = open.map_or("All work", Piece::title).to_owned();
-        let all = open.map(|_| {
-            kit::crumb("work-all", "All work", c)
-                .flex_none()
-                .on_click(cx.listener(|w, _, _, cx| {
+        let mut path =
+            Breadcrumbs::new("work-path").step(head::title(self.store.read(cx)), on(cx, |w, _, cx| w.close(cx)));
+        if open.is_some() {
+            path = path.step(
+                "All work",
+                on(cx, |w, _, cx| {
                     w.pieces.clear();
                     cx.notify();
-                }))
-        });
+                }),
+            );
+        }
         // The page this one was opened from.
-        let up = self.pieces.iter().rev().nth(1).map(|p| {
-            kit::crumb("work-up", p.title().to_owned(), c).on_click(cx.listener(|w, _, _, cx| {
-                w.pieces.pop();
-                cx.notify();
-            }))
-        });
-        let crumbs = all.into_iter().chain(up).flat_map(|crumb| {
-            let next = next();
-            [crumb.into_any_element(), next.into_any_element()]
-        });
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_12)
-            .h(HEAD_H)
-            .pl(px(22.))
-            .pr(tokens::SPACE_16)
-            .text_size(tokens::TEXT_SMALL)
-            .border_b_1()
-            .border_color(c.border)
-            .child(
-                kit::crumb("work-back", head::title(self.store.read(cx)), c)
-                    .on_click(cx.listener(|w, _, _, cx| w.close(cx))),
-            )
-            .child(next())
-            .children(crumbs)
-            .child(
-                div()
-                    .min_w(px(60.))
-                    .truncate()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child(name),
-            )
-            .child(div().flex_1())
+        if let Some(up) = self.pieces.iter().rev().nth(1) {
+            path = path.step(
+                up.title().to_owned(),
+                on(cx, |w, _, cx| {
+                    w.pieces.pop();
+                    cx.notify();
+                }),
+            );
+        }
+        kit::page_bar(c)
+            .child(path.here(name))
             .children(open.map_or_else(|| self.stop_all_button(c, cx), |p| self.piece_acts(p, c, cx)))
     }
 
@@ -201,13 +180,13 @@ impl AllWork {
             div()
                 .flex()
                 .items_center()
-                .gap(px(10.))
+                .gap(tokens::SPACE_8)
                 .child(kit::search(&self.field, c).border_color(c.border_card).flex_1())
                 .child(which)
         });
         let top = column()
             .flex_none()
-            .pb(px(0.))
+            .pb_0()
             .gap(tokens::SPACE_12)
             .child(kit::title_bar("All work", None, c))
             .children(find)
@@ -217,7 +196,13 @@ impl AllWork {
         if shown.is_empty() {
             let says = match self.held() {
                 None if self.failed => return page,
-                None => return page.child(column().pt(tokens::SPACE_12).child(kit::loading_text("work-loading"))),
+                None => {
+                    return page.child(
+                        column()
+                            .pt(tokens::SPACE_12)
+                            .child(kit::loading_lines("work-loading", 6)),
+                    );
+                }
                 Some([]) => "Nothing has run in this chat yet",
                 Some(_) if self.only_failed && self.field.read(cx).value().trim().is_empty() => "Nothing failed",
                 Some(_) => "Nothing found",
@@ -225,7 +210,7 @@ impl AllWork {
             return page.child(column().pt(tokens::SPACE_12).text_color(c.fg_muted).child(says));
         }
         let head = line(c)
-            .h(px(32.))
+            .h(tokens::H_LIST)
             .text_size(tokens::TEXT_META)
             .text_color(c.fg_muted)
             .child(div().flex_1().child("Step"))
@@ -241,7 +226,7 @@ impl AllWork {
         )
         .track_scroll(&self.scroll)
         .size_full();
-        page.child(column().flex_none().pt(tokens::SPACE_4).pb(px(0.)).child(head))
+        page.child(column().flex_none().pt(tokens::SPACE_4).pb_0().child(head))
             .child(div().flex_1().min_h_0().child(rows))
     }
 
@@ -266,7 +251,7 @@ impl AllWork {
                     .text_color(c.fg_muted)
                     .child(time),
             );
-        column().pt(px(0.)).pb(px(0.)).child(row)
+        column().pt_0().pb_0().child(row)
     }
 }
 
@@ -281,7 +266,7 @@ fn stop_button(r: &WorkRow, c: &Colors, cx: &Context<AllWork>) -> Stateful<Div> 
 }
 
 impl Render for AllWork {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("all work", cx);
         let c = Theme::of(cx).c;
         self.times = self.clocks(cx);
@@ -301,12 +286,12 @@ impl Render for AllWork {
             .children(
                 self.copied
                     .is_some()
-                    .then(|| kit::toast("Output copied", None, window, &c)),
+                    .then(|| kit::note("Output copied", c.fg_strong, vec![], &c)),
             )
             .children(self.stop_text().map(|text| {
                 let yes = cx.listener(|w, _, _, cx| w.answer(true, cx));
                 let no = cx.listener(|w, _, _, cx| w.answer(false, cx));
-                kit::dialog(
+                dialog::dialog(
                     "work-stop-ask",
                     "Stop everything in this chat?",
                     text,

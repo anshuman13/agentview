@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.bridge
 
-import no.pradhan.agentview.nativeapp.ui.OwnIcons
-
 // The names of Tilework's icons with their letter in the icon font. Tilework keeps the list to itself, so it is read
 // by reflection, only here in the debug build.
 object IconNames {
@@ -13,6 +11,6 @@ object IconNames {
 
     val codepoints: Map<String, Int> = read("getCodepoints")
 
-    // Every name that AvIcon can draw.
-    val all: Set<String> = codepoints.keys + read<Any>("getLines").keys + OwnIcons.keys
+    // Every name that TileworkIcon can draw.
+    val all: Set<String> = codepoints.keys + read<Any>("getLines").keys
 }

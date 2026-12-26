@@ -12,6 +12,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -19,17 +30,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.finance.finance
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Hint
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import io.github.anshuman13.tilework.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // GET /api/finance/search?q=: IB contracts on the mini; POST /api/finance/watchlist or /api/finance/open takes one
 // back.
@@ -59,7 +59,7 @@ private fun hitMeta(vararg parts: String?) = parts.filter { !it.isNullOrEmpty() 
 
 @Composable
 private fun busy(text: String): @Composable RowScope.() -> Unit = {
-    Text(text, style = Type.caption, color = av.fgMuted)
+    Text(text, style = Type.caption, color = palette.fgMuted)
 }
 
 @Composable
@@ -100,9 +100,9 @@ private fun HitSearch(
             }, Modifier.padding(end = Tokens.listPad), size = ButtonSize.Sm, enabled = text.isNotBlank() && !searching)
         }
         when {
-            searching -> Hint("Searching IB, this can take a minute")
-            error.isNotEmpty() -> Hint(error, av.err)
-            hits?.isEmpty() == true -> Hint("No matches")
+            searching -> HintLine("Searching IB, this can take a minute")
+            error.isNotEmpty() -> HintLine(error, error = true)
+            hits?.isEmpty() == true -> HintLine("No matches")
             hits != null -> hits?.forEach { hit(it) }
             else -> idle()
         }

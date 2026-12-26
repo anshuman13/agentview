@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.workspace
 
+import io.github.anshuman13.tilework.BadgeTone
+import io.github.anshuman13.tilework.DotState
+import io.github.anshuman13.tilework.Status
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -44,10 +47,7 @@ import no.pradhan.agentview.nativeapp.ops.parsePulls
 import no.pradhan.agentview.nativeapp.ops.prGroups
 import no.pradhan.agentview.nativeapp.ops.reviewBody
 import no.pradhan.agentview.nativeapp.ops.reviewLabel
-import io.github.anshuman13.tilework.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.ui.DotState
-import io.github.anshuman13.tilework.Status
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.isoMillis
 import org.junit.Assert.assertEquals

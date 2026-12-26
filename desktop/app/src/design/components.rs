@@ -12,7 +12,7 @@ pub struct Component {
     pub demo: fn(&Design, &mut Context<Design>) -> AnyElement,
 }
 
-// The pieces of `theme/kit.rs`.
+// Tilework's pieces.
 pub const COMPONENTS: [Component; 18] = [
     Component {
         slug: "page",
@@ -23,7 +23,7 @@ pub const COMPONENTS: [Component; 18] = [
             "kit::page",
             "kit::body",
             "kit::column",
-            "kit::crumb",
+            "Breadcrumbs",
             "kit::title_bar",
         ],
         demo: demos::page,
@@ -68,7 +68,7 @@ pub const COMPONENTS: [Component; 18] = [
         slug: "check",
         name: "Check and toggle",
         summary: "A round check for a task, a toggle for a setting that applies at once",
-        pieces: &["kit::check", "kit::done_check", "kit::toggle"],
+        pieces: &["kit::check", "kit::toggle"],
         demo: demos::check,
     },
     Component {
@@ -89,7 +89,7 @@ pub const COMPONENTS: [Component; 18] = [
         slug: "loading",
         name: "Loading",
         summary: "Nothing for the first 300 ms, then the page's rows as muted bars",
-        pieces: &["kit::loading", "kit::loading_text", "kit::loading_bars"],
+        pieces: &["kit::loading", "kit::loading_lines"],
         demo: demos::loading,
     },
     Component {
@@ -103,7 +103,7 @@ pub const COMPONENTS: [Component; 18] = [
         slug: "changed",
         name: "Changed twice",
         summary: "Under a field typed in while another device changed it: both texts with the difference marked, Keep the other and Keep this one",
-        pieces: &["kit::changed"],
+        pieces: &["kit::versions"],
         demo: demos::changed,
     },
     Component {
@@ -117,7 +117,7 @@ pub const COMPONENTS: [Component; 18] = [
         slug: "note",
         name: "Note and error",
         summary: "A muted line under the header. An error line says what is wrong",
-        pieces: &["kit::note_line", "kit::error_line"],
+        pieces: &["kit::hint_line", "kit::error_line"],
         demo: demos::note,
     },
     Component {

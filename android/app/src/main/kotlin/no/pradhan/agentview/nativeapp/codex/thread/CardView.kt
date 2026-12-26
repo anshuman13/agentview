@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +23,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.WithinPadding
+import io.github.anshuman13.tilework.noTaps
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
+import io.github.anshuman13.tilework.resting
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.knownMacs
 import no.pradhan.agentview.nativeapp.codex.AskFirst
@@ -56,21 +69,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.DaySheet
 import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
 import no.pradhan.agentview.nativeapp.codex.tasks.OldAsk
 import no.pradhan.agentview.nativeapp.net.asked
-import no.pradhan.agentview.nativeapp.ui.Button
-import io.github.anshuman13.tilework.ButtonRow
-import io.github.anshuman13.tilework.ListRow
-import no.pradhan.agentview.nativeapp.ui.LocalRests
-import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
-import io.github.anshuman13.tilework.Panel
-import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.noTaps
-import no.pradhan.agentview.nativeapp.ui.rememberQuietCopy
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The buttons of a card are equally wide, until one has a long label.
@@ -214,7 +213,7 @@ internal fun WhenLine(text: String) = Text(
     text,
     Modifier.fillMaxWidth().padding(top = Tokens.sp6),
     style = Type.caption,
-    color = av.fgMuted,
+    color = palette.fgMuted,
     textAlign = TextAlign.Center
 )
 
@@ -228,7 +227,7 @@ internal fun SayText(text: String, onClick: (() -> Unit)? = null) = Text(
     Modifier.fillMaxWidth().then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
         .padding(end = Tokens.sp12),
     style = Type.body,
-    color = av.fg,
+    color = palette.fg,
     maxLines = if (onClick == null) Int.MAX_VALUE else SAY_LINES,
     overflow = TextOverflow.Ellipsis
 )
@@ -305,7 +304,7 @@ private fun MostButtons(
     first: AskFirst?,
     does: CardDoes
 ) {
-    val copyText = rememberQuietCopy()
+    val copyText = rememberCopyText(quiet = true)
     var later by rememberSaveable { mutableStateOf(false) }
     var days by rememberSaveable { mutableStateOf(false) }
     val needed = neededBy(card)
@@ -320,7 +319,7 @@ private fun MostButtons(
                     Press.Later -> later = true
                     Press.AnotherDay -> days = true
                     Press.CopyIt -> askOf(card)?.let { ask ->
-                        copyText(reply?.toCopy(ask.row).orEmpty())
+                        copyText(reply?.toCopy(ask.row).orEmpty(), "Reply")
                         hub.replies.last.say("Copied")
                     }
                     else -> does.press(it, card, reply)
@@ -340,7 +339,7 @@ private fun BrokenButtons(hub: Hub, card: Card.Broken, buttons: List<Press>, doe
     val fix = card.row.button?.let { rememberFix(hub, card.row, it) }
     var later by rememberSaveable { mutableStateOf(false) }
     val why = setup.failed?.takeIf { it.first == card.row.id }?.second
-    if (why != null) Text(why, style = Type.meta, color = av.err)
+    if (why != null) Text(why, style = Type.meta, color = palette.err)
     CardButtons(buttons, null, labelsOf(card), setup.busy == card.row.id) {
         if (it == Press.Later) later = true else fix?.invoke()
     }
@@ -362,7 +361,7 @@ private fun LaterSheet(
 @Composable
 private fun LaterRows(times: List<Pair<String, Long>>, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
     times.forEach { (label, at) ->
-        ListRow(label, trailing = { Text(clock(at), style = Type.body, color = av.fgMuted) }, onClick = {
+        ListRow(label, trailing = { Text(clock(at), style = Type.body, color = palette.fgMuted) }, onClick = {
             onDismiss()
             onPick(at)
         })
@@ -375,8 +374,8 @@ private fun askId(card: Card) = ((card as? Card.Waits)?.need as? Need.Chat)?.cha
 
 @Composable
 internal fun CardHead(title: String, line: String) = Column {
-    Text(title, style = Type.headline, color = av.fg)
-    if (line.isNotEmpty()) Text(line, style = Type.meta, color = av.fgMuted)
+    Text(title, style = Type.headline, color = palette.fg)
+    if (line.isNotEmpty()) Text(line, style = Type.meta, color = palette.fgMuted)
 }
 
 // change is what became of the draft after a line in the box, in place of where it is from.
@@ -384,13 +383,13 @@ internal fun CardHead(title: String, line: String) = Column {
 private fun ColumnScope.CardBody(card: Card, words: CardWords, reply: ReplyEdit?, change: String?) {
     CardHead(words.title, change ?: words.line)
     if (card is Card.Meeting) card.before.forEach { Step(it) }
-    if (words.text != null) Text(words.text, style = Type.body, color = av.fg)
+    if (words.text != null) Text(words.text, style = Type.body, color = palette.fg)
     val ask = askOf(card) ?: return
     when {
         reply == null || !(ask.drafted || reply.editing) -> Unit
         reply.failed != null -> FailedReply(reply, ask.row, words.reply)
         else -> {
-            if (words.reply != null) Text(words.reply, style = Type.meta, color = av.fgMuted)
+            if (words.reply != null) Text(words.reply, style = Type.meta, color = palette.fgMuted)
             ReplyWords(reply, ask.row)
         }
     }
@@ -400,9 +399,9 @@ private fun ColumnScope.CardBody(card: Card, words: CardWords, reply: ReplyEdit?
 @Composable
 private fun ColumnScope.FailedReply(reply: ReplyEdit, row: Row, label: String?) {
     val over = reply.askedInstead(row)?.let { "Your question to ${it.who}" } ?: label
-    if (over != null) Text(over, style = Type.meta, color = av.fgMuted)
+    if (over != null) Text(over, style = Type.meta, color = palette.fgMuted)
     val write = Modifier.fillMaxWidth().clickable { reply.writeOn(row) }
-    Text(reply.toCopy(row), write, style = Type.body, color = av.fg)
+    Text(reply.toCopy(row), write, style = Type.body, color = palette.fg)
 }
 
 private fun canPress(p: Press, reply: ReplyEdit?) =
@@ -425,11 +424,11 @@ internal fun CardButtons(
     working: Boolean = false,
     onPress: (Press) -> Unit
 ) =
-    CompositionLocalProvider(LocalSheetPadded provides true) {
+    WithinPadding {
         // The next card comes up under the finger that pressed the last one.
-        Rests(Unit) {
+        Rest(Unit) {
             // A tap that a grey button does not take must not open the card either.
-            ButtonRow(Modifier.noTaps(LocalRests.current)) {
+            ButtonRow(Modifier.noTaps(resting)) {
                 val shown = buttons.map { if (working && it == Press.Fix) "Working" else labels[it] ?: it.label }
                 buttons.forEachIndexed { i, p ->
                     val works = working && p == Press.Fix

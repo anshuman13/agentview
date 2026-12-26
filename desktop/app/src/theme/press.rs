@@ -1,43 +1,49 @@
-// The buttons under a question that a page asks, which rest while the question came up just now.
+// What a press does on the page that draws the button: Tilework's parts take a closure of the app, the pages one of theirs.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
-use super::tokens::Colors;
-use super::{keys, kit, rest};
+// How a button looks: `Button::primary`, `Button::quiet`, `Button::danger`, or `edged`.
+pub type Look = fn(Button) -> Button;
 
-#[derive(Clone, Copy)]
-pub enum Look {
-    Plain,
-    Outlined,
-    Filled,
-    Danger,
+pub fn edged(button: Button) -> Button {
+    button
 }
 
+pub fn on<T: 'static>(
+    cx: &Context<T>,
+    act: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    let page = cx.weak_entity();
+    move |window, cx| {
+        let _ = page.update(cx, |page, cx| act(page, window, cx));
+    }
+}
+
+// A button that rests while the question it answers came up just now. The tests find it by its id.
 pub fn press<T: 'static>(
     id: impl Into<SharedString>,
     label: impl Into<SharedString>,
     look: Look,
     rests: bool,
-    c: &Colors,
     cx: &Context<T>,
-    on: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
+    act: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
 ) -> AnyElement {
     let id: SharedString = id.into();
-    let name = id.to_string();
-    let button = match look {
-        Look::Plain => kit::quiet_button(id, label, c),
-        Look::Outlined => kit::button(id, label, c),
-        Look::Filled => kit::primary(id, label, "", c),
-        Look::Danger => kit::button(id, label, c).text_color(c.err),
-    };
-    let ring = c.focus;
-    let button = button
+    let act = on(cx, act);
+    look(Button::new(id, label))
+        .disabled(rests)
+        .on_click(move |_, window, cx| act(window, cx))
+        .into_any_element()
+}
+
+// A button with a name for the tests, where its id changes with what it is about.
+pub fn found(name: impl Into<String>, button: Button) -> AnyElement {
+    let name = name.into();
+    div()
+        .flex()
+        .flex_none()
         .debug_selector(|| name)
-        .tab_index(0)
-        .key_context(keys::CONTROL)
-        .focus_visible(move |d| d.border_1().border_color(ring));
-    rest::unless(rests, button, |b| {
-        b.on_click(cx.listener(move |t, _, window, cx| on(t, window, cx)))
-    })
-    .into_any_element()
+        .child(button)
+        .into_any_element()
 }

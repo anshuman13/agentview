@@ -17,7 +17,7 @@ use gpui_kit::*;
 use serde_json::Value;
 
 use crate::store::Store;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{kit, tokens};
 
 // Opens a chat from an ops page (the chat that made a pull request).
@@ -36,7 +36,7 @@ pub fn short(sha: &str) -> &str {
 }
 
 // The height of a `card_row` with meta.
-const CARD_ROW_H: Pixels = px(54.);
+const CARD_ROW_H: Pixels = tokens::H_ROW_TWO;
 
 // A row: the label over muted meta, then trailing elements.
 pub fn row(

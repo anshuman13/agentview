@@ -17,7 +17,7 @@ const TS_SETUP =
 // Nothing in the checks reads these.
 const NO_CHECK = /^docs\/|^\.(claude|mekk|agentview|github)\/|^[^/]+\.md$|^LICENSE$|^\.git[^/]*$/;
 // These read the sources of several apps, so no import leads to them.
-const SCANS_SOURCES = ['shared/folderSize.test.ts', 'shared/protocolParity.test.ts', 'scripts/tokens.test.ts'];
+const SCANS_SOURCES = ['shared/folderSize.test.ts', 'shared/protocolParity.test.ts', 'scripts/rawColours.test.ts'];
 
 // The files a TypeScript file imports, with `./x.js` and `./x` read as `x.ts`.
 function imports(file: string, text: string): string[] {

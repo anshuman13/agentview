@@ -18,6 +18,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.buildFlow
@@ -25,15 +34,6 @@ import no.pradhan.agentview.nativeapp.app.hub.setHelpers
 import no.pradhan.agentview.nativeapp.app.hub.subChats
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import io.github.anshuman13.tilework.EmptyState
-import io.github.anshuman13.tilework.Hairline
-import io.github.anshuman13.tilework.ListRow
-import io.github.anshuman13.tilework.SectionHeader
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private const val HELPERS_WAIT_MS = 900L
@@ -131,8 +131,8 @@ private fun FoldRow(title: String, value: String, open: Boolean, onToggle: () ->
     ListRow(
         title,
         trailing = {
-            Text(value, style = Type.footnote, color = av.fgMuted)
-            AvIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+            Text(value, style = Type.footnote, color = palette.fgMuted)
+            TileworkIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
         },
         modifier = Modifier.semantics { stateDescription = if (open) "Open" else "Folded" },
         onClick = onToggle

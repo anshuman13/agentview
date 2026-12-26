@@ -21,6 +21,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Banner
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Status
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
@@ -29,24 +44,7 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayIn
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.ui.AskedInCard
-import no.pradhan.agentview.nativeapp.ui.AskedText
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import io.github.anshuman13.tilework.Divider
-import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PageTitle
-import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.RetryBox
-import io.github.anshuman13.tilework.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import io.github.anshuman13.tilework.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as Fact
 
 private const val ALL_MEMORIES = "All memories"
@@ -61,7 +59,7 @@ internal fun ColumnScope.AskPage(v: MemoryView, folders: Loaded<List<MemoryFolde
     val words = rememberWords(v)
     // The next question begins at its top, and its buttons rest for a moment.
     key(asks.id) {
-        Rests(asks.id) {
+        Rest(asks.id) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad)
                     .padding(top = Tokens.sp4, bottom = Tokens.sp16)
@@ -79,7 +77,7 @@ internal fun ColumnScope.AskPage(v: MemoryView, folders: Loaded<List<MemoryFolde
 @Composable
 private fun AskHeader(v: MemoryView, onBack: (() -> Unit)?) {
     val filter = v.hub.codexFilter.value.takeIf { it != "all" }
-    PageHeader("Memory", onBack, onMenu = v.hub::openMenu, trailing = filter?.let(::profileLabel)) {
+    PageHeader("Memory", onBack = onBack, onMenu = v.hub::openMenu, trailing = filter?.let(::profileLabel)) {
         val adds = v.st.loaded && v.answers && v.ask != MemoryAsk.First
         if (adds) IconBtn("add", "New memory", { v.page.open(MemoryPlace.New) })
     }
@@ -98,7 +96,13 @@ internal fun AwayBox(v: MemoryView) {
         scope.launch { v.hub.codex.sync() }
         Unit
     }
-    RetryBox(line, retry, Modifier.padding(bottom = Tokens.sp6))
+    Banner(
+        line,
+        Modifier.padding(bottom = Tokens.sp6),
+        status = Status.Neutral,
+        action = "Retry",
+        onAction = retry
+    )
 }
 
 // Its caller says that the Mac does not answer and has Retry, so the shell leaves out its own Offline line.
@@ -196,11 +200,11 @@ internal fun BottomButtons(hub: Hub, buttons: @Composable ColumnScope.() -> Unit
 private fun OneOfTwo(v: MemoryView, kept: Fact, other: Fact) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(
-        Modifier.padding(bottom = Tokens.sp6).fillMaxWidth().border(Tokens.hairline, av.border, shape)
+        Modifier.padding(bottom = Tokens.sp6).fillMaxWidth().border(Tokens.hairline, palette.border, shape)
             .padding(Tokens.sp8)
     ) {
         val text = kept.str("text").orEmpty()
-        Text(text, Modifier.padding(bottom = Tokens.sp4), style = AskedInCard, color = av.fgStrong)
+        Text(text, Modifier.padding(bottom = Tokens.sp4), style = Type.lead, color = palette.fgStrong)
         FromBlock(v, kept, Modifier)
         if (!v.answers) return@Column
         val now = System.currentTimeMillis()
@@ -218,21 +222,21 @@ private fun OneOfTwo(v: MemoryView, kept: Fact, other: Fact) {
 internal fun MemoryText(f: Fact) = Text(
     f.str("text").orEmpty(),
     Modifier.padding(top = Tokens.sp2, bottom = Tokens.sp10),
-    style = AskedText,
-    color = av.fgStrong
+    style = Type.title,
+    color = palette.fgStrong
 )
 
 @Composable
 private fun Title(text: String) = Text(
     text,
     Modifier.padding(vertical = Tokens.sp2),
-    style = PageTitle,
-    color = av.fgStrong
+    style = Type.pageTitle,
+    color = palette.fgStrong
 )
 
 @Composable
 internal fun Muted(text: String) =
-    Text(text, Modifier.padding(bottom = Tokens.sp6), style = Type.body, color = av.fgMuted)
+    Text(text, Modifier.padding(bottom = Tokens.sp6), style = Type.body, color = palette.fgMuted)
 
 // A muted line over the words it is about.
 @Composable
@@ -243,8 +247,8 @@ internal fun About(
     onHead: (() -> Unit)? = null
 ) = Column(modifier) {
     val link = if (onHead == null) Modifier else Modifier.clickable(onClick = onHead)
-    Text(head, link.padding(bottom = Tokens.sp2), style = Type.body, color = av.fgMuted)
-    if (!text.isNullOrEmpty()) Text(text, style = Type.body, color = av.fg)
+    Text(head, link.padding(bottom = Tokens.sp2), style = Type.body, color = palette.fgMuted)
+    if (!text.isNullOrEmpty()) Text(text, style = Type.body, color = palette.fg)
 }
 
 // Where a memory came from, which opens its chat.
@@ -257,15 +261,15 @@ internal fun FromBlock(v: MemoryView, f: Fact, modifier: Modifier = Modifier.pad
 
 @Composable
 private fun FindLine(v: MemoryView) = Row(
-    Modifier.fillMaxWidth().clip(CircleShape).background(av.raised)
-        .border(Tokens.hairline, av.borderCard, CircleShape)
+    Modifier.fillMaxWidth().clip(CircleShape).background(palette.raised)
+        .border(Tokens.hairline, palette.borderCard, CircleShape)
         .clickable { v.list(search = true) }.heightIn(min = Tokens.touch)
         .padding(horizontal = Tokens.sp6),
     Arrangement.spacedBy(Tokens.sp4),
     Alignment.CenterVertically
 ) {
-    AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted)
-    Text("Search what chats remember", style = Type.body, color = av.fg)
+    TileworkIcon("search", null, Tokens.iconMd, tint = palette.fgMuted)
+    Text("Search what chats remember", style = Type.body, color = palette.fg)
 }
 
 @Composable
@@ -275,8 +279,8 @@ private fun AllLine(v: MemoryView) = Column(Modifier.clickable { v.list() }) {
         Arrangement.spacedBy(Tokens.sp4),
         Alignment.CenterVertically
     ) {
-        Text(ALL_MEMORIES, Modifier.weight(1f), style = Type.body, color = av.fgStrong)
-        AvIcon("chevron-right", null, Tokens.iconMd, tint = av.fgMuted)
+        Text(ALL_MEMORIES, Modifier.weight(1f), style = Type.body, color = palette.fgStrong)
+        TileworkIcon("chevron-right", null, Tokens.iconMd, tint = palette.fgMuted)
     }
     Divider()
 }
