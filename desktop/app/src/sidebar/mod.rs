@@ -228,6 +228,8 @@ pub struct Sidebar {
     pub shown: bool,
     // The Mordin list was closed. It has its own state, so an opened editor or chat list does not bring it back.
     pub mordin_closed: bool,
+    // Home shows a page that Tasks opened, so the row of Tasks is the marked one.
+    under_tasks: bool,
     // A list was opened beside a page that stands alone, until you go to another page.
     beside: bool,
     // The workspace pane (Explorer, Search or Source Control) the shell puts in the panel for workspace pages.
@@ -425,6 +427,7 @@ impl Sidebar {
             view: View::Sessions,
             shown: true,
             mordin_closed: Prefs::of(cx).mordin_closed,
+            under_tasks: false,
             beside: false,
             pane: None,
             pulls: None,
@@ -652,6 +655,22 @@ impl Sidebar {
         cx.notify();
     }
 
+    pub fn mark_tasks(&mut self, on: bool, cx: &mut Context<Self>) {
+        if self.under_tasks != on {
+            self.under_tasks = on;
+            cx.notify();
+        }
+    }
+
+    // The page whose row is marked.
+    pub fn marked(&self) -> Page {
+        if self.page == Page::Home && self.under_tasks {
+            Page::Tasks
+        } else {
+            self.page
+        }
+    }
+
     fn open(&self) -> bool {
         if self.page.stands_alone() {
             self.beside
@@ -809,8 +828,12 @@ impl Sidebar {
         if self.view == View::Codex {
             let pages: Vec<Page> = CODEX.iter().flat_map(|(_, rows)| rows.iter().map(|r| r.1)).collect();
             let names: Vec<&str> = pages.iter().map(|p| p.name()).collect();
-            let next = step(&names, Some(self.page.name()), delta);
+            let next = step(&names, Some(self.marked().name()), delta);
             if let Some(page) = pages.iter().find(|p| Some(p.name()) == next) {
+                // From a page of Tasks up to Home, which is open already.
+                if self.page == *page && self.marked() != *page {
+                    cx.emit(ClickedAgain);
+                }
                 self.open_page(*page, cx);
             }
             return;
@@ -1017,7 +1040,7 @@ impl Sidebar {
                 list = list.child(parts::section(head, head, None, &c).mt(tokens::SPACE_8));
             }
             for &(icon, page) in rows {
-                let on = self.page == page;
+                let on = self.marked() == page;
                 list = list.child(
                     parts::nav_row(format!("page-{}", page.name()), icon, title(page), (on, focused), &c)
                         .debug_selector(move || format!("page-{}", page.name()))

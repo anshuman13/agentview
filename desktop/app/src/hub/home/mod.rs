@@ -91,9 +91,6 @@ pub struct OpenMeeting(pub String);
 // Opens the tasks that wait for your answer.
 pub struct GoThrough;
 
-// Adds a task on the Tasks page.
-pub struct NewTask;
-
 // Opens one task's sheet on the Tasks page.
 pub struct OpenTask(pub Row);
 
@@ -173,7 +170,7 @@ pub struct Home {
     kept: Kept,
     view: View,
     // All of today was opened from Tasks, and leads back there.
-    from_tasks: bool,
+    pub from_tasks: bool,
     trouble: Trouble,
     // The name of Mordin's Mac was read since the app started.
     named: bool,
@@ -206,7 +203,6 @@ impl EventEmitter<Ticked> for Home {}
 impl EventEmitter<Said> for Home {}
 impl EventEmitter<OpenMeeting> for Home {}
 impl EventEmitter<OpenTask> for Home {}
-impl EventEmitter<NewTask> for Home {}
 impl EventEmitter<GoThrough> for Home {}
 
 impl Home {
@@ -356,9 +352,10 @@ impl Home {
     }
 
     // Another page took the window: a page that Tasks opened does not wait here.
-    pub fn left(&mut self) {
+    pub fn left(&mut self, cx: &mut Context<Self>) {
         if std::mem::take(&mut self.from_tasks) {
             self.view = View::Now;
+            cx.notify();
         }
     }
 
@@ -493,13 +490,10 @@ impl Render for Home {
                 (name, body)
             }
         };
-        let add = (self.view == View::Today && self.from_tasks)
-            .then(|| kit::button("today-add", "Add task", &c).on_click(cx.listener(|_, _, _, cx| cx.emit(NewTask))));
         let head = kit::bar(&c)
             .gap(tokens::SPACE_8)
             .child(self.crumbs(name, &c, cx))
-            .children(end)
-            .children(add);
+            .children(end);
         let page = kit::page(("home", self.view as usize), body).track_scroll(&self.scroll);
         let page = div()
             .flex()

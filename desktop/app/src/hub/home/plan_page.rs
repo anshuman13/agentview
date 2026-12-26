@@ -9,7 +9,7 @@ use super::list::{column, lined, part, row};
 use super::plan::{
     ASKED, DEFAULT_MIN, HOUR_MIN, Job, MINUTE, On, Plan, Slot, Span, fit_words, fits, long_row, not_saved,
 };
-use super::plan::{no_tasks, plan, short_length};
+use super::plan::{plan, short_length};
 use super::rules::has_time;
 use super::today::{Today, due_of, span_of, today};
 use super::top::{Look, foot, press, small, words};
@@ -300,9 +300,8 @@ impl Home {
                 let today = |c: &&Change| at_time(c.patch.get("at")).is_some_and(|at| at < end);
                 h.save_plan(failed.clone(), failed.iter().filter(today).count(), On::Today, cx);
             }));
-            div()
-                .py(tokens::SPACE_8)
-                .child(kit::failed(not_saved(&names), Some(retry), c))
+            let words = div().flex_1().min_w(px(200.)).text_color(c.fg).child(not_saved(&names));
+            div().pb(px(18.)).child(kit::notice(c).child(words).child(retry))
         })
     }
 
@@ -318,14 +317,6 @@ impl Home {
         };
         let open = |h: &mut Self, window: &mut Window, cx: &mut Context<Self>| h.open_plan(On::Today, window, cx);
         Some(press("plan-day", label, Look::Outlined, false, c, cx, open))
-    }
-
-    // What All of today says without a task.
-    pub(super) fn no_tasks_el(t: &Today, now: i64, c: &Colors) -> Option<Div> {
-        let starts: Vec<i64> = t.all.iter().map(|m| span_of(m).0).collect();
-        t.tasks
-            .is_empty()
-            .then(|| div().text_color(c.fg_muted).child(no_tasks(&starts, now)))
     }
 
     // The name in the bar, its button and the page.

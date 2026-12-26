@@ -35,7 +35,7 @@ use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board, BuildProject};
-use crate::hub::home::{self, Go, GoThrough, Home, NewTask, OpenMeeting, OpenTask, Said, Ticked};
+use crate::hub::home::{self, Go, GoThrough, Home, OpenMeeting, OpenTask, Said, Ticked};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::memory::{self, Memory, OpenSession};
@@ -543,7 +543,10 @@ impl Shell {
                     s.sketches.update(cx, |k, cx| k.close(window, cx));
                 }
             }),
-            cx.subscribe_in(&home, window, |s, _, _: &NewTask, window, cx| s.open_add(window, cx)),
+            cx.observe(&home, |s, home, cx| {
+                let on = home.read(cx).from_tasks;
+                s.sidebar.update(cx, |b, cx| b.mark_tasks(on, cx));
+            }),
             cx.subscribe_in(&home, window, |s, _, _: &GoThrough, window, cx| {
                 s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
                 s.tasks.update(cx, |t, cx| t.show_old(window, cx));
@@ -803,7 +806,7 @@ impl Shell {
             return;
         }
         if left == Page::Home {
-            self.home.update(cx, |h, _| h.left());
+            self.home.update(cx, |h, cx| h.left(cx));
         }
         self.note.clear();
         if left == Page::Tasks && self.tasks.update(cx, |t, cx| t.leave_add(cx)) {

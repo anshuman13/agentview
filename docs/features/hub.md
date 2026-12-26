@@ -240,7 +240,8 @@ Both apps have the same pages with the same tasks in the same order (`desktop/ap
   take at most two of the five while today has others. Then come tasks with a time, then those without: what people ask
   first, then by rank. When one is ticked off the next moves up
 - **All of today** is the page Home opens, **The week** and **All tasks** open from the lines under it. All of today has no line
-  when all of it is on the first page
+  when all of it is on the first page. Opened from Tasks on the Mac, Tasks stays marked in the sidebar. A day without a
+  task has only a sentence there on the Mac, with the time of the next meeting
 - **The week** is the next seven days. The desktop has them beside each other with five tasks a day, and under each other in a
   narrow page. The phone lists the days that have something, with two tasks each. "All of Friday" opens the day
 - **All tasks** has one search and one filter: Open, From people, Waiting on others, No date, Finished, Work and Personal.

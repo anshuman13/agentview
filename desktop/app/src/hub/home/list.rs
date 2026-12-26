@@ -4,8 +4,9 @@ use gpui_kit::*;
 use hubstore::sync::Row;
 
 use super::day::{ANY_FIRST, Entry, late_for};
+use super::plan::no_tasks;
 use super::rules::has_time;
-use super::today::Today;
+use super::today::{Today, span_of};
 use super::{Home, OpenMeeting, OpenTask, TickTask, View};
 use crate::hub::rows::meeting_title;
 use crate::hub::tasks::parts::task_title;
@@ -126,8 +127,9 @@ impl Home {
         if self.hub.read(cx).reading() {
             return page.child(kit::loading_text("today-loading", &[0.6, 0.45, 0.5]));
         }
-        if !self.hub.read(cx).unread() {
-            page = page.children(Self::no_tasks_el(t, now, &c));
+        if t.tasks.is_empty() && !self.hub.read(cx).unread() {
+            let starts: Vec<i64> = t.all.iter().map(|m| span_of(m).0).collect();
+            return page.child(div().text_color(c.fg).child(no_tasks(&starts, now)));
         }
         for (label, list) in [
             ("Late", &d.late),
