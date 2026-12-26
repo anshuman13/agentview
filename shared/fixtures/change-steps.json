@@ -1,0 +1,24 @@
+{
+  "steps": [
+    { "name": "nothing decided opens the first", "states": "...", "next": 0 },
+    { "name": "goes on at the one you stopped at", "states": "ku.", "next": 2 },
+    { "name": "Keep leads to the one after it", "states": "k..", "at": 0, "next": 1 },
+    { "name": "passes the ones that are decided", "states": "kku.", "at": 0, "next": 3 },
+    { "name": "after the last comes one you passed by", "states": "k.k", "at": 2, "next": 1 },
+    { "name": "one that could not be undone does not follow itself", "states": "k.k", "at": 1, "next": null },
+    { "name": "all decided", "states": "kuk", "at": 2, "next": null }
+  ],
+  "walk": { "changes": 100, "stopAfter": 40 },
+  "names": [
+    { "file": { "path": "a.ts", "hunks": [{ "line": 12, "del": ["a"], "add": ["b"], "name": "Round in one place" }] }, "name": "Round in one place" },
+    { "file": { "path": "a.ts", "hunks": [{ "line": 12, "del": ["a"], "add": ["b"] }] }, "name": "Line 12" },
+    { "file": { "path": "a.ts", "hunks": [], "created": true, "lines": ["a"], "name": "Add the rounding" }, "name": "Add the rounding" },
+    { "file": { "path": "a.ts", "hunks": [], "created": true, "lines": ["a"] }, "name": "New file" },
+    { "file": { "path": "a.ts", "hunks": [], "binary": true, "large": true }, "name": "Large change" },
+    { "file": { "path": "a.png", "hunks": [], "binary": true }, "name": "Binary file" }
+  ],
+  "words": [
+    { "count": 1, "changed": "It changed 1 file", "undoAll": "Undo the change?" },
+    { "count": 3, "changed": "It changed 3 files", "undoAll": "Undo all 3 changes?" }
+  ]
+}

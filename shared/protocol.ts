@@ -72,15 +72,29 @@ export type AgentEvent = {
 };
 
 export type ReviewState = 'kept' | 'undone';
+// back: takes one undo back, so the change is undecided again.
+export type ReviewAction = 'keep' | 'undo' | 'back';
 // A run of changed lines of a file against its text before the turn, from line `line` of the new text.
-export type ReviewHunk = { line: number; del: string[]; add: string[]; state?: ReviewState };
-// A created, binary or large file has no hunks and is decided as a whole; binary and large files can only be kept.
+// before and after: the unchanged lines around it. name: what it does in a few words, once the server has one.
+export type ReviewHunk = {
+  line: number;
+  del: string[];
+  add: string[];
+  before?: string[];
+  after?: string[];
+  name?: string;
+  state?: ReviewState;
+};
+// A created, binary or large file has no hunks and is decided as a whole; binary ones can only be kept, and so can a
+// large one that is not new. lines: the text of a created file that is not large.
 export type ReviewFile = {
   path: string;
   hunks: ReviewHunk[];
   created?: boolean;
   binary?: boolean;
   large?: boolean;
+  lines?: string[];
+  name?: string;
   state?: ReviewState;
 };
 
@@ -1313,7 +1327,7 @@ export type ClientMessage =
   | { type: 'set_permission_mode'; mode: string }
   | { type: 'set_review'; on: boolean }
   | { type: 'set_dirs'; dirs: string[] }
-  | { type: 'review'; id: string; action: 'keep' | 'undo'; file?: string; hunk?: number }
+  | { type: 'review'; id: string; action: ReviewAction; file?: string; hunk?: number }
   // Brings the undone changes of a review back. over: the files changed since that may be written over.
   | { type: 'bring_back'; id: string; over?: string[] }
   | { type: 'run'; run: string; op: RunOp }

@@ -4,6 +4,8 @@ import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, unlinkSync } from 'node:fs';
 import { provider } from '../agent/registry.js';
+import { quickAnswer } from '../agent/quickAnswer.js';
+import { naming } from '../session/build/changeNames.js';
 import { ownProfile } from '../chrome/launch.js';
 import { errText } from '../../../shared/util.js';
 import { chatCrons } from '../../../shared/chat/crons.js';
@@ -61,6 +63,8 @@ if (ownProfile()) {
   // biome-ignore lint/style/noProcessEnv: the host's own environment for its chats; no test loads main.ts
   process.env.AGENTVIEW_PORT = String(PORT);
 }
+
+naming.ask = quickAnswer;
 
 process.on('uncaughtException', (err) => console.error('uncaught:', err));
 process.on('unhandledRejection', (err) => console.error('unhandled:', err));

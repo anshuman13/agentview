@@ -58,7 +58,7 @@ import no.pradhan.agentview.nativeapp.chat.agents.Agent
 import no.pradhan.agentview.nativeapp.chat.allwork.openAllWork
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.BuildCard
-import no.pradhan.agentview.nativeapp.chat.build.ChangeReview
+import no.pradhan.agentview.nativeapp.chat.build.ReviewLine
 import no.pradhan.agentview.nativeapp.chat.buildpage.LocalOpenSaid
 import no.pradhan.agentview.nativeapp.chat.buildpage.PLAN_READY
 import no.pradhan.agentview.nativeapp.chat.buildpage.PlanReady
@@ -495,7 +495,7 @@ internal fun ItemRow(
         is Item.File -> FileItem(hub, it, cwd, card)
         is Item.Agent -> AgentRow(hub, it, chat, cwd, onOpenAgent)
         is Item.Blocked -> BlockedAsk(it.ev, hub)
-        is Item.Review -> ChangeReview(it.ev, hub)
+        is Item.Review -> ReviewLine(it.ev, hub)
     }
 }
 

@@ -100,6 +100,9 @@ data class ReviewFile(
     val created: Boolean = false,
     val binary: Boolean = false,
     val large: Boolean = false,
+    // The text of a new file that is not large.
+    val lines: List<String>? = null,
+    val name: String? = null,
     val state: String? = null
 )
 
@@ -109,6 +112,11 @@ data class ReviewHunk(
     val line: Int = 0,
     val del: List<String> = emptyList(),
     val add: List<String> = emptyList(),
+    // The unchanged lines around it.
+    val before: List<String> = emptyList(),
+    val after: List<String> = emptyList(),
+    // What it does in a few words, once the server has one.
+    val name: String? = null,
     val state: String? = null
 )
 

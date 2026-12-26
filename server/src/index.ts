@@ -399,7 +399,7 @@ function newSession(client: Client, msg: Extract<ClientMessage, { type: 'new_ses
     .then((c) => view(client, c));
 }
 
-// The sender waits for the agent host: it keeps what you typed or answered until then, and going back or bringing back can be refused.
+// The sender waits for the agent host: it keeps what you typed or answered until then, and going back, undoing or bringing back can be refused.
 const ANSWERED = new Set<ClientMessage['type']>([
   'prompt',
   'queue',
@@ -410,6 +410,7 @@ const ANSWERED = new Set<ClientMessage['type']>([
   'rewind',
   'undo_rewind',
   'bring_back',
+  'review',
 ]);
 
 function handleCommand(client: Client, msg: ClientMessage, target?: string): Promise<unknown> | undefined {

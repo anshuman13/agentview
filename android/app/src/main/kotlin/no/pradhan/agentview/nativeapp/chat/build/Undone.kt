@@ -1,10 +1,12 @@
 package no.pradhan.agentview.nativeapp.chat.build
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -20,6 +22,8 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.changedSince
 import no.pradhan.agentview.nativeapp.app.hub.send
+import no.pradhan.agentview.nativeapp.chat.changes.changedLine
+import no.pradhan.agentview.nativeapp.chat.changes.openChanges
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.NOT_CONNECTED
 import no.pradhan.agentview.nativeapp.net.ReviewFile
@@ -71,24 +75,57 @@ fun undoneOffer(files: List<ReviewFile>, undoneAt: Long, now: Long): UndoneOffer
     return UndoneOffer("$what ${are(n)} undone", true)
 }
 
-// The undone changes that are offered over the box: those of the last turn.
-fun lastUndone(events: List<ChatEvent>) = events.takeLastWhile { it.kind != "user" || it.queued }
-    .lastOrNull { it.kind == "review" }?.takeIf { it.undoneAt != null }
+// The changes of the last turn. What you can do with them stands over the box.
+fun lastReview(events: List<ChatEvent>) = events.takeLastWhile { it.kind != "user" || it.queued }
+    .lastOrNull { it.kind == "review" }
 
-// Over the box.
+// Over the box: the way into the changes of the last turn, and once each is decided the way back for the undone ones.
 @Composable
 internal fun UndoneLine(hub: Hub, chat: String, session: SessionInfo?) {
-    val last by hub.store.state.select { lastUndone(it.events) }
+    val last by hub.store.state.select { lastReview(it.events) }
     if (session?.archived != null) return
-    last?.let { UndoneRow(hub, chat, it, Modifier.padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)) }
+    val ev = last ?: return
+    val at = Modifier.padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)
+    when {
+        ev.result.isNotEmpty() -> UndoneRow(hub, chat, ev, at)
+        !hub.readOnly -> LineOverBox(changedLine(ev.files.size), at) {
+            Button("Look", { hub.openChanges(chat, ev.id) }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
+        }
+    }
 }
 
-// In the chat, under the line of an earlier turn.
+// The row of a turn's changes in the chat: what you decided, or how many files wait for you when that is not over the
+// box. It opens them. The changes of an earlier turn can be brought back under it.
 @Composable
-internal fun EarlierUndone(hub: Hub, ev: ChatEvent) {
-    val last by hub.store.state.select { lastUndone(it.events)?.id }
+internal fun ReviewLine(ev: ChatEvent, hub: Hub) {
+    val last by hub.store.state.select { lastReview(it.events)?.id }
     val archived by hub.store.state.select { it.session?.archived != null }
-    if (last != ev.id && !archived) UndoneRow(hub, hub.store.wanted, ev)
+    val decided = ev.result.isNotEmpty()
+    val over = last == ev.id && !archived && !hub.readOnly
+    if (over && !decided) return
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        Row(
+            Modifier.heightIn(min = Tokens.touch).clickable { hub.openChanges(hub.store.wanted, ev.id) },
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val says = if (decided) decidedLine(ev.files, ev.back) else changedLine(ev.files.size)
+            Text(says, style = Type.subheadline, color = av.fgMuted)
+            AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+        }
+        if (decided && last != ev.id && !archived) UndoneRow(hub, hub.store.wanted, ev)
+    }
+}
+
+@Composable
+private fun LineOverBox(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit) = Row(
+    modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+        .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
+) {
+    Text(text, Modifier.weight(1f), style = Type.subheadline, color = av.fg)
+    action()
 }
 
 @Composable
@@ -112,13 +149,7 @@ private fun UndoneRow(hub: Hub, chat: String, ev: ChatEvent, modifier: Modifier 
         }
         Unit
     }
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
-            .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
-    ) {
-        Text(offer.line, Modifier.weight(1f), style = Type.subheadline, color = av.fg)
+    LineOverBox(offer.line, modifier) {
         if (offer.back && !hub.readOnly) {
             Button(BRING, ask, size = ButtonSize.Sm, enabled = state != Bringing.Going)
         }

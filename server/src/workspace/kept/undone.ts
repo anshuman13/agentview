@@ -61,6 +61,23 @@ export const undone = {
     undone.drop(owner, id);
   },
 
+  // Brings one file back: whole, or as `part` makes it from the copy, which then stays for what is still undone.
+  async redo(owner: string, id: string, kept: Undone, rel: string, part: ((all: string) => string) | null) {
+    const file = kept.files.find((f) => path.relative(kept.dir, f.path) === rel);
+    if (!file) throw new Error('The copy of this change is gone');
+    if (!(await untouched(file))) throw new Error(`Changed since you undid it: ${rel}`);
+    if (part) {
+      const text = part(Buffer.from(file.data ?? '', 'base64').toString('utf8'));
+      await putBack({ ...file, data: Buffer.from(text).toString('base64') });
+      file.left = await hashOf(file.path);
+    } else {
+      await putBack(file);
+      kept.files = kept.files.filter((f) => f !== file);
+    }
+    if (kept.files.length) writeJsonSync(fileOf(owner, id), kept);
+    else undone.drop(owner, id);
+  },
+
   drop: (owner: string, id: string) => rmSync(fileOf(owner, id), { force: true }),
 
   forget(owners: string[]) {

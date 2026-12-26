@@ -38,7 +38,6 @@ import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.retryCmd
-import no.pradhan.agentview.nativeapp.net.reviewCmd
 import no.pradhan.agentview.nativeapp.net.runCmd
 import no.pradhan.agentview.nativeapp.net.sendFailure
 import no.pradhan.agentview.nativeapp.net.sendNowCmd
@@ -297,11 +296,6 @@ fun Hub.setMode(mode: String) = post(setModeCmd(mode), store.wanted)
 fun Hub.setReview(on: Boolean) = post(setReviewCmd(on), store.wanted)
 
 fun Hub.setDirs(dirs: List<String>) = post(setDirsCmd(dirs), store.wanted)
-
-fun Hub.review(id: String, action: String, file: String? = null, hunk: Int? = null) = post(
-    reviewCmd(id, action, file, hunk),
-    store.wanted
-)
 
 internal suspend fun Hub.send(body: String, chat: String): String? = trySend(body, chat)?.text
 

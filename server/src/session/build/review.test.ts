@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ChatEvent } from '../../../../shared/protocol.js';
 import type { AgentSession } from '../session.js';
+import { errText } from '../../../../shared/util.js';
+import { namesIn } from './changeNames.js';
 import { Review, STALE, hunksOf, undoHunk } from './review.js';
 
 type ReviewEvent = Extract<ChatEvent, { kind: 'review' }>;
@@ -31,7 +33,6 @@ describe('Review undo of a created file', () => {
   const run = async (edit: boolean) => {
     const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
     const events: ReviewEvent[] = [];
-    const said: string[] = [];
     const s = {
       cwd,
       codeDir: cwd,
@@ -39,20 +40,18 @@ describe('Review undo of a created file', () => {
       pushEvent: (e: ReviewEvent) => events.push(e),
       eventById: (id: string) => events.find((e) => e.id === id),
       emit: () => undefined,
-      system: (t: string) => said.push(t),
     } as unknown as AgentSession;
     const review = new Review(s);
     review.capture(path.join(cwd, 'new.txt'));
     writeFileSync(path.join(cwd, 'new.txt'), 'x');
     review.finish();
     if (edit) writeFileSync(path.join(cwd, 'new.txt'), 'x and more');
-    review.act(events[0].id, 'undo', 'new.txt');
-    await (review as unknown as { chain: Promise<unknown> }).chain;
+    const said = await review.act(events[0].id, 'undo', 'new.txt').catch(errText);
     return { gone: !existsSync(path.join(cwd, 'new.txt')), said };
   };
 
   it('keeps a file written to since', async () => {
-    expect(await run(true)).toEqual({ gone: false, said: [STALE] });
+    expect(await run(true)).toEqual({ gone: false, said: STALE });
   });
 });
 
@@ -72,5 +71,15 @@ describe('Review of a large change', () => {
     writeFileSync(path.join(cwd, 'big.txt'), Array.from({ length: 500 }, (_, i) => `line ${i}`).join('\n'));
     review.finish();
     expect(events[0].files).toEqual([{ path: 'big.txt', hunks: [], binary: true, large: true }]);
+  });
+});
+
+describe('namesIn', () => {
+  it('reads one name a line and leaves out what is not one', () => {
+    const answer = `Here you go\n1: Round in one place\n2. "Show whole numbers".\n3: ${'x'.repeat(80)}\n`;
+    expect([...namesIn(answer)]).toEqual([
+      [1, 'Round in one place'],
+      [2, 'Show whole numbers'],
+    ]);
   });
 });

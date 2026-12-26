@@ -145,7 +145,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   phone over the whole screen. Go to the end jumps there, and Allow comes once the last line was on screen; Deny is always
   there. Back, or Escape, leaves the request open. What you write in the chat's box beside the page denies the change with
   that as the reason. The page has the name of its file, also while it loads. A change that can't be read says so with
-  Retry and has no Allow. The phone's review of a turn has Read the change in the place of Keep where a card would cut the change (`composer/ask/page.rs`, phone `ReadPage.kt` and
+  Retry and has no Allow. (`composer/ask/page.rs`, phone `ReadPage.kt` and
   `ChangeAsk.kt` in `chat/composer/`, `read-page.json`)
 - **A request has the place of the box**: on the Mac, while a card shows over it the empty box is gone, and its keys go to the
   card. With words in it, or while you speak, the box stays (`put_away` in `composer/mod.rs`). The phone does the same, and
@@ -221,7 +221,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   agent read while you changed it says so, and your words can go as a new message. In an empty box ↑ takes the last one back
   into it and ⌘Enter sends the first one now. One the agent had read by then
   stays in the chat and says "Already read"
-- **Review card**: Keep and Undo per hunk and file, and Keep all
+- **Changes of a turn**: one at a time as a page, see Review each turn below
 - **More**, in the permission menu of an open chat and on the page of a new one (`start/more.rs`): the permission (Ask me, Auto or
   I check after each answer) and how the chat writes (Short or With reasons), which Codex does not have. A change counts
   from the next message at the latest; the permission also counts for what the agent asks to do from then on. The menu
@@ -381,12 +381,17 @@ the agents and memory lists, a running subagent's progress and the context panel
   then allows the request
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
 - **Review each turn** (I check after each answer, under Permission) lets Claude edit freely, and after a turn that changed
-  files adds a Review card with each file's hunks. The server reads a file's text in a PreToolUse hook before the first
-  edit of the turn, and Undo puts the hunk back in the file's current text. A hunk edited since says so. Undo file on a
+  files the line over the box says "It changed 3 files". Look through them (Look on the phone) opens the first change
+  you have not decided as a page: its name, its file and its lines, with Undo it and Keep, which both lead to the next.
+  Enter keeps on the Mac. After Undo it a note offers Undo for a few seconds. All changes lists them with their state,
+  Keep all, and Undo all, which asks and takes the kept ones along. An earlier turn has its line in the chat instead
+  (`chat/changes/` in both apps, `shared/fixtures/change-steps.json`). A small model names the changes right after the
+  turn (`changeNames.ts`); until then, or without it, one is called after its line. The server reads a file's text in a PreToolUse hook before the first
+  edit of the turn, and Undo puts the hunk back in the file's current text. A hunk edited since says so. Undo on a
   new file deletes it; binary files and files over 1 MB can only be kept. The setting, the last five
-  cards and their before-texts are saved with the chat in `~/.mekk/reviews/`, so all three are there again after a
-  restart, and a turn the restart cut off gets its card then (`server/src/session/build/reviewStore.ts`). Turned off while
-  a turn runs, that turn still gets its card. Once all of a card is decided it is one line, such as "You undid 3 changes"
+  reviews and their before-texts are saved with the chat in `~/.mekk/reviews/`, so all three are there again after a
+  restart, and a turn the restart cut off gets its line then (`server/src/session/build/reviewStore.ts`). Turned off while
+  a turn runs, that turn still gets its line. Once all is decided the chat has one line that opens the list, such as "You undid 3 changes"
 - **Bring the changes back** (Bring back on the phone) stands over the box after an undo, until your next message, and from
   then on under that turn's line. Before each undo the server keeps the files as they are, for 30 days, in
   `~/.mekk/undone/<session>/` (`server/src/workspace/kept/undone.ts`), so it works after a restart too. It first asks which

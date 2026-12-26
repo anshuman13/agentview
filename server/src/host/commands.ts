@@ -109,6 +109,12 @@ function setModelCommand(chat: AgentSession, msg: Msg<'set_model'>) {
   chat.setModel(msg.model).catch((err) => chat.system(`Could not set the model: ${errText(err)}`));
 }
 
+function reviewCommand(chat: AgentSession, msg: Msg<'review'>) {
+  const action = msg.action === 'undo' || msg.action === 'back' ? msg.action : 'keep';
+  const file = typeof msg.file === 'string' ? msg.file : undefined;
+  return chat.review.act(String(msg.id), action, file, typeof msg.hunk === 'number' ? msg.hunk : undefined);
+}
+
 // Chat-level commands from a client. The ones whose failure the client should hear about return their promise.
 // biome-ignore lint/suspicious/noConfusingVoidType: it forwards handlers that return void or a promise, and main.ts awaits either
 export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown> | void {
@@ -167,12 +173,7 @@ function chatCommand(chat: AgentSession, msg: ClientMessage): Promise<unknown> |
     case 'set_dirs':
       return chat.setDirs(Array.isArray(msg.dirs) ? msg.dirs.map(String) : []);
     case 'review':
-      return chat.review.act(
-        String(msg.id),
-        msg.action === 'undo' ? 'undo' : 'keep',
-        typeof msg.file === 'string' ? msg.file : undefined,
-        typeof msg.hunk === 'number' ? msg.hunk : undefined,
-      );
+      return reviewCommand(chat, msg);
     case 'bring_back':
       return chat.review.bringBack(String(msg.id), Array.isArray(msg.over) ? msg.over.map(String) : []);
     case 'run':

@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
-import type { ReviewFile, ReviewHunk, ReviewState } from '../../../../shared/protocol.js';
+import type { ReviewAction, ReviewFile, ReviewHunk, ReviewState } from '../../../../shared/protocol.js';
 import { fileDiff, revertBlock } from '../../../../shared/text/lineDiff.js';
 import { errText, inside } from '../../../../shared/util.js';
+import { log } from '../../log.js';
 import { safeResolve, writeFileText } from '../../workspace/files.js';
 import { tooOld, undone } from '../../workspace/kept/undone.js';
 import type { AgentSession } from '../session.js';
+import { nameChanges } from './changeNames.js';
 import { type Before, type Reviewed, reviewStore } from './reviewStore.js';
 
 const MAX_TEXT = 1_000_000;
@@ -29,13 +31,34 @@ function readText(abs: string): Before {
 function changeOf(rel: string, b: Before, now: Before): { file: ReviewFile; text?: string } | null {
   if (b.binary || now.binary) return { file: { path: rel, hunks: [], binary: true } };
   if (now.text === null) return null;
-  if (b.text === null) return { file: { path: rel, hunks: [], created: true }, text: now.text };
+  if (b.text === null) return { file: createdFile(rel, now.text), text: now.text };
   if (b.text === now.text) return null;
   const hunks = hunksOf(b.text, now.text);
   // A change too large to show line by line is kept or reviewed in Changes.
   if (hunks.reduce((n, h) => n + h.del.length + h.add.length, 0) > MAX_LINES)
     return { file: { path: rel, hunks: [], binary: true, large: true }, text: b.text };
-  return { file: hunks.length ? { path: rel, hunks } : { path: rel, hunks, binary: true }, text: b.text };
+  return {
+    file: hunks.length ? { path: rel, hunks: withAround(now.text, hunks) } : { path: rel, hunks, binary: true },
+    text: b.text,
+  };
+}
+
+const AROUND = 3;
+
+const linesOf = (text: string) => text.replace(/\n$/, '').split('\n');
+
+function createdFile(path: string, text: string): ReviewFile {
+  const lines = linesOf(text);
+  return { path, hunks: [], created: true, ...(lines.length > MAX_LINES ? { large: true } : { lines }) };
+}
+
+// The unchanged lines right before and after each change, to show it in its place.
+function withAround(now: string, hunks: ReviewHunk[]): ReviewHunk[] {
+  const lines = linesOf(now);
+  return hunks.map((h) => {
+    const [at, end] = [h.line - 1, h.line - 1 + h.add.length];
+    return { ...h, before: lines.slice(Math.max(0, at - AROUND), at), after: lines.slice(end, end + AROUND) };
+  });
 }
 
 export function hunksOf(before: string, now: string): ReviewHunk[] {
@@ -71,9 +94,30 @@ export function undoHunk(before: string, now: string, hunks: ReviewHunk[], k: nu
   return at === undefined ? null : revertBlock(before, now, at);
 }
 
+// The whole text of a file with only the changes in `gone` undone.
+function without(before: string, all: string, hunks: ReviewHunk[], gone: number[]) {
+  const left = hunks.map((h) => ({ ...h, state: undefined as ReviewState | undefined }));
+  let text = all;
+  for (const k of gone) {
+    const next = undoHunk(before, text, left, k);
+    if (next === null) throw new Error(STALE);
+    left[k].state = 'undone';
+    text = next;
+  }
+  return text;
+}
+
 const MAX_LINES = 400;
 
 const marks = (f: ReviewFile): Array<{ state?: ReviewState }> => (f.hunks.length ? f.hunks : [f]);
+
+// Whether an answer changes a change in this state. One you name can be decided again, and Undo all takes the kept
+// ones along.
+function takes(action: ReviewAction, state: ReviewState | undefined, one: boolean, all: boolean) {
+  if (action === 'back') return state === 'undone';
+  if (action === 'undo' && (one || all)) return state !== 'undone';
+  return one ? state !== 'kept' : !state;
+}
 
 function summary(files: ReviewFile[]) {
   const all = files.flatMap(marks);
@@ -196,46 +240,80 @@ export class Review {
       else this.saved.delete(old);
     this.save();
     this.s.pushEvent(event);
+    void nameChanges(files, dir, () => {
+      if (this.saved.has(id)) this.tell(event);
+    }).catch((err) => log('chat', 'could not name the changes', err));
   }
 
-  act(id: string, action: 'keep' | 'undo', file?: string, hunk?: number) {
-    this.chain = this.chain
-      .then(() => this.apply(id, action, file, hunk))
-      .catch((err) => this.s.system(`Could not ${action} the change: ${errText(err)}`, true));
+  // back takes one undo back, so the change waits for you again. Rejects with why when some of it could not be done.
+  act(id: string, action: ReviewAction, file?: string, hunk?: number) {
+    return this.next(() => this.apply(id, action, file, hunk));
   }
 
-  private async apply(id: string, action: 'keep' | 'undo', file?: string, hunk?: number) {
+  // One at a time, in the order they came.
+  private next<T>(run: () => Promise<T>) {
+    const done = this.chain.then(run);
+    this.chain = done.then(
+      () => undefined,
+      () => undefined,
+    );
+    return done;
+  }
+
+  private async apply(id: string, action: ReviewAction, file?: string, hunk?: number) {
     const ev = this.s.eventById(id);
-    if (ev?.kind !== 'review') return;
+    if (ev?.kind !== 'review') throw new Error('These changes are no longer kept');
+    const missed = new Set<string>();
     try {
       for (const f of ev.files) {
-        if (file && f.path !== file) continue;
-        const open = [...marks(f).keys()].filter((k) => !marks(f)[k].state && (hunk === undefined || hunk === k));
-        if (action === 'keep') for (const k of open) marks(f)[k].state = 'kept';
-        else if (open.length && !f.binary) await this.undoFile(f, open, this.saved.get(id));
+        if (file !== undefined && f.path !== file) continue;
+        const one = hunk !== undefined;
+        const which = one ? [hunk].filter((k) => marks(f)[k]) : [...marks(f).keys()];
+        const open = which.filter((k) => takes(action, marks(f)[k].state, one, file === undefined));
+        if (!open.length) continue;
+        const why = await this.decide(f, open, action, id).catch(errText);
+        if (why) missed.add(why);
       }
     } finally {
       this.decided(ev);
     }
+    if (missed.size) throw new Error([...missed].join('. '));
+  }
+
+  // Why not, when a change could not be undone or brought back.
+  private async decide(f: ReviewFile, open: number[], action: ReviewAction, id: string) {
+    if (action === 'undo') return f.binary ? undefined : this.undoFile(f, open, this.saved.get(id));
+    for (const k of open) {
+      if (marks(f)[k].state === 'undone') await this.redo(id, f, k);
+      marks(f)[k].state = action === 'keep' ? 'kept' : undefined;
+    }
   }
 
   private decided(ev: Reviewed['event']) {
-    if (ev.files.every((f) => marks(f).every((m) => m.state))) ev.result = summary(ev.files);
+    ev.result = ev.files.every((f) => marks(f).every((m) => m.state)) ? summary(ev.files) : undefined;
+    this.tell(ev);
+  }
+
+  private tell(event: Reviewed['event']) {
     this.save();
-    this.s.emit({ type: 'event', event: ev });
+    this.s.emit({ type: 'event', event });
   }
 
   private async undoFile(f: ReviewFile, open: number[], r?: Reviewed) {
     const text = r?.texts[f.path];
-    if (!r || text === undefined) return this.refuse(NO_TEXT);
+    if (!r || text === undefined) return NO_TEXT;
     const { event } = r;
     const owner = r.copy?.owner ?? this.session ?? event.id;
     if (!r.copy || !undone.read(owner, event.id)) r.copy = { owner, marks: {} };
     const settle = await undone.keep(owner, event.id, r.dir, safeResolve(r.dir, f.path));
     const done: number[] = [];
+    let why: string | undefined;
     try {
       for (const k of open) {
-        if (!(await this.undo(f, k, r.dir, text))) continue;
+        if (!(await this.undo(f, k, r.dir, text))) {
+          why = STALE;
+          continue;
+        }
         marks(f)[k].state = 'undone';
         done.push(k);
       }
@@ -244,20 +322,34 @@ export class Review {
       if (done.length) {
         r.copy.marks[f.path] = [...(r.copy.marks[f.path] ?? []), ...done];
         event.undoneAt = Date.now();
+        event.back = undefined;
       }
     }
+    return why;
+  }
+
+  // One undone change of a file back in it. The others stay undone.
+  private async redo(id: string, f: ReviewFile, k: number) {
+    const { copy, event, owner, marked } = this.copyOf(id);
+    const rest = (marked[f.path] ?? []).filter((x) => x !== k);
+    const before = this.saved.get(id)?.texts[f.path];
+    if (rest.length && before === undefined) throw new Error(NO_TEXT);
+    await undone.redo(owner, id, copy, f.path, rest.length ? (all) => without(before ?? '', all, f.hunks, rest) : null);
+    if (rest.length) marked[f.path] = rest;
+    else delete marked[f.path];
+    if (!Object.keys(marked).length) event.undoneAt = undefined;
   }
 
   private async undo(f: ReviewFile, k: number, dir: string, text: string) {
     const abs = safeResolve(dir, f.path);
     const now = await readFile(abs, 'utf8').catch(() => null);
     if (f.created) {
-      if (now !== text) return this.refuse(STALE);
+      if (now !== text) return false;
       await rm(abs, { force: true });
       return true;
     }
     const back = now === null ? null : undoHunk(text, now, f.hunks, k);
-    if (back === null) return this.refuse(STALE);
+    if (back === null) return false;
     await writeFileText(dir, f.path, back);
     return true;
   }
@@ -280,9 +372,7 @@ export class Review {
 
   // over: the changed files you agreed to write over.
   bringBack(id: string, over: string[]) {
-    const done = this.chain.then(() => this.putBack(id, over));
-    this.chain = done.catch(() => undefined);
-    return done;
+    return this.next(() => this.putBack(id, over));
   }
 
   private async putBack(id: string, over: string[]) {
@@ -301,10 +391,5 @@ export class Review {
     } finally {
       this.decided(event);
     }
-  }
-
-  private refuse(why: string) {
-    this.s.system(why, true);
-    return false;
   }
 }

@@ -211,6 +211,9 @@ pub struct ReviewFile {
     pub binary: bool,
     #[serde(default)]
     pub large: bool,
+    // The text of a new file that is not large.
+    pub lines: Option<Vec<String>>,
+    pub name: Option<String>,
     pub state: Option<String>,
 }
 
@@ -219,5 +222,12 @@ pub struct ReviewHunk {
     pub line: u32,
     pub del: Vec<String>,
     pub add: Vec<String>,
+    // The unchanged lines around it.
+    #[serde(default)]
+    pub before: Vec<String>,
+    #[serde(default)]
+    pub after: Vec<String>,
+    // What it does in a few words, once the server has one.
+    pub name: Option<String>,
     pub state: Option<String>,
 }

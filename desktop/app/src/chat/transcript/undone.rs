@@ -4,8 +4,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use super::review::{card, changes};
 use crate::chat::Transcript;
+use crate::chat::changes::{look_line, rules};
 use crate::net::NetResult;
 use crate::protocol::{ChangedSince, ChatEvent, ClientMessage, ReviewFile};
 use crate::store::Store;
@@ -28,6 +28,10 @@ enum State {
     // These changed since the undo, so it asks first.
     Changed(Vec<String>),
     Failed(String),
+}
+
+fn changes(n: usize) -> String {
+    format!("{n} change{}", if n == 1 { "" } else { "s" })
 }
 
 // How many of all the changes are undone.
@@ -72,15 +76,13 @@ fn offer(files: &[ReviewFile], undone_at: i64, now: i64) -> (String, bool) {
     (said, true)
 }
 
-// The undone changes that are offered over the box: those of the last turn.
-pub fn last_undone(events: &[ChatEvent]) -> Option<&ChatEvent> {
+// The changes of the last turn. What you can do with them stands over the box.
+pub fn last_review(events: &[ChatEvent]) -> Option<&ChatEvent> {
     let turn = events
         .iter()
         .rev()
         .take_while(|e| !matches!(e, ChatEvent::User { queued: false, .. }));
-    turn.into_iter()
-        .find(|e| matches!(e, ChatEvent::Review { .. }))
-        .filter(|e| matches!(e, ChatEvent::Review { undone_at: Some(_), .. }))
+    turn.into_iter().find(|e| matches!(e, ChatEvent::Review { .. }))
 }
 
 fn line(this: &Entity<Transcript>, event: &ChatEvent, can: bool, c: &Colors) -> Option<Div> {
@@ -117,7 +119,8 @@ fn line(this: &Entity<Transcript>, event: &ChatEvent, can: bool, c: &Colors) -> 
     )
 }
 
-// The row of a turn's changes.
+// The row of a turn's changes: what you decided, or how many files wait for you when that is not over the box. It opens
+// them.
 pub(super) fn review(this: &Entity<Transcript>, event: &ChatEvent, store: &Store, c: &Colors) -> AnyElement {
     let ChatEvent::Review {
         id,
@@ -129,21 +132,45 @@ pub(super) fn review(this: &Entity<Transcript>, event: &ChatEvent, store: &Store
     else {
         return div().into_any_element();
     };
-    let last = last_undone(&store.chats.events).and_then(ChatEvent::id) == Some(id.as_str());
     let can = store.chats.session.read_only != Some(true);
+    let over = store.chats.part.is_none() && can;
+    let last = over && last_review(&store.chats.events).and_then(ChatEvent::id) == Some(id.as_str());
+    if last && result.is_none() {
+        return div().into_any_element();
+    }
+    let says = match result {
+        Some(_) => decided(files, *back),
+        None => rules::changed(files.len()),
+    };
+    let (list, review, hover) = (this.clone(), id.clone(), c.fg_strong);
+    let row = div()
+        .id(ElementId::Name(format!("review-{id}").into()))
+        .debug_selector(|| "review-line".into())
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_6)
+        .text_size(tokens::TEXT_SMALL)
+        .text_color(c.fg_muted)
+        .cursor_pointer()
+        .hover(move |d| d.text_color(hover))
+        .child(says)
+        .child(kit::icon("chevron-right", px(12.), c.fg_muted))
+        .on_click(move |_, window, cx| {
+            list.read(cx)
+                .changes
+                .clone()
+                .update(cx, |w, cx| w.show(&review, window, cx))
+        });
     div()
         .flex()
         .flex_col()
         .gap(tokens::SPACE_8)
-        .child(match result {
-            Some(_) => div()
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .child(decided(files, *back))
-                .into_any_element(),
-            None => card(this, id, files, c),
+        .child(row)
+        .children(if last || result.is_none() {
+            None
+        } else {
+            line(this, event, can, c)
         })
-        .children(if last { None } else { line(this, event, can, c) })
         .into_any_element()
 }
 
@@ -155,7 +182,22 @@ impl Transcript {
             return None;
         }
         let can = chats.session.read_only != Some(true);
-        let line = line(&cx.entity(), last_undone(&chats.events)?, can, c)?;
+        let last = last_review(&chats.events)?;
+        let line = match last {
+            ChatEvent::Review {
+                id,
+                files,
+                result: None,
+                ..
+            } if can => {
+                let (review, pages) = (id.clone(), self.changes.clone());
+                let (line, look) = look_line(files.len(), c);
+                line.child(look.on_click(move |_, window, cx| {
+                    pages.update(cx, |w, cx| w.show(&review, window, cx));
+                }))
+            }
+            _ => line(&cx.entity(), last, can, c)?,
+        };
         Some(div().flex_none().px(tokens::SPACE_16).pb(tokens::SPACE_8).child(line))
     }
 
@@ -259,9 +301,10 @@ impl Transcript {
 
     // For the tests over the bridge.
     pub fn undone_state(&self, cx: &App) -> Value {
-        let offered = match last_undone(&self.store.read(cx).chats.events) {
+        let offered = match last_review(&self.store.read(cx).chats.events) {
             Some(ChatEvent::Review {
                 files,
+                result: Some(_),
                 undone_at: Some(at),
                 ..
             }) => Some(offer(files, *at, time::now_ms())),

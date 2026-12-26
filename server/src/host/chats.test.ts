@@ -246,6 +246,25 @@ describe('reviewing each turn', () => {
       expect(read()).toEqual(['ONE\nsame\nTWO\n', 'made\n']);
     });
 
+    it('takes one undo back and leaves the others undone', async () => {
+      const { chat, id, prices, read, card } = await undoneChat();
+      await chat.review.act(id, 'back', 'prices.txt', 1);
+      expect(read()).toEqual(['one\nsame\nTWO\n', null]);
+      expect(card()).toMatchObject({ files: [{ hunks: [{ state: 'undone' }, { state: undefined }] }, {}] });
+      expect(card()).toMatchObject({ result: undefined, undoneAt: expect.any(Number) });
+      await chat.review.act(id, 'keep', 'prices.txt', 0);
+      await chat.review.act(id, 'back', 'made.txt', 0);
+      expect(read()).toEqual(['ONE\nsame\nTWO\n', 'made\n']);
+      expect(card()).toMatchObject({ undoneAt: undefined });
+      // Undo all takes the kept one along.
+      await chat.review.act(id, 'undo');
+      expect(read()).toEqual(['one\nsame\ntwo\n', null]);
+      expect(card()).toMatchObject({ result: 'Undid 3' });
+      writeFileSync(prices, 'mine\n');
+      await expect(chat.review.act(id, 'back', 'prices.txt', 0)).rejects.toThrow('prices.txt');
+      expect(read()).toEqual(['mine\n', null]);
+    });
+
     it('counts an edit between two undos as changed since', async () => {
       const { chat, prices } = await undoneChat();
       chat.captureEdit(prices);

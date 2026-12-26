@@ -6,7 +6,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 
 use super::fold::{Fold, folded};
-use super::undone::last_undone;
+use super::undone::last_review;
 use crate::protocol::ChatEvent;
 pub use markers::said;
 
@@ -100,7 +100,7 @@ pub fn every(events: &[ChatEvent]) -> Vec<Row> {
             results.insert(tool_use_id.as_str(), i);
         }
     }
-    let last = last_undone(events).and_then(ChatEvent::id);
+    let last = last_review(events).and_then(ChatEvent::id);
     let mut out: Vec<Row> = Vec::new();
     for (i, e) in events.iter().enumerate() {
         let (ver, result, kind) = match e {

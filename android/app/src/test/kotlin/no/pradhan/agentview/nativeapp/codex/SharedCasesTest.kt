@@ -14,6 +14,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -34,6 +35,10 @@ import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.chat.build.decidedLine
 import no.pradhan.agentview.nativeapp.chat.build.undoneOffer
 import no.pradhan.agentview.nativeapp.chat.can
+import no.pradhan.agentview.nativeapp.chat.changes.changedLine
+import no.pradhan.agentview.nativeapp.chat.changes.changesOf
+import no.pradhan.agentview.nativeapp.chat.changes.nextChange
+import no.pradhan.agentview.nativeapp.chat.changes.undoAllTitle
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.FileState
 import no.pradhan.agentview.nativeapp.chat.composer.OnItsWay
@@ -209,6 +214,7 @@ import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.ReviewFile
+import no.pradhan.agentview.nativeapp.net.ReviewHunk
 import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.Worktree
@@ -1231,6 +1237,45 @@ class SharedCasesTest {
             assertEquals(c.str("name"), c.getValue("phone").jsonPrimitive.contentOrNull, offer?.line)
             assertEquals(c.str("name"), c.getValue("back").jsonPrimitive.boolean, offer?.back == true)
         }
+    }
+
+    // Four changes a file.
+    private fun changes(states: String) = changesOf(
+        states.map { s -> ReviewHunk(state = mapOf('k' to "kept", 'u' to "undone")[s]) }
+            .chunked(4).map { ReviewFile("a.ts", it) }
+    )
+
+    @Test fun changeStepsCases() {
+        val all = fixture("change-steps")
+        for (c in all.getValue("steps").jsonArray.map { it.jsonObject }) {
+            val next = nextChange(changes(c.str("states")), c["at"]?.jsonPrimitive?.int)
+            assertEquals(c.str("name"), c.getValue("next").jsonPrimitive.intOrNull, next)
+        }
+        for (c in all.getValue("names").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("name"), changesOf(listOf(c.getValue("file").decode<ReviewFile>())).single().name)
+        }
+        for (c in all.getValue("words").jsonArray.map { it.jsonObject }) {
+            val n = c.getValue("count").jsonPrimitive.int
+            assertEquals(c.str("changed") to c.str("undoAll"), changedLine(n) to undoAllTitle(n))
+        }
+    }
+
+    @Test fun aHundredChangesGoOnAtTheSameOneLater() {
+        val walk = fixture("change-steps").getValue("walk").jsonObject
+        val count = walk.getValue("changes").jsonPrimitive.int
+        val states = StringBuilder(".".repeat(count))
+        val seen = mutableListOf<Int>()
+        var at = nextChange(changes(states.toString()))
+        while (at != null) {
+            // Closed, and opened again.
+            if (seen.size == walk.getValue("stopAfter").jsonPrimitive.int) {
+                assertEquals(at, nextChange(changes(states.toString())))
+            }
+            seen += at
+            states[at] = if (at % 3 == 0) 'u' else 'k'
+            at = nextChange(changes(states.toString()), at)
+        }
+        assertEquals((0 until count).toList(), seen)
     }
 
     @Test fun runsInTerminalCases() {

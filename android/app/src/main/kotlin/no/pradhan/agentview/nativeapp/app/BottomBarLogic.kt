@@ -10,6 +10,9 @@ const val WAITING_ROUTE = "waiting"
 const val WORK_ROUTE = "work"
 const val PIECE_ROUTE = "piece"
 
+// The changes of a turn of a chat, one at a time.
+const val CHANGES_ROUTE = "changes"
+
 // A saved chat while it opens. The chat takes its place.
 const val SAVED_ROUTE = "saved"
 
@@ -22,7 +25,17 @@ const val PROJECT_ROUTE = "project:"
 
 // A chat and the pages over it.
 private val CHAT_ROUTES =
-    setOf(CHAT_ROUTE, NEW_ROUTE, WORK_ROUTE, PIECE_ROUTE, SAVED_ROUTE, SPEC_ROUTE, DESIGN_ROUTE, WAITING_ROUTE)
+    setOf(
+        CHAT_ROUTE,
+        NEW_ROUTE,
+        WORK_ROUTE,
+        PIECE_ROUTE,
+        CHANGES_ROUTE,
+        SAVED_ROUTE,
+        SPEC_ROUTE,
+        DESIGN_ROUTE,
+        WAITING_ROUTE
+    )
 
 fun overChat(route: String) = route in CHAT_ROUTES
 
