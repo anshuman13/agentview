@@ -412,12 +412,12 @@ never import material3.
   stand side by side get a line each
 
 **Rows**
-- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time, icon, blank to stay in line
+- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, the square tick of a picked row, time, icon, blank to stay in line
   with ringed rows, or none to start at the edge), a title in medium weight on at most
   two lines, one muted line and one short time, or a chevron or text button in its place. A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu. `lined` is the lower row of a
   page that is a list of tasks: regular weight, its parts on one middle, a line under it
-- `PageHeading`: the title of a page under its bar, which scrolls away with the rest, as on All of today
+- `PageHeading`: the title of a page under its bar in 24/32, which scrolls away with the rest, as on All of today
 - `QuietHeading`, `LeadLine`: the small grey heading over lined rows, and the grey line with an arrow before it that
   leads to another page, such as All of today
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
@@ -447,6 +447,7 @@ never import material3.
   `Raised` is an outlined one with a white fill in light, for a button on a grey box or sheet. `Plain` is only its text in grey, for the
   lesser of two buttons in a row. No button is coloured
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
+- `ButtonsAcross`: buttons side by side as wide as each other, or one under the other where large text needs it
 - `Rests`: around a card that comes up where another was answered. Its buttons are grey and take no press for half a second,
   also when what it asks changes. The desktop has `theme/rest.rs`
 - `HeldLine`: what you answered, in the place of its card, with Undo for 5 seconds. The desktop has `composer/held.rs`

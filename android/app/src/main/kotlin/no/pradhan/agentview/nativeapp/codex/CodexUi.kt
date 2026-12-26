@@ -63,7 +63,6 @@ import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
 import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -221,7 +220,6 @@ fun TaskRowView(
         time = endText(row, end, now),
         onRing = ring.takeIf { row.status != "note" },
         ringLabel = checkLabel(row, isClosed(row), picking != null, picking?.selected == true),
-        selected = picking?.selected == true,
         lined = lined,
         start = if (act) doneSwipe { actions.done(current) } else null,
         end = if (act) laterSwipe { actions.later(current, nextNine(now, current.profile)) } else null,
@@ -235,10 +233,10 @@ private fun ringTapped(row: Row, actions: TaskActions) = when (row.status) {
     else -> actions.done(row)
 }
 
-// While rows are picked the ring says which are.
+// While rows are picked a square in place of the ring says which are.
 private fun rowLead(row: Row, picking: RowPick?) = when {
     row.status == "note" -> RowLead.Blank
-    picking != null -> RowLead.Ring(if (picking.selected) RingState.Done else RingState.Task)
+    picking != null -> RowLead.Tick(picking.selected)
     else -> RowLead.Ring(taskRing(row))
 }
 

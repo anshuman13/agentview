@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,13 +62,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 // The one row, group and ring of the phone's pages. A page draws none of its own.
 
 const val GROUP_ROWS = 3
 private const val TITLE_LINES = 2
+private const val TICK_CORNER = 25
 private const val COMPLETE = "Complete"
 private val RowTitle = Type.body.copy(fontWeight = FontWeight.Medium)
+private val PageTitle = Type.title.copy(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
 private val GroupTitle = Type.callout.copy(fontWeight = FontWeight.SemiBold)
 
 // The size of a time's text at the normal text size, in dp.
@@ -106,6 +110,9 @@ fun StateRing(state: RingState, modifier: Modifier = Modifier) {
 // What stands before a row's title: a ring, a time, or nothing with the title still in line with the ringed rows.
 sealed interface RowLead {
     data class Ring(val state: RingState) : RowLead
+
+    // The square of a row that is picked with others.
+    data class Tick(val on: Boolean) : RowLead
 
     data class Time(val text: String) : RowLead
 
@@ -182,7 +189,7 @@ private fun BoxScope.LineUnder(lined: Boolean) {
 }
 
 private fun alone(lead: RowLead, time: CharSequence?) =
-    time == null && lead !is RowLead.Ring && lead !is RowLead.Time
+    time == null && lead !is RowLead.Ring && lead !is RowLead.Tick && lead !is RowLead.Time
 
 // A part with nothing beside it to share a baseline with stands in the middle, as the icon and the arrow do.
 private fun RowScope.place(middle: Boolean) =
@@ -292,6 +299,9 @@ private fun Lead(
         is RowLead.Icon -> Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp8)) {
             AvIcon(lead.name, null, Tokens.iconMd, tint = av.fgMuted)
         }
+        is RowLead.Tick -> LeadTap(onRing, ringLabel, Type.body, Tokens.sp4.takeIf { !lined }, modifier) {
+            TickBox(lead.on, it)
+        }
         is RowLead.Ring -> if (lined) {
             RingTap(lead.state, modifier, onRing, ringLabel, top = null)
         } else {
@@ -310,13 +320,36 @@ fun RingTap(
     label: String = COMPLETE,
     style: TextStyle = Type.body,
     top: Dp? = Tokens.sp4
+) = LeadTap(onTap, label, style, top, modifier) { StateRing(state, it) }
+
+@Composable
+private fun TickBox(on: Boolean, modifier: Modifier = Modifier) = Box(modifier.size(Tokens.icon), Alignment.Center) {
+    val shape = RoundedCornerShape(percent = TICK_CORNER)
+    val look = if (on) {
+        Modifier.background(av.primary, shape)
+    } else {
+        Modifier.border(Tokens.stroke, av.fgMuted, shape)
+    }
+    Box(Modifier.size(Tokens.iconSm).then(look), Alignment.Center) {
+        if (on) AvIcon("check", null, Tokens.size2xs, tint = av.onPrimary)
+    }
+}
+
+@Composable
+private fun LeadTap(
+    onTap: (() -> Unit)?,
+    label: String,
+    style: TextStyle,
+    top: Dp?,
+    modifier: Modifier = Modifier,
+    mark: @Composable (Modifier) -> Unit
 ) {
     val drop = with(LocalDensity.current) { (style.lineHeight.toDp() - Tokens.icon) / 2 }
     val tap = onTap?.let { Modifier.clickable(onClickLabel = label, onClick = it) } ?: Modifier
     val side = if (top == null) Alignment.CenterStart else Alignment.TopStart
     Box(modifier.width(Tokens.ringText).heightIn(min = Tokens.touch).then(tap), contentAlignment = side) {
         val under = top?.let { it + drop.coerceAtLeast(0.dp) } ?: 0.dp
-        StateRing(state, Modifier.padding(start = Tokens.listPad, top = under))
+        mark(Modifier.padding(start = Tokens.listPad, top = under))
     }
 }
 
@@ -400,7 +433,7 @@ private fun HeadingText(text: String, modifier: Modifier = Modifier, hold: List<
 fun PageHeading(text: String, modifier: Modifier = Modifier) = Text(
     text,
     modifier.fillMaxWidth().semantics { heading() }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-    style = Type.title,
+    style = PageTitle,
     color = av.fg
 )
 

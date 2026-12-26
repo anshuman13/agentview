@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.tasks
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,9 +29,11 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.ButtonsAcross
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.PageHeading
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.QuietHeading
 import no.pradhan.agentview.nativeapp.ui.Rests
@@ -77,21 +78,16 @@ private fun AskButtons(row: TaskRow, now: Long, actions: TaskActions) {
         val failed = actions.answerOld(listOf(row), a) { answerSaid(a, it, now) }
         if (failed.isNotEmpty()) actions.say(notSaved(listOf(taskTitle(row))))
     }
-    Wrapped {
-        Button("Drop it", { answer(OldAnswer.Drop) })
-        Button("Another day", { days = true })
-        Button("Do it today", { answer(OldAnswer.Today) })
+    ButtonsAcross {
+        Button("Drop it", { answer(OldAnswer.Drop) }, size = ButtonSize.Slim)
+        Button("Another day", { days = true }, size = ButtonSize.Slim)
+        Button("Do it today", { answer(OldAnswer.Today) }, size = ButtonSize.Slim)
     }
     if (days) DaySheet({ days = false }) { answer(OldAnswer.Another(it)) }
 }
 
 // The longer label gets more of the row.
 private const val WIDE = 1.3f
-
-// Buttons as wide as their labels, on another line where they do not fit.
-@Composable
-private fun Wrapped(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    FlowRow(modifier.fillMaxWidth(), Arrangement.spacedBy(Tokens.sp4)) { content() }
 
 @Composable
 internal fun DaySheet(onDismiss: () -> Unit, onPick: (Shift) -> Unit) = Sheet(onDismiss, "Which day?", padded = false) {
@@ -148,8 +144,12 @@ internal fun OldTasksPage(
     Column(Modifier.fillMaxSize()) {
         val back = { if (month == null) links.back() else month = null }
         OldHeader(if (picking) chosen.size else 0, { picks.set(null) }, back)
-        if (waiting.isEmpty()) return@Column AllAnswered(told.over ?: WENT_THROUGH) { links.go(TaskView.First) }
+        if (waiting.isEmpty()) {
+            PageHeading(WAITING)
+            return@Column AllAnswered(told.over ?: WENT_THROUGH) { links.go(TaskView.First) }
+        }
         LazyColumn(Modifier.weight(1f)) {
+            item(key = "title") { PageHeading(WAITING) }
             item(key = "head") {
                 OldHead(left, { told.again { answer(it, left) } }, month == null, chosen.size == waiting.size) { all ->
                     picks.set(waiting.mapTo(HashSet()) { it.key }.takeIf { all })
@@ -183,7 +183,7 @@ private fun LazyListScope.oldRows(
 
 @Composable
 private fun OldHeader(n: Int, clear: () -> Unit, back: () -> Unit) {
-    if (n == 0) return PageHeader(WAITING, back)
+    if (n == 0) return PageHeader("", back)
     Row(Modifier.fillMaxWidth().padding(Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
         IconBtn("close", "Exit selection", clear)
         Text("$n selected", style = Type.headline, color = av.fg)
@@ -222,7 +222,7 @@ private fun AllAnswered(over: String, today: () -> Unit) = Column(
 private fun AnswerRow(n: Int, today: () -> Int, answer: (OldAnswer) -> Unit) = Box {
     var days by remember { mutableStateOf(false) }
     var again by remember { mutableStateOf(false) }
-    Wrapped(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) {
+    ButtonsAcross(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) {
         Button("Another day", { days = true })
         Button("Drop", { answer(OldAnswer.Drop) })
         Button(

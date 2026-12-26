@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -99,7 +101,8 @@ fun Rests(of: Any?, content: @Composable () -> Unit) {
 
 enum class ButtonVariant { Filled, Outlined, Raised, Danger, Plain }
 
-enum class ButtonSize { Sm, Md, Lg }
+// Slim is as high as Md with less around a smaller label, for three in a card.
+enum class ButtonSize { Sm, Slim, Md, Lg }
 
 // Button: a pill, filled with ink for the one action the user most likely wants and outlined in the text colour for
 // every other. Raised is an outlined one that is lighter than the grey box or sheet it is on, Danger is outlined with
@@ -119,12 +122,11 @@ fun Button(
     val (bg, fg) = coloursOf(variant, av)
     val (h, pad, style) = when (size) {
         ButtonSize.Sm -> Triple(Tokens.controlSm, Tokens.sp8, Type.callout)
+        ButtonSize.Slim -> Triple(Tokens.buttonMd, Tokens.sp4, Type.callout)
         ButtonSize.Md -> Triple(Tokens.buttonMd, Tokens.sp8, Type.body.copy(fontWeight = FontWeight.Medium))
         ButtonSize.Lg -> Triple(Tokens.buttonLg, Tokens.sp12, Type.body.copy(fontWeight = FontWeight.SemiBold))
     }
-    val gap = when (size) { ButtonSize.Sm -> Tokens.sp2
-        ButtonSize.Md -> Tokens.sp4
-        ButtonSize.Lg -> Tokens.sp4 }
+    val gap = if (size == ButtonSize.Sm) Tokens.sp2 else Tokens.sp4
     val shape = RoundedCornerShape(Tokens.radiusPill)
     Row(
         modifier.minimumInteractiveComponentSize().then(
@@ -222,6 +224,38 @@ fun ButtonRow(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
     verticalAlignment = Alignment.CenterVertically,
     content = content
 )
+
+// Buttons side by side across the row, as wide as each other where their labels fit. Where they do not fit on one line,
+// with large text, each has a line of its own.
+@Composable
+fun ButtonsAcross(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    Layout(content, modifier.fillMaxWidth()) { buttons, limits ->
+        val gap = Tokens.sp4.roundToPx()
+        val wide = acrossWidths(buttons.map { it.maxIntrinsicWidth(limits.maxHeight) }, limits.maxWidth, gap)
+        val placed = buttons.mapIndexed { i, b -> b.measure(Constraints.fixedWidth(wide?.get(i) ?: limits.maxWidth)) }
+        val gaps = gap * (placed.size - 1).coerceAtLeast(0)
+        val tallest = placed.maxOfOrNull { it.height } ?: 0
+        layout(limits.maxWidth, if (wide != null) tallest else placed.sumOf { it.height } + gaps) {
+            var at = 0
+            placed.forEach {
+                if (wide != null) it.placeRelative(at, 0) else it.placeRelative(0, at)
+                at += gap + if (wide != null) it.width else it.height
+            }
+        }
+    }
+
+// The width of each of them on a line of room, or null when they do not fit. need is what each label takes.
+internal fun acrossWidths(need: List<Int>, room: Int, gap: Int): List<Int>? {
+    var left = room - gap * (need.size - 1)
+    if (need.sum() > left) return null
+    val out = need.toMutableList()
+    // The widest takes what it needs first, and the others share the rest.
+    need.indices.sortedByDescending { need[it] }.forEachIndexed { done, i ->
+        out[i] = maxOf(need[i], left / (need.size - done))
+        left -= out[i]
+    }
+    return out
+}
 
 // Icon button (web IconButton): a muted glyph with a touch-sized target, in the text colour when on.
 @Composable

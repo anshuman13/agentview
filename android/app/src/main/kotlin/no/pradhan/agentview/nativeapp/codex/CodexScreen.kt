@@ -95,10 +95,12 @@ import no.pradhan.agentview.nativeapp.codex.search.foundTask
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.ALL_FIND
 import no.pradhan.agentview.nativeapp.codex.tasks.AddSheet
+import no.pradhan.agentview.nativeapp.codex.tasks.OLD_ROUTE
 import no.pradhan.agentview.nativeapp.codex.tasks.TASKS_ROUTE
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskPicks
 import no.pradhan.agentview.nativeapp.codex.tasks.TasksPage
+import no.pradhan.agentview.nativeapp.codex.tasks.WAITING
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.noteOf
 import no.pradhan.agentview.nativeapp.codex.tasks.routeOf
@@ -322,7 +324,7 @@ private fun saysItself(nav: CodexNav, st: CodexState) = when {
     onThread(nav) -> threadSaysOffline(st)
     onTasks(nav) -> !st.loaded || neverSynced(st) || newTaskWaits(st)
     onBoard(nav) || onProjects(nav) -> !st.loaded || neverSynced(st)
-    onDayPages(nav) -> !st.loaded
+    titledBelow(nav) -> !st.loaded
     onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
     else -> false
 }
@@ -341,9 +343,9 @@ private fun TextLoading() = Text(
 
 @Composable
 private fun PageLoading(nav: CodexNav, st: CodexState) = when {
-    onDayPages(nav) -> Column(Modifier.fillMaxSize()) {
+    titledBelow(nav) -> Column(Modifier.fillMaxSize()) {
         PageHeader("", nav.pop)
-        PageHeading(routeTitle(nav.extra.orEmpty(), st))
+        PageHeading(if (nav.route == OLD_ROUTE) WAITING else routeTitle(nav.extra.orEmpty(), st))
         TextLoading()
     }
     onThread(nav) || onTaskPages(nav) -> TextLoading()
@@ -359,7 +361,7 @@ private fun loadingText(nav: CodexNav) = when {
 private val OWN_HEADER =
     listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE, SAME_ROUTE, TOLD_ROUTE, TASKS_ROUTE)
 
-private fun ownHeader(nav: CodexNav, st: CodexState) = nav.route == GO_THROUGH || onDayPages(nav) ||
+private fun ownHeader(nav: CodexNav, st: CodexState) = nav.route == GO_THROUGH || titledBelow(nav) ||
     (st.loaded && nav.route != null && OWN_HEADER.any { nav.route.startsWith(it) })
 
 private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
@@ -440,6 +442,9 @@ private fun LibraryAdd(onAsk: (PageAsk) -> Unit) = MoreButton("Add", icon = "add
         onAsk(PageAsk.ProposeClaim)
     })
 }
+
+// Their title stands under the bar.
+private fun titledBelow(nav: CodexNav) = onDayPages(nav) || nav.route == OLD_ROUTE
 
 // All of today and the pages that lead on from it.
 private fun onDayPages(nav: CodexNav) = nav.extra?.let { it in DAY_ROUTES || it.startsWith(PLAN_ROUTE) } == true
