@@ -457,6 +457,7 @@ never import material3.
 - `MenuEntries(entries, dismiss)`: a menu from a list of `MenuEntry`, the most used first. Six show at most, the rest is
   behind More, and what deletes is last after a line
 - `Sheet`: a bottom sheet for forms, pickers and menus over 5 items
+- `TallSheet`: the same over nearly the whole screen, with a button that stays at the bottom
 - `FormSheet`: a full-height form with Close, one button fixed above the keyboard that is outlined until the form is
   ready, and "Discard changes?"
 - `WriteSheet`: a box to write in right above the keyboard, as high as what it holds, with the same question

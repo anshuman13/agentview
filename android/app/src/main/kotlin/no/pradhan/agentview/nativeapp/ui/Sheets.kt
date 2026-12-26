@@ -118,7 +118,6 @@ fun Sheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SheetBody(
     onDismiss: () -> Unit,
@@ -130,6 +129,54 @@ private fun SheetBody(
     onBack: (() -> Unit)?,
     scroll: ScrollState,
     content: @Composable ColumnScope.() -> Unit
+) {
+    SheetFrame(onDismiss, full, onBack) {
+        val drag = Modifier.nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(scroll)
+        Column(Modifier.navigationBarsPadding().then(drag).padding(bottom = Tokens.sp8)) {
+            SheetTitle(title, count, action, onBack)
+            SelectionContainer {
+                CompositionLocalProvider(LocalSheetPadded provides padded) {
+                    Column(
+                        Modifier.padding(horizontal = if (padded) Tokens.sp8 else 0.dp),
+                        content = content
+                    )
+                }
+            }
+        }
+    }
+}
+
+// The part of the window under the handle that a TallSheet takes.
+private const val TALL = 0.88f
+
+// A sheet over nearly the whole screen: foot stands at the bottom while the rest scrolls. Its rows inset themselves.
+@Composable
+fun TallSheet(
+    onDismiss: () -> Unit,
+    title: String,
+    foot: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) = SheetFrame(onDismiss) {
+    val drag = Modifier.nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(rememberScrollState())
+    CompositionLocalProvider(LocalSheetPadded provides false) {
+        Column(modifier.fillMaxHeight(TALL).navigationBarsPadding()) {
+            Column(Modifier.weight(1f).then(drag)) {
+                SheetTitle(title)
+                SelectionContainer { Column(content = content) }
+            }
+            foot()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SheetFrame(
+    onDismiss: () -> Unit,
+    full: Boolean = true,
+    onBack: (() -> Unit)? = null,
+    content: @Composable () -> Unit
 ) {
     val c = av
     ModalBottomSheet(
@@ -146,51 +193,34 @@ private fun SheetBody(
         if (onBack != null) BackHandler(onBack = onBack)
         // The sheet is its own window: no text in it may register with a SelectionContainer behind it (that crashes on
         // a long press), so the body gets its own.
-        DisableSelection {
-            Column(
-                Modifier.navigationBarsPadding().nestedScroll(
-                    remember {
-                        DragOnlyToSheet()
-                    }
-                ).verticalScroll(scroll).padding(bottom = Tokens.sp8)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(
-                        min = Tokens.rowOne
-                    ).padding(
-                        start = if (onBack != null) Tokens.sp2 else Tokens.listPad,
-                        end = if (action != null) Tokens.sp2 else Tokens.listPad
-                    ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                ) {
-                    if (onBack != null) IconBtn("arrow-left", "Back", onBack, tint = c.fg)
-                    Row(
-                        Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                    ) {
-                        Text(
-                            title,
-                            Modifier.weight(1f, fill = false),
-                            style = Type.title,
-                            color = c.fg,
-                        )
-                        if (count != null) Badge(count, BadgeTone.Quiet)
-                    }
-                    action?.invoke()
-                }
-                SelectionContainer {
-                    CompositionLocalProvider(LocalSheetPadded provides padded) {
-                        Column(
-                            Modifier.padding(horizontal = if (padded) Tokens.sp8 else 0.dp),
-                            content = content
-                        )
-                    }
-                }
-            }
-        }
+        DisableSelection(content)
     }
+}
+
+@Composable
+private fun SheetTitle(
+    title: String,
+    count: String? = null,
+    action: (@Composable () -> Unit)? = null,
+    onBack: (() -> Unit)? = null
+) = Row(
+    Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(
+        start = if (onBack != null) Tokens.sp2 else Tokens.listPad,
+        end = if (action != null) Tokens.sp2 else Tokens.listPad
+    ),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) {
+    if (onBack != null) IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+    Row(
+        Modifier.weight(1f),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        Text(title, Modifier.weight(1f, fill = false), style = Type.title, color = av.fg)
+        if (count != null) Badge(count, BadgeTone.Quiet)
+    }
+    action?.invoke()
 }
 
 @Composable

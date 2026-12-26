@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -31,11 +30,10 @@ import no.pradhan.agentview.nativeapp.codex.setup.fixLabel
 import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.TallSheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -58,42 +56,41 @@ internal fun BriefSheet(hub: Hub, st: CodexState, profile: String?, now: Long, l
         loading = false
     }
     LaunchedEffect(Unit) { if (view == BriefView.Loading) sync() else loading = false }
-    Sheet(links.close, "Good morning", padded = false) {
+    TallSheet(links.close, "Good morning", { Foot(view, links) }) {
         when (view) {
             BriefView.Loading -> Loading("Loading the brief…")
             BriefView.Failed -> EmptyState("Could not load the brief", "The thread behind it still works") {
                 Button("Try again", { scope.launch { sync() } }, variant = ButtonVariant.Filled)
             }
-            is BriefView.Quiet -> Quiet(view.line, links.today)
+            is BriefView.Quiet ->
+                Text(view.line, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
             is BriefView.Things -> Things(hub, st, view.lines, now) { line ->
-                links.start(line?.let { cardOf(it, waits) })
+                links.start(cardOf(line, waits))
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Quiet(line: String, onToday: () -> Unit) {
-    Text(line, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
-    Button(Press.Today.label, onToday, Modifier.fillMaxWidth().padding(Tokens.listPad))
+private fun Foot(view: BriefView, links: BriefLinks) {
+    val wide = Modifier.fillMaxWidth().padding(Tokens.listPad)
+    when (view) {
+        is BriefView.Things -> Button("Start", { links.start(null) }, wide, variant = ButtonVariant.Filled)
+        is BriefView.Quiet -> Button(Press.Today.label, links.today, wide)
+        else -> Unit
+    }
 }
 
 @Composable
-private fun ColumnScope.Things(
+private fun Things(
     hub: Hub,
     st: CodexState,
     lines: List<BriefLine>,
     now: Long,
-    onStart: (BriefLine?) -> Unit
+    onStart: (BriefLine) -> Unit
 ) {
     brokenNow(hub, st).firstOrNull()?.let { NotRead(hub, it, now) }
     lines.forEach { line -> Thing(line) { onStart(line) } }
-    Button(
-        "Start",
-        { onStart(null) },
-        Modifier.fillMaxWidth().padding(Tokens.listPad),
-        variant = ButtonVariant.Filled
-    )
 }
 
 @Composable
@@ -118,16 +115,18 @@ private fun NotRead(hub: Hub, broken: Card.Broken, now: Long) = Column(
 ) {
     val (head, line) = notRead(broken, now)
     val fix = broken.row.button?.takeIf { !hub.readOnly }?.let { it to rememberFix(hub, broken.row, it) }
-    Row(
+    Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)
             .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        Text(head, Modifier.weight(1f), style = Type.body, color = av.fg)
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+            AvIcon("error", null, Tokens.iconSm, tint = av.err)
+            Text(head, Modifier.weight(1f), style = Type.body, color = av.fg)
+        }
         fix?.let { (action, run) ->
             val works = hub.setup.busy == broken.row.id
-            Button(if (works) "Working" else fixLabel(action), run, size = ButtonSize.Sm, enabled = !works)
+            Button(if (works) "Working" else fixLabel(action), run, enabled = !works)
         }
     }
     val why = hub.setup.failed?.takeIf { it.first == broken.row.id }?.second

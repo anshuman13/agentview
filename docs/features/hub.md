@@ -161,7 +161,7 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
     What the other buttons did and why a reply did not go out is said there too (`LastDone.kt`), only the last of them. A reply you are writing keeps its card in place
   - Without a card it says "Nothing needs you now.", with how many tasks are late, the next meeting and All of today
     (`codex/overview/DayPages.kt`). While a question waits for its answer the card is away
-- **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`, `codex/overview/BriefRules.kt`), for work and
+- **The morning brief** is a sheet over nearly the whole thread, with its button at the bottom (`BriefLogic.kt`, `BriefSheet.kt`, `codex/overview/BriefRules.kt`), for work and
   personal together when both show. It has what Home on the Mac has. Its notification opens it. Start closes it, and a row puts its
   card on top until that is handled
 - **A question** gets its answer in the thread. Until then a spinner says what Mordin is doing, and Send is Stop, except
