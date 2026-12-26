@@ -44,8 +44,7 @@ const ABSENT: &str = "As it was at";
 // More of a message or a reply is read on its own page, so Home stays one page.
 const LINES: usize = 4;
 const REPLY_H: Pixels = px(200.);
-// The page while it loads. Over the rows that are stored here only those of the card show.
-const BARS: [f32; 6] = [0.62, 0.48, 0.71, 0.55, 0.4, 0.66];
+// The bars of the card, over the rows that are stored here.
 const CARD_BARS: usize = 2;
 
 #[derive(Clone, Copy)]
@@ -287,10 +286,16 @@ impl Home {
         let column = super::list::column();
         let Some(order) = self.order(t, cx) else {
             if self.greets(t, now, cx) {
-                return column.child(hello(&c)).child(kit::loading_text("home-loading", &BARS));
+                return column
+                    .child(hello(&c))
+                    .child(kit::loading_text("home-loading", &kit::BARS));
             }
             // What is stored here shows while the chats and the setup are read.
-            let bars = if t.day.is_empty() { &BARS } else { &BARS[..CARD_BARS] };
+            let bars = if t.day.is_empty() {
+                &kit::BARS
+            } else {
+                &kit::BARS[..CARD_BARS]
+            };
             return column
                 .child(div().pb(px(26.)).child(kit::loading_text("home-loading", bars)))
                 .child(self.day_rows(t, None, now, cx));

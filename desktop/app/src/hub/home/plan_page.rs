@@ -309,7 +309,8 @@ impl Home {
     }
 
     pub(super) fn plan_button(&self, t: &Today, c: &Colors, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if t.tasks.is_empty() {
+        // It is there while the page loads, and the page it opens loads too.
+        if t.tasks.is_empty() && !self.hub.read(cx).reading() {
             return None;
         }
         let label = if t.tasks.values().any(|r| self.has_planned(r)) {
@@ -330,6 +331,13 @@ impl Home {
         cx: &mut Context<Self>,
     ) -> (String, Option<AnyElement>, Div) {
         let c = Theme::of(cx).c;
+        if self.hub.read(cx).reading() {
+            let title = kit::title(on.title(), &c).pb(tokens::SPACE_8);
+            let page = column()
+                .child(title)
+                .child(kit::loading_text("plan-loading", &kit::BARS));
+            return (on.title().to_owned(), None, page);
+        }
         let (plan, around) = self.planned(t, on, now, cx);
         if matches!(self.view, View::Long | View::LongNext) {
             let long = plan.long.iter().find(|l| l.0 == self.open);

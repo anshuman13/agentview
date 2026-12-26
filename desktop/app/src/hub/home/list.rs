@@ -125,7 +125,7 @@ impl Home {
             .child(kit::title("All of today", &c).pb(tokens::SPACE_8))
             .children(self.unsaved_el(t, &c, cx));
         if self.hub.read(cx).reading() {
-            return page.child(kit::loading_text("today-loading", &[0.6, 0.45, 0.5]));
+            return page.child(kit::loading_text("today-loading", &kit::BARS));
         }
         if t.tasks.is_empty() && !self.hub.read(cx).unread() {
             let starts: Vec<i64> = t.all.iter().map(|m| span_of(m).0).collect();

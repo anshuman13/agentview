@@ -34,7 +34,6 @@ const COLUMN: Pixels = px(664.);
 // The week's columns take more room, and under this width its days stand under each other.
 const WEEK_W: Pixels = px(844.);
 const COLUMNS_MIN: Pixels = px(520.);
-const BARS: [f32; 6] = [0.62, 0.48, 0.71, 0.55, 0.4, 0.66];
 
 // One row of the page, a part or one of its tasks by position.
 #[derive(Clone, Copy, Debug)]
@@ -360,7 +359,7 @@ impl Tasks {
             }
             Item::Old => put(self.old_head(cx).into_any_element()),
             Item::Add => put(self.add_el(cx).into_any_element()),
-            Item::Loading => put(kit::loading_text("tasks-loading", &BARS).into_any_element()),
+            Item::Loading => put(kit::loading_text("tasks-loading", &kit::BARS).into_any_element()),
             Item::Says(text) => {
                 let tone = if text == NO_TASKS { c.fg } else { c.fg_muted };
                 put(div()

@@ -791,6 +791,9 @@ impl RenderOnce for LoadingText {
     }
 }
 
+// The bars of a whole page.
+pub const BARS: [f32; 6] = [0.62, 0.48, 0.71, 0.55, 0.4, 0.66];
+
 // The same for a page of text without a card: a bar for each of `widths`, which are parts of the page's width.
 pub fn loading_text(id: impl Into<ElementId>, widths: &'static [f32]) -> Div {
     div().w_full().child(LoadingText { id: id.into(), widths })
