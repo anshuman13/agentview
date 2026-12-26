@@ -82,7 +82,7 @@ pub const COMPONENTS: [Component; 18] = [
         slug: "loading",
         name: "Loading",
         summary: "Nothing for the first 300 ms, then the page's rows as muted bars",
-        pieces: &["kit::loading"],
+        pieces: &["kit::loading", "kit::loading_text"],
         demo: demos::loading,
     },
     Component {

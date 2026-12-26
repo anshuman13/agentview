@@ -80,7 +80,8 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   opens them eight at a time
   (`day.rs`, on the phone `HomeDay.kt`, `shared/fixtures/home-day.json`). A task due at 00:00 or 09:00 has only its day. Home
   itself never scrolls. A row opens its task or meeting, the ring ticks a task, and Escape goes back a page
-- While the chats and the setup are read, the rows of today that are stored on the Mac show under a loading card
+- While the chats and the setup are read, the rows of today that are stored on the Mac show under two loading bars, and
+  without any there are six bars
 - An event on both calendars shows once. One that lasts all day does not show
 - **Morning brief** (`home/brief.rs`, `home/rules.rs`, for the phone see [Thread](#thread), `shared/fixtures/morning-brief.json`):
   Home shows it in place of the rest until you press Start or one of its things. It has at most three things, each with why it matters

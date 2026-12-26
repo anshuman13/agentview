@@ -174,6 +174,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `check`, `toggle` | the round check of a task row, and the on/off switch |
 | `tile`, `empty`, `empty_state` | a small icon tile leading a row, the one-line empty state, and that of a whole page |
 | `loading` | nothing for 300 ms, then the page's rows as muted bars |
+| `loading_text` | the same for a page of text without a card, such as Home |
 | `failed` | the one line for what could not be loaded, with Retry; the server's own reason after "Could not ...:" stands behind Details, and rows already shown stay below it |
 | `note`, `noted` | what an action did ("Copied", "Not saved: ..."), with a close button; `noted` puts it on a strip at the foot of the page, so it hides no row and the rows above do not move |
 | `note_line`, `error_line` | a muted line under a header or in a card ("As of 14:02"), and the same in the error colour for what is wrong |

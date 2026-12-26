@@ -661,6 +661,21 @@ pub fn failed(text: impl Into<SharedString>, retry: Option<Stateful<Div>>, c: &C
 // How long a load may take before the page says so.
 const LOAD_WAIT: Duration = Duration::from_millis(300);
 
+fn is_late(id: ElementId, window: &mut Window, cx: &mut App) -> bool {
+    let late = window.use_keyed_state(id, cx, |_, cx| {
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(LOAD_WAIT).await;
+            let _ = this.update(cx, |late: &mut bool, cx| {
+                *late = true;
+                cx.notify();
+            });
+        })
+        .detach();
+        false
+    });
+    *late.read(cx)
+}
+
 #[derive(IntoElement)]
 struct Loading {
     id: ElementId,
@@ -670,18 +685,7 @@ struct Loading {
 impl RenderOnce for Loading {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let late = window.use_keyed_state(self.id, cx, |_, cx| {
-            cx.spawn(async move |this, cx| {
-                cx.background_executor().timer(LOAD_WAIT).await;
-                let _ = this.update(cx, |late: &mut bool, cx| {
-                    *late = true;
-                    cx.notify();
-                });
-            })
-            .detach();
-            false
-        });
-        if !*late.read(cx) {
+        if !is_late(self.id, window, cx) {
             return div();
         }
         let bar = |w: f32| div().h(px(10.)).w(relative(w)).rounded(tokens::R_ROW).bg(c.card_hover);
@@ -705,6 +709,30 @@ impl RenderOnce for Loading {
 // A page or card on its way: nothing at first, then its rows as muted bars.
 pub fn loading(id: impl Into<ElementId>, rows: usize) -> Div {
     div().w_full().child(Loading { id: id.into(), rows })
+}
+
+#[derive(IntoElement)]
+struct LoadingText {
+    id: ElementId,
+    widths: &'static [f32],
+}
+
+impl RenderOnce for LoadingText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let late = is_late(self.id, window, cx);
+        let bar = |w: &f32| div().h(px(12.)).w(relative(*w)).rounded(px(6.)).bg(c.field);
+        let lines = self.widths.iter().map(|w| {
+            // The lines have their room from the start, so nothing under them moves.
+            div().flex().items_center().h(px(36.)).children(late.then(|| bar(w)))
+        });
+        div().flex().flex_col().children(lines)
+    }
+}
+
+// The same for a page of text without a card: a bar for each of `widths`, which are parts of the page's width.
+pub fn loading_text(id: impl Into<ElementId>, widths: &'static [f32]) -> Div {
+    div().w_full().child(LoadingText { id: id.into(), widths })
 }
 
 // Under a field that was typed in while another device changed the same text: both texts with their difference marked,
