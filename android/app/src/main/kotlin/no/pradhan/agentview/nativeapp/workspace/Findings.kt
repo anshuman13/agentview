@@ -27,26 +27,12 @@ private const val KEY_SUMMARY_LENGTH = 60
 
 fun findingKey(f: Finding) = "${f.file}:${f.line}:${f.summary.take(KEY_SUMMARY_LENGTH)}"
 
-private fun failureOf(f: Finding) = f.failure?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""
-
-fun findingFixPrompt(f: Finding) = "Fix this review finding in ${f.file}:${f.line}: ${f.summary}${failureOf(f)}"
-
-fun findingsFixPrompt(findings: List<Finding>) =
-    (
-        listOf("Fix these ${findings.size} review findings:") +
-            findings.mapIndexed { i, f -> "${i + 1}. ${f.file}:${f.line}: ${f.summary}${failureOf(f)}" } +
-            "Fix each one, and skip any you find is not a real problem."
-        ).joinToString("\n")
-
 fun findingScroll(
     line: Int,
     lineCount: Int
 ): Int? = if (line <= 0 || lineCount <= 0) null else minOf(line, lineCount) - 1
 
-fun findingBody(target: String, f: Finding) = buildJsonObject {
-    put(
-        "target",
-        target
-    )
-    put("key", findingKey(f))
+fun findingBody(target: String, f: Finding?) = buildJsonObject {
+    put("target", target)
+    if (f != null) put("key", findingKey(f))
 }.toString()

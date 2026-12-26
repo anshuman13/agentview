@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.app.hub.changedSince
 import no.pradhan.agentview.nativeapp.app.hub.send
 import no.pradhan.agentview.nativeapp.chat.changes.changedLine
 import no.pradhan.agentview.nativeapp.chat.changes.openChanges
+import no.pradhan.agentview.nativeapp.chat.findings.FindingsLine
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.NOT_CONNECTED
 import no.pradhan.agentview.nativeapp.net.ReviewFile
@@ -79,15 +80,21 @@ fun undoneOffer(files: List<ReviewFile>, undoneAt: Long, now: Long): UndoneOffer
 fun lastReview(events: List<ChatEvent>) = events.takeLastWhile { it.kind != "user" || it.queued }
     .lastOrNull { it.kind == "review" }
 
-// Over the box: the way into the changes of the last turn, and once each is decided the way back for the undone ones.
+// Over the box: the way into the changes of the last turn. Once each is decided, the way back for the undone ones and
+// what a review found.
 @Composable
 internal fun UndoneLine(hub: Hub, chat: String, session: SessionInfo?) {
     val last by hub.store.state.select { lastReview(it.events) }
     if (session?.archived != null) return
-    val ev = last ?: return
+    val ev = last
     val at = Modifier.padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)
     when {
-        ev.result.isNotEmpty() -> UndoneRow(hub, chat, ev, at)
+        ev == null -> FindingsLine(hub, chat, offers = false, at)
+        ev.result.isNotEmpty() -> {
+            UndoneRow(hub, chat, ev, at)
+            val kept = undoneOf(ev.files).first == 0 && ev.undoneAt == null
+            FindingsLine(hub, chat, offers = kept && session?.running == false, at)
+        }
         !hub.readOnly -> LineOverBox(changedLine(ev.files.size), at) {
             Button("Look", { hub.openChanges(chat, ev.id) }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
         }
@@ -118,7 +125,7 @@ internal fun ReviewLine(ev: ChatEvent, hub: Hub) {
 }
 
 @Composable
-private fun LineOverBox(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit) = Row(
+internal fun LineOverBox(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit) = Row(
     modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
         .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically,

@@ -260,6 +260,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     // Review findings by folder and target, a PR number or "local".
     val findings = MutableStateFlow<Map<Pair<String, String>, ReviewFindings>>(emptyMap())
 
+    // The last review each chat did.
+    val chatFindings = MutableStateFlow<Map<String, ReviewFindings>>(emptyMap())
+
     val workspace = MutableStateFlow(Workspace())
 
     // The saved chats were asked for while the Mac answered, so an empty list means there are none.
@@ -707,13 +710,19 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     fun setFindings(cwd: String, target: String, review: ReviewFindings?) {
         val of = cwd to target
         findings.value = if (review == null) findings.value - of else findings.value + (of to review)
+        val chat = review?.chat ?: return
+        if (review.at >= (chatFindings.value[chat]?.at ?: 0)) chatFindings.value += chat to review
+    }
+
+    fun showChat(chat: String) {
+        link.value = DeepLink(chat = chat, transcript = true)
     }
 
     // Sends a prompt to the chat on screen and shows the chat.
     fun askChat(text: String) {
         val chat = store.wanted
         submit(text, false) { notify("That did not reach the chat") }
-        if (!readOnly) link.value = DeepLink(chat = chat, transcript = true)
+        if (!readOnly) showChat(chat)
     }
 
     fun draftPrompt(text: String) {

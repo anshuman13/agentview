@@ -46,7 +46,7 @@ class FindingsUiTest {
 
     private fun review(vararg names: String, left: Int = 0) = names.joinToString(
         ",",
-        """{"repo":"$CWD","target":"local","at":1,"left":$left,"findings":[""",
+        """{"repo":"$CWD","target":"local","at":1,"done":$left,"findings":[""",
         "]}"
     ) { """{"file":"$it.kt","line":1,"summary":"$it"}""" }
 

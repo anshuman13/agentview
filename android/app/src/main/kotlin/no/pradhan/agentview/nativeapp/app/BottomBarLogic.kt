@@ -13,6 +13,9 @@ const val PIECE_ROUTE = "piece"
 // The changes of a turn of a chat, one at a time.
 const val CHANGES_ROUTE = "changes"
 
+// What a review found, one at a time.
+const val FINDINGS_ROUTE = "findings"
+
 // A saved chat while it opens. The chat takes its place.
 const val SAVED_ROUTE = "saved"
 
@@ -31,6 +34,7 @@ private val CHAT_ROUTES =
         WORK_ROUTE,
         PIECE_ROUTE,
         CHANGES_ROUTE,
+        FINDINGS_ROUTE,
         SAVED_ROUTE,
         SPEC_ROUTE,
         DESIGN_ROUTE,

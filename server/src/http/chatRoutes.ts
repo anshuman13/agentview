@@ -15,7 +15,7 @@ import {
 } from '../workspace/files.js';
 import { github } from '../integrations/github.js';
 import { attention, refreshAttention } from '../integrations/attention.js';
-import { dismissFinding, getFindings, restoreFinding } from '../session/build/findings.js';
+import { findingsOf, getFindings } from '../session/build/findings.js';
 import { deployRoute } from '../integrations/deploy.js';
 import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
@@ -28,6 +28,7 @@ import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
+import type { FindingAnswer } from '../host/findings/answer.js';
 import { isPhone } from '../presence.js';
 import { latestOf } from '../agent/subChats.js';
 import { currentChat, entry, type ChatCtx, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
@@ -139,6 +140,17 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
 }
 
 export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> {
+  const finding = (action: FindingAnswer): Entry<ChatCtx> =>
+    entry(
+      async ({ body: { target = 'local', key }, chat }) => {
+        try {
+          return await d.host.req({ op: 'finding', id: chat.id, action, target, key });
+        } catch (err) {
+          return failed(409, errText(err));
+        }
+      },
+      z.object({ target: z.string().optional(), key: z.string().optional() }),
+    );
   return {
     'ANY /api/chat/events': entry(async ({ url, chat }) => {
       const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
@@ -191,15 +203,15 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
     'ANY /api/attention': entry(({ url, chat }) =>
       url.searchParams.has('fresh') ? refreshAttention(d.attentionSources([chat.cwd])) : attention(),
     ),
-    'ANY /api/findings': entry(({ url, chat }) => getFindings(chat.cwd, url.searchParams.get('target') ?? 'local')),
-    'POST /api/findings/dismiss': entry(
-      ({ body, chat }) => dismissFinding(chat.cwd, body.target ?? 'local', body.key ?? ''),
-      z.object({ target: z.string().optional(), key: z.string().optional() }),
+    'ANY /api/findings': entry(({ url, chat }) =>
+      getFindings(chat.cwd, url.searchParams.get('target') ?? 'local', chat),
     ),
-    'POST /api/findings/restore': entry(
-      ({ body, chat }) => restoreFinding(chat.cwd, body.target ?? 'local', body.key ?? ''),
-      z.object({ target: z.string().optional(), key: z.string().optional() }),
-    ),
+    // The last review this chat did, null without one.
+    'GET /api/findings/chat': entry(({ chat }) => findingsOf(chat.cwd, chat)),
+    'POST /api/findings/dismiss': finding('leave'),
+    'POST /api/findings/restore': finding('back'),
+    // Tells the chat to fix one, or all that wait.
+    'POST /api/findings/fix': finding('fix'),
   };
 }
 

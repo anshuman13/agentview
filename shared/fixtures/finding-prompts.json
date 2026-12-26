@@ -1,18 +1,51 @@
 [
-  {
-    "name": "with failure",
-    "findings": [{ "file": "a.kt", "line": 4, "summary": "Off by one", "failure": "x=0 crashes" }],
-    "one": "Fix this review finding in a.kt:4: Off by one (x=0 crashes)",
-    "all": null
-  },
-  {
-    "name": "three in order with an empty failure",
-    "findings": [
-      { "file": "c.go", "line": 0, "summary": "Leak", "failure": "" },
-      { "file": "a.kt", "line": 4, "summary": "Off by one", "failure": "x=0 crashes" },
-      { "file": "b.ts", "line": 9, "summary": "Missing null check" }
-    ],
-    "one": null,
-    "all": "Fix these 3 review findings:\n1. c.go:0: Leak\n2. a.kt:4: Off by one (x=0 crashes)\n3. b.ts:9: Missing null check\nFix each one, and skip any you find is not a real problem."
-  }
+ {
+  "name": "with failure",
+  "findings": [
+   {
+    "file": "a.kt",
+    "line": 4,
+    "summary": "Off by one",
+    "failure": "x=0 crashes"
+   }
+  ],
+  "one": "Fix: Off by one.\n\na.kt:4. x=0 crashes",
+  "all": null
+ },
+ {
+  "name": "reads as one sentence",
+  "findings": [
+   {
+    "file": "refund.ts",
+    "line": 2,
+    "summary": "A refund is not rounded."
+   }
+  ],
+  "one": "Fix: a refund is not rounded.\n\nrefund.ts:2",
+  "all": null
+ },
+ {
+  "name": "three in order with an empty failure",
+  "findings": [
+   {
+    "file": "c.go",
+    "line": 0,
+    "summary": "Leak",
+    "failure": ""
+   },
+   {
+    "file": "a.kt",
+    "line": 4,
+    "summary": "Off by one",
+    "failure": "x=0 crashes"
+   },
+   {
+    "file": "b.ts",
+    "line": 9,
+    "summary": "Missing null check"
+   }
+  ],
+  "one": null,
+  "all": "Fix these 3 review findings:\n1. c.go:0: Leak\n2. a.kt:4: Off by one (x=0 crashes)\n3. b.ts:9: Missing null check\nFix each one, and skip any you find is not a real problem."
+ }
 ]

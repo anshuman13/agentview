@@ -52,16 +52,45 @@ suspend fun Hub.reviewFindings(target: String): ReviewFindings? = parseFindings(
     read("/api/findings?target=${enc(target)}")
 )
 
-// Leaves a finding as it is, with Undo, which works from any page: it goes to the chat the finding was left in.
-fun Hub.leaveFinding(cwd: String, target: String, f: Finding, chat: String = pageChat) {
-    fun send(action: String, failure: String, done: () -> Unit) = writes.run(failure, {
-        val now = parseFindings(api.post("/api/findings/$action", findingBody(target, f), chat))
-        if (now != null) setFindings(cwd, target, now)
-    }) { if (it) done() }
-    send("dismiss", "The finding could not be left") {
-        notify("Left as it is") { send("restore", "The finding could not be brought back") {} }
-    }
+// The last review a chat did, as it is now.
+suspend fun Hub.readChatFindings(chat: String) {
+    val last = parseFindings(api.get("/api/findings/chat", chat))
+    if (last == null) chatFindings.value -= chat else setFindings(last.repo, last.target, last)
 }
+
+private fun Hub.answerFinding(
+    chat: String,
+    review: ReviewFindings,
+    f: Finding?,
+    action: String,
+    failure: String,
+    done: (Boolean) -> Unit
+) = writes.run(failure, {
+    val now = parseFindings(api.post("/api/findings/$action", findingBody(review.target, f), chat))
+    if (now != null) setFindings(review.repo, review.target, now)
+}, done)
+
+// Leaves a finding as it is, with Undo, which works from any page: it goes to the chat the finding was left in.
+fun Hub.leaveFinding(
+    chat: String,
+    review: ReviewFindings,
+    f: Finding,
+    onBack: () -> Unit = {
+    },
+    done: (Boolean) -> Unit = {
+    }
+) = answerFinding(chat, review, f, "dismiss", "The finding could not be left") { ok ->
+    if (ok) {
+        notify("Left as it is") {
+            answerFinding(chat, review, f, "restore", "The finding could not be brought back") { if (it) onBack() }
+        }
+    }
+    done(ok)
+}
+
+// Tells the chat to fix a finding, or all that wait.
+fun Hub.fixFinding(chat: String, review: ReviewFindings, f: Finding?, done: (Boolean) -> Unit) =
+    answerFinding(chat, review, f, "fix", "The chat could not be told to fix it", done)
 
 // One PR list per folder, shared by the chat's PR strip and the Sessions rows (web usePullRequests); fresh replaces it.
 class PullCache {

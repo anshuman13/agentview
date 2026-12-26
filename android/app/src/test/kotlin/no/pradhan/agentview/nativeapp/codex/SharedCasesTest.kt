@@ -72,6 +72,10 @@ import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
 import no.pradhan.agentview.nativeapp.chat.findStart
+import no.pradhan.agentview.nativeapp.chat.findings.findFindings
+import no.pradhan.agentview.nativeapp.chat.findings.findingsLine
+import no.pradhan.agentview.nativeapp.chat.findings.nextFinding
+import no.pradhan.agentview.nativeapp.chat.findings.noFindings
 import no.pradhan.agentview.nativeapp.chat.joined
 import no.pradhan.agentview.nativeapp.chat.mergeTail
 import no.pradhan.agentview.nativeapp.chat.statusLine
@@ -214,6 +218,7 @@ import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.ReviewFile
+import no.pradhan.agentview.nativeapp.net.ReviewFindings
 import no.pradhan.agentview.nativeapp.net.ReviewHunk
 import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
@@ -245,8 +250,7 @@ import no.pradhan.agentview.nativeapp.ui.filePath
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.workspace.fileDiff
 import no.pradhan.agentview.nativeapp.workspace.fileMention
-import no.pradhan.agentview.nativeapp.workspace.findingFixPrompt
-import no.pradhan.agentview.nativeapp.workspace.findingsFixPrompt
+import no.pradhan.agentview.nativeapp.workspace.findingKey
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 import no.pradhan.agentview.nativeapp.workspace.isSpecPath
 import no.pradhan.agentview.nativeapp.workspace.linesQuote
@@ -1447,16 +1451,40 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun findingPrompts() {
-        for (c in cases("finding-prompts")) {
-            val findings = c.getValue("findings").jsonArray.map { protocolJson.decodeFromJsonElement<Finding>(it) }
-            c.nullable(
-                "one"
-            )?.let { assertEquals(c.str("name"), it.jsonPrimitive.content, findingFixPrompt(findings[0])) }
-            c.nullable(
-                "all"
-            )?.let { assertEquals(c.str("name"), it.jsonPrimitive.content, findingsFixPrompt(findings)) }
+    @Test fun findingSteps() {
+        val all = fixture("findings")
+        fun named(e: JsonElement) = e.jsonArray.map { Finding("a.ts", 1, it.jsonPrimitive.content) }
+        fun JsonObject.int(k: String) = getValue(k).jsonPrimitive.int
+        for (c in all.getValue("steps").jsonArray.map { it.jsonObject }) {
+            val next = nextFinding(named(c.getValue("open")), findingKey(Finding("a.ts", 1, c.str("at"))))
+            assertEquals(c.str("name"), c.nullable("next")?.jsonPrimitive?.content, next?.summary)
         }
+        for (c in all.getValue("lines").jsonArray.map { it.jsonObject }) {
+            val review = ReviewFindings(findings = List(c.int("open")) { Finding() }, done = c.int("done"))
+            assertEquals(c.nullable("line")?.jsonPrimitive?.content, findingsLine(review))
+        }
+        for (c in all.getValue("empty").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("line"), noFindings(c.int("done")))
+        }
+        val some = all.getValue("findIn").jsonArray.map { it.decode<Finding>() }
+        for (c in all.getValue("find").jsonArray.map { it.jsonObject }) {
+            val found = c.getValue("found").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(c.str("query"), found, findFindings(some, c.str("query")).map { it.summary })
+        }
+    }
+
+    @Test fun sixtyFindingsAreAnsweredOneByOne() {
+        val order = fixture("findings").getValue("order").jsonArray.map { Finding("a.ts", 1, it.jsonPrimitive.content) }
+        val seen = mutableListOf<Finding>()
+        var open = order
+        var at = open.firstOrNull()
+        while (at != null) {
+            val f = at
+            seen += f
+            at = nextFinding(open, findingKey(f))
+            open = open - f
+        }
+        assertEquals(order, seen)
     }
 
     @Test fun specOpenTasks() {

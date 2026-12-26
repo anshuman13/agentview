@@ -1,0 +1,202 @@
+package no.pradhan.agentview.nativeapp.chat.findings
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import no.pradhan.agentview.nativeapp.app.FINDINGS_ROUTE
+import no.pradhan.agentview.nativeapp.app.Place
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.fixFinding
+import no.pradhan.agentview.nativeapp.app.hub.go
+import no.pradhan.agentview.nativeapp.app.hub.leaveFinding
+import no.pradhan.agentview.nativeapp.chat.allwork.Missing
+import no.pradhan.agentview.nativeapp.net.Finding
+import no.pradhan.agentview.nativeapp.net.ReviewFindings
+import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.DiffLine
+import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.OneLine
+import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.RowSwipe
+import no.pradhan.agentview.nativeapp.ui.SearchField
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.aboveSnacks
+import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
+import no.pradhan.agentview.nativeapp.workspace.FindingRow
+import no.pradhan.agentview.nativeapp.workspace.findingKey
+import no.pradhan.agentview.nativeapp.workspace.langOf
+import no.pradhan.agentview.nativeapp.workspace.rememberFindings
+
+private const val ALL = "all "
+
+// `all` opens the list of them instead of the first.
+fun Hub.openFindings(chat: String, target: String, all: Boolean = false) =
+    go(Place(FINDINGS_ROUTE, if (all) ALL + target else target, chat))
+
+// What a review found, one at a time and the most serious first. Leave it leads to the next one, Fix it to the chat,
+// which starts on it.
+@Composable
+internal fun FindingsPage(hub: Hub, chat: String, id: String, onBack: () -> Unit) {
+    val read = rememberFindings(hub, id.removePrefix(ALL))
+    val review = read.review
+    // The key of the one on the page, null for the first that waits.
+    var at by rememberSaveable(id) { mutableStateOf<String?>(null) }
+    var list by rememberSaveable(id) { mutableStateOf(id.startsWith(ALL)) }
+    // The list was opened from one of them.
+    var over by rememberSaveable(id) { mutableStateOf(false) }
+    val one = review?.findings?.let { all -> all.firstOrNull { findingKey(it) == at } ?: all.firstOrNull() }
+    if (one != null && !list) {
+        val steps = remember(hub, chat) { Steps(hub, chat) }
+        OneFinding(hub, one, onBack, {
+            steps.leave(review, one, { to -> at = findingKey(to) }, onBack)
+        }, { steps.fix(review, one, onBack) }) {
+            over = true
+            list = true
+        }
+        return
+    }
+    val back = { if (over && one != null) list = false else onBack() }
+    BackHandler(onBack = back)
+    when {
+        review != null -> AllFindings(hub, chat, review, back) {
+            at = findingKey(it)
+            list = false
+        }
+        else -> Column(Modifier.fillMaxSize()) {
+            PageHeader("All findings", back)
+            when {
+                read.failed -> Missing(NOT_LOADED, read.retry)
+                read.loading -> Loading("Loading\u2026", small = false)
+                else -> EmptyState(noFindings(0), small = false)
+            }
+        }
+    }
+}
+
+// Sends one answer at a time and goes on once the server has it. Why it could not be done shows over the buttons, and
+// you stay.
+private class Steps(val hub: Hub, val chat: String) {
+    private var going = false
+
+    fun leave(review: ReviewFindings, f: Finding, onGo: (Finding) -> Unit, onLast: () -> Unit) {
+        if (going) return
+        going = true
+        val next = nextFinding(review.findings, findingKey(f))
+        hub.leaveFinding(chat, review, f, { onGo(f) }) { ok ->
+            going = false
+            if (ok) next?.let(onGo) ?: onLast()
+        }
+    }
+
+    fun fix(review: ReviewFindings, f: Finding, onBack: () -> Unit) {
+        if (going) return
+        going = true
+        hub.fixFinding(chat, review, f) { ok ->
+            going = false
+            if (ok) {
+                onBack()
+                hub.showChat(chat)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OneFinding(
+    hub: Hub,
+    f: Finding,
+    onBack: () -> Unit,
+    onLeave: () -> Unit,
+    onFix: () -> Unit,
+    onAll: () -> Unit
+) = Column(Modifier.fillMaxSize()) {
+    val sub = @Composable { OneLine(f.file.substringAfterLast('/'), style = Type.meta, color = av.fgMuted) }
+    PageHeader("Findings", onBack, subtitle = sub) { IconBtn("list-unordered", "All findings", onAll) }
+    key(findingKey(f)) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Tokens.listPad),
+            verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
+        ) {
+            Text(f.summary, style = Type.title, color = av.fg)
+            f.failure?.takeIf { it.isNotBlank() }?.let { Text(it, style = Type.body, color = av.fg) }
+            Lines(f)
+        }
+    }
+    if (!hub.readOnly) {
+        ButtonRow(Modifier.aboveSnacks(hub.shell.snackFloor).padding(vertical = Tokens.sp6)) {
+            val half = Modifier.weight(1f)
+            Button("Leave it", onLeave, half, size = ButtonSize.Lg, fill = true)
+            Button("Fix it", onFix, half, ButtonVariant.Filled, ButtonSize.Lg, fill = true)
+        }
+    }
+}
+
+@Composable
+private fun Lines(f: Finding) {
+    val code = f.code ?: return
+    val lang = langOf(f.file)
+    val wide = rememberScrollState()
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+            .padding(vertical = Tokens.sp4)
+    ) {
+        code.lines.forEach { DiffCodeLine(DiffLine(' ', it), lang, wrap = true, scroll = wide, gutter = Tokens.sp8) }
+    }
+}
+
+@Composable
+private fun AllFindings(
+    hub: Hub,
+    chat: String,
+    review: ReviewFindings,
+    onBack: () -> Unit,
+    onOpen: (Finding) -> Unit
+) = Column(Modifier.fillMaxSize()) {
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    val close = { query = null }
+    BackHandler(query != null, close)
+    val typed = query
+    if (typed == null) {
+        PageHeader("All findings", onBack) { IconBtn("search", "Search the findings", { query = "" }) }
+    } else {
+        PageHeader("All findings", close)
+        SearchField(typed, { query = it }, "Search the findings", focus = true)
+    }
+    val found = remember(review, typed) { findFindings(review.findings, typed.orEmpty()) }
+    when {
+        review.findings.isEmpty() -> EmptyState(noFindings(review.done), small = false)
+        found.isEmpty() -> EmptyState("Nothing found", small = false) { Button("Clear search", { query = "" }) }
+        else -> LazyColumn(Modifier.fillMaxSize()) {
+            items(found) { f ->
+                val leave = RowSwipe("Leave", "close") { hub.leaveFinding(chat, review, f) }
+                key(findingKey(f)) { FindingRow(f, listOf(leave).filter { !hub.readOnly }) { onOpen(f) } }
+            }
+        }
+    }
+}

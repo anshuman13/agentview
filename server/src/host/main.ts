@@ -40,6 +40,7 @@ import { lastActive } from './summary.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
 import { restoreChats } from './restore/restoreChats.js';
+import { answerFinding } from './findings/answer.js';
 import { chatDays, eventsAfter, eventsAround, eventsBefore, findInChat } from './find.js';
 import { allWork, workPage } from './work.js';
 import { deleteChats, deleteOld, unmergedOf } from './remove/remove.js';
@@ -218,6 +219,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id).mcp.login(req.name);
     case 'rewind_preview':
       return get(req.id).back.preview(req.prompt);
+    case 'finding':
+      return answerFinding(get(req.id), req.action, req.target, req.key);
     case 'changed_since':
       return get(req.id)
         .review.changedSince(req.review)

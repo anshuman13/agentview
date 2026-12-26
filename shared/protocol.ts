@@ -971,10 +971,21 @@ export type Finding = {
   failure?: string;
   category?: string;
   verdict?: string;
+  weight?: 'serious' | 'small';
+  // The lines around it as they were when it was found, from line `start`.
+  code?: { start: number; lines: string[] };
 };
-// What /code-review reported for a PR number or the working tree ("local") of one repo. `left` counts the findings of
-// this review the user left as they are, which `findings` leaves out.
-export type ReviewFindings = { repo: string; target: string; at: number; findings: Finding[]; left?: number };
+// What /code-review reported for a PR number or the working tree ("local") of one repo, the most serious first.
+// `findings` has those that wait for you, `done` counts those of this review you left or sent to be fixed, and `chat`
+// is set for the chat that did the review.
+export type ReviewFindings = {
+  repo: string;
+  target: string;
+  at: number;
+  findings: Finding[];
+  done?: number;
+  chat?: string;
+};
 
 export type ServerMessage =
   | { type: 'init'; state: ServerState; boot?: number; protocol?: string }

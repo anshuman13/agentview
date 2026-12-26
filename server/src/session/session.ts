@@ -30,7 +30,7 @@ import { Mcp } from './mcp.js';
 import { Mode } from './mode.js';
 import { MessageQueue } from './messageQueue.js';
 import { Compaction } from './compaction.js';
-import { parseFindings, reviewTarget, saveFindings } from './build/findings.js';
+import { parseFindings, reviewTarget, saveFindings, withCode } from './build/findings.js';
 import { Review } from './build/review.js';
 import { GoBack } from './goBack.js';
 import { Prompts } from './prompts.js';
@@ -500,10 +500,15 @@ export class AgentSession implements AgentHost {
   }
 
   private reportFindings(input: unknown) {
-    void saveFindings(this.cwd, this.reviewTarget ?? 'local', parseFindings(input)).then(
-      (review) => this.emit({ type: 'findings', review }),
-      (err) => this.system(`Could not save the review findings: ${errText(err)}`, true),
-    );
+    const target = this.reviewTarget ?? 'local';
+    // The session of a build's task is no chat to answer them in.
+    const by = this.task ? undefined : { id: this.id, sessionId: this.state.session.sessionId };
+    void withCode(this.codeDir, target, parseFindings(input))
+      .then((all) => saveFindings(this.cwd, target, all, by))
+      .then(
+        (review) => this.emit({ type: 'findings', review }),
+        (err) => this.system(`Could not save the review findings: ${errText(err)}`, true),
+      );
   }
 
   sendPrompt(text: string, id: string = randomUUID(), voice = false) {

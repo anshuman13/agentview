@@ -131,7 +131,6 @@ class PagesLogicTest {
         )!!
         val f = r.findings.single()
         assertEquals("a.kt:4:Off by one", findingKey(f))
-        assertEquals("Fix this review finding in a.kt:4: Off by one (x=0 crashes)", findingFixPrompt(f))
         assertEquals("""{"target":"12","key":"a.kt:4:Off by one"}""", findingBody("12", f))
         assertEquals("/code-review 12", reviewPrPrompt(12))
         val m = parseMessage("""{"type":"findings","review":{"repo":"/r","target":"local","at":2,"findings":[]}}""")

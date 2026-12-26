@@ -10,9 +10,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.fixFinding
 import no.pradhan.agentview.nativeapp.app.hub.leaveFinding
 import no.pradhan.agentview.nativeapp.app.hub.reviewFindings
 import no.pradhan.agentview.nativeapp.chat.allwork.Missing
+import no.pradhan.agentview.nativeapp.chat.findings.NOT_LOADED
+import no.pradhan.agentview.nativeapp.chat.findings.noFindings
+import no.pradhan.agentview.nativeapp.chat.findings.openFindings
+import no.pradhan.agentview.nativeapp.chat.findings.weightWord
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.ReviewFindings
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -32,78 +37,87 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
-// Findings: what /code-review reported, most severe first; a row opens the whole finding. Nothing shows for code that
-// was never reviewed.
+private const val FEW = 3
+
+// What is known of the review of a target: its findings, and whether they could not be read just now.
+class ReadFindings(val review: ReviewFindings?, val failed: Boolean, val loading: Boolean, val retry: () -> Unit)
+
 @Composable
-fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
+fun rememberFindings(hub: Hub, target: String): ReadFindings {
     val cwd by hub.store.state.select { it.session?.cwd.orEmpty() }
     val all by hub.findings.collectAsStateWithLifecycle()
     val (load, retry) = rememberLoad(target, cwd) { hub.setFindings(cwd, target, hub.reviewFindings(target)) }
-    val review = all[cwd to target]
-    val failed = load.error.isNotEmpty()
-    if (review != null || failed) GroupHeading("Findings")
+    return ReadFindings(all[cwd to target], load.error.isNotEmpty(), load.busy, retry)
+}
+
+// The first findings of /code-review, most serious first; a row opens the whole finding, and the last row a page with
+// all of them. Nothing shows for code that was never reviewed.
+@Composable
+fun Findings(hub: Hub, target: String, onOpen: ((Finding) -> Unit)? = null) {
+    val read = rememberFindings(hub, target)
+    if (read.review != null || read.failed) GroupHeading("Findings")
     when {
-        review != null -> {
-            if (failed) MoreRow("Not updated, try again", retry, start = Tokens.listPad)
-            FindingList(hub, cwd, review, onOpen)
+        read.review != null -> {
+            if (read.failed) MoreRow("Not updated, try again", read.retry, start = Tokens.listPad)
+            FindingList(hub, read.review, onOpen)
         }
-        failed -> Missing("The findings could not be loaded.", retry)
+        read.failed -> Missing(NOT_LOADED, read.retry)
     }
 }
 
 @Composable
-private fun FindingList(hub: Hub, cwd: String, review: ReviewFindings, onOpen: ((Finding) -> Unit)?) {
-    val target = review.target
-    var shown by remember(target, cwd) { mutableStateOf<Finding?>(null) }
-    val fix = { f: Finding -> hub.askChat(findingFixPrompt(f)) }.takeIf { !hub.readOnly }
-    if (review.findings.isEmpty()) {
-        return Hint(if (review.left > 0) "You left every finding" else "The review found nothing")
-    }
-    review.findings.forEach { f ->
+private fun FindingList(hub: Hub, review: ReviewFindings, onOpen: ((Finding) -> Unit)?) {
+    val chat = hub.pageChat
+    var shown by remember(review.repo, review.target) { mutableStateOf<Finding?>(null) }
+    val open = review.findings
+    if (open.isEmpty()) return Hint(noFindings(review.done))
+    val fix = { f: Finding? -> hub.fixFinding(chat, review, f) { ok -> if (ok) hub.showChat(chat) } }
+        .takeIf { !hub.readOnly }
+    open.take(FEW).forEach { f ->
         val swipes = fix?.let {
             listOf(
                 RowSwipe("Fix", "sparkle") { fix(f) },
-                RowSwipe("Leave", "close") { hub.leaveFinding(cwd, target, f) }
+                RowSwipe("Leave", "close") { hub.leaveFinding(chat, review, f) }
             )
         }.orEmpty()
         key(findingKey(f)) { FindingRow(f, swipes) { shown = f } }
     }
-    if (review.findings.size > 1 && fix != null) {
+    if (open.size > FEW) {
+        MoreRow("All findings", { hub.openFindings(chat, review.target, all = true) }, start = Tokens.listPad)
+    }
+    if (open.size > 1 && fix != null) {
         Button(
-            "Fix all ${review.findings.size}",
-            { hub.askChat(findingsFixPrompt(review.findings)) },
+            "Fix all ${open.size}",
+            { fix(null) },
             Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
         )
     }
     shown?.let { f -> FindingSheet(f, { shown = null }, fix?.let { { it(f) } }, onOpen?.let { { it(f) } }) }
 }
 
+// A finding with its file and weight. A swipe right is the first of `swipes` when there are two.
 @Composable
-private fun FindingRow(f: Finding, swipes: List<RowSwipe>, onClick: () -> Unit) {
-    val place = "${f.file.substringAfterLast('/')}:${f.line}"
-    ItemRow(
-        f.summary,
-        onClick,
-        RowLead.None,
-        line = if (f.verdict == "CONFIRMED") stateLine("Confirmed", av.err, place) else place,
-        start = swipes.firstOrNull(),
-        end = swipes.lastOrNull(),
-        menu = if (swipes.isEmpty()) {
-            null
-        } else {
-            { close ->
-                swipes.forEach { s ->
-                    MenuItem(s.label, s.icon, {
-                        close()
-                        s.run()
-                    })
-                }
+internal fun FindingRow(f: Finding, swipes: List<RowSwipe>, onClick: () -> Unit) = ItemRow(
+    f.summary,
+    onClick,
+    RowLead.None,
+    line = "${f.file.substringAfterLast('/')} \u00b7 ${weightWord(f)}",
+    start = swipes.firstOrNull().takeIf { swipes.size > 1 },
+    end = swipes.lastOrNull(),
+    menu = if (swipes.isEmpty()) {
+        null
+    } else {
+        { close ->
+            swipes.forEach { s ->
+                MenuItem(s.label, s.icon, {
+                    close()
+                    s.run()
+                })
             }
         }
-    )
-}
+    }
+)
 
 @Composable
 private fun FindingSheet(f: Finding, onDismiss: () -> Unit, onFix: (() -> Unit)?, onOpen: (() -> Unit)?) =

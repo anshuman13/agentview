@@ -1,0 +1,577 @@
+{
+ "review": [
+  {
+   "file": "src/part1.ts",
+   "line": 1,
+   "summary": "Finding 1",
+   "category": "simplification"
+  },
+  {
+   "file": "src/part1.ts",
+   "line": 2,
+   "summary": "Finding 2",
+   "category": "correctness"
+  },
+  {
+   "file": "src/part1.ts",
+   "line": 3,
+   "summary": "Finding 3",
+   "category": "correctness",
+   "weight": "small"
+  },
+  {
+   "file": "src/part1.ts",
+   "line": 4,
+   "summary": "Finding 4",
+   "verdict": "PLAUSIBLE"
+  },
+  {
+   "file": "src/part1.ts",
+   "line": 5,
+   "summary": "Finding 5",
+   "category": "security"
+  },
+  {
+   "file": "src/part2.ts",
+   "line": 6,
+   "summary": "Finding 6",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part2.ts",
+   "line": 7,
+   "summary": "Finding 7",
+   "category": "test-coverage",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part2.ts",
+   "line": 8,
+   "summary": "Finding 8",
+   "weight": "serious"
+  },
+  {
+   "file": "src/part2.ts",
+   "line": 9,
+   "summary": "Finding 9",
+   "category": "simplification"
+  },
+  {
+   "file": "src/part2.ts",
+   "line": 10,
+   "summary": "Finding 10",
+   "category": "correctness"
+  },
+  {
+   "file": "src/part3.ts",
+   "line": 11,
+   "summary": "Finding 11",
+   "category": "correctness",
+   "weight": "small"
+  },
+  {
+   "file": "src/part3.ts",
+   "line": 12,
+   "summary": "Finding 12",
+   "verdict": "PLAUSIBLE"
+  },
+  {
+   "file": "src/part3.ts",
+   "line": 13,
+   "summary": "Finding 13",
+   "category": "security"
+  },
+  {
+   "file": "src/part3.ts",
+   "line": 14,
+   "summary": "Finding 14",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part3.ts",
+   "line": 15,
+   "summary": "Finding 15",
+   "category": "test-coverage",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part4.ts",
+   "line": 16,
+   "summary": "Finding 16",
+   "weight": "serious"
+  },
+  {
+   "file": "src/part4.ts",
+   "line": 17,
+   "summary": "Finding 17",
+   "category": "simplification"
+  },
+  {
+   "file": "src/part4.ts",
+   "line": 18,
+   "summary": "Finding 18",
+   "category": "correctness"
+  },
+  {
+   "file": "src/part4.ts",
+   "line": 19,
+   "summary": "Finding 19",
+   "category": "correctness",
+   "weight": "small"
+  },
+  {
+   "file": "src/part4.ts",
+   "line": 20,
+   "summary": "Finding 20",
+   "verdict": "PLAUSIBLE"
+  },
+  {
+   "file": "src/part5.ts",
+   "line": 21,
+   "summary": "Finding 21",
+   "category": "security"
+  },
+  {
+   "file": "src/part5.ts",
+   "line": 22,
+   "summary": "Finding 22",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part5.ts",
+   "line": 23,
+   "summary": "Finding 23",
+   "category": "test-coverage",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part5.ts",
+   "line": 24,
+   "summary": "Finding 24",
+   "weight": "serious"
+  },
+  {
+   "file": "src/part5.ts",
+   "line": 25,
+   "summary": "Finding 25",
+   "category": "simplification"
+  },
+  {
+   "file": "src/part6.ts",
+   "line": 26,
+   "summary": "Finding 26",
+   "category": "correctness"
+  },
+  {
+   "file": "src/part6.ts",
+   "line": 27,
+   "summary": "Finding 27",
+   "category": "correctness",
+   "weight": "small"
+  },
+  {
+   "file": "src/part6.ts",
+   "line": 28,
+   "summary": "Finding 28",
+   "verdict": "PLAUSIBLE"
+  },
+  {
+   "file": "src/part6.ts",
+   "line": 29,
+   "summary": "Finding 29",
+   "category": "security"
+  },
+  {
+   "file": "src/part6.ts",
+   "line": 30,
+   "summary": "Finding 30",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part7.ts",
+   "line": 31,
+   "summary": "Finding 31",
+   "category": "test-coverage",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part7.ts",
+   "line": 32,
+   "summary": "Finding 32",
+   "weight": "serious"
+  },
+  {
+   "file": "src/part7.ts",
+   "line": 33,
+   "summary": "Finding 33",
+   "category": "simplification"
+  },
+  {
+   "file": "src/part7.ts",
+   "line": 34,
+   "summary": "Finding 34",
+   "category": "correctness"
+  },
+  {
+   "file": "src/part7.ts",
+   "line": 35,
+   "summary": "Finding 35",
+   "category": "correctness",
+   "weight": "small"
+  },
+  {
+   "file": "src/part8.ts",
+   "line": 36,
+   "summary": "Finding 36",
+   "verdict": "PLAUSIBLE"
+  },
+  {
+   "file": "src/part8.ts",
+   "line": 37,
+   "summary": "Finding 37",
+   "category": "security"
+  },
+  {
+   "file": "src/part8.ts",
+   "line": 38,
+   "summary": "Finding 38",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part8.ts",
+   "line": 39,
+   "summary": "Finding 39",
+   "category": "test-coverage",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part8.ts",
+   "line": 40,
+   "summary": "Finding 40",
+   "weight": "serious"
+  },
+  {
+   "file": "src/part9.ts",
+   "line": 41,
+   "summary": "Finding 41",
+   "category": "simplification"
+  },
+  {
+   "file": "src/part9.ts",
+   "line": 42,
+   "summary": "Finding 42",
+   "category": "correctness"
+  },
+  {
+   "file": "src/part9.ts",
+   "line": 43,
+   "summary": "Finding 43",
+   "category": "correctness",
+   "weight": "small"
+  },
+  {
+   "file": "src/part9.ts",
+   "line": 44,
+   "summary": "Finding 44",
+   "verdict": "PLAUSIBLE"
+  },
+  {
+   "file": "src/part9.ts",
+   "line": 45,
+   "summary": "Finding 45",
+   "category": "security"
+  },
+  {
+   "file": "src/part10.ts",
+   "line": 46,
+   "summary": "Finding 46",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part10.ts",
+   "line": 47,
+   "summary": "Finding 47",
+   "category": "test-coverage",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part10.ts",
+   "line": 48,
+   "summary": "Finding 48",
+   "weight": "serious"
+  },
+  {
+   "file": "src/part10.ts",
+   "line": 49,
+   "summary": "Finding 49",
+   "category": "simplification"
+  },
+  {
+   "file": "src/part10.ts",
+   "line": 50,
+   "summary": "Finding 50",
+   "category": "correctness"
+  },
+  {
+   "file": "src/part11.ts",
+   "line": 51,
+   "summary": "Finding 51",
+   "category": "correctness",
+   "weight": "small"
+  },
+  {
+   "file": "src/part11.ts",
+   "line": 52,
+   "summary": "Finding 52",
+   "verdict": "PLAUSIBLE"
+  },
+  {
+   "file": "src/part11.ts",
+   "line": 53,
+   "summary": "Finding 53",
+   "category": "security"
+  },
+  {
+   "file": "src/part11.ts",
+   "line": 54,
+   "summary": "Finding 54",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part11.ts",
+   "line": 55,
+   "summary": "Finding 55",
+   "category": "test-coverage",
+   "verdict": "CONFIRMED"
+  },
+  {
+   "file": "src/part12.ts",
+   "line": 56,
+   "summary": "Finding 56",
+   "weight": "serious"
+  },
+  {
+   "file": "src/part12.ts",
+   "line": 57,
+   "summary": "Finding 57",
+   "category": "simplification"
+  },
+  {
+   "file": "src/part12.ts",
+   "line": 58,
+   "summary": "Finding 58",
+   "category": "correctness"
+  },
+  {
+   "file": "src/part12.ts",
+   "line": 59,
+   "summary": "Finding 59",
+   "category": "correctness",
+   "weight": "small"
+  },
+  {
+   "file": "src/part12.ts",
+   "line": 60,
+   "summary": "Finding 60",
+   "verdict": "PLAUSIBLE"
+  }
+ ],
+ "order": [
+  "Finding 2",
+  "Finding 5",
+  "Finding 6",
+  "Finding 8",
+  "Finding 10",
+  "Finding 13",
+  "Finding 14",
+  "Finding 16",
+  "Finding 18",
+  "Finding 21",
+  "Finding 22",
+  "Finding 24",
+  "Finding 26",
+  "Finding 29",
+  "Finding 30",
+  "Finding 32",
+  "Finding 34",
+  "Finding 37",
+  "Finding 38",
+  "Finding 40",
+  "Finding 42",
+  "Finding 45",
+  "Finding 46",
+  "Finding 48",
+  "Finding 50",
+  "Finding 53",
+  "Finding 54",
+  "Finding 56",
+  "Finding 58",
+  "Finding 1",
+  "Finding 3",
+  "Finding 4",
+  "Finding 7",
+  "Finding 9",
+  "Finding 11",
+  "Finding 12",
+  "Finding 15",
+  "Finding 17",
+  "Finding 19",
+  "Finding 20",
+  "Finding 23",
+  "Finding 25",
+  "Finding 27",
+  "Finding 28",
+  "Finding 31",
+  "Finding 33",
+  "Finding 35",
+  "Finding 36",
+  "Finding 39",
+  "Finding 41",
+  "Finding 43",
+  "Finding 44",
+  "Finding 47",
+  "Finding 49",
+  "Finding 51",
+  "Finding 52",
+  "Finding 55",
+  "Finding 57",
+  "Finding 59",
+  "Finding 60"
+ ],
+ "serious": 29,
+ "steps": [
+  {
+   "name": "leads to the one after it",
+   "open": [
+    "a",
+    "b",
+    "c"
+   ],
+   "at": "b",
+   "next": "c"
+  },
+  {
+   "name": "after the last comes the first you passed by",
+   "open": [
+    "a",
+    "b",
+    "c"
+   ],
+   "at": "c",
+   "next": "a"
+  },
+  {
+   "name": "nothing after the only one",
+   "open": [
+    "a"
+   ],
+   "at": "a",
+   "next": null
+  },
+  {
+   "name": "one that is gone leads to the first",
+   "open": [
+    "a",
+    "b"
+   ],
+   "at": "x",
+   "next": "a"
+  }
+ ],
+ "lines": [
+  {
+   "open": 3,
+   "done": 0,
+   "line": "The review found 3 things"
+  },
+  {
+   "open": 1,
+   "done": 0,
+   "line": "The review found 1 thing"
+  },
+  {
+   "open": 2,
+   "done": 1,
+   "line": "2 findings are left"
+  },
+  {
+   "open": 1,
+   "done": 2,
+   "line": "1 finding is left"
+  },
+  {
+   "open": 0,
+   "done": 3,
+   "line": null
+  },
+  {
+   "open": 0,
+   "done": 0,
+   "line": null
+  }
+ ],
+ "empty": [
+  {
+   "done": 0,
+   "line": "The review found nothing"
+  },
+  {
+   "done": 2,
+   "line": "No findings are left"
+  }
+ ],
+ "find": [
+  {
+   "query": "price",
+   "found": [
+    "Two names for the same price",
+    "An old test is left"
+   ]
+  },
+  {
+   "query": " PRICE names ",
+   "found": [
+    "Two names for the same price"
+   ]
+  },
+  {
+   "query": "49.50",
+   "found": [
+    "A refund is not rounded"
+   ]
+  },
+  {
+   "query": "",
+   "found": [
+    "A refund is not rounded",
+    "Two names for the same price",
+    "An old test is left"
+   ]
+  },
+  {
+   "query": "zebra",
+   "found": []
+  }
+ ],
+ "findIn": [
+  {
+   "file": "src/refund.ts",
+   "line": 2,
+   "summary": "A refund is not rounded",
+   "failure": "A refund still pays back 49.50 when the customer paid 50.",
+   "weight": "serious"
+  },
+  {
+   "file": "src/prices.ts",
+   "line": 3,
+   "summary": "Two names for the same price",
+   "weight": "small"
+  },
+  {
+   "file": "src/prices.test.ts",
+   "line": 9,
+   "summary": "An old test is left",
+   "weight": "small"
+  }
+ ]
+}

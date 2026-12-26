@@ -1,4 +1,5 @@
 import type { SketchAct } from '../../../shared/board/sketch.js';
+import type { FindingAnswer } from './findings/answer.js';
 import type {
   Account,
   BuildAct,
@@ -81,6 +82,7 @@ export type HostRequest =
   | { op: 'mcp_login'; id: string; name: string }
   | { op: 'rewind_preview'; id: string; prompt: string }
   | { op: 'changed_since'; id: string; review: string }
+  | { op: 'finding'; id: string; action: FindingAnswer; target: string; key?: string }
   | { op: 'alarm_result'; id: string; ok: boolean; notified?: boolean; weekday?: string; error?: string }
   // The page the user has open beside the chat. away: no app shows the chat.
   | ({ op: 'page_result'; away?: true } & Omit<Extract<ClientMessage, { type: 'look_at_page_result' }>, 'type'>)

@@ -51,7 +51,11 @@ export const currentChat = (d: Pick<RouteDeps, 'chats' | 'lastViewed'>, url: URL
 
 // A write naming a chat that has closed must not fall back to the last viewed chat's repo.
 const isWrite = (path: string) =>
-  path.startsWith('/api/git/') || path.startsWith('/api/gh/') || path.startsWith('/api/fs/') || path === '/api/file';
+  path.startsWith('/api/git/') ||
+  path.startsWith('/api/gh/') ||
+  path.startsWith('/api/fs/') ||
+  path.startsWith('/api/findings/') ||
+  path === '/api/file';
 export const goneChat = (d: Pick<RouteDeps, 'chats'>, url: URL, method: string) => {
   const id = url.searchParams.get('chat');
   return Boolean(id) && method !== 'GET' && method !== 'HEAD' && isWrite(url.pathname) && !d.chats().has(id ?? '');

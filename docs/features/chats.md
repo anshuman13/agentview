@@ -493,13 +493,25 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
 
 ## Review findings
 
-`/code-review <number>` reports findings for a pull request, and `/code-review` for the working tree. On the phone they
-show in the pull request's page or at the bottom of Source control, most severe first. A tap opens the whole
-finding with Open file and Fix, which sends it to the chat. A swipe right is Fix, a swipe left is Leave, which hides it
-(kept per repo in `~/.mekk/findings.json`), and the note "Left as it is" has Undo, which puts it back in its place. A long
-press has both, and Fix all sends them all. When the findings can't be loaded, the page says so with Retry. "The review
-found nothing" and "You left every finding" are the two empty lists; code that was never reviewed shows neither. `/spec-review` reports under the target `spec:<slug>`. A repeat review replaces the list
-and keeps the findings you left hidden. The desktop app does not list findings.
+`/code-review <number>` reports findings for a pull request, and `/code-review` for the working tree. `/spec-review` reports
+under the target `spec:<slug>`.
+
+- **Order:** a finding is Serious or Small (`weight`). Mekk's own review names it, and for Claude Code's it follows from the
+  category, or from CONFIRMED when there is none. The server puts the serious ones first (`ordered` in `findings.ts`).
+- **Over the box** of the chat that did the review a line says "The review found 3 things", later "2 findings are left"
+  (`chat/findings/` on the phone). It opens the first one that waits: what is wrong, its file and the lines around it. A
+  finding in a pull request has no lines, since its files need not be the ones on the Mac.
+- **Leave it** leads to the next one and **Fix it** to the chat, which starts on it. Both are kept in
+  `~/.mekk/findings.json`: what you left also stays out of later reviews of the same target, what you sent only until the next
+  one. "Left as it is" has Undo, which puts the finding back in its place.
+- **All findings** lists those that wait, with file, weight and a search field. A swipe left leaves one.
+- When you kept all changes of a turn, the line offers a review of them.
+- **The pull request's page and Source control** on the phone show the first three, with the way to all of them and Fix all. A
+  tap opens the whole finding with Open file and Fix.
+- When the findings can't be loaded, the page says so with Retry. "The review found nothing" and "No findings are left" are the
+  two empty lists. Code that was never reviewed shows neither.
+
+The desktop app does not list findings.
 
 A pull request Claude opened with `gh pr create` stays linked to its chat. On the desktop the row matches by PR number and `repoKey`, so
 two repos with the same PR number never open each other's chat.

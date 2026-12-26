@@ -66,15 +66,21 @@ data class BinnedSession(
     val summary: String = "",
     val failure: String? = null,
     val category: String? = null,
-    val verdict: String? = null
+    val verdict: String? = null,
+    val weight: String? = null,
+    val code: FoundCode? = null
 )
+
+// The lines around a finding, from line `start`.
+@Serializable data class FoundCode(val start: Int = 1, val lines: List<String> = emptyList())
 
 @Serializable data class ReviewFindings(
     val repo: String = "",
     val target: String = "",
     val at: Long = 0,
     val findings: List<Finding> = emptyList(),
-    val left: Int = 0
+    val done: Int = 0,
+    val chat: String? = null
 )
 
 // shared/protocol.ts McpServer.
