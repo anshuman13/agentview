@@ -364,7 +364,7 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
   was kept. The server keeps what each chat was told for 90 days in `~/.mekk/told.json` (`server/src/agent/told.ts`)
 - **A changed memory** reaches a new chat at once, and an open chat with your next message: which ones no longer hold, and
   which ones hold from now on
-- **What a chat learned**: one memory under the newest finished turn. "May every new chat remember this?" has Approve,
+- **What a chat learned**: one memory right under the newest finished turn, which scrolls with it. "May every new chat remember this?" has Approve,
   Reject and Open, with what it takes the place of; "Remembered." has Undo, also for one saved from your words. After an
   answer it says how many more wait in Memory. It comes from the synced claims by the chat's session id
   (`chat-learned.json`, `desktop/app/src/chat/transcript/learned.rs`, `codex/memory/Learned.kt`) and goes when the next turn starts.

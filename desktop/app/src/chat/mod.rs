@@ -79,6 +79,8 @@ pub struct Transcript {
     waiting: Fitted<Waiting>,
     // What the newest turn taught Memory, once the hub is there.
     learned: Option<Fitted<LearnedLine>>,
+    // The row it stands under, by its key.
+    learned_under: Option<String>,
     hub: Option<Entity<Hub>>,
     // The memories an answer used, while they show.
     used: Option<(Entity<Used>, Subscription)>,
@@ -188,6 +190,7 @@ impl Transcript {
             running: Fitted::new(running, cx),
             waiting: Fitted::new(waiting, cx),
             learned: None,
+            learned_under: None,
             hub: None,
             used: None,
             store,
@@ -228,7 +231,7 @@ impl Transcript {
     pub fn follow_memory(&mut self, hub: Entity<Hub>, cx: &mut Context<Self>) {
         self.hub = Some(hub.clone());
         let line = cx.new(|cx| LearnedLine::new(&self.store, hub, cx));
-        self._subs.push(cx.observe(&line, |_, _, cx| cx.notify()));
+        self._subs.push(cx.observe(&line, |t, _, cx| t.place_learned(true, cx)));
         self._subs
             .push(cx.subscribe(&line, |_, _, open: &OpenMemory, cx| cx.emit(OpenMemory(open.0.clone()))));
         self.learned = Some(Fitted::new(line, cx));
@@ -340,6 +343,22 @@ impl Transcript {
         }
     }
 
+    // Puts what the newest turn taught Memory under the last row, and measures the row it left and the one it came to.
+    // One it stays under is measured again when it `changed`.
+    fn place_learned(&mut self, changed: bool, cx: &mut Context<Self>) {
+        let shows = self.learned.as_ref().is_some_and(|l| l.view.read(cx).shows());
+        let under = self.rows.last().filter(|_| shows).map(|r| r.key.clone());
+        let old = std::mem::replace(&mut self.learned_under, under.clone());
+        if old == under && !changed {
+            return;
+        }
+        let left = old.filter(|k| Some(k) != under.as_ref());
+        for key in left.iter().chain(&under) {
+            self.measure(key, cx);
+        }
+        cx.notify();
+    }
+
     // Brings the chat back when its build's page, list or design has its place.
     pub fn uncover(&self, cx: &mut Context<Self>) {
         self.page.update(cx, |p, cx| p.uncover(cx));
@@ -413,12 +432,19 @@ impl Transcript {
             self.views.insert(row.key.clone(), Fitted::new(view, cx));
         }
         let view = self.views[&row.key].element(self.wide);
-        let Some(cards) = self.cards.get(&row.key) else {
+        let learned = self.learned.as_ref();
+        let learned = learned.filter(|_| self.learned_under.as_ref() == Some(&row.key));
+        let cards = self.cards.get(&row.key);
+        if cards.is_none() && learned.is_none() {
             return view;
-        };
+        }
         let c = Theme::of(cx).c;
-        let cards = cards.iter().map(|v| card(&self.design, v, &c));
-        div().child(view).children(cards).into_any_element()
+        let cards = cards.into_iter().flatten().map(|v| card(&self.design, v, &c));
+        div()
+            .child(view)
+            .children(cards)
+            .children(learned.map(|l| l.element(self.wide)))
+            .into_any_element()
     }
 
     // Brings the list in line with the held events: a new chat starts over, the same chat splices. The rows of the
@@ -510,6 +536,7 @@ impl Transcript {
         }
         self.keep_line(cx);
         self.place_cards(cx);
+        self.place_learned(false, cx);
         self.land(cx);
         cx.notify();
     }
@@ -795,8 +822,6 @@ impl Render for Transcript {
                 linear_color_stop(c.surf_bg, 0.),
                 linear_color_stop(c.surf_bg.opacity(0.), 1.),
             ));
-        let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
-        let learned = learned.map(|l| l.element(self.wide));
         let working = self.shown.0.then(|| self.working.clone());
         let empty = self.empty(cx);
         let session = &self.store.read(cx).chats.session;
@@ -810,7 +835,6 @@ impl Render for Transcript {
             .mx_auto()
             .children(name)
             .children(working)
-            .children(learned)
             .children(line)
             .children(asks)
             .children(running)

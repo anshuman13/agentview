@@ -297,6 +297,8 @@ impl Render for LearnedLine {
         div()
             .w_full()
             .px(tokens::SPACE_16)
+            // With the space under its row, 18 px to the answer.
+            .pt(px(14.))
             .pb(tokens::SPACE_16)
             .text_size(tokens::TEXT_SMALL)
             .child(card)

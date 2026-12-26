@@ -69,6 +69,10 @@ fn a_chat_says_what_it_learned(cx: &mut TestAppContext) {
     ]);
     // One at a time: the one that asks first, with what it takes the place of.
     assert_eq!(card(cx), asks);
+    // It stands under the turn, and in a short chat that is far above the message box.
+    let tall = cx.update(|window, _| window.viewport_size().height);
+    let at = cx.debug_bounds("learned-approve").expect("a card").top();
+    assert!(at < tall / 2., "{at} of {tall}");
     press("learned-approve", cx);
     let kept = json!([
         "Remembered. It replaces an older one.",

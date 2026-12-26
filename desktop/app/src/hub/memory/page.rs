@@ -252,6 +252,8 @@ impl Memory {
                     .tab_index(0)
                     .key_context(keys::CONTROL)
                     .gap(tokens::SPACE_8)
+                    // The drawing gives it the faint edge of a card, as it only leads to the list.
+                    .border_color(c.border_card)
                     .cursor_pointer()
                     .text_color(c.fg_muted)
                     .child(kit::icon("search", px(14.), c.fg_muted))
