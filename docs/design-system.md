@@ -417,6 +417,7 @@ never import material3.
   two lines, one muted line and one short time, or a chevron or text button in its place. A tap opens it, a tap on the ring completes it, the swipes
   (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu. `lined` is the lower row of a
   page that is a list of tasks: regular weight, its parts on one middle, a line under it
+- `PageHeading`: the title of a page under its bar, which scrolls away with the rest, as on All of today
 - `QuietHeading`, `LeadLine`: the small grey heading over lined rows, and the grey line with an arrow before it that
   leads to another page, such as All of today
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
@@ -491,6 +492,7 @@ never import material3.
 - `Hint`, `ErrorHint`: a muted line on a page, and the same line in the error colour when there is an error
 
 **Cards**
+- `RetryBox`: the grey box over the rows it is about, with what could not be saved and Retry
 - `AskCard`: the card a chat asks with: a permission, a plan, a question, a block or a review of changes
 
 **Numbers and charts** (rules in [Charts](#charts))

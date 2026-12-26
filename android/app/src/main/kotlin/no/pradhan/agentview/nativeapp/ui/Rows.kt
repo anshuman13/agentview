@@ -395,6 +395,15 @@ private fun HeadingText(text: String, modifier: Modifier = Modifier, hold: List<
     )
 }
 
+// The title of a page that stands under its bar and scrolls away with the rest.
+@Composable
+fun PageHeading(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    modifier.fillMaxWidth().semantics { heading() }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+    style = Type.title,
+    color = av.fg
+)
+
 // The small grey heading over a group of lined rows.
 @Composable
 fun QuietHeading(text: String, modifier: Modifier = Modifier) = Text(

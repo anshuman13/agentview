@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +36,7 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.QuietHeading
 import no.pradhan.agentview.nativeapp.ui.Rests
+import no.pradhan.agentview.nativeapp.ui.RetryBox
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -194,7 +193,11 @@ private fun OldHeader(n: Int, clear: () -> Unit, back: () -> Unit) {
 // What could not be saved, else what the page is for.
 @Composable
 private fun OldHead(left: List<TaskRow>, retry: () -> Unit, first: Boolean, all: Boolean, tick: (Boolean) -> Unit) =
-    if (left.isNotEmpty()) NotSaved(left.map(::taskTitle), retry) else Intro(first, all, tick)
+    if (left.isNotEmpty()) {
+        RetryBox(notSaved(left.map(::taskTitle)), retry, Modifier.padding(Tokens.listPad))
+    } else {
+        Intro(first, all, tick)
+    }
 
 @Composable
 private fun Intro(first: Boolean, all: Boolean, tick: (Boolean) -> Unit) = Column(
@@ -203,17 +206,6 @@ private fun Intro(first: Boolean, all: Boolean, tick: (Boolean) -> Unit) = Colum
 ) {
     if (first) Text(OLD_INTRO, style = Type.body, color = av.fgMuted)
     Button(if (all) "Take off all ticks" else "Tick all", { tick(!all) }, size = ButtonSize.Sm)
-}
-
-@Composable
-private fun NotSaved(titles: List<String>, retry: () -> Unit) = Row(
-    Modifier.padding(Tokens.listPad).fillMaxWidth().background(av.sunken, RoundedCornerShape(Tokens.radiusLg))
-        .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
-    Arrangement.spacedBy(Tokens.sp6),
-    Alignment.CenterVertically
-) {
-    Text(notSaved(titles), Modifier.weight(1f), style = Type.body, color = av.fg)
-    Button("Retry", retry, variant = ButtonVariant.Raised, size = ButtonSize.Sm)
 }
 
 @Composable

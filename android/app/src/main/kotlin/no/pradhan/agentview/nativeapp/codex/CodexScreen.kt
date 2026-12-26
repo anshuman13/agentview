@@ -137,6 +137,7 @@ import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.PageHeading
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -246,7 +247,7 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
         Box(Modifier.fillMaxSize().background(av.bg)) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
-                if (!ownHeader(nav.route, st)) {
+                if (!ownHeader(nav, st)) {
                     CodexHeader(hub, st, nav, profile, filterKey, now)
                 }
                 if (!saysItself(nav, st)) SyncLine(st, now, refresh)
@@ -315,11 +316,12 @@ private fun onProjects(nav: CodexNav) = nav.route == null && nav.page == Project
 
 private fun onThread(nav: CodexNav) = nav.route == null && nav.page == Overview
 
-// Tasks, Board, Projects and Meetings say on the page that they load or could not, and the thread that Mordin is out of
-// reach.
+// Tasks, Board, Projects and Meetings say on the page that they load or could not, the pages of today that they load,
+// and the thread that Mordin is out of reach.
 private fun saysItself(nav: CodexNav, st: CodexState) = when {
     onThread(nav) -> threadSaysOffline(st)
     onTasks(nav) || onBoard(nav) || onProjects(nav) -> !st.loaded || neverSynced(st)
+    onDayPages(nav) -> !st.loaded
     onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
     else -> false
 }
@@ -337,8 +339,15 @@ private fun TextLoading() = Text(
 )
 
 @Composable
-private fun PageLoading(nav: CodexNav) =
-    if (onThread(nav) || onTaskPages(nav) || onDayPages(nav)) TextLoading() else Loading(loadingText(nav))
+private fun PageLoading(nav: CodexNav, st: CodexState) = when {
+    onDayPages(nav) -> Column(Modifier.fillMaxSize()) {
+        PageHeader("", nav.pop)
+        PageHeading(routeTitle(nav.extra.orEmpty(), st))
+        TextLoading()
+    }
+    onThread(nav) || onTaskPages(nav) -> TextLoading()
+    else -> Loading(loadingText(nav))
+}
 
 private fun loadingText(nav: CodexNav) = when {
     onMeetings(nav) -> "Loading meetings…"
@@ -347,11 +356,10 @@ private fun loadingText(nav: CodexNav) = when {
 
 // Go through and the pages that have a name of their own.
 private val OWN_HEADER =
-    listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE, SAME_ROUTE, TOLD_ROUTE, TASKS_ROUTE) +
-        PLAN_ROUTE
+    listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE, SAME_ROUTE, TOLD_ROUTE, TASKS_ROUTE)
 
-private fun ownHeader(route: String?, st: CodexState) = route == GO_THROUGH ||
-    (st.loaded && route != null && (route in DAY_ROUTES || OWN_HEADER.any { route.startsWith(it) }))
+private fun ownHeader(nav: CodexNav, st: CodexState) = nav.route == GO_THROUGH || onDayPages(nav) ||
+    (st.loaded && nav.route != null && OWN_HEADER.any { nav.route.startsWith(it) })
 
 private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
     nav.route != null -> null
@@ -463,7 +471,7 @@ private fun CodexBody(
     when {
         onBoard(nav) -> BoardScreen(hub, st, nav)
         onProjects(nav) -> ProjectsScreen(hub, st, nav)
-        !st.loaded -> PageLoading(nav)
+        !st.loaded -> PageLoading(nav, st)
         extra?.startsWith(CARD_ROUTE) == true -> CardScreen(hub, st, extra, nav.pop, { row ->
             nav.pop()
             nav.push(CARD_ROUTE + row.key)
@@ -591,9 +599,8 @@ private fun ExtraPage(
         extra.startsWith(SAME_ROUTE) -> SamePage(hub, st, extra, ops.replies, nav.pop)
         extra.startsWith(TOLD_ROUTE) -> ToldPage(hub, st, profile, extra, nav.push, nav.pop)
         extra in DAY_ROUTES -> {
-            val add = { nav.add() }.takeUnless { hub.readOnly }
             val plan = DayPlanning(hub.dayPlan, hub.shell.snackFloor).takeUnless { hub.readOnly }
-            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop, add, plan)
+            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop, plan)
             DayPages(extra, st, profile, now, actions, links)
         }
         extra.startsWith(PLAN_ROUTE) -> {

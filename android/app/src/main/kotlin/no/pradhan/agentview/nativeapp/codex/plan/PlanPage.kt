@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -35,10 +36,11 @@ import no.pradhan.agentview.nativeapp.ui.AskCard
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.PageHeading
+import no.pradhan.agentview.nativeapp.ui.QuietHeading
 import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
@@ -120,8 +122,9 @@ internal fun PlanPage(
 private fun PlanList(view: PlanView, does: PlanDoes) {
     val (on, links) = view.on to does.links
     Column(Modifier.fillMaxSize()) {
-        PageHeader(on.title, links.pop)
+        PageHeader("", links.pop)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
+            PageHeading(on.title)
             if (view.plan.full == null) PlanRows(view, does) else FullDay(view.plan.full, view, does)
         }
         val slots = view.plan.slots
@@ -137,17 +140,17 @@ private fun PlanList(view: PlanView, does: PlanDoes) {
 }
 
 @Composable
-private fun Line(text: String) = Text(
+private fun Line(text: String, color: Color = av.fg) = Text(
     text,
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
     style = Type.body,
-    color = av.fgMuted
+    color = color
 )
 
 @Composable
 private fun ColumnScope.PlanRows(view: PlanView, does: PlanDoes) {
     val plan = view.plan
-    Line(view.on.intro)
+    Line(view.on.intro, av.fgMuted)
     plan.asks?.let(view.tasks::get)?.let { HowLong(it, view.on, does) }
     val rows = view.around.map { it.span.first to (it as Any) } + plan.slots.map { it.at to (it as Any) }
     rows.sortedBy { it.first }.forEach { (_, it) ->
@@ -157,14 +160,14 @@ private fun ColumnScope.PlanRows(view: PlanView, does: PlanDoes) {
         }
     }
     if (plan.long.isEmpty()) return
-    GroupHeading("Too long for ${view.on.word}")
+    QuietHeading("Too long for ${view.on.word}")
     plan.long.forEach { (k, min) ->
         val r = view.tasks[k] ?: return@forEach
         val to = if (view.on == On.Today) LONG else LONG_NEXT
         val open = { does.links.push(to + k) }
         val done = { does.actions.done(r) }
         val why = longRow(min, plan.free)
-        ItemRow(taskTitle(r), open, RowLead.Ring(RingState.Task), line = why, wraps = true, onRing = done)
+        ItemRow(taskTitle(r), open, RowLead.Ring(RingState.Task), line = why, wraps = true, onRing = done, lined = true)
     }
 }
 
@@ -259,7 +262,8 @@ private fun LongPage(r: HubRow, min: Int, view: PlanView, does: PlanDoes) = Colu
     val (on, now) = view.on to does.now
     val fit = remember(view, r) { view.fit(r, min) }
     val words = fit?.let { (at, gap) -> fitWords(at, gap, now) }
-    PageHeader(taskTitle(r), does.links.pop)
+    PageHeader("", does.links.pop)
+    PageHeading(taskTitle(r))
     Line(on.longWords(min, view.plan.free))
     FlowRow(
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
@@ -272,7 +276,7 @@ private fun LongPage(r: HubRow, min: Int, view: PlanView, does: PlanDoes) = Colu
             Button("Do 1 hour of it ${on.word}", { takeHour(r, view, does) })
         }
     }
-    Line(words?.let { "Free ${it.first}" } ?: "No day in the next two weeks has that much free time.")
+    Line(words?.let { "Free ${it.first}" } ?: "No day in the next two weeks has that much free time.", av.fgMuted)
 }
 
 private fun takeHour(r: HubRow, view: PlanView, does: PlanDoes) {

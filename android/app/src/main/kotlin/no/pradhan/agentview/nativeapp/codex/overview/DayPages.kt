@@ -1,9 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,7 +11,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -36,13 +33,13 @@ import no.pradhan.agentview.nativeapp.codex.tasks.End
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.LeadLine
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.PageHeading
 import no.pradhan.agentview.nativeapp.ui.QuietHeading
+import no.pradhan.agentview.nativeapp.ui.RetryBox
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SnackFloor
@@ -52,7 +49,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
-import androidx.compose.foundation.layout.Row as LineRow
 
 // The pages behind what Mordin says: All of today, its tasks without a time, and what waits for an account.
 
@@ -69,8 +65,6 @@ class DayLinks(
     val onMeeting: (Row) -> Unit,
     val push: (String) -> Unit,
     val pop: () -> Unit,
-    // Adds a task, null where nothing can be written.
-    val add: (() -> Unit)? = null,
     // Plans the day, null where nothing can be written.
     val plan: DayPlanning? = null
 )
@@ -87,10 +81,9 @@ internal fun DayPages(
     links: DayLinks
 ) = Column(Modifier.fillMaxSize()) {
     val full = st.full?.takeIf { it.until > now }
-    PageHeader(dayTitle(route, full), links.pop) {
-        links.add?.takeIf { route == TODAY_ROUTE }?.let { IconBtn("add", "Add task", it) }
-    }
+    PageHeader("", links.pop)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
+        PageHeading(dayTitle(route, full))
         if (route == WAITS_ROUTE) WaitRows(full) else DayRows(route, st, profile, now, actions, links)
     }
     links.plan?.takeIf { route == TODAY_ROUTE }?.let { PlanButton(it, st, profile, now, links.push) }
@@ -111,17 +104,6 @@ private fun PlanButton(plan: DayPlanning, st: CodexState, profile: String?, now:
             push(PLAN_ROUTE)
         }, Modifier.weight(1f))
     }
-}
-
-// The tasks whose new time could not be saved.
-@Composable
-private fun Unsaved(desk: DayPlan, failed: List<Row>, actions: TaskActions) = LineRow(
-    Modifier.fillMaxWidth().padding(Tokens.listPad),
-    Arrangement.spacedBy(Tokens.sp6),
-    Alignment.CenterVertically
-) {
-    Text(notSavedWords(failed.map(::taskTitle)), Modifier.weight(1f), style = Type.body, color = av.fg)
-    Button("Retry", { desk.retry(actions) }, size = ButtonSize.Sm)
 }
 
 internal fun dayTitle(route: String?, full: FullAccounts? = null) = when (route) {
@@ -148,8 +130,19 @@ private fun DayRows(
     if (route == ANY_ROUTE) return AnyRows(day.any, st, now, does)
     val entries = day.late + day.before + day.after + day.any
     val missed = st.items.filter { it.key in failed && entries.any { e -> e.key == it.key } }
-    if (missed.isNotEmpty()) links.plan?.let { Unsaved(it.desk, missed, actions) }
-    if (entries.all { it.meeting }) NoTasks(entries.map { it.at }, now)
+    if (missed.isNotEmpty()) {
+        val around = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
+        RetryBox(notSavedWords(missed.map(::taskTitle)), { links.plan?.desk?.retry(actions) }, around)
+    }
+    if (entries.all { it.meeting }) {
+        NoTasks(entries.map { it.at }, now)
+    } else {
+        DayParts(day, st, now, does) { links.push(ANY_ROUTE) }
+    }
+}
+
+@Composable
+private fun DayParts(day: HomeDay, st: CodexState, now: Long, does: DayRowDoes, more: () -> Unit) {
     val parts = listOf("Late" to day.late, "Before lunch" to day.before, "After lunch" to day.after)
     parts.filter { it.second.isNotEmpty() }.forEach { (label, entries) ->
         QuietHeading(label)
@@ -158,15 +151,15 @@ private fun DayRows(
     if (day.any.isEmpty()) return
     QuietHeading("Any time today")
     DayEntries(day.any.take(ANY_FIRST), st, now, does)
-    day.untimed?.let { LeadLine(it, { links.push(ANY_ROUTE) }) }
+    day.untimed?.let { LeadLine(it, more) }
 }
 
 @Composable
 private fun NoTasks(meetings: List<Long>, now: Long) = Text(
     noTasksWords(meetings.sorted(), now),
-    Modifier.padding(Tokens.listPad),
+    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
     style = Type.body,
-    color = av.fgMuted
+    color = av.fg
 )
 
 private fun withTimes(items: List<Row>, times: Map<String, Long>) = if (times.isEmpty()) {

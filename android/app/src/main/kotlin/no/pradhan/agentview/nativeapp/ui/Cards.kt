@@ -111,6 +111,18 @@ fun <T> CardGrid(items: List<T>, modifier: Modifier = Modifier, card: @Composabl
     }
 }
 
+// The grey box over the rows it is about: what could not be saved, and Retry.
+@Composable
+fun RetryBox(text: String, retry: () -> Unit, modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth().background(av.sunken, RoundedCornerShape(Tokens.radiusLg))
+        .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
+    Arrangement.spacedBy(Tokens.sp6),
+    Alignment.CenterVertically
+) {
+    Text(text, Modifier.weight(1f), style = Type.body, color = av.fg)
+    Button("Retry", retry, variant = ButtonVariant.Raised, size = ButtonSize.Sm)
+}
+
 // The card a chat asks with (a permission, a plan, a question, an Auto mode block, a
 // review of changes). The Panel, one header line (the title, or a muted label with `muted`, then `meta` and `trailing`
 // at its end), then the body.
