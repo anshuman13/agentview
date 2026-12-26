@@ -255,7 +255,7 @@ impl Memory {
                     // The drawing gives it the faint edge of a card, as it only leads to the list.
                     .border_color(c.border_card)
                     .cursor_pointer()
-                    .text_color(c.fg_muted)
+                    .text_color(c.fg)
                     .child(kit::icon("search", px(14.), c.fg_muted))
                     .child("Search what chats remember")
                     .on_click(cx.listener(|m, _, window, cx| m.find(window, cx))),
