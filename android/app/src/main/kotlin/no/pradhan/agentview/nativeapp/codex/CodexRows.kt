@@ -48,6 +48,8 @@ val ITEM_FIELDS = listOf(
     "ask_first",
     "group_name",
     "parent",
+    "focus",
+    "same_ask",
 )
 val SYNCED_FIELDS = mapOf(
     "items" to ITEM_FIELDS,
@@ -102,6 +104,8 @@ data class Row(
     val goal get() = str("goal")
     val priority get() = long("priority")?.toInt() ?: 0
     val tags get() = str("tags")
+    val focus get() = str("focus")
+    val sameAsk get() = str("same_ask")
     val snoozedUntil get() = long("snoozed_until")
     val rolls get() = long("rolls")
     val startsAt get() = long("starts_at")

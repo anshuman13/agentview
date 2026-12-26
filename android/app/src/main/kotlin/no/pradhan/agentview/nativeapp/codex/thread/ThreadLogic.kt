@@ -8,6 +8,7 @@ import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.overview.briefsByDay
+import no.pradhan.agentview.nativeapp.codex.told.TELL
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.util.UUID
 
@@ -62,7 +63,7 @@ data class Message(
 }
 
 private fun messageOf(row: Row, tasks: Map<String, Row>): Message? = when (row.str("kind")) {
-    QUESTION, JOB, ROUTINE, ROUTINE_RUN -> Message(row)
+    QUESTION, JOB, ROUTINE, ROUTINE_RUN, TELL -> Message(row)
     TASK -> tasks[row.str("item_id")]?.let { Message(row, it) }
     else -> null
 }

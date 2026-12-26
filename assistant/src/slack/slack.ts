@@ -47,6 +47,7 @@ import { seenItems } from '../core/seen.js';
 import { inWeekHours, localDate, workSlotDue } from '../core/time.js';
 import { DAY, MIN } from '../../../shared/time.js';
 import { shownTitle } from '../../../shared/util.js';
+import { judgeNew } from '../focus/judge.js';
 import { READ_TOOLS, run, slackConfig, type SlackConfig } from './run.js';
 
 // The jobs and routes outside this folder reach Slack through this module.
@@ -345,6 +346,11 @@ async function slackOnce(db: Database) {
       : `, autopilot ${r.mode}: ${r.replies.answered.length} answered, ${r.replies.held.length} held, ${r.replies.skipped.length} skipped`;
   console.log(
     `slack: ${r.chats} chats, ${r.messages} messages, ${r.asks} asks, ${r.said} promises, ${r.urgent.length} urgent${auto}`,
+  );
+  await judgeNew(
+    db,
+    PROFILE,
+    r.newAsks.filter((a) => a.urgent).map((a) => a.id),
   );
   await pushUrgent(db, c, toPush(r.mode, r.auto, r.newAsks, r.replies.followups), r.mode);
   await awayDigest(db, r.auto);

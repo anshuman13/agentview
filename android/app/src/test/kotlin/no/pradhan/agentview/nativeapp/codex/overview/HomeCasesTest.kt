@@ -53,7 +53,8 @@ class HomeCasesTest {
         },
         c.rows("needs").map { n ->
             val kind = NeedKind.entries.first { it.name.lowercase() == n.getValue("kind").text }
-            Waiter(n.getValue("key").text, kind, n.getValue("at").jsonPrimitive.long)
+            val at = n.getValue("at").jsonPrimitive.long
+            Waiter(n.getValue("key").text, kind, at, n["by"]?.time, n["follows"]?.text)
         },
         c["away"]?.jsonObject.orEmpty().mapValues { it.value.time }
     )
@@ -71,8 +72,25 @@ class HomeCasesTest {
     @Test fun untilWhenItCanBePutOff() {
         for (c in fixture("home-first").rows("later")) {
             val want = c.list("out").map { it.jsonArray[0].text to it.jsonArray[1].time }
-            assertEquals(want, laterTimes(c.getValue("now").time))
+            assertEquals(c.toString(), want, laterTimes(c.getValue("now").time, c["by"]?.time))
         }
+    }
+
+    @Test fun whenAThingComesUp() {
+        val f = fixture("home-first")
+        for (c in f.rows("up")) {
+            val out = c.getValue("out").takeIf { it !is JsonNull }?.time
+            val made = c.getValue("made").time
+            val got = comesUp(made, c["focus"]?.time, c["off"]?.time, c.on("meeting"), f.getValue("now").time)
+            assertEquals(c.getValue("name").text, out, got)
+        }
+    }
+
+    @Test fun laterSaysWhoNeedsItToday() {
+        val now = HomeFixture.at("09:42")
+        assertEquals("Until when? Ada needs it by noon", laterTitle("Ada", HomeFixture.at("12:00"), now))
+        assertEquals("Until when?", laterTitle("Ada", HomeFixture.at("12:00", 23), now))
+        assertEquals("Until when?", laterTitle("Ada", null, now))
     }
 
     @Test fun whatAnAskSays() {

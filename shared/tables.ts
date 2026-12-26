@@ -30,6 +30,8 @@ export const TABLES: Record<string, string[]> = {
     'ask_first',
     'group_name',
     'parent',
+    'focus',
+    'same_ask',
   ],
   facts: [
     'text',

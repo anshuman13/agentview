@@ -1,8 +1,9 @@
 use serde_json::{Value, json};
 
 use super::day::{Entry, day, late_for};
-use super::first::{Kind, Meet, Need, Waiting, asks, later, order};
+use super::first::{Kind, Meet, Need, Waiting, asks, comes_up, later, order};
 use super::rules::{LiveItem, LiveMeeting, live_morning, morning_lines, parse_morning_rows, task_rows};
+use super::same::{Asker, SameAsk, groups};
 use super::today::{due_at, today};
 use crate::hub::plan::{PlanTask, estimate_min, minutes_text, plan_today};
 use crate::time::{parse, when};
@@ -59,6 +60,8 @@ fn what_stands_first_cases() {
                     key: word(&n["key"]),
                     kind: kind(&n["kind"]),
                     at: n["at"].as_i64().unwrap(),
+                    by: ms(&n["by"]),
+                    follows: n["follows"].as_str().map(str::to_owned),
                 })
                 .collect(),
             away: c["away"]
@@ -79,16 +82,41 @@ fn what_stands_first_cases() {
             .iter()
             .map(|t| (word(&t[0]), ms(&t[1]).unwrap()))
             .collect();
-        let got: Vec<(String, i64)> = later(ms(&c["now"]).unwrap())
-            .into_iter()
-            .map(|(label, at)| (label.to_owned(), at))
-            .collect();
-        assert_eq!(got, want, "{}", c["now"]);
+        assert_eq!(later(ms(&c["now"]).unwrap(), ms(&c["by"])), want, "{c}");
+    }
+    for c in list(&fx["up"]) {
+        let made = ms(&c["made"]).unwrap();
+        let got = comes_up(made, ms(&c["focus"]), ms(&c["off"]), c["meeting"] == true, now);
+        assert_eq!(got, ms(&c["out"]), "{}", c["name"]);
     }
     for c in list(&fx["asks"]) {
         let text = |k: &str| c[k].as_str().unwrap();
         let got = asks(text("who"), text("people"), text("title"), text("text"));
         assert_eq!(json!([got.0, got.1]), c["out"]);
+    }
+}
+
+#[test]
+fn same_ask_cases() {
+    for c in list(&fixture("same-ask")["cases"]) {
+        let rows: Vec<Asker> = list(&c["rows"])
+            .iter()
+            .filter_map(|r| {
+                Some(Asker {
+                    key: word(&r["key"]),
+                    who: word(&r["who"]),
+                    same: SameAsk::parse(&r["same"].to_string())?,
+                })
+            })
+            .collect();
+        let got: Vec<Value> = groups(rows)
+            .iter()
+            .map(|g| {
+                let keys = |list: &[Asker]| list.iter().map(|a| a.key.clone()).collect::<Vec<_>>();
+                json!({ "key": g.key(), "send": keys(&g.send), "more": keys(&g.more), "people": g.people(), "count": g.count() })
+            })
+            .collect();
+        assert_eq!(json!(got), c["out"], "{}", c["name"]);
     }
 }
 

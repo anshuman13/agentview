@@ -4,9 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -20,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
@@ -41,16 +38,17 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.TODAY_ROUTE
+import no.pradhan.agentview.nativeapp.codex.overview.focusOf
 import no.pradhan.agentview.nativeapp.codex.overview.homeDayOf
 import no.pradhan.agentview.nativeapp.codex.overview.isCalendar
 import no.pradhan.agentview.nativeapp.codex.overview.isFault
 import no.pradhan.agentview.nativeapp.codex.overview.laterTimes
+import no.pradhan.agentview.nativeapp.codex.overview.laterTitle
 import no.pradhan.agentview.nativeapp.codex.overview.taskKey
 import no.pradhan.agentview.nativeapp.codex.rememberReply
 import no.pradhan.agentview.nativeapp.codex.setup.button
 import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
 import no.pradhan.agentview.nativeapp.net.asked
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -71,8 +69,8 @@ import no.pradhan.agentview.nativeapp.ui.select
 private const val SHORT_LABEL = 6
 private const val LONG_WEIGHT = 1.4f
 
-// What Mordin says under the last message: the time, a sentence and its card, or that nothing needs you; then how many
-// more wait. It is away while a question waits for its answer, unless that could not be sent.
+// What Mordin says under the last message: the time, a sentence and its card, or that nothing needs you.
+// It is away while a question waits for its answer, unless that could not be sent.
 @Composable
 internal fun MordinSays(
     hub: Hub,
@@ -92,7 +90,8 @@ internal fun MordinSays(
     val desk = hub.replies
     val kept = writing ?: (desk.wait.held + desk.change.held).firstOrNull()?.let(::taskKey)
     // A reply that went out is done before the sync says so.
-    val items = st.items.filterNot { desk.wait.of(it.key) is Sending.Sent }
+    val leaving = desk.wait.leaving
+    val items = st.items.filterNot { it.key in leaving || desk.wait.of(it.key) is Sending.Sent }
     // One you answered goes on once its Undo is over.
     val chats = live.filter { c -> c.asked?.id?.let(hub.answers::of) == null }
     val around = aroundOf(hub, st, now, does.log.away, trouble)
@@ -100,7 +99,7 @@ internal fun MordinSays(
         frontOf(CardRows(chats, items, st.meetings, st.briefs), profile, now, joined, kept, said, around)
     }
     val waits = isAnswering(last, st, now)
-    val card = front.card.takeIf { !waits || it is Card.Offline }
+    val card = front.takeIf { !waits || it is Card.Offline }
     if (askOf(card) == null) SideEffect { desk.change.open = null }
     if (waits && card == null) return
     val key = card?.key ?: QUIET
@@ -117,7 +116,6 @@ internal fun MordinSays(
             Sentence(card, now, does)
             key(card.key) { WhatIsFirst(hub, card, now, does) { on -> writing = card.key.takeIf { on } } }
         }
-        moreLine(front.more)?.let { GoLine(it, does.opens::goThrough) }
     }
 }
 
@@ -127,7 +125,7 @@ private fun isAnswering(last: Message?, st: CodexState, now: Long) =
 @Composable
 private fun Sentence(card: Card, now: Long, does: CardDoes) {
     val say = sentenceOf(card, now, LocalMeetingTitles.current) ?: return
-    SayText(say, { does.openCard(card) }.takeIf { card is Card.Waits || card is Card.Meeting })
+    SayText(say, { does.openCard(card) }.takeIf { card is Card.Waits || card is Card.Meeting || card is Card.Same })
 }
 
 // What is in the way now; trouble remembers it, to say when it is over.
@@ -196,17 +194,6 @@ internal fun SayText(text: String, onClick: (() -> Unit)? = null) = Text(
     overflow = TextOverflow.Ellipsis
 )
 
-// One muted line that leads to more.
-@Composable
-private fun GoLine(text: String, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClick = onClick),
-    horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
-    verticalAlignment = Alignment.CenterVertically
-) {
-    Text(text, Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
-    AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
-}
-
 // Its buttons stand under the card.
 @Composable
 private fun CardView(hub: Hub, card: Card, now: Long, does: CardDoes, onWriting: (Boolean) -> Unit) {
@@ -218,7 +205,7 @@ private fun CardView(hub: Hub, card: Card, now: Long, does: CardDoes, onWriting:
     LaunchedEffect(editing) { changed(editing) }
     val sending = reply?.sending
     val hasReply = ask?.drafted == true || editing || sending != null
-    if (ask == null || hasReply) CardPanel(hub, card, now, reply, does)
+    if (ask == null || hasReply || focusOf(ask.row)?.ask != null) CardPanel(hub, card, now, reply, does)
     val first = ask?.let { reply?.toAsk(it.row) }
     val buttons = sending?.let(::sendingButtons) ?: buttonsOf(card, hub.readOnly, editing, first != null)
     if (card is Card.Broken) BrokenButtons(hub, card, buttons, does) else MostButtons(card, buttons, reply, first, does)
@@ -248,8 +235,12 @@ private fun CardPanel(hub: Hub, card: Card, now: Long, reply: ReplyEdit?, does: 
 }
 
 @Composable
-private fun MostButtons(card: Card, buttons: List<Press>, reply: ReplyEdit?, first: AskFirst?, does: CardDoes) {
+private fun MostButtons(card: Card, all: List<Press>, reply: ReplyEdit?, first: AskFirst?, does: CardDoes) {
     var later by rememberSaveable { mutableStateOf(false) }
+    val needed = neededBy(card)
+    // Too close to the time the answer is needed there is no later.
+    val waits = laterTimes(System.currentTimeMillis(), needed?.second).isNotEmpty()
+    val buttons = if (waits) all else all - Press.Later
     if (buttons.isNotEmpty()) {
         // Another ask of the same chat comes up in the same place.
         key(askId(card)) {
@@ -258,7 +249,7 @@ private fun MostButtons(card: Card, buttons: List<Press>, reply: ReplyEdit?, fir
             }
         }
     }
-    if (later) LaterSheet({ later = false }) { does.putOff(card, it) }
+    if (later) LaterSheet({ later = false }, needed) { does.putOff(card, it) }
 }
 
 // Its button does what the same row in Status does.
@@ -278,9 +269,17 @@ private fun BrokenButtons(hub: Hub, card: Card.Broken, buttons: List<Press>, doe
 @Composable
 private fun LaterSheet(
     onDismiss: () -> Unit,
+    needed: Pair<String, Long>? = null,
     onPick: (Long) -> Unit
-) = Sheet(onDismiss, "Until when?", padded = false) {
-    val times = remember { laterTimes(System.currentTimeMillis()) }
+) {
+    val now = remember { System.currentTimeMillis() }
+    Sheet(onDismiss, laterTitle(needed?.first.orEmpty(), needed?.second, now), padded = false) {
+        LaterRows(laterTimes(now, needed?.second), onDismiss, onPick)
+    }
+}
+
+@Composable
+private fun LaterRows(times: List<Pair<String, Long>>, onDismiss: () -> Unit, onPick: (Long) -> Unit) {
     times.forEach { (label, at) ->
         ListRow(label, trailing = { Text(clock(at), style = Type.body, color = av.fgMuted) }, onClick = {
             onDismiss()
@@ -306,7 +305,9 @@ private fun ColumnScope.CardBody(card: Card, words: CardWords, reply: ReplyEdit?
     if (card is Card.Meeting) card.before.forEach { Step(it) }
     if (words.text != null) Text(words.text, style = Type.body, color = av.fg)
     val ask = askOf(card) ?: return
-    if (reply != null && (ask.drafted || reply.editing)) ReplyWords(reply, ask.row)
+    if (reply == null || !(ask.drafted || reply.editing)) return
+    if (words.reply != null) Text(words.reply, style = Type.meta, color = av.fgMuted)
+    ReplyWords(reply, ask.row)
 }
 
 private fun canPress(p: Press, reply: ReplyEdit?) =

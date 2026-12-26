@@ -17,6 +17,8 @@ const SETTLED: Duration = Duration::from_secs(60);
 pub enum Stage {
     Waits,
     Goes,
+    // Only of one that goes to several people: a single one leaves Home.
+    Sent,
     Failed(String),
 }
 
@@ -125,7 +127,7 @@ impl Home {
     }
 
     // By then the hub has closed the ask; a new question in the same thread opens it again.
-    fn forget_sent(&self, k: String, cx: &mut Context<Self>) {
+    pub(super) fn forget_sent(&self, k: String, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(SETTLED).await;
             let _ = this.update(cx, |h, cx| {

@@ -1,6 +1,7 @@
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { nextRun, SCHEDULE_HELP } from '../../../shared/tasks/schedule.js';
+import { TELL_RULE, tellTool } from '../focus/tell.js';
 import { type JobCard, newCard, type RoutineCard, whenWords } from './card.js';
 
 type Fields = Record<string, string | number | null>;
@@ -8,10 +9,11 @@ type Fields = Record<string, string | number | null>;
 export type Hand = { fields: Fields | null };
 
 export const HAND_RULES = [
-  'Three kinds of request get no answer from you. Call the tool straight away, before you look anything up, and write nothing after it:',
+  'Four kinds of request get no answer from you. Call the tool straight away, before you look anything up, and write nothing after it:',
   '- start_job when it needs more than a short answer or a few lookups, such as comparing several things, going through many messages or writing a longer text.',
   '- propose_routine when I want something done again and again or at a later time, such as "every Monday check the disk". It only shows me a proposal, and I start it myself.',
   '- offer_session when it means changing code or files, running commands or opening a pull request.',
+  TELL_RULE,
 ].join('\n');
 
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
@@ -84,6 +86,7 @@ export const handTools = (hand: Hand) => [
       return HANDED;
     },
   ),
+  tellTool(hand),
   sessionTool((session) => {
     hand.fields = {
       kind: 'job',

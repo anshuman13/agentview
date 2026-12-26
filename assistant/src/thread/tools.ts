@@ -8,9 +8,16 @@ const LINEAR = ['get_issue', 'list_issues', 'list_comments'].flatMap((t) => [
   `mcp__claude_ai_Linear__${t}`,
   `mcp__linear__${t}`,
 ]);
-const LOCAL = ['search', 'list', 'read', 'name_sources', 'start_job', 'propose_routine', 'offer_session'].map(
-  (t) => `mcp__codex__${t}`,
-);
+const LOCAL = [
+  'search',
+  'list',
+  'read',
+  'name_sources',
+  'start_job',
+  'propose_routine',
+  'offer_session',
+  'tell_me',
+].map((t) => `mcp__codex__${t}`);
 
 // Every tool an answer may use, all of them read only. A tool that is not named here is refused.
 export const ALLOWED: Record<Profile, string[]> = {
@@ -42,6 +49,7 @@ const PLACES: [string, string][] = [
 const KINDS: Record<string, string> = {
   open_tasks: 'tasks',
   done_tasks: 'tasks',
+  what_waits: 'tasks',
   task: 'tasks',
   meetings: 'meetings',
   meeting: 'meetings',

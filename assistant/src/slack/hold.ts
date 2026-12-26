@@ -2,6 +2,7 @@ import type { Database } from 'bun:sqlite';
 import { isBlock } from '../../../shared/util.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
+import { heldNow, NEVER } from '../focus/rules.js';
 import { PROFILE } from './slackSave.js';
 
 const KEY = 'held:pushes';
@@ -108,27 +109,36 @@ export async function flushHeld(db: Database, now = Date.now()) {
 
 const MAX_QUEUED = 20;
 
+function readQueue<T>(db: Database, key: string): T[] {
+  try {
+    const kept = db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | null;
+    return JSON.parse(kept?.value ?? '[]');
+  } catch {
+    // A broken saved queue starts empty.
+    return [];
+  }
+}
+
+const isOpen = (db: Database, id: string) =>
+  !!db.prepare("SELECT 1 FROM items WHERE id = ? AND deleted = 0 AND status IN ('suggested', 'open')").get(id);
+
+// What Mordin brings up later keeps its place until then.
 export async function pushQueued<T extends { id: string }>(
   db: Database,
   key: string,
   urgent: T[],
   inHours: boolean,
   send: (a: T) => Promise<boolean>,
+  now = Date.now(),
 ) {
-  let queue: T[] = [];
-  try {
-    queue = JSON.parse(
-      (db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | null)?.value ?? '[]',
-    );
-  } catch {
-    // A broken saved queue starts empty.
-  }
+  let queue = readQueue<T>(db, key);
   for (const a of urgent) if (!queue.some((q) => q.id === a.id)) queue.push(a);
   queue = queue.slice(-MAX_QUEUED);
   if (inHours) {
-    const open = db.prepare("SELECT 1 FROM items WHERE id = ? AND deleted = 0 AND status IN ('suggested', 'open')");
+    const timed = queue.map((a) => ({ a, at: isOpen(db, a.id) ? heldNow(db, a.id, now) : NEVER }));
     const left: T[] = [];
-    for (const a of queue) if (open.get(a.id) && !(await send(a).catch(() => false))) left.push(a);
+    for (const { a, at } of timed.filter((t) => t.at !== NEVER))
+      if (at || !(await send(a).catch(() => false))) left.push(a);
     queue = left;
   }
   if (queue.length)

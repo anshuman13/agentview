@@ -36,12 +36,17 @@ import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
+import no.pradhan.agentview.nativeapp.codex.told.TELL
+import no.pradhan.agentview.nativeapp.codex.told.holds
+import no.pradhan.agentview.nativeapp.codex.told.toldAnswer
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.LocalRowFill
+import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.RingState
@@ -69,6 +74,19 @@ class ThreadDoes(
     val cards: RowCardDoes
 )
 
+// What stands under something you told Mordin.
+@Composable
+private fun ToldView(row: HubRow, does: ThreadDoes) {
+    SayText(toldAnswer(row))
+    if (!holds(row)) return
+    CompositionLocalProvider(LocalSheetPadded provides true) {
+        ButtonRow {
+            Button("Undo", { does.ops.untell(row) }, Modifier.weight(1f), ButtonVariant.Plain)
+            Button("See what I told you", { does.open(Opens.Told) }, Modifier.weight(2f))
+        }
+    }
+}
+
 // all: work and personal are shown together, so an answer says which it was asked as.
 @Composable
 internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, does: ThreadDoes) = Column(
@@ -77,9 +95,10 @@ internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, do
 ) {
     if (m.opensDay) WhenLine(dayLine(m.at, now))
     when {
-        m.briefs.isNotEmpty() -> {
-            Greeting(m, does.onBrief)
-            ClosedView(remember(m.briefs, st.items) { closedTasks(m.briefs, st.items) }, does)
+        m.briefs.isNotEmpty() -> Greeting(m, does.onBrief)
+        m.row.str("kind") == TELL -> {
+            Asked(m.row.text.orEmpty())
+            ToldView(m.row, does)
         }
         m.task != null -> AddedTask(m, m.task, now, does)
         m.row.str("kind") in ROW_CARDS -> {
@@ -100,30 +119,6 @@ private fun ColumnScope.Greeting(m: Message, onBrief: (Message) -> Unit) {
     SayText(remember(m.briefs) { greeting(m.briefs) })
     val line = remember(m.briefs) { briefLine(m.briefs) }
     RowBox { ItemRow("Morning brief", { onBrief(m) }, RowLead.Icon("book"), line = line, trailing = { Leads() }) }
-}
-
-// A tap opens the proof, or the task when it has no link.
-@Composable
-private fun ClosedView(closed: List<ClosedTask>, does: ThreadDoes) {
-    if (closed.isEmpty()) return
-    SayText(closedSentence(closed.size))
-    RowBox {
-        Text(
-            BriefPart.Closed.title,
-            Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp8),
-            style = Type.headline,
-            color = av.fg
-        )
-        closed.forEach { c ->
-            ItemRow(
-                taskTitle(c.row),
-                { does.open(c.url?.let(Opens::Link) ?: Opens.Task(c.row)) },
-                RowLead.Ring(RingState.Done),
-                line = c.proof,
-                trailing = { TextAction("Undo") { does.cards.reopen(c.row) } }
-            )
-        }
-    }
 }
 
 @Composable

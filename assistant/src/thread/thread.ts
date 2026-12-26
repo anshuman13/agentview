@@ -8,6 +8,7 @@ import { answer, ANSWER_MS, type AnswerDeps, Failure } from './answer.js';
 import { jobRunner } from './jobs.js';
 import { routineTaps } from './routines.js';
 import { nextQuestion, pruneThread, type Question, saveRow, stateOf } from './rows.js';
+import { lookOver } from '../focus/judge.js';
 import { GRACE_MS, type Running, stopped, threadRunner } from './runner.js';
 
 const MAX_TRIES = 2;
@@ -84,7 +85,12 @@ export function threadPushed(changes: Change[]) {
 export function startThread(db: () => Database) {
   const deps = { ask, servers: connectedServers, verify: verifyLimit };
   const jobs = jobRunner(db, deps);
-  const answers = answerer(db, deps, { handed: jobs.wake });
+  const told = () => void lookOver(db()).catch((err) => logError('focus', err));
+  const handed = () => {
+    jobs.wake();
+    told();
+  };
+  const answers = answerer(db, deps, { handed });
   const all = {
     wake() {
       answers.wake();

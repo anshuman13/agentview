@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.NewSessionSheet
-import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.jobs.NewRoutineSheet
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
@@ -60,11 +59,6 @@ class RowCardDoes(
             RowPress.OpenRoutine -> routineOf(row, jobs)?.let(onRoutine)
             RowPress.Open, RowPress.Session, RowPress.Change -> onSheet(RowSheet(button.press, row.key))
         }
-    }
-
-    // Takes back a task Mordin closed.
-    fun reopen(task: HubRow) = with(TaskActions(ops.store, say)) {
-        if (task.status == "dismissed") restore(task) else reopen(task)
     }
 
     fun create(proposal: HubRow, routine: HubRow) {

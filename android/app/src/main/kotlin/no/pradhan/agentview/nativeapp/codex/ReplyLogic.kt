@@ -96,18 +96,24 @@ class ReplyOps(
     // Posts at once, so only ReplyEdit.send calls it, after a tap on Send and the wait for Undo. A mail is answered
     // from the account of its profile. done gets the hub's answer, or why it failed, before the sync closes the task.
     // The text goes with the request, so an edit made a moment ago is what gets posted before it has synced.
-    fun send(row: Row, text: String, edited: Boolean, done: (SentReply?, String?) -> Unit = { _, _ -> }) =
-        post(row, NOT_SENT, { r ->
-            done(r, null)
-            store.sync()
-            snack(sentMessage(r.status), null)
-        }, { done(null, it) }) {
-            if (row.source == GMAIL) {
-                remote.sendMail(row.profile, row.id, text.trim())
-            } else {
-                remote.sendReply(row.id, edited, text.trim())
-            }
+    // quiet: its page says who got it.
+    fun send(
+        row: Row,
+        text: String,
+        edited: Boolean,
+        quiet: Boolean = false,
+        done: (SentReply?, String?) -> Unit = { _, _ -> }
+    ) = post(row, NOT_SENT, { r ->
+        done(r, null)
+        store.sync()
+        if (!quiet) snack(sentMessage(r.status), null)
+    }, { done(null, it) }) {
+        if (row.source == GMAIL) {
+            remote.sendMail(row.profile, row.id, text.trim())
+        } else {
+            remote.sendReply(row.id, edited, text.trim())
         }
+    }
 
     // The changed reply is here before the card shows its buttons again.
     fun askFirst(row: Row, text: String, done: (SentReply?, String?) -> Unit) =

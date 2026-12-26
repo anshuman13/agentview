@@ -52,12 +52,23 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
 - **One thing first** (desktop, `desktop/app/src/hub/home/`): what needs you first stands at the top as a sentence with its
   buttons, and the next one takes its place once it is answered or put off. Without a connection only that shows. Else the order is
   a meeting that starts within 30 minutes, full accounts, a connection that needs a sign-in or fails, chats that wait, a meeting
-  that is over (phone), asks with a drafted reply, other asks, tasks to confirm, parts that were never set up, and last the
+  that is over, asks with a drafted reply, other asks, tasks to confirm, tasks that may be done, parts that were never set up, and last the
   meeting you joined while it is on (`first.rs`, on the phone `codex/overview/HomeFirst.kt`, `shared/fixtures/home-first.json`).
-  With nothing left it says "Nothing needs you now", and for 10 minutes what works again
+  Of one kind, the one whose answer is needed first comes first. With nothing left it says "Nothing needs you now", and for
+  10 minutes what works again. Nowhere stands how many more wait; ask Mordin in the thread
+- **When a thing comes up**: Mordin gives each ask and task to confirm a time ([assistant.md](../assistant.md#what-comes-up-when)). One it did not
+  look at within an hour comes up by itself. Chats, meetings and the tasks of a meeting are never held. An ask Mordin looked at
+  has the question as its title and why it matters now under it
+- **What you told Mordin** (`home/told.rs`, on the phone `codex/told/`): say in the thread what you want to hear about and when, such as
+  "only tell me about access requests after lunch". Mordin says how it understood you, with Undo and See what I told you. That
+  opens What to tell you about, on the desktop in the command palette, where each has Remove
+- **Several people at once** (`home/same.rs`, on the phone `codex/same/`, `shared/fixtures/same-ask.json`): people who ask the same are one
+  card, and Read the reply opens the reply with everybody who gets it and where. A tick leaves somebody out, who then is an
+  ask of their own; who also asks for more is not ticked and comes next. After Send there are 5 seconds for Undo, then
+  the list says who got it. One that failed stays with Retry. The reply is read there, not edited
 - **Its buttons**: an ask shows its drafted reply with Later, Edit and Send, and the reply goes out 5 seconds after Send, with Undo
   meanwhile. A question with one or two short answers and a plain permission are answered there, others open the chat.
-  Later asks until when: in an hour, this afternoon or evening, or tomorrow. An ask or task is put off on every device, a chat or
+  Later asks until when: in an hour, this afternoon or evening, or tomorrow, and only times before the answer is needed. An ask or task is put off on every device, a chat or
   connection only on that one. The note after each has Undo
 - **Full accounts**: when every Claude account is at its limit Home says until when. Show what waits lists what the hub holds in
   the order it will run (`full` of the sync reply, `assistant/src/jobs/full.ts`). While one account has room nothing shows
@@ -109,8 +120,7 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
 [assistant.md](../assistant.md#thread).
 
 - **A day with a morning brief** opens with Mordin's greeting: how many meetings and tasks the day had when the brief was
-  made, and the first meeting. The Morning brief row under it opens the sheet. The tasks Mordin closed since the brief before
-  come next as one card, each with its proof and Undo. A tap opens the proof's link, or the task without one
+  made, and the first meeting. The Morning brief row under it opens the sheet, which has the tasks Mordin closed
 - **One card at a time** (`CardLogic.kt`, `CardText.kt`): after the last message Mordin says one sentence and shows one card. The
   order is the one of [Home](#home), and its buttons stand under the card. No model runs for it. Over it is the time it
   first came up, kept on the phone
@@ -137,7 +147,6 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
     link, over the next card until something newer is said. The phone does the waiting: if the app closes during it, nothing is
     sent, the draft stays, and the app says so when it opens again
   - Later asks "Until when?" in a sheet, and the note says when it comes back, with Undo. A reply you are writing keeps its card in place
-  - "3 more need you" under the card opens Go through
   - Without a card it says "Nothing needs you now.", how many tasks are late and when the next meeting of today starts, with All of
     today, whose pages are the same as on Home (`codex/overview/DayPages.kt`). While a question waits for its answer the card is away
 - **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`), for work and personal together when both show.

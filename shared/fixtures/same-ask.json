@@ -1,0 +1,45 @@
+{
+  "about": "Requests that get one reply. A row is an open ask with who asks and what the hub put in same_ask. A group needs two people whose request the reply answers in full; more are those who also ask for something else, answered on their own right after it. people is its line of names, count how many ask in words.",
+  "cases": [
+    {
+      "name": "one card for all, without who asks for more",
+      "rows": [
+        { "key": "a", "who": "Ada", "same": { "key": "k", "name": "Design files", "ask": "Who can open them?", "reply": "They are shared." } },
+        { "key": "b", "who": "Alan", "same": { "key": "k", "name": "Design files", "ask": "Who can open them?", "reply": "They are shared." } },
+        { "key": "c", "who": "Lin" },
+        { "key": "d", "who": "Grace", "same": { "key": "k", "name": "Design files", "ask": "Who can open them?", "reply": "They are shared.", "more": 1 } }
+      ],
+      "out": [{ "key": "same:k", "send": ["a", "b"], "more": ["d"], "people": "Ada, Alan and Grace", "count": "Three" }]
+    },
+    {
+      "name": "one left, or one person twice, is a request of its own",
+      "rows": [
+        { "key": "a", "who": "Ada", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here." } },
+        { "key": "b", "who": "Alan", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here.", "more": 1 } },
+        { "key": "c", "who": "Lin", "same": { "key": "l", "name": "Keys", "ask": "Where?", "reply": "Here." } },
+        { "key": "d", "who": "Lin", "same": { "key": "l", "name": "Keys", "ask": "Where?", "reply": "Here." } }
+      ],
+      "out": []
+    },
+    {
+      "name": "somebody left out stays alone",
+      "rows": [
+        { "key": "a", "who": "Ada", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here." } },
+        { "key": "b", "who": "Alan", "same": { "alone": 1 } },
+        { "key": "c", "who": "Lin", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here." } }
+      ],
+      "out": [{ "key": "same:k", "send": ["a", "c"], "more": [], "people": "Ada and Lin", "count": "Two" }]
+    },
+    {
+      "name": "of many people the first names stand on the card",
+      "rows": [
+        { "key": "a", "who": "Ada", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here." } },
+        { "key": "b", "who": "Alan", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here." } },
+        { "key": "c", "who": "Barbara", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here." } },
+        { "key": "d", "who": "Grace", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here." } },
+        { "key": "e", "who": "Lin", "same": { "key": "k", "name": "Files", "ask": "Where?", "reply": "Here." } }
+      ],
+      "out": [{ "key": "same:k", "send": ["a", "b", "c", "d", "e"], "more": [], "people": "Ada, Alan, Barbara and others", "count": "Five" }]
+    }
+  ]
+}

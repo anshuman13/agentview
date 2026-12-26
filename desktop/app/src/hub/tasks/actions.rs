@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 
 use super::capture::Capture;
 use super::repeat::next_repeat;
-use super::rules::{drop_order, move_to, next_nine, snooze_later_at};
+use super::rules::{self, drop_order, move_to, next_nine, snooze_later_at};
 use super::when::due_when;
 use crate::hub::rows::key;
 use crate::hub::undo::{Change, obj};
@@ -89,6 +89,12 @@ pub fn accept(row: &Row) -> Deed {
 
 pub fn dismiss(row: &Row) -> Deed {
     one(row, json!({ "status": "dismissed" }), "Dismissed")
+}
+
+// A task that may be done stays open.
+pub fn not_done(row: &Row) -> Deed {
+    let (tags, note) = rules::not_done(text(row, "tags"), text(row, "text"));
+    one(row, json!({ "tags": tags, "text": note }), "Kept open")
 }
 
 pub fn restore(row: &Row) -> Deed {

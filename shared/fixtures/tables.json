@@ -29,7 +29,9 @@
     "solutions",
     "ask_first",
     "group_name",
-    "parent"
+    "parent",
+    "focus",
+    "same_ask"
   ],
   "facts": [
     "text",

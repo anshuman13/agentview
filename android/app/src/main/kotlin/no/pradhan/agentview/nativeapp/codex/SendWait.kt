@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
 import no.pradhan.agentview.nativeapp.net.KeyValue
@@ -16,6 +17,7 @@ import no.pradhan.agentview.nativeapp.ui.plural
 const val UNDO_SECONDS = 5
 private const val SECOND_MS = 1_000L
 private const val WAITING = "reply.waiting"
+private const val AT_ONCE = 4
 
 // Android can stop an app in the background for hours; a wait that ends this much too late sends nothing.
 private const val LATE_MS = 5_000L
@@ -62,8 +64,15 @@ class SendWait(
     var sent by mutableStateOf<Sending.Sent?>(null)
         private set
 
-    // The replies on their way out.
-    val held get() = steps.filterValues { it is Sending.Waits || it == Sending.Posts }.keys
+    // Those that get one reply together. Their card is away while it goes out.
+    private var together by mutableStateOf(emptySet<String>())
+    val leaving get() = together.filterTo(HashSet()) { steps[it] !is Sending.Failed }
+
+    // The replies on their way out, each from its own card.
+    val held get() = steps.filterValues { it is Sending.Waits || it == Sending.Posts }.keys - together
+
+    // One post is a run of its own on the hub, so of many only a few go at once.
+    private val gate = Semaphore(AT_ONCE)
 
     fun of(key: String): Sending? = steps[key]
 
@@ -87,13 +96,23 @@ class SendWait(
                 steps[key] = Sending.Failed("Not sent, the app was in the background")
             } else {
                 steps[key] = Sending.Posts
-                post { reply, why -> settle(row, reply, why) }
+                gate.acquire()
+                post { reply, why ->
+                    gate.release()
+                    settle(row, reply, why)
+                }
             }
         }
     }
 
+    fun startAll(rows: List<Row>, post: (Row, done: (SentReply?, String?) -> Unit) -> Unit) {
+        together = together + rows.map { it.key }
+        rows.forEach { row -> start(row) { done -> post(row, done) } }
+    }
+
     fun undo(key: String) {
         if (steps[key] !is Sending.Waits) return
+        together = together - key
         waits.remove(key)?.cancel()
         remember(key, null)
         steps.remove(key)
@@ -110,7 +129,7 @@ class SendWait(
             "answered", "asked" -> steps.remove(row.key)
             "sent" -> {
                 val done = Sending.Sent(row, reply.at ?: now(), reply.url ?: row.sourceUrl)
-                sent = done
+                if (row.key !in together) sent = done
                 steps[row.key] = done
                 // By then the hub has closed the task; a new question in the same thread opens it again.
                 scope.launch {

@@ -22,7 +22,7 @@ pub fn column() -> Div {
     kit::column().max_w(COLUMN).pt(tokens::SPACE_24).gap(px(0.))
 }
 
-fn lined(row: impl IntoElement, c: &Colors) -> AnyElement {
+pub fn lined(row: impl IntoElement, c: &Colors) -> AnyElement {
     div().border_b_1().border_color(c.border).child(row).into_any_element()
 }
 

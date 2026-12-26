@@ -1,12 +1,17 @@
 // The one thing on top of Home: which it is, its words and its buttons.
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui_kit::component::input::Textarea;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, num, parse_times, text};
+use hubstore::sync::{Row, text};
 
-use super::first::{FULL, Kind, Meet, Need, OFFLINE, Waiting, asks, later, order};
+use super::after::{After, after};
+use super::first::{
+    FULL, Kind, Meet, Need, OFFLINE, Waiting, asks, focus_of, later, made_at, order, row_comes_up, sentence,
+};
+use super::same::{SameRows, same_rows};
 use super::send::{Stage, can_reply, draft_of, you_decide};
 use super::today::{Today, span_of};
 use super::trouble::CALENDAR;
@@ -19,7 +24,7 @@ use crate::hub::rows::{deleted, key, meeting_title};
 use crate::hub::setup::rules::{Kind as Does, SetupRow};
 use crate::hub::tasks::actions;
 use crate::hub::tasks::parts::task_title;
-use crate::hub::tasks::rules::task_origin;
+use crate::hub::tasks::rules::{maybe_done, task_origin};
 use crate::needs::{Ask, Call};
 use crate::protocol::ClientMessage;
 use crate::store;
@@ -36,10 +41,11 @@ const LINES: usize = 4;
 const REPLY_H: Pixels = px(200.);
 
 #[derive(Clone, Copy)]
-enum Look {
+pub enum Look {
     Plain,
     Outlined,
     Filled,
+    Danger,
 }
 
 // Who asks, by the first name when Slack gives the whole one.
@@ -57,7 +63,7 @@ fn people(r: &Row) -> &str {
 }
 
 // Something a person asked for in Slack or mail. A date moves it to its day, as with any other task.
-fn is_ask(r: &Row) -> bool {
+pub fn is_ask(r: &Row) -> bool {
     matches!(text(r, "status"), "open" | "suggested")
         && at_time(r.get("at")).is_none()
         && matches!(text(r, "source"), "slack" | "gmail" | "mail")
@@ -84,12 +90,52 @@ fn need_of(r: &Row) -> Option<Need> {
     } else {
         return None;
     };
-    let made = parse_times(r.get("field_times")).get("source").copied();
     Some(Need {
         key: format!("task:{}", key(r)),
         kind,
-        at: made.unwrap_or_else(|| num(r, "updated_at")),
+        at: made_at(r),
+        by: focus_of(r).and_then(|f| f.by),
+        follows: None,
     })
+}
+
+fn plain(key: String, kind: Kind, at: i64) -> Need {
+    Need {
+        key,
+        kind,
+        at,
+        by: None,
+        follows: None,
+    }
+}
+
+// Why a task that is open may be done.
+fn unsure(r: &Row) -> Option<String> {
+    let open = !deleted(r) && matches!(text(r, "status"), "open" | "suggested");
+    open.then(|| maybe_done(text(r, "tags"), text(r, "text")))?
+}
+
+// What needs you among the tasks. The people of `same` are one card, and who asks for more comes right after it.
+fn task_needs(items: &[Row], gone: &HashSet<String>, same: &[SameRows], listed: &HashSet<String>) -> Vec<Need> {
+    let ours = |list: &[Row], r: &Row| list.iter().any(|x| key(x) == key(r));
+    let mut out: Vec<Need> = Vec::new();
+    for r in items {
+        let k = key(r);
+        if gone.contains(&k) || listed.contains(&k) || same.iter().any(|g| ours(&g.send, r)) {
+            continue;
+        }
+        let maybe = || unsure(r).map(|_| plain(format!("task:{k}"), Kind::Unsure, made_at(r)));
+        let Some(mut need) = need_of(r).or_else(maybe) else {
+            continue;
+        };
+        need.follows = same.iter().find(|g| ours(&g.more, r)).map(|g| g.group.key());
+        out.push(need);
+    }
+    out.extend(same.iter().map(|g| Need {
+        by: g.by(),
+        ..plain(g.group.key(), Kind::Drafted, g.at())
+    }));
+    out
 }
 
 fn web_link(m: &Row) -> Option<String> {
@@ -159,24 +205,35 @@ impl Home {
             return None;
         }
         let (faults, missing): (Vec<_>, Vec<_>) = setup.rows().iter().partition(|r| is_fault(r));
-        let gone = |r: &&Row| !self.sent.contains(&key(r));
-        let mut needs: Vec<Need> = hub.rows("items").iter().filter(gone).filter_map(need_of).collect();
+        let items = hub.rows("items");
+        let over = after(hub.rows("meetings"), items, now);
         let mut away = self.kept.away.clone();
-        for r in hub.rows("items") {
-            if let Some(until) = at_time(r.get("snoozed_until")) {
-                away.insert(format!("task:{}", key(r)), until);
+        // An action of a meeting is on the meeting's card, until you are done with that.
+        let shown = over.iter().filter(|a| away.get(&a.key()).is_none_or(|t| *t <= now));
+        let listed = shown.flat_map(After::to_add).map(|r| key(&r)).collect();
+        let (gone, same) = (self.leaving(), self.same(now, cx));
+        let mut needs = task_needs(items, &gone, &same, &listed);
+        needs.extend(over.iter().map(|a| plain(a.key(), Kind::After, -a.ended())));
+        let held = |r: &Row| {
+            if need_of(r).is_some() {
+                row_comes_up(r, now)
+            } else {
+                at_time(r.get("snoozed_until")).filter(|t| unsure(r).is_some() && *t > now)
             }
-        }
-        needs.extend(self.needs.read(cx).calls().into_iter().flatten().map(|c| Need {
-            key: format!("chat:{}", c.row),
-            kind: Kind::Chat,
-            at: c.at,
+        };
+        away.extend(
+            items
+                .iter()
+                .filter_map(|r| Some((format!("task:{}", key(r)), held(r)?))),
+        );
+        // A group comes up with the first of its requests.
+        away.extend(same.iter().filter_map(|g| {
+            let until = g.send.iter().map(|r| row_comes_up(r, now).unwrap_or(0)).min()?;
+            Some((g.group.key(), until))
         }));
-        needs.extend(missing.iter().map(|r| Need {
-            key: r.id.clone(),
-            kind: Kind::Setup,
-            at: 0,
-        }));
+        let calls = self.needs.read(cx).calls().into_iter().flatten();
+        needs.extend(calls.map(|c| plain(format!("chat:{}", c.row), Kind::Chat, c.at)));
+        needs.extend(missing.iter().map(|r| plain(r.id.clone(), Kind::Setup, 0)));
         let meetings = t.all.iter().map(|m| {
             let (starts, ends) = span_of(m);
             Meet {
@@ -205,6 +262,15 @@ impl Home {
             out[..=i].rotate_right(1);
         }
         Some(out)
+    }
+
+    // Several people who get one reply. A request that is written on keeps its own card.
+    fn same(&self, now: i64, cx: &App) -> Vec<SameRows> {
+        let mut all = same_rows(self.hub.read(cx).rows("items"), &self.leaving(), now);
+        if let Some(busy) = self.busy_with().map(key) {
+            all.retain(|g| !g.send.iter().any(|r| key(r) == busy));
+        }
+        all
     }
 
     pub(super) fn now_page(&mut self, t: &Today, now: i64, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -263,8 +329,22 @@ impl Home {
         if let Some(r) = self.setup.read(cx).rows().iter().find(|r| r.id == k).cloned() {
             return Some(self.fault(&r, c, cx));
         }
+        if k.starts_with("same:") {
+            let g = self.same(now, cx).into_iter().find(|g| g.group.key() == k)?;
+            return Some(self.same_top(&g, rests, c, cx));
+        }
+        if k.starts_with("after:") {
+            let hub = self.hub.read(cx);
+            let all = after(hub.rows("meetings"), hub.rows("items"), now);
+            let a = all.into_iter().find(|a| a.key() == k)?;
+            return Some(self.after_top(&a, now, rests, c, cx));
+        }
         let task = k.strip_prefix("task:")?;
         let row = self.hub.read(cx).rows("items").iter().find(|r| key(r) == task)?.clone();
+        let busy = self.busy_with().is_some_and(|r| key(r) == task);
+        if let Some(why) = unsure(&row).filter(|_| !busy) {
+            return Some(self.unsure_top(&row, &why, rests, c, cx));
+        }
         Some(if is_ask(&row) {
             self.ask(&row, rests, c, window, cx)
         } else {
@@ -345,10 +425,8 @@ impl Home {
         } else {
             head.clone()
         };
-        let later = self
-            .later("home-later", r.id.clone(), name, None, cx)
-            .into_any_element();
-        let act = self.setup.update(cx, |s, cx| s.act_el(r, Some(later), c, cx));
+        let later = self.later("home-later", r.id.clone(), name, Vec::new(), None, cx);
+        let act = self.setup.update(cx, |s, cx| s.act_el(r, later, c, cx));
         words(head, line, c).child(act.pt(tokens::SPACE_12))
     }
 
@@ -358,8 +436,7 @@ impl Home {
         } else {
             format!("{} waits for you", call.title)
         };
-        let later = self.later("home-later", k.to_owned(), call.title.clone(), None, cx);
-        let later = later.into_any_element();
+        let later = self.later("home-later", k.to_owned(), call.title.clone(), Vec::new(), None, cx);
         let answer = |id: &'static str, label: &str, look, line: String, msg: ClientMessage, cx: &mut Context<Self>| {
             let call = call.clone();
             press(id, label.to_owned(), look, rests, c, cx, move |h, _, cx| {
@@ -377,7 +454,7 @@ impl Home {
                     Some(answer(name, option, look, answered_line([option.as_str()]), msg, cx))
                 };
                 let (first, other) = (pick(0, "home-pick", Look::Filled), pick(1, "home-other", Look::Plain));
-                other.into_iter().chain([later]).chain(first).collect()
+                other.into_iter().chain(later).chain(first).collect()
             }
             Ask::Allow { id, title } => {
                 let mut decide = |allow: bool, name, label, look| {
@@ -393,14 +470,14 @@ impl Home {
                     decide(false, "home-deny", "Deny", Look::Plain),
                     decide(true, "home-allow", "Allow", Look::Filled),
                 );
-                vec![no, later, yes]
+                [Some(no), later, Some(yes)].into_iter().flatten().collect()
             }
             Ask::Open => {
                 let row = call.row.clone();
                 let open = press("home-chat", "Open chat", Look::Filled, rests, c, cx, move |h, _, cx| {
                     h.needs.update(cx, |n, cx| n.open(&row, cx));
                 });
-                vec![later, open]
+                later.into_iter().chain([open]).collect::<Vec<_>>()
             }
         };
         words(head, call.text.clone(), c)
@@ -438,7 +515,16 @@ impl Home {
     }
 
     fn ask(&self, r: &Row, rests: bool, c: &Colors, window: &mut Window, cx: &mut Context<Self>) -> Div {
-        let (head, line) = asks(who(r), people(r), &task_title(r), text(r, "text"));
+        let focus = focus_of(r).filter(|f| f.ask.is_some());
+        // The question itself, and why it matters now.
+        let (head, line) = match &focus {
+            Some(f) => {
+                let why = f.why.as_deref().map(sentence);
+                let line = why.unwrap_or_else(|| format!("{} asks.", who(r)));
+                (f.ask.clone().unwrap_or_default(), line)
+            }
+            None => asks(who(r), people(r), &task_title(r), text(r, "text")),
+        };
         let top = words(head, line, c);
         let mine = |x: &&Row| key(x) == key(r);
         if self.sending.as_ref().map(|s| &s.row).filter(mine).is_some() {
@@ -447,8 +533,8 @@ impl Home {
         if self.writing.as_ref().filter(mine).is_some() {
             return self.writing_el(top, c, window, cx);
         }
-        let later = self.later("home-later", String::new(), who(r).to_owned(), Some(r.clone()), cx);
-        let later = later.into_any_element();
+        let by = focus_of(r).and_then(|f| f.by);
+        let later = self.later("home-later", String::new(), who(r).to_owned(), vec![r.clone()], by, cx);
         let row = r.clone();
         let write = |label: &'static str, look, cx: &mut Context<Self>| {
             let row = row.clone();
@@ -464,7 +550,7 @@ impl Home {
                     cx.emit(OpenTask(row.clone()));
                 })
             };
-            return top.child(foot([later, main]));
+            return top.child(foot(later.into_iter().chain([main])));
         };
         let decide = you_decide(r);
         let (edit, send) = if decide {
@@ -478,17 +564,15 @@ impl Home {
             h.send(row.clone(), body.clone(), cx);
         });
         let label = if decide {
-            "Suggested reply, you decide"
+            "Suggested reply, you decide".to_owned()
+        } else if focus.is_some() {
+            format!("Your reply to {}", who(r))
         } else {
-            "Your reply"
+            "Your reply".to_owned()
         };
-        let buttons = if decide {
-            [later, send, edit]
-        } else {
-            [later, edit, send]
-        };
+        let main = if decide { [send, edit] } else { [edit, send] };
         top.child(reply_card(label, c).child(shown(&draft)))
-            .child(foot(buttons))
+            .child(foot(later.into_iter().chain(main)))
     }
 
     fn writing_el(&self, top: Div, c: &Colors, _: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -517,7 +601,7 @@ impl Home {
                 top.child(small(line, c.fg_muted).pt(tokens::SPACE_12))
                     .child(foot([undo]))
             }
-            Stage::Goes => top.child(small("Sending", c.fg_muted).pt(tokens::SPACE_12)),
+            Stage::Goes | Stage::Sent => top.child(small("Sending", c.fg_muted).pt(tokens::SPACE_12)),
             Stage::Failed(why) => {
                 let (row, body, wrote) = (r.clone(), s.text.clone(), r.clone());
                 let edit = press(
@@ -560,8 +644,7 @@ impl Home {
         } else {
             format!("Mordin found this task in {}.", from.replace(" · ", " from "))
         };
-        let later = self.later("home-later", String::new(), title.clone(), Some(r.clone()), cx);
-        let later = later.into_any_element();
+        let later = self.later("home-later", String::new(), title.clone(), vec![r.clone()], None, cx);
         let (no, yes) = (r.clone(), r.clone());
         let no = press(
             "home-not-mine",
@@ -577,27 +660,31 @@ impl Home {
         let yes = press("home-add", "Add", Look::Filled, rests, c, cx, move |h, _, cx| {
             h.act(actions::accept(&yes), cx);
         });
-        words(title, line, c).child(foot([no, later, yes]))
+        words(title, line, c).child(foot([Some(no), later, Some(yes)].into_iter().flatten()))
     }
 
-    // Later with its times. `row` is put off on every device; the rest, by its key, only here.
-    fn later(
+    // Later with its times. `rows` are put off on every device; the rest, by its key, only here. None too close to
+    // `by`, when the answer is needed.
+    pub(super) fn later(
         &self,
         id: &'static str,
         k: String,
         name: String,
-        row: Option<Row>,
+        rows: Vec<Row>,
+        by: Option<i64>,
         cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
+    ) -> Option<AnyElement> {
         let home = cx.weak_entity();
-        let entries = later(now_ms()).into_iter().map(|(label, at)| {
-            let (home, k, name, row) = (home.clone(), k.clone(), name.clone(), row.clone());
+        let times = later(now_ms(), by);
+        let some = !times.is_empty();
+        let entries = times.into_iter().map(|(label, at)| {
+            let (home, k, name, rows) = (home.clone(), k.clone(), name.clone(), rows.clone());
             Entry::new(label, "", move |_, cx| {
-                let _ = home.update(cx, |h, cx| h.put_off(&k, &name, row.as_ref(), at, cx));
+                let _ = home.update(cx, |h, cx| h.put_off(&k, &name, &rows, (at, by), cx));
             })
             .note(clock(at))
         });
-        menu::choices(id, "Later", entries.collect())
+        some.then(|| menu::choices(id, "Later", entries.collect()).into_any_element())
     }
 }
 
@@ -611,11 +698,11 @@ fn lower(text: &str) -> String {
     first.map_or_else(String::new, |f| f + c.as_str())
 }
 
-fn small(text: impl Into<SharedString>, color: Hsla) -> Div {
+pub fn small(text: impl Into<SharedString>, color: Hsla) -> Div {
     div().text_size(tokens::TEXT_SMALL).text_color(color).child(text.into())
 }
 
-fn words(head: impl Into<SharedString>, line: impl Into<SharedString>, c: &Colors) -> Div {
+pub fn words(head: impl Into<SharedString>, line: impl Into<SharedString>, c: &Colors) -> Div {
     let line: SharedString = line.into();
     let line = (!line.is_empty()).then(|| {
         div()
@@ -631,7 +718,7 @@ fn words(head: impl Into<SharedString>, line: impl Into<SharedString>, c: &Color
         .children(line)
 }
 
-fn reply_card(label: &'static str, c: &Colors) -> Div {
+pub fn reply_card(label: impl Into<SharedString>, c: &Colors) -> Div {
     kit::card(c)
         .mt(px(14.))
         .px(tokens::SPACE_16)
@@ -640,7 +727,7 @@ fn reply_card(label: &'static str, c: &Colors) -> Div {
         .child(small(label, c.fg_muted))
 }
 
-fn shown(reply: &str) -> Stateful<Div> {
+pub fn shown(reply: &str) -> Stateful<Div> {
     div()
         .id("home-reply")
         .max_h(REPLY_H)
@@ -648,7 +735,7 @@ fn shown(reply: &str) -> Stateful<Div> {
         .child(reply.to_owned())
 }
 
-fn foot(buttons: impl IntoIterator<Item = AnyElement>) -> Div {
+pub fn foot(buttons: impl IntoIterator<Item = AnyElement>) -> Div {
     div()
         .flex()
         .flex_wrap()
@@ -658,7 +745,7 @@ fn foot(buttons: impl IntoIterator<Item = AnyElement>) -> Div {
         .children(buttons)
 }
 
-fn press(
+pub fn press(
     id: &'static str,
     label: impl Into<SharedString>,
     look: Look,
@@ -671,6 +758,7 @@ fn press(
         Look::Plain => kit::quiet_button(id, label, c),
         Look::Outlined => kit::button(id, label, c),
         Look::Filled => kit::primary(id, label, "", c),
+        Look::Danger => kit::button(id, label, c).text_color(c.err),
     };
     let ring = c.focus;
     let button = button

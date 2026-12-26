@@ -79,7 +79,7 @@ picks up what a restart cut off. Each profile answers one question at a time, th
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `question`, `task` for a task card, whose task is `item_id`, or `job`, `routine` and `routine_run`, see below; a kind Mordin does not know is left alone |
+| `kind` | `question`, `task` for a task card, whose task is `item_id`, or `job`, `routine`, `routine_run` and `tell`, see below; a kind Mordin does not know is left alone |
 | `state` | `asked` and `stopped` from the phone, `answering`, `done` and `failed` from Mordin |
 | `step` | What Mordin is doing while it answers, such as "Looking in your meetings…" |
 | `answer`, `sources` | The answer, and a JSON list of up to 3 `{type, id, title, url}`; `type` is `task`, `meeting`, `page`, `link` or `finance` |
@@ -99,7 +99,8 @@ picks up what a restart cut off. Each profile answers one question at a time, th
 - No tool reaches Finance. A question about my own money, such as "my portfolio" or "how much did I spend", gets a link to
   Finance without a run (`aboutMoney` in `thread/prompt.ts`), and the prompt refuses the ones that rule misses.
 - A source shows only when its row exists in the profile or its link stood in a tool result.
-- Rows older than 90 days are emptied and deleted.
+- `list` with `what_waits` gives everything open and when it comes up, for "what else waits?".
+- Rows older than 90 days are emptied and deleted, but what you told Mordin stays until you take it back.
 
 ### Longer jobs and routines
 
@@ -111,6 +112,7 @@ row then changes its `kind`. An app that does not know the new kind skips the ro
 | `job` | `asked`, `answering`, `waiting`, `done`, `failed`, `stopped` | `step` has `title`, `steps` (`{text, done}`), `now`, `ask` (`{text, choices}`), `said` (answered questions), `session` (`{title, prompt}`), `started_at` and `ended_at`. `answer` and `sources` have the result, whose first paragraph is the outcome |
 | `routine` | `proposed`, `started`, `stopped`, `failed` | `step` has `name`, `prompt`, `schedule`, `when` (the time in words, null for a cron line), `quiet` and `tells`. `item_id` is the saved routine |
 | `routine_run` | `done`, `failed`, `asked`, `answering`, `stopped` | `text` is the name of the routine, `item_id` its id, `at` the time of the run, `answer` what it found, `error` why it failed |
+| `tell` | `done`, `undone`, `stopped`, `replaced` | `step` has `about`, `when` (in words), `after` (HH:MM or null), `never` and `replaces` (the row it changes). `answer` says how Mordin understood it. See What comes up when |
 
 - A job runs beside the questions, one at a time per profile, with the account, limits and reading tools of an answer. It has 20 minutes
   of running time; waiting for you does not count. Its own tools only change its card: `show_steps`, `ask_me` and `offer_session`.
@@ -126,6 +128,22 @@ row then changes its `kind`. An app that does not know the new kind skips the ro
 - A scheduled routine that found something or failed has one `routine_run` row, `routine:<job id>`, which its next runs update. With Only push
   when it found something on, a `NOTHING NEW` run makes no row and only clears a failure. A run that starts a coding session shows
   only when it failed. Try again writes `asked`, which makes the routine due now.
+
+### What comes up when
+
+`focus/` decides when each open ask and task to confirm comes up. The apps read it from two columns of `items`:
+
+| Column | JSON |
+| --- | --- |
+| `focus` | `at` (when it comes up), `why`, `ask` (the question in one line), `by` (when the answer is needed), `told` (the `tell` row it follows) and `judged` |
+| `same_ask` | `key`, `name`, `ask`, `reply` and `more` (1 when the person asks for something else too), for people who can get one reply. `{"alone":1}` is written by an app for somebody left out of that reply |
+
+- A Haiku pass (`focus/judge.ts`) looks at new asks after each Slack and mail scan, before the pushes go, and at the rest each minute.
+  What is held is looked at again each morning from 06:00. When the model fails nothing is held: urgent asks come up at once, the rest an
+  hour after they came in.
+- What you told Mordin (`focus/tell.ts`) goes before what the model thinks. "Never" is a time in the year 2100.
+- A push waits until its ask comes up, and one that never does gets none (`slack/hold.ts`).
+- Undo in the thread writes `undone`, which brings back the row it replaced. Remove writes `stopped`. What waited for it then comes up at once.
 
 ### Changing a draft and sending a mail reply
 

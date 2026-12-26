@@ -18,9 +18,13 @@ import no.pradhan.agentview.nativeapp.codex.overview.Waiting
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
 import no.pradhan.agentview.nativeapp.codex.overview.comingMeetings
 import no.pradhan.agentview.nativeapp.codex.overview.firstOf
+import no.pradhan.agentview.nativeapp.codex.overview.focusOf
 import no.pradhan.agentview.nativeapp.codex.overview.homeNeeds
+import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.overview.taskKey
 import no.pradhan.agentview.nativeapp.codex.replyPlace
+import no.pradhan.agentview.nativeapp.codex.same.SameRows
+import no.pradhan.agentview.nativeapp.codex.same.sameRows
 import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
 import no.pradhan.agentview.nativeapp.codex.setup.button
 import no.pradhan.agentview.nativeapp.codex.setup.fixLabel
@@ -63,6 +67,11 @@ sealed interface Card {
         override val key get() = need.key
     }
 
+    // Several people who get one reply.
+    data class Same(val rows: SameRows) : Card {
+        override val key get() = rows.key
+    }
+
     // A meeting whose summary is ready, with the actions for you. Those Mordin was sure of are tasks already.
     data class After(val row: Row, val actions: List<Row>) : Card {
         override val key get() = "after:${row.key}"
@@ -91,12 +100,7 @@ class Around(
     val away: Map<String, Long> = emptyMap()
 )
 
-// card is null when nothing needs you; more is how many wait behind it.
-class Front(val card: Card?, val more: Int)
-
-// The keys of what a card shows.
-private fun listedIn(card: Card?) =
-    if (card is Card.After) card.toAdd.map { taskKey(it.key) } else listOfNotNull(card?.key)
+private fun listedIn(card: Card.After) = card.toAdd.map { taskKey(it.key) }
 
 private fun unsureOf(items: List<Row>, profile: String?, now: Long) = items.filter {
     !it.deleted && canMarkNotDone(it) && matchesProfile(profile, it) && (it.snoozedUntil ?: 0L) <= now
@@ -108,24 +112,34 @@ private fun kindOf(n: Need.Home) = when (n) {
     is Need.Confirm -> NeedKind.Confirm
 }
 
+private fun waiterOf(n: Need.Home, same: List<SameRows>): Waiter {
+    val row = (n as? Need.Ask)?.row ?: return Waiter(n.key, kindOf(n), n.at)
+    val follows = same.firstOrNull { s -> s.more.any { it.key == row.key } }?.key
+    return Waiter(n.key, kindOf(n), n.at, focusOf(row)?.by, follows)
+}
+
 // Each card with its place among what waits.
 private fun waitersOf(
     needs: List<Need.Home>,
     after: List<Card.After>,
     unsure: List<Row>,
+    same: List<SameRows>,
     writing: String?
 ): List<Pair<Card, Waiter>> {
-    val listed = after.flatMap(::listedIn)
+    // The request that is written on keeps its own card.
+    val together = same.filter { s -> s.send.none { taskKey(it.key) == writing } }
+    val listed = after.flatMap(::listedIn) + together.flatMap { s -> s.send.map { taskKey(it.key) } }
     val maybe = unsure.map(Card::Unsure).associateBy { it.key }
     // An ask it is unsure about keeps the place of the ask.
     val asked = needs.map { n ->
-        (maybe[n.key].takeIf { n.key != writing } ?: Card.Waits(n)) to Waiter(n.key, kindOf(n), n.at)
+        (maybe[n.key].takeIf { n.key != writing } ?: Card.Waits(n)) to waiterOf(n, together)
     }
     val more = (maybe - needs.map { it.key }.toSet()).values
         .map { it to Waiter(it.key, NeedKind.Unsure, it.row.madeAt) }
     // The one that ended first is the first.
     val over = after.map { it to Waiter(it.key, NeedKind.After, -(it.row.endsAt ?: it.row.startsAt ?: 0L)) }
-    return over + (asked + more).filter { it.second.key !in listed }
+    val groups = together.map { Card.Same(it) to Waiter(it.key, NeedKind.Drafted, it.at, it.by) }
+    return over + groups + (asked + more).filter { it.second.key !in listed }
 }
 
 // joined: the meetings whose Join was tapped, so the next card took their place. said: the ones that are over and that
@@ -138,11 +152,17 @@ fun frontOf(
     writing: String? = null,
     said: Set<String> = emptySet(),
     around: Around = Around()
-): Front {
+): Card? {
     val near = comingMeetings(rows.meetings, profile, now).filterNot(::allDay)
         .map { Card.Meeting(it, joined = it.key in joined) }
     val needs = homeNeeds(rows.chats, rows.items, profile, now).filter { (around.away[it.key] ?: 0L) <= now }
-    val waits = waitersOf(needs, afterCards(rows, profile, now, said), unsureOf(rows.items, profile, now), writing)
+    val up = needs.map { it.key }.toSet()
+    // It comes up with the first of its requests.
+    val same = sameRows(rows.items.filter { matchesProfile(profile, it) }, now).filter { s ->
+        s.send.any { taskKey(it.key) in up }
+    }
+    val after = afterCards(rows, profile, now, said)
+    val waits = waitersOf(needs, after, unsureOf(rows.items, profile, now), same, writing)
     val order = firstOf(
         Waiting(
             around.offline != null,
@@ -157,9 +177,7 @@ fun frontOf(
     val cards = near + waits.map { it.first } + around.broken +
         listOfNotNull(around.offline, around.full?.let(Card::Full))
     val card = (listOfNotNull(writing) + order).firstNotNullOfOrNull { key -> cards.firstOrNull { it.key == key } }
-    val listed = listedIn(card)
-    val more = if (card is Card.Offline) 0 else needs.count { it.key !in listed }
-    return Front(if (card is Card.Meeting) card.copy(before = beforeLines(card.row, rows, now)) else card, more)
+    return if (card is Card.Meeting) card.copy(before = beforeLines(card.row, rows, now)) else card
 }
 
 private fun Card.Meeting.asMeet(): Meet {
@@ -189,6 +207,7 @@ enum class Press(val label: String) {
     AskFirst("Ask first"),
     Undo("Undo"),
     Write("Write a reply"),
+    ReadReply("Read the reply"),
     OpenTask("Open task"),
     Deny("Deny"),
     Allow("Allow"),
@@ -220,6 +239,7 @@ fun buttonsOf(
     is Card.Meeting -> meetingButtons(card)
     is Card.After -> afterButtons(card.toAdd.size)
     is Card.Unsure -> listOf(Press.NotDone, Press.Done)
+    is Card.Same -> listOf(Press.Later, Press.ReadReply)
     is Card.Waits -> waitsButtons(card.need, readOnly, editing, asks)
 }
 
@@ -265,6 +285,13 @@ private fun askButtons(n: Need.Ask, editing: Boolean, asks: Boolean): List<Press
         replyPlace(n.row) == ReplyPlace.None -> listOf(Press.Later, Press.OpenTask)
         else -> listOf(Press.Later, Press.Write)
     }
+}
+
+// Whose answer has a time by which it is needed, and that time.
+fun neededBy(card: Card): Pair<String, Long>? = when (card) {
+    is Card.Same -> card.rows.by?.let { "Somebody" to it }
+    is Card.Waits -> (card.need as? Need.Ask)?.row?.let { r -> focusOf(r)?.by?.let { shortPerson(r) to it } }
+    else -> null
 }
 
 // None of these is what you most likely want.

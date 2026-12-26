@@ -12,13 +12,17 @@ import no.pradhan.agentview.nativeapp.codex.overview.FullAccounts
 import no.pradhan.agentview.nativeapp.codex.overview.HomeDay
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.askPerson
+import no.pradhan.agentview.nativeapp.codex.overview.askPlace
 import no.pradhan.agentview.nativeapp.codex.overview.askWords
+import no.pradhan.agentview.nativeapp.codex.overview.focusOf
 import no.pradhan.agentview.nativeapp.codex.overview.isCalendar
 import no.pradhan.agentview.nativeapp.codex.overview.joined
 import no.pradhan.agentview.nativeapp.codex.overview.needTitle
 import no.pradhan.agentview.nativeapp.codex.overview.originOf
 import no.pradhan.agentview.nativeapp.codex.overview.sentence
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
+import no.pradhan.agentview.nativeapp.codex.same.SameRows
+import no.pradhan.agentview.nativeapp.codex.same.countWord
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -40,7 +44,8 @@ fun sentenceOf(card: Card, now: Long, titles: (String) -> String?): String? = wh
     is Card.Broken -> brokenSentence(card, now)
     is Card.Meeting -> meetingSentence(card, now)
     is Card.After -> afterSentence(card.row)
-    is Card.Unsure -> null
+    is Card.Unsure -> maybeDone(card.row.tags, card.row.text)?.reason?.ifEmpty { null }?.let(::sentence)
+    is Card.Same -> sameSentence(card.rows)
     is Card.Waits -> when (val n = card.need) {
         is Need.Chat -> chatSentence(n.chat)
         is Need.Ask -> askSentence(n)
@@ -110,17 +115,22 @@ private fun afterSentence(m: Row): String {
     return "${meetingTitle(m)} is done." + if (decided.isEmpty()) "" else " You decided: $decided"
 }
 
+// "Four people ask the same. The posters are printed from them today."
+private fun sameSentence(rows: SameRows) =
+    listOfNotNull("${rows.group.count} people ask the same.", rows.why?.let(::sentence)).joinToString(" ")
+
+// Why it matters now, when the question itself is on the card.
 private fun askSentence(n: Need.Ask): String {
+    val focus = focusOf(n.row)?.takeIf { it.ask != null }
+    if (focus != null) return focus.why?.let(::sentence) ?: "${shortPerson(n.row)} asks."
     val (head, line) = askWords(shortPerson(n.row), askPerson(n.row), needTitle(n), n.row.text.orEmpty())
     return "$head. $line".trim()
 }
 
-private val COUNTS = listOf("One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten")
-
 private fun lateLine(n: Int) = when (n) {
     0 -> null
     1 -> "One task is late."
-    else -> "${COUNTS.getOrNull(n - 1) ?: "$n"} tasks are late."
+    else -> "${countWord(n)} tasks are late."
 }
 
 // Said when there is no card: "Nothing needs you now. Two tasks are late. Rollout review starts at 10:30." back is what
@@ -134,20 +144,13 @@ fun quietLine(day: HomeDay, now: Long, back: String? = null, title: (String) -> 
     return listOfNotNull(back, NOTHING, lateLine(day.late.size), starts).joinToString(" ")
 }
 
-// The line under a card, which opens Go through.
-fun moreLine(more: Int): String? = when (more) {
-    0 -> null
-    1 -> "1 more needs you"
-    else -> "$more more need you"
-}
-
 // The time over the card is when it first came up; the day is said when the last message does not say it.
 fun cardWhen(at: Long, last: Long?, now: Long): String =
     if (last != null && sameDay(last, now) && sameDay(at, now)) clock(at) else dayLine(at, now)
 
 // A card's title, the muted line under it and its text; null when the sentence says it all. The text of a reply is not
-// here: it is the draft.
-data class CardWords(val title: String, val line: String, val text: String? = null)
+// here: it is the draft, which reply names when the title is the question.
+data class CardWords(val title: String, val line: String, val text: String? = null, val reply: String? = null)
 
 fun cardWords(card: Card, now: Long, readOnly: Boolean, titles: (String) -> String?): CardWords? = when (card) {
     is Card.Offline, is Card.Full, is Card.Broken -> null
@@ -155,8 +158,9 @@ fun cardWords(card: Card, now: Long, readOnly: Boolean, titles: (String) -> Stri
     is Card.After -> CardWords(afterTitle(card), "From the meeting notes")
     is Card.Unsure -> CardWords(
         "Is this done?",
-        joined(taskTitle(card.row), maybeDone(card.row.tags, card.row.text)?.reason)
+        "Your task ${taskTitle(card.row)}"
     )
+    is Card.Same -> CardWords(card.rows.group.same.ask, card.rows.group.people)
     is Card.Waits -> {
         val n = card.need
         val ago = agoShort(n.at, now, " ago")
@@ -164,13 +168,28 @@ fun cardWords(card: Card, now: Long, readOnly: Boolean, titles: (String) -> Stri
             is Need.Chat -> n.chat.rowAsk(readOnly)?.let {
                 CardWords(needTitle(n), joined(folderName(n.chat.cwd), ago), "${it.title}\n${it.subject}".trim())
             }
-            // Its draft assumes what you would decide.
-            is Need.Ask -> {
-                val guess = n.drafted && decides(n.row)
-                CardWords(if (guess) "Suggested reply, you decide" else "Your reply", "")
-            }
+            is Need.Ask -> askCard(n)
             is Need.Confirm -> CardWords(needTitle(n), joined(originOf(n.row, titles), ago), messageOf(n.row))
         }
+    }
+}
+
+// Its draft assumes what you would decide.
+private fun askCard(n: Need.Ask): CardWords {
+    val guess = n.drafted && decides(n.row)
+    val label = if (guess) "Suggested reply, you decide" else "Your reply"
+    val ask = focusOf(n.row)?.ask ?: return CardWords(label, "")
+    val to = if (guess) label else "Your reply to ${shortPerson(n.row)}"
+    return CardWords(ask, whereLine(n.row), reply = to)
+}
+
+// "Ada in #rollout", "Grace, direct message".
+private fun whereLine(r: Row): String {
+    val place = askPlace(r)
+    return shortPerson(r) + when (place) {
+        "" -> ""
+        "DM" -> ", direct message"
+        else -> " in $place"
     }
 }
 

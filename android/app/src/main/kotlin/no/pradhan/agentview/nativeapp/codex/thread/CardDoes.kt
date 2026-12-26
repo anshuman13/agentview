@@ -19,6 +19,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.joinLink
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.WAITS_ROUTE
+import no.pradhan.agentview.nativeapp.codex.overview.hourWord
 import no.pradhan.agentview.nativeapp.codex.overview.isCalendar
 import no.pradhan.agentview.nativeapp.codex.overview.needTitle
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
@@ -34,7 +35,6 @@ import no.pradhan.agentview.nativeapp.sessions.rowAsk
 interface CardOpens {
     fun open(to: Opens)
     fun chat(id: String)
-    fun goThrough()
     fun page(route: String)
     fun retry()
 }
@@ -55,6 +55,7 @@ class CardDoes(
         is Card.Offline, is Card.Full, is Card.Broken -> onTrouble(press)
         is Card.Meeting -> if (press == Press.OpenMeeting) openCard(card) else join(card.row)
         is Card.After -> onAfter(press, card, picked)
+        is Card.Same -> openCard(card)
         is Card.Unsure -> if (press == Press.Done) tasks.done(card.row) else tasks.notDone(card.row)
         is Card.Waits -> onNeed(press, card.need, reply)
     }
@@ -75,7 +76,10 @@ class CardDoes(
     fun putOff(card: Card, until: Long) {
         log.forget(card.key)
         val day = if (daysFrom(until, now()) == 0L) "" else "tomorrow "
-        val said = "${awayName(card)} comes back ${day}at ${clock(until)}"
+        val by = neededBy(card)?.second?.takeIf { it > until && daysFrom(it, now()) == 0L }
+        val before = by?.let { ", before ${hourWord(it)}" }.orEmpty()
+        val said = "${awayName(card)} comes back ${day}at ${clock(until)}$before"
+        if (card is Card.Same) return putOffAll(card.rows.all, until, said)
         val row = when (val n = (card as? Card.Waits)?.need) {
             is Need.Ask -> n.row
             is Need.Confirm -> n.row
@@ -86,8 +90,15 @@ class CardDoes(
         tasks.undoable(said) { log.back(card.key) }
     }
 
+    private fun putOffAll(rows: List<Row>, until: Long, said: String) {
+        val put = rows.filter { tasks.edit(it, mapOf("snoozed_until" to until)) }
+        if (put.isEmpty()) return
+        tasks.undoable(said) { put.forEach { tasks.edit(it, mapOf("snoozed_until" to it.snoozedUntil)) } }
+    }
+
     fun openCard(card: Card) = when (card) {
         is Card.Offline, is Card.Full, is Card.Broken -> Unit
+        is Card.Same -> opens.page(card.key)
         is Card.Meeting -> opens.open(Opens.Meeting(card.row))
         is Card.After -> opens.open(Opens.Meeting(card.row))
         is Card.Unsure -> opens.open(Opens.Task(card.row))
@@ -171,6 +182,7 @@ class CardDoes(
 }
 
 private fun awayName(card: Card): String = when (card) {
+    is Card.Same -> card.rows.group.same.name
     is Card.Broken -> if (isCalendar(card.row.id)) "The calendar" else card.row.text.substringBefore(": ")
     is Card.Waits -> when (val n = card.need) {
         is Need.Chat -> chatName(n.chat)

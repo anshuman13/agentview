@@ -127,10 +127,7 @@ impl Note {
             if let Some(back) = back {
                 return back(cx);
             }
-            hub.update(cx, |h, cx| {
-                let back = still_there(changes, |t| h.rows(t));
-                h.edit_rows(back.into_iter().map(|c| (c.table, c.row, c.undo)).collect(), cx);
-            });
+            hub.update(cx, |h, cx| h.take_back(changes, cx));
         }
     }
 
@@ -159,6 +156,11 @@ impl Note {
 }
 
 impl Hub {
+    pub fn take_back(&mut self, changes: Vec<Change>, cx: &mut Context<Self>) {
+        let back = still_there(changes, |t| self.rows(t));
+        self.edit_rows(back.into_iter().map(|c| (c.table, c.row, c.undo)).collect(), cx);
+    }
+
     pub fn apply(&mut self, changes: &[Change], cx: &mut Context<Self>) {
         let edits = changes.iter().map(|c| (c.table, c.row.clone(), c.patch.clone()));
         self.edit_rows(edits.collect(), cx);

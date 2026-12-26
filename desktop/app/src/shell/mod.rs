@@ -1063,6 +1063,10 @@ impl Shell {
                         s.tasks.update(cx, |t, cx| t.open_add(window, cx))
                     });
                 }
+                "told" => {
+                    self.sidebar.update(cx, |s, cx| s.open_page(Page::Home, cx));
+                    self.home.update(cx, |h, cx| h.show_told(window, cx));
+                }
                 "back" => _ = self.travel(true, window, cx),
                 "forward" => _ = self.travel(false, window, cx),
                 _ => {}

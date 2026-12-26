@@ -79,6 +79,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
+import no.pradhan.agentview.nativeapp.codex.same.SAME_ROUTE
+import no.pradhan.agentview.nativeapp.codex.same.SamePage
 import no.pradhan.agentview.nativeapp.codex.search.SearchLinks
 import no.pradhan.agentview.nativeapp.codex.search.SearchMemory
 import no.pradhan.agentview.nativeapp.codex.search.SearchPage
@@ -112,6 +114,8 @@ import no.pradhan.agentview.nativeapp.codex.thread.answerCard
 import no.pradhan.agentview.nativeapp.codex.thread.pickCard
 import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
 import no.pradhan.agentview.nativeapp.codex.thread.syncEvery
+import no.pradhan.agentview.nativeapp.codex.told.TOLD_ROUTE
+import no.pradhan.agentview.nativeapp.codex.told.ToldPage
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
@@ -339,7 +343,8 @@ private fun loadingText(nav: CodexNav) = when {
 }
 
 // Go through and the pages that have a name of their own.
-private val OWN_HEADER = listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE)
+private val OWN_HEADER =
+    listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE, SAME_ROUTE, TOLD_ROUTE)
 
 private fun goesThrough(route: String?) = route == GO_THROUGH || route == GO_PEOPLE
 
@@ -496,13 +501,12 @@ private fun opensOf(hub: Hub, nav: CodexNav, browse: (String) -> Unit) = object 
         is Opens.Page -> nav.push("wiki:${to.row.key}")
         is Opens.Link -> browse(to.url)
         Opens.Finance -> hub.link.value = DeepLink(page = "finance")
+        Opens.Told -> nav.push(TOLD_ROUTE)
     }
 
     override fun chat(id: String) {
         hub.link.value = DeepLink(chat = id)
     }
-
-    override fun goThrough() = nav.push(GO_THROUGH)
 
     override fun page(route: String) = nav.push(route)
 
@@ -552,7 +556,7 @@ private fun MordinPage(
     val links = BriefLinks(
         opens::open,
         { leave { nav.adding = true } },
-        { leave(opens::goThrough) },
+        { leave { nav.push(GO_THROUGH) } },
         { leave {} }
     )
     BriefSheet(hub, st, profile, now, day, links)
@@ -570,12 +574,14 @@ private fun ExtraPage(
     ops: CodexOps
 ) {
     val extra = nav.extra ?: return
-    when (extra) {
-        in DAY_ROUTES -> {
+    when {
+        extra.startsWith(SAME_ROUTE) -> SamePage(hub, st, extra, ops.replies, nav.pop)
+        extra.startsWith(TOLD_ROUTE) -> ToldPage(hub, st, profile, extra, nav.push, nav.pop)
+        extra in DAY_ROUTES -> {
             val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop)
             DayPages(extra, st, profile, now, actions, links)
         }
-        MEETINGS.root -> {
+        extra == MEETINGS.root -> {
             val start = MeetingStart({ takeNotes(hub, nav, profile, now) }, nav.onRefresh)
             MeetingsListPage(hub, st, profile, now, meetingRoutes(nav.push), start)
         }

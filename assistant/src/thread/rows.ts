@@ -83,11 +83,11 @@ export function history(db: Database, row: Question, now: number): Exchange[] {
   return kept;
 }
 
-// Rows stay behind as empty tombstones, so the phone hears of the delete.
+// What I told Mordin stays until I take it back. Rows stay behind as empty tombstones, so the phone hears of the delete.
 export function pruneThread(db: Database, now: number) {
   const old = stmt(
     db,
-    'SELECT id, profile FROM thread WHERE COALESCE(at, updated_at) < ? AND (deleted = 0 OR text IS NOT NULL OR answer IS NOT NULL)',
+    "SELECT id, profile FROM thread WHERE COALESCE(at, updated_at) < ? AND (kind != 'tell' OR state = 'stopped') AND (deleted = 0 OR text IS NOT NULL OR answer IS NOT NULL)",
   ).all(now - KEEP_DAYS * DAY) as { id: string; profile: Profile }[];
   for (const r of old) saveRow(db, r, { text: null, answer: null, sources: null, step: null, error: null }, now, true);
 }

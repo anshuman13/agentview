@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.thread
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.closedByCodex
 import no.pradhan.agentview.nativeapp.codex.closedMeta
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayEnd
@@ -11,7 +10,6 @@ import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.dueText
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingSays
-import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overview.MorningRow
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
 import no.pradhan.agentview.nativeapp.codex.overview.hasTime
@@ -23,7 +21,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.originOf
 import no.pradhan.agentview.nativeapp.codex.overview.parseMorningRows
 import no.pradhan.agentview.nativeapp.codex.overview.stepsLine
 import no.pradhan.agentview.nativeapp.codex.rowProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.Instant
@@ -74,25 +71,6 @@ fun briefWhen(briefs: List<Row>): String? {
     val at = briefs.mapNotNull { it.long("to_at") }.maxOrNull() ?: return null
     return "${LONG_DAY.format(Instant.ofEpochMilli(at).atZone(codexZone))} · ${clock(at)}"
 }
-
-// A task Mordin closed, with the proof it found.
-data class ClosedTask(val row: Row, val proof: String?, val url: String?)
-
-// The tasks closed since the brief before. One that was opened again is left out, also when it was closed once more
-// since: a later brief says that.
-fun closedTasks(briefs: List<Row>, items: List<Row>): List<ClosedTask> {
-    val byKey = items.filterNot { it.deleted }.associateBy { it.key }
-    return briefs.flatMap { b ->
-        val until = b.long("to_at") ?: Long.MAX_VALUE
-        rowsOf(b).filter { it.section == "closed" }.mapNotNull { byKey["${b.profile}:${it.item}"] }
-            .filter { (it.times["status"] ?: 0L) <= until }
-    }.mapNotNull { r ->
-        val by = closedByCodex(r.tags, r.text)?.takeIf { isClosed(r) } ?: return@mapNotNull null
-        ClosedTask(r, by.reason.ifEmpty { null }, safeHref(by.url))
-    }
-}
-
-fun closedSentence(n: Int) = "I closed ${plural(n, "task")} that ${if (n == 1) "was" else "were"} already done."
 
 // What you noted for yourself the evening before.
 fun briefNote(briefs: List<Row>): String? = briefs.flatMap(::rowsOf).filter { it.section == "note" }

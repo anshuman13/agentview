@@ -13,6 +13,7 @@ import { Proof, TRUE_MAIL, truthful } from '../slack/truth.js';
 import { HUB_URL, pushHours, run } from '../slack/slack.js';
 import { voiceLines } from '../slack/voice.js';
 import { PROFILE, Solution, expireSuggested, saidId, solutionsJson, webUrl } from '../slack/slackSave.js';
+import { judgeNew } from '../focus/judge.js';
 import { seenItems } from '../core/seen.js';
 import { runScan, startScan } from '../core/scan.js';
 import { applyChanges, type Change } from '../core/sync.js';
@@ -339,6 +340,11 @@ async function pushUrgent(
   urgent: Awaited<ReturnType<typeof scanGmail>>['urgent'],
   now = Date.now(),
 ) {
+  await judgeNew(
+    db,
+    PROFILE,
+    urgent.map((a) => a.id),
+  );
   await pushQueued(db, 'gmail:unpushed', urgent, pushHours(c, now), (a) => {
     const accept = `http, Make task, ${HUB_URL}/gmail/accept?id=${encodeURIComponent(a.id)}, method=POST, clear=true`;
     return pushOrHold(

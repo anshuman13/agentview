@@ -1,18 +1,22 @@
 // The Home page over the hub copy: the one thing that needs you now with its buttons, and the next few rows of today under
 // it. All of today, the tasks without a time and what waits for a full account are pages of their own.
+mod after;
 mod brief;
 mod day;
 mod first;
 mod kept;
 mod list;
 mod rules;
+mod same;
 mod send;
 #[cfg(test)]
 mod tests;
 mod today;
+mod told;
 mod top;
 mod trouble;
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::time::Duration;
 
@@ -40,6 +44,7 @@ use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, local, now_ms};
 use kept::Kept;
+use same::Batch;
 use send::Sending;
 use today::{Today, propose, today};
 use trouble::Trouble;
@@ -81,10 +86,23 @@ enum View {
     Today,
     Any,
     Waits,
+    // One reply for several people.
+    Same,
+    // What you told Mordin, and one of them.
+    Told,
+    Rule,
 }
 
 impl View {
-    const ALL: [Self; 4] = [Self::Now, Self::Today, Self::Any, Self::Waits];
+    const ALL: [Self; 7] = [
+        Self::Now,
+        Self::Today,
+        Self::Any,
+        Self::Waits,
+        Self::Same,
+        Self::Told,
+        Self::Rule,
+    ];
 
     fn name(self) -> &'static str {
         match self {
@@ -92,6 +110,9 @@ impl View {
             Self::Today => "today",
             Self::Any => "any",
             Self::Waits => "waits",
+            Self::Same => "same",
+            Self::Told => "told",
+            Self::Rule => "rule",
         }
     }
 
@@ -99,6 +120,7 @@ impl View {
     fn out(self) -> Self {
         match self {
             Self::Any => Self::Today,
+            Self::Rule => Self::Told,
             _ => Self::Now,
         }
     }
@@ -123,6 +145,13 @@ pub struct Home {
     sending: Option<Sending>,
     // Asks whose reply is out and that the hub did not close yet.
     sent: Vec<String>,
+    // Replies that go to several people at once.
+    batches: Vec<Batch>,
+    // The key of what the page shows, for a page about one thing, and who was left out there.
+    open: String,
+    left: HashSet<String>,
+    // The actions of a finished meeting that were chosen, once Choose was clicked.
+    picked: Option<HashSet<String>>,
     rest: Rest,
     // The morning brief is open.
     reading: bool,
@@ -184,6 +213,10 @@ impl Home {
             writing: None,
             sending: None,
             sent: Vec::new(),
+            batches: Vec::new(),
+            open: String::new(),
+            left: HashSet::new(),
+            picked: None,
             rest: Rest::default(),
             reading: false,
             plan: None,
@@ -230,17 +263,21 @@ impl Home {
         self.act(deed, cx);
     }
 
-    // Takes the thing with `key` away until `at`. An ask or a task is put off on every device, the rest only here.
-    fn put_off(&mut self, k: &str, name: &str, row: Option<&Row>, at: i64, cx: &mut Context<Self>) {
+    // Takes the thing with `key` away until `at`. `rows`, the asks or the task it is about, are put off on every device,
+    // the rest only here. `by` is when the answer is needed.
+    fn put_off(&mut self, k: &str, name: &str, rows: &[Row], (at, by): (i64, Option<i64>), cx: &mut Context<Self>) {
         let now = now_ms();
         let day = if local(at).date() == local(now).date() {
             ""
         } else {
             "tomorrow "
         };
-        let said = format!("{name} comes back {day}at {}", clock(at));
-        if let Some(r) = row {
-            let changes = vec![Change::new("items", r, json!({ "snoozed_until": at }))];
+        let by = by.filter(|by| *by > at && local(*by).date() == local(now).date());
+        let before = by.map_or_else(String::new, |by| format!(", before {}", first::hour_word(by)));
+        let said = format!("{name} comes back {day}at {}{before}", clock(at));
+        if !rows.is_empty() {
+            let off = |r| Change::new("items", r, json!({ "snoozed_until": at }));
+            let changes = rows.iter().map(off).collect();
             return self.act(Deed { said, changes }, cx);
         }
         self.kept.away.insert(k.to_owned(), at);
@@ -316,6 +353,7 @@ impl Home {
     pub fn place(&self) -> Spot {
         let item: &[&str] = match self.view {
             View::Now => &[],
+            View::Same | View::Rule => &[self.view.name(), &self.open],
             view => &[view.name()],
         };
         Spot::new(item, Top::of(&self.scroll))
@@ -324,6 +362,9 @@ impl Home {
     pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
         let named = |v: &View| spot.parts().first().is_some_and(|name| v.name() == *name);
         self.view = View::ALL.into_iter().find(named).unwrap_or(View::Now);
+        if let Some(open) = spot.parts().get(1) {
+            self.open = (*open).to_owned();
+        }
         spot.top.put(&self.scroll);
         cx.notify();
         true
@@ -337,6 +378,8 @@ impl Home {
             "view": self.view.name(),
             "needs": order,
             "rows": rows.iter().map(|e| &e.key).collect::<Vec<_>>(),
+            "open": self.open,
+            "batches": self.batches_state(),
             "sending": self.sending.is_some(),
             "writing": self.writing.as_ref().map(|r| text(r, "id")),
             "reading": self.reading,
@@ -362,7 +405,11 @@ impl Home {
         }
         let (hover, strong, focus) = (c.card_hover, c.fg_strong, c.focus);
         let backs = over.into_iter().rev().flat_map(|v| {
-            let label = if v == View::Now { "Home" } else { "All of today" };
+            let label = match v {
+                View::Now => "Home",
+                View::Told => told::TITLE,
+                _ => "All of today",
+            };
             let back = div()
                 .id(("home-crumb", v as usize))
                 .debug_selector(|| format!("home-crumb-{}", v.name()))
@@ -395,6 +442,7 @@ impl Render for Home {
         if self.view == View::Waits && self.hub.read(cx).full(now).is_none() {
             self.view = View::Now;
         }
+        let mut end = None;
         let (name, body) = match self.view {
             View::Now => (
                 local(now).strftime("%A %-d %B").to_string(),
@@ -403,6 +451,13 @@ impl Render for Home {
             View::Today => ("All of today".into(), self.today_page(&t, now, cx)),
             View::Any => ("Any time today".into(), self.any_page(&t, now, cx)),
             View::Waits => self.waits_page(now, &c, cx),
+            View::Same => {
+                let (name, button, body) = self.same_page(now, &c, cx);
+                end = button;
+                (name, body)
+            }
+            View::Told => (told::TITLE.into(), self.told_page(&c, cx)),
+            View::Rule => self.rule_page(&c, cx),
         };
         let plan = (self.view == View::Today && !t.todo.is_empty()).then(|| {
             kit::button("plan-day", "Plan your day", &c).on_click(cx.listener(|h, _, _, cx| h.start_plan(cx)))
@@ -410,7 +465,8 @@ impl Render for Home {
         let head = kit::bar(&c)
             .gap(tokens::SPACE_8)
             .child(self.crumbs(name, &c, cx))
-            .children(plan);
+            .children(plan)
+            .children(end);
         let note = self.note.as_ref().map(|n| n.0.clone()).map(|n| {
             let close = kit::icon_button("home-note-close", "close", &c).on_click(cx.listener(|h, _, _, cx| {
                 h.note = None;

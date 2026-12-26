@@ -28,8 +28,7 @@ private const val CONFIRM_RANK = 3
 fun homeNeeds(chats: List<LiveChat>, items: List<Row>, profile: String?, now: Long): List<Need.Home> {
     val waiting = chats.filter { it.needsState() == ChatState.Needs }.map { Need.Chat(it) }
     val tasks = items.filter {
-        !it.deleted && fromPeople(it) && matchesProfile(profile, it) &&
-            (it.snoozedUntil ?: 0L) <= now
+        !it.deleted && fromPeople(it) && matchesProfile(profile, it) && comesUp(it, now) == null
     }.map(::needOf)
     return (waiting + tasks).sortedWith(
         compareBy<Need.Home> { rank(it) }.thenByDescending { it.at }.thenBy { it.key }

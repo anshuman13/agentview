@@ -159,11 +159,11 @@ class CardTest {
         assertEquals("The Slack scan failed. No answer.", said(Card.Broken(scan)))
         val around = Around(full = full, broken = listOf(Card.Broken(calendar)))
         val rows = listOf(HomeFixture.rollout)
-        assertEquals("full", front(rows, around = around).card?.key)
+        assertEquals("full", front(rows, around = around)?.key)
         val off = Around(Card.Offline("Studio", synced), full)
-        assertEquals("offline", front(rows, listOf(review), around = off).card?.key)
+        assertEquals("offline", front(rows, listOf(review), around = off)?.key)
         // What you write stays.
-        assertEquals("task:work:rollout", front(rows, writing = "task:work:rollout", around = off).card?.key)
+        assertEquals("task:work:rollout", front(rows, writing = "task:work:rollout", around = off)?.key)
     }
 
     @Test fun aChatOrConnectionIsPutOffOnThisPhoneWithUndo() = runTest {
@@ -171,13 +171,13 @@ class CardTest {
         val card = Card.Broken(calendar)
         d.does.putOff(card, at("17:00"))
         assertEquals("The calendar comes back at 17:00", d.notes.single().first)
-        fun top() = front(around = Around(broken = listOf(card), away = d.log.away)).card
+        fun top() = front(around = Around(broken = listOf(card), away = d.log.away))
         assertNull(top())
         d.notes.single().second!!()
         assertEquals(card, top())
         d.does.putOff(chat(checkout), at("08:00", 23))
         assertEquals("Gift card checkout comes back tomorrow at 08:00", d.notes.last().first)
-        assertNull(front(chats = listOf(checkout), around = Around(away = d.log.away)).card)
+        assertNull(front(chats = listOf(checkout), around = Around(away = d.log.away)))
     }
 
     @Test fun aChatHasItsAnswersOrOpenChat() {
@@ -204,22 +204,19 @@ class CardTest {
     @Test fun theMeetingComesFirstThenWhatNeedsYou() {
         val items = listOf(HomeFixture.badges, HomeFixture.room, HomeFixture.rollout)
         val all = front(items, listOf(review), listOf(HomeFixture.login))
-        assertEquals("meeting:work:review", all.card?.key)
-        assertEquals("4 more need you", moreLine(all.more))
+        assertEquals("meeting:work:review", all?.key)
         // Join was tapped, so the next card takes its place.
         val after = front(items, listOf(review), listOf(HomeFixture.login), joined = setOf(review.key))
-        assertEquals("chat:login", after.card?.key)
-        assertEquals("task:work:rollout", front(items).card?.key)
-        assertEquals("task:work:room", front(items - HomeFixture.rollout).card?.key)
-        assertEquals("1 more needs you", moreLine(front(items - HomeFixture.rollout).more))
-        assertNull(moreLine(front(listOf(HomeFixture.badges)).more))
+        assertEquals("chat:login", after?.key)
+        assertEquals("task:work:rollout", front(items)?.key)
+        assertEquals("task:work:room", front(items - HomeFixture.rollout)?.key)
     }
 
     @Test fun aMeetingWithALinkKeepsItsCardForTenMinutes() {
         fun card(late: Long, link: String? = MEET, joined: Set<String> = emptySet()) = front(
             meetings = listOf(meeting("m", "a", now - late, now + HOUR_MS, "calendar_url" to link)),
             joined = joined
-        ).card
+        )
         assertTrue(card(0) != null)
         assertTrue(card(10 * MINUTE_MS) != null)
         assertNull(card(11 * MINUTE_MS))
@@ -229,7 +226,7 @@ class CardTest {
     }
 
     @Test fun aMeetingIsTheCardInTheThirtyMinutesBeforeIt() {
-        fun card(start: Long, end: Long) = front(meetings = listOf(meeting("m", "a", start, end))).card
+        fun card(start: Long, end: Long) = front(meetings = listOf(meeting("m", "a", start, end)))
         assertTrue(card(now + 30 * MINUTE_MS, now + HOUR_MS) != null)
         assertNull(card(now + 31 * MINUTE_MS, now + HOUR_MS))
         assertTrue(card(now + 1, now + HOUR_MS) != null)
@@ -237,15 +234,14 @@ class CardTest {
         assertNull(card(now - HOUR_MS, now + 1))
         assertNull(card(now - HOUR_MS, now))
         assertNull(card(at("00:00"), at("00:00", 23)))
-        assertNull(front(meetings = listOf(review), profile = PERSONAL).card)
+        assertNull(front(meetings = listOf(review), profile = PERSONAL))
     }
 
     @Test fun aReplyBeingWrittenKeepsItsPlace() {
         val items = listOf(HomeFixture.rollout)
         val kept = front(items, chats = listOf(HomeFixture.login), writing = "task:work:rollout")
-        assertEquals("task:work:rollout", kept.card?.key)
-        assertEquals(1, kept.more)
-        assertEquals("chat:login", front(chats = listOf(HomeFixture.login), writing = "task:work:rollout").card?.key)
+        assertEquals("task:work:rollout", kept?.key)
+        assertEquals("chat:login", front(chats = listOf(HomeFixture.login), writing = "task:work:rollout")?.key)
     }
 
     @Test fun nothingLeftSaysWhatIsLateAndTheNextMeeting() {
@@ -310,7 +306,6 @@ class CardTest {
         private val opens = object : CardOpens {
             override fun open(to: Opens) { seen += "open" }
             override fun chat(id: String) { seen += "chat:$id" }
-            override fun goThrough() { seen += "go" }
             override fun page(route: String) { seen += "page:$route" }
             override fun retry() { seen += "retry" }
         }
@@ -341,7 +336,6 @@ class CardTest {
                 d.does.openCard(card)
                 d.does.press(press, card, ((card as? Card.Waits)?.need as? Need.Ask)?.let { d.reply(it.row) })
             }
-            d.does.opens.goThrough()
             advanceUntilIdle()
             assertEquals(press.name, emptyList<String>(), d.remote.calls)
         }
@@ -377,12 +371,12 @@ class CardTest {
         assertEquals("Ada comes back at 17:05", d.notes.last().first)
         assertEquals(at("17:05"), d.row(HomeFixture.rollout).snoozedUntil)
         assertEquals(now, d.log.firstSeen("task:work:rollout", now))
-        assertEquals("task:work:badges", front(d.store.state.value.items).card?.key)
+        assertEquals("task:work:badges", front(d.store.state.value.items)?.key)
         d.does.putOff(task(HomeFixture.badges), at("08:00", 23))
         assertEquals("suggested", d.row(HomeFixture.badges).status)
-        assertNull(front(d.store.state.value.items).card)
+        assertNull(front(d.store.state.value.items))
         d.notes.first().second!!()
-        assertEquals("task:work:rollout", front(d.store.state.value.items).card?.key)
+        assertEquals("task:work:rollout", front(d.store.state.value.items)?.key)
     }
 
     @Test fun theOtherButtonsDoWhatTheySay() = runTest {

@@ -78,7 +78,7 @@ internal class ReplyEdit(
         if (busy || text.isBlank() || !replies.allowed()) return
         val edited = desk.change.wasChanged(key) || text.trim() != row.draft.orEmpty().trim()
         clearError()
-        desk.wait.start(row) { done -> replies.send(row, text, edited, done) }
+        desk.wait.start(row) { done -> replies.send(row, text, edited, done = done) }
     }
 
     // Who to ask before this reply goes, null once asked or when the text no longer says that you will.

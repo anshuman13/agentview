@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
+import no.pradhan.agentview.nativeapp.codex.HOUR_MS
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
@@ -30,8 +31,8 @@ class HomeListsTest {
 
     @Test fun waitingChatsThenDraftedAsksThenAsksThenTasksToConfirm() {
         val items = listOf(
-            item("confirm-new", "a", "status" to "suggested"),
-            item("confirm-old", "b", "status" to "suggested", made = now - 5),
+            item("confirm-new", "a", "status" to "suggested", made = now - 2 * HOUR_MS),
+            item("confirm-old", "b", "status" to "suggested", made = now - 3 * HOUR_MS),
             ask("ask-old", "c", ada, 9),
             ask("ask-new", "d", ada, 1),
             ask("drafted-old", "e", ada, 30, "draft" to "Yes"),

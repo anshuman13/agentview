@@ -13,11 +13,11 @@ pub type Times = BTreeMap<String, i64>;
 static ALL_TABLES: LazyLock<Map<String, Value>> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../../shared/fixtures/tables.json")).expect("tables.json"));
 
-pub const WIKI_TABLES: [&str; 8] = [
-    "pages", "facts", "meetings", "actions", "jobs", "runs", "chats", "briefs",
+pub const WIKI_TABLES: [&str; 9] = [
+    "pages", "facts", "meetings", "actions", "jobs", "runs", "chats", "briefs", "thread",
 ];
-pub const TABLES: [&str; 9] = [
-    "items", "pages", "facts", "meetings", "actions", "jobs", "runs", "chats", "briefs",
+pub const TABLES: [&str; 10] = [
+    "items", "pages", "facts", "meetings", "actions", "jobs", "runs", "chats", "briefs", "thread",
 ];
 
 // Synced data columns of a table; tables only the hub holds have none.

@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 
 private val DELETED = mapOf<String, Any?>("deleted" to true)
 private val STARTED = mapOf<String, Any?>("state" to "started")
+private val UNDONE = mapOf<String, Any?>("state" to "undone")
 private val NO_ITEM = mapOf<String, Any?>("item_id" to null)
 
 // What the box and the thread write.
@@ -55,6 +56,11 @@ class ThreadOps(internal val store: CodexStore, private val now: () -> Long = Sy
 
     // Mordin saves the routine as it was proposed.
     fun start(proposal: Row) = canStart(store.current(proposal)) && store.update(proposal, STARTED)
+
+    // Takes back what you just told Mordin; what it changed holds again.
+    fun untell(told: Row) {
+        store.update(told, UNDONE)
+    }
 
     // The form made the routine, so Mordin saves none.
     fun startAs(proposal: Row, routine: Row): Boolean {
