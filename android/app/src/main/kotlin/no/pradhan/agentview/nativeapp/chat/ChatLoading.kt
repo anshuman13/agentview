@@ -11,7 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Loading
 
 // How long a chat may take. Without a connection it is only the time the app needs to find one.

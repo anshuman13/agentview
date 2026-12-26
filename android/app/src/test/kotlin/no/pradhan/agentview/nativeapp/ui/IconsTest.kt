@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import no.pradhan.agentview.nativeapp.bridge.IconNames
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -15,7 +16,7 @@ class IconsTest {
         )
         val name = Regex(q)
         val used = dir.walkTopDown().filter {
-            it.extension == "kt" && it.name != "Codicons.kt" && it.name != "Tokens.kt"
+            it.extension == "kt" && it.name != "Tokens.kt"
         }.flatMap { f ->
             call.findAll(f.readText()).flatMap { m ->
                 name.findAll(m.groupValues.drop(1).joinToString(" ")).map {
@@ -24,7 +25,7 @@ class IconsTest {
             }
         }.toList()
         assertTrue(used.size > 50)
-        val missing = used.filter { it.second !in Codicons.codepoints && it.second !in Codicons.lines }
+        val missing = used.filter { it.second !in IconNames.all }
         assertTrue("not in the codicon map: $missing", missing.isEmpty())
     }
 }

@@ -49,17 +49,16 @@ import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
 import no.pradhan.agentview.nativeapp.codex.thread.waitingJob
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.FieldLook
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
+import io.github.anshuman13.tilework.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
@@ -284,7 +283,7 @@ private fun AskField(
             Modifier.weight(1f),
             placeholder = if (uploading > 0) "Adding the photo…" else placeholder,
             maxLines = MAX_LINES,
-            look = FieldLook.Pill,
+            pill = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { if (ready && onStop == null) onSend?.invoke() })
         )

@@ -17,11 +17,11 @@ import no.pradhan.agentview.nativeapp.finance.markets.percent
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MenuLabel
-import no.pradhan.agentview.nativeapp.ui.MoreRow
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.MenuLabel
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

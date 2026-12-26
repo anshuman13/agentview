@@ -26,14 +26,14 @@ import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.LeadLine
-import no.pradhan.agentview.nativeapp.ui.Panel
+import io.github.anshuman13.tilework.Panel
 import no.pradhan.agentview.nativeapp.ui.RaisedSearch
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -42,7 +42,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 // decision that was changed later.
 
 @Composable
-private fun NoDecisions() = EmptyState("No decisions yet", "Decisions from your meeting summaries appear here")
+private fun NoDecisions() = EmptyState("No decisions yet", hint = "Decisions from your meeting summaries appear here")
 
 @Composable
 internal fun LatestDecisions(p: FindPage) {

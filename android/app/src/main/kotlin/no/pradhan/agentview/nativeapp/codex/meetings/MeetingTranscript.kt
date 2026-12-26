@@ -12,13 +12,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import no.pradhan.agentview.nativeapp.sessions.queryWords
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

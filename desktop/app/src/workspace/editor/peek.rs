@@ -172,7 +172,7 @@ impl Editor {
             ChangeKind::Modify => ("Changed lines", c.modified),
         };
         let action = |id: &'static str, icon: &'static str, tip: &'static str, a: BlockAction| {
-            kit::icon_button(id, icon, &c)
+            kit::icon_button(id, tip, icon, &c)
                 .size(px(22.))
                 .tip(tip)
                 .on_click(cx.listener(move |e, _, window, cx| {
@@ -183,7 +183,7 @@ impl Editor {
                 }))
         };
         let step = |id: &'static str, icon: &'static str, tip: &'static str, forward: bool| {
-            kit::icon_button(id, icon, &c)
+            kit::icon_button(id, tip, icon, &c)
                 .size(px(22.))
                 .tip(tip)
                 .on_click(cx.listener(move |e, _, window, cx| {
@@ -239,7 +239,7 @@ impl Editor {
                     .child(step("peek-previous", "arrow-up", "Previous change (⇧⌥F5)", false))
                     .child(step("peek-next", "arrow-down", "Next change (⌥F5)", true))
                     .child(
-                        kit::icon_button("peek-close", "close", &c)
+                        kit::icon_button("peek-close", "Close", "close", &c)
                             .size(px(22.))
                             .on_click(cx.listener(|e, _, _, cx| {
                                 e.close_peek(cx);

@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import no.pradhan.agentview.nativeapp.ui.TabItem
+import io.github.anshuman13.tilework.TabItem
 
 // Finance's tabs in order; the first is the default.
 internal const val OVERVIEW = "overview"

@@ -31,15 +31,15 @@ import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.shiftsAt
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.MoreRow
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.shownRows
 
 // Where the title of a row with a time starts.
@@ -157,7 +157,7 @@ private fun EntryRow(e: FoldEntry<Row>, line: (Row) -> String?, to: MeetingRoute
 @Composable
 private fun NoRows(view: MeetingShow, noMeetings: Boolean, onNotes: () -> Unit) = when (view) {
     MeetingShow.Coming -> if (noMeetings) {
-        EmptyState("No meetings yet", "Meetings from your calendar show here", small = false) {
+        EmptyState("No meetings yet", hint = "Meetings from your calendar show here", small = false) {
             Button("Take notes", onNotes, variant = ButtonVariant.Filled)
         }
     } else {
@@ -170,7 +170,7 @@ private fun NoRows(view: MeetingShow, noMeetings: Boolean, onNotes: () -> Unit) 
 @Composable
 internal fun NotLoaded(onRetry: () -> Unit) = EmptyState(
     "Could not load the meetings",
-    "Notes you wrote are kept on this phone",
+    hint = "Notes you wrote are kept on this phone",
     small = false
 ) { Button("Try again", onRetry, variant = ButtonVariant.Filled) }
 

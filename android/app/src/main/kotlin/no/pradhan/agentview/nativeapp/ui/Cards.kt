@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.color
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -473,7 +473,7 @@ impl FolderPage {
         let undo = note.undo.as_ref().map(|_| {
             kit::action("memory-file-undo", "Undo", "history", c).on_click(cx.listener(|p, _, _, cx| p.undo(cx)))
         });
-        let close = kit::icon_button("memory-file-note", "close", c).on_click(cx.listener(|p, _, _, cx| {
+        let close = kit::icon_button("memory-file-note", "Close", "close", c).on_click(cx.listener(|p, _, _, cx| {
             p.note = None;
             cx.notify();
         }));

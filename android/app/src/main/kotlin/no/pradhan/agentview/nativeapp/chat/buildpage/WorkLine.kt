@@ -20,7 +20,7 @@ import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
 import no.pradhan.agentview.nativeapp.ui.StateRing
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

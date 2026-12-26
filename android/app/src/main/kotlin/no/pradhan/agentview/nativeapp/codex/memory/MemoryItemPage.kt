@@ -14,11 +14,11 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreButton
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.codex.Row as Fact
 
 private enum class Stands { Waits, Retired, Told }

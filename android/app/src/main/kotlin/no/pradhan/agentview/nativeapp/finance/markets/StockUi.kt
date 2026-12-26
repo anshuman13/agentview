@@ -41,29 +41,29 @@ import no.pradhan.agentview.nativeapp.finance.tradeGap
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ChartMarker
-import no.pradhan.agentview.nativeapp.ui.ChartPoint
-import no.pradhan.agentview.nativeapp.ui.ChartSeries
-import no.pradhan.agentview.nativeapp.ui.Chip
+import io.github.anshuman13.tilework.ChartMarker
+import io.github.anshuman13.tilework.ChartPoint
+import io.github.anshuman13.tilework.ChartSeries
+import io.github.anshuman13.tilework.Chip
 import no.pradhan.agentview.nativeapp.ui.ErrorHint
-import no.pradhan.agentview.nativeapp.ui.Group
+import io.github.anshuman13.tilework.Group
 import no.pradhan.agentview.nativeapp.ui.Hint
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.KeyValueItem
-import no.pradhan.agentview.nativeapp.ui.KeyValueList
-import no.pradhan.agentview.nativeapp.ui.KeyValueTone
-import no.pradhan.agentview.nativeapp.ui.LineChart
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.KeyValueItem
+import io.github.anshuman13.tilework.KeyValueList
+import io.github.anshuman13.tilework.KeyValueTone
+import io.github.anshuman13.tilework.LineChart
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageBody
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SlotText
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SlotText
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.chartColor
+import io.github.anshuman13.tilework.chartColor
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import java.text.NumberFormat
 import java.time.Instant
@@ -264,7 +264,7 @@ private fun PriceBlock(
                         ),
                         ::num,
                         "$symbol closes, $range${if (log) ", log scale" else ""}",
-                        markers,
+                        markers = markers,
                         log = log,
                     )
                 }

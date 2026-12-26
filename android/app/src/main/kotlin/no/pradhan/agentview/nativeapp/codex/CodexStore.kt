@@ -29,7 +29,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.SyncScan
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 import java.io.File
 import java.io.IOException
 import java.time.Instant

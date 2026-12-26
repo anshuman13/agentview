@@ -105,7 +105,7 @@ impl AllChats {
             }))
     }
 
-    fn row(&self, chat: &Chat, words: &[String], c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
+    fn row(&self, chat: &Chat, words: &[String], c: &Colors, cx: &Context<Self>) -> kit::Stop {
         let id = chat.id.to_owned();
         let on = self.picked.contains(&id);
         let hover = c.list_hover;
@@ -274,7 +274,7 @@ impl AllChats {
             let retry = note.failed.clone().map(|deed| {
                 kit::button("all-again", "Retry", c).on_click(cx.listener(move |p, _, _, cx| p.run(deed.clone(), cx)))
             });
-            let close = kit::icon_button("all-note", "close", c).on_click(cx.listener(|p, _, _, cx| {
+            let close = kit::icon_button("all-note", "Close", "close", c).on_click(cx.listener(|p, _, _, cx| {
                 p.note = None;
                 cx.notify();
             }));
@@ -296,7 +296,7 @@ impl AllChats {
                 let ids = Some(p.picked.clone());
                 p.run(Deed::Delete { ids, agreed: None }, cx);
             }));
-        let close = kit::icon_button("all-unpick", "close", c).on_click(cx.listener(|p, _, _, cx| {
+        let close = kit::icon_button("all-unpick", "Close", "close", c).on_click(cx.listener(|p, _, _, cx| {
             p.picked.clear();
             cx.notify();
         }));

@@ -45,8 +45,8 @@ import no.pradhan.agentview.nativeapp.codex.wiki.ReviewNav
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiIndexPage
 import no.pradhan.agentview.nativeapp.codex.wiki.WikiPageView
 import no.pradhan.agentview.nativeapp.codex.wiki.proposalProfile
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 
 // The pages the Mordin tab shows beyond Overview, Tasks and Board: Meetings, Wiki and Jobs with the pages under them.

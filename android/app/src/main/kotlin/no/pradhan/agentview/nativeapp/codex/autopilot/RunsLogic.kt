@@ -9,7 +9,7 @@ import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.workspace.PrFile
 
 // Builds and jobs.

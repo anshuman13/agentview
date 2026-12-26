@@ -28,7 +28,7 @@ use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
 use crate::net::{Api, Clash, GitFile, GitStatus, NetResult, Undone};
 use crate::page_text::PageText;
-use crate::theme::reveal::Reveal;
+use crate::theme::in_view::Reveal;
 use amend::{Amending, LastCommit};
 use rules::{Done, Marks, Next, Refusal, Stopped};
 

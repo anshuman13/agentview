@@ -55,6 +55,8 @@ regex = "1.12"
 serde = { version = "1.0.230", features = ["derive"] }
 # Without float_roundtrip a file's mtime can come back one step off, and the next save looks like a conflict.
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+# The design system: the parts and themes of both apps. Pinned; move it on purpose.
+tilework-gpui = { git = "https://github.com/anshuman13/tilework", rev = "d820ff4a9e04f056d2c202fe32236eb580e1b6f8", default-features = false, features = ["charts", "file-icons"] }
 ureq = { version = "3.6.0", default-features = false }
 url = "2.5"
 uuid = { version = "1.29.3", features = ["v4"] }

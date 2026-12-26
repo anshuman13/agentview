@@ -58,28 +58,28 @@ import no.pradhan.agentview.nativeapp.chat.work.Whole
 import no.pradhan.agentview.nativeapp.chat.work.outputParts
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
+import io.github.anshuman13.tilework.Badge
+import io.github.anshuman13.tilework.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Chevron
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
+import io.github.anshuman13.tilework.Chevron
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MonoFont
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.WorkArc
+import io.github.anshuman13.tilework.WorkArc
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
-import no.pradhan.agentview.nativeapp.ui.keepScrollInside
+import io.github.anshuman13.tilework.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.lineDiff
-import no.pradhan.agentview.nativeapp.ui.plural
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import io.github.anshuman13.tilework.plural
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.well
+import io.github.anshuman13.tilework.well
 import no.pradhan.agentview.nativeapp.workspace.CopyPathItems
 import no.pradhan.agentview.nativeapp.workspace.highlight
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
@@ -335,7 +335,7 @@ private fun readText(text: String, path: String): androidx.compose.ui.text.Annot
 private fun WholePre(text: String, error: Boolean) {
     val copyText = rememberCopyText()
     val parts = remember(text) { outputParts(text) }
-    Box(Modifier.heightIn(max = Tokens.scrollTall).well(av)) {
+    Box(Modifier.heightIn(max = Tokens.scrollTall).well(av.base)) {
         LazyColumn(Modifier.fillMaxWidth().keepScrollInside(), contentPadding = PaddingValues(Tokens.sp6)) {
             items(parts) { Text(it, style = Mono, color = if (error) av.err else av.fg) }
         }
@@ -353,7 +353,7 @@ private fun Pre(
     copy: Boolean = false
 ) {
     val copyText = rememberCopyText()
-    Box(Modifier.heightIn(max = Tokens.scrollTall).well(av)) {
+    Box(Modifier.heightIn(max = Tokens.scrollTall).well(av.base)) {
         Text(
             text,
             Modifier.verticalScroll(

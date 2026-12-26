@@ -36,16 +36,16 @@ import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 import no.pradhan.agentview.nativeapp.ui.itemGroup
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import io.github.anshuman13.tilework.rememberCopyText
 
 // What the page of a person knows, from the meetings, tasks, messages and claims with their name.
 private class Person(st: CodexState, val name: String, now: Long, resolved: List<String>) {

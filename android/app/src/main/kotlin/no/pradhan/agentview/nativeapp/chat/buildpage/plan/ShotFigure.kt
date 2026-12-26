@@ -29,7 +29,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.PageShot
 import no.pradhan.agentview.nativeapp.chat.buildpage.Shot
 import no.pradhan.agentview.nativeapp.chat.buildpage.ShotSize
 import no.pradhan.agentview.nativeapp.net.PlanScreen
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

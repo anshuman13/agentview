@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
 import no.pradhan.agentview.nativeapp.codex.checkItems
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // What a task's title and text say, taken apart for the page and the row: the estimate at the end of the title, and
 // the repeat rule, the note and the steps in the text.

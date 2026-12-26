@@ -31,9 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.chat.composer.SendCircle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.InlineField
-import no.pradhan.agentview.nativeapp.ui.OneLine
+import io.github.anshuman13.tilework.OneLine
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
+import io.github.anshuman13.tilework.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 
 // The bar at the foot of the page. A body has one of these three.

@@ -32,13 +32,13 @@ import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.StateRing
 import no.pradhan.agentview.nativeapp.ui.TallSheet
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -63,7 +63,7 @@ internal fun BriefSheet(hub: Hub, st: CodexState, profile: String?, now: Long, l
     TallSheet(links.close, "Good morning", { Foot(view, links) }) {
         when (view) {
             BriefView.Loading -> Loading("Loading the brief…")
-            BriefView.Failed -> EmptyState("Could not load the brief", "The thread behind it still works") {
+            BriefView.Failed -> EmptyState("Could not load the brief", hint = "The thread behind it still works") {
                 Button("Try again", { scope.launch { sync() } }, variant = ButtonVariant.Filled)
             }
             is BriefView.Quiet ->

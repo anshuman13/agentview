@@ -313,7 +313,7 @@ impl RenderOnce for Group {
 }
 
 // Makes a row clickable, by the keys too; one without this shows no pointer and no hover.
-pub fn link(el: Stateful<Div>, c: &Colors, cx: &App) -> Stateful<Div> {
+pub fn link(el: Stateful<Div>, c: &Colors, cx: &App) -> kit::Stop {
     let hover = c.card_hover;
     kit::stop(el, c, cx).cursor_pointer().hover(move |d| d.bg(hover))
 }
@@ -414,9 +414,9 @@ impl Finance {
     }
 
     // A row that opens its stock's page, where the stock has one.
-    pub(super) fn to_stock(&self, row: Stateful<Div>, symbol: &str, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn to_stock(&self, row: Stateful<Div>, symbol: &str, cx: &mut Context<Self>) -> kit::Stop {
         if symbol.is_empty() || !self.is_watched(symbol) {
-            return row;
+            return row.into();
         }
         let c = Theme::of(cx).c;
         let symbol = symbol.to_string();
@@ -507,9 +507,10 @@ impl Finance {
             )
         });
         let mut out: Vec<AnyElement> = vec![];
+        let hide = if mine { "Hide amounts" } else { "Show amounts" };
         out.push(
-            kit::icon_button("fn-mine", eye, &c)
-                .tip(if mine { "Hide amounts" } else { "Show amounts" })
+            kit::icon_button("fn-mine", hide, eye, &c)
+                .tip(hide)
                 .on_click(cx.listener(move |f, _, _, cx| f.set_mine(!mine, cx)))
                 .into_any_element(),
         );
@@ -517,7 +518,7 @@ impl Finance {
             div()
                 .relative()
                 .child(
-                    kit::icon_button("fn-more", "ellipsis", &c)
+                    kit::icon_button("fn-more", "More", "ellipsis", &c)
                         .tip("More")
                         .on_click(cx.listener(|f, _, _, cx| {
                             f.menu = !f.menu;
@@ -555,7 +556,7 @@ impl Render for Finance {
         let actions = self.actions_el(cx);
         let body = detail.is_none().then(|| self.body_el(window, cx));
         let note = self.note.clone().map(|n| {
-            let close = kit::icon_button("fn-note-close", "close", &c).on_click(cx.listener(|f, _, _, cx| {
+            let close = kit::icon_button("fn-note-close", "Close", "close", &c).on_click(cx.listener(|f, _, _, cx| {
                 f.note = None;
                 cx.notify();
             }));

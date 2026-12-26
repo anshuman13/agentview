@@ -2,10 +2,10 @@ package no.pradhan.agentview.nativeapp.finance
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.KeyValueTone
-import no.pradhan.agentview.nativeapp.ui.ShareSlice
-import no.pradhan.agentview.nativeapp.ui.StatTone
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.KeyValueTone
+import io.github.anshuman13.tilework.ShareSlice
+import io.github.anshuman13.tilework.StatTone
+import io.github.anshuman13.tilework.plural
 import java.time.LocalDate
 
 private const val HUNDRED = 100

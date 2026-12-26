@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.bridge
 
-import no.pradhan.agentview.nativeapp.ui.Codicons
 
 // The text a label was found in, the index of the middle letter of the part that fits, and how many others fit as well.
 data class Hit(val mark: Mark, val at: Int, val others: Int)
@@ -38,11 +37,11 @@ private fun rank(label: List<Letter>, text: List<Letter>): Pair<Int, Int>? {
 fun find(label: String, marks: List<Mark>): Hit {
     val want = letters(label)
     if (want.isEmpty()) throw Refused(BAD_REQUEST, "an empty label")
-    val icon = Codicons.codepoints[label.trim().lowercase()]
+    val icon = IconNames.codepoints[label.trim().lowercase()]
     val fits = marks.mapNotNull { mark ->
         val fit = when {
             mark.kind != Kind.Icon -> rank(want, letters(mark.text))
-            icon != null && Codicons.codepoints[mark.text] == icon -> ICON to 0
+            icon != null && IconNames.codepoints[mark.text] == icon -> ICON to 0
             else -> null
         }
         fit?.let { (rank, at) -> Triple(rank, mark, at) }

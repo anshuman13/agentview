@@ -15,7 +15,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.WorkMark
 import no.pradhan.agentview.nativeapp.chat.buildpage.subtaskId
 import no.pradhan.agentview.nativeapp.net.Subtask
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import io.github.anshuman13.tilework.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

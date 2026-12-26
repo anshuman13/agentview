@@ -123,7 +123,7 @@ impl TaskPage {
             )
             .child(div().flex_1())
             .child(
-                kit::icon_button("subtask-add", "add", c)
+                kit::icon_button("subtask-add", "New subtask", "add", c)
                     .debug_selector(|| "subtask-add".into())
                     .tip("New subtask")
                     .on_click(cx.listener(|p, _, window, cx| p.write_subtask(window, cx))),

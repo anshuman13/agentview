@@ -57,20 +57,20 @@ import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
 import no.pradhan.agentview.nativeapp.codex.tasks.OldAsk
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalRests
 import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
-import no.pradhan.agentview.nativeapp.ui.Panel
+import io.github.anshuman13.tilework.Panel
 import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.noTaps
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import no.pradhan.agentview.nativeapp.ui.rememberQuietCopy
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The buttons of a card are equally wide, until one has a long label.
@@ -305,7 +305,7 @@ private fun MostButtons(
     first: AskFirst?,
     does: CardDoes
 ) {
-    val copyText = rememberCopyText()
+    val copyText = rememberQuietCopy()
     var later by rememberSaveable { mutableStateOf(false) }
     var days by rememberSaveable { mutableStateOf(false) }
     val needed = neededBy(card)
@@ -320,7 +320,7 @@ private fun MostButtons(
                     Press.Later -> later = true
                     Press.AnotherDay -> days = true
                     Press.CopyIt -> askOf(card)?.let { ask ->
-                        copyText.quietly(reply?.toCopy(ask.row).orEmpty())
+                        copyText(reply?.toCopy(ask.row).orEmpty())
                         hub.replies.last.say("Copied")
                     }
                     else -> does.press(it, card, reply)

@@ -11,14 +11,14 @@ import no.pradhan.agentview.nativeapp.codex.meetings.summaryLines
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MoreRow
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import io.github.anshuman13.tilework.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 
 // What the meetings and wiki pages share: pinned text, open questions, Prep groups, the Series page

@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.ui.Chip
+import io.github.anshuman13.tilework.Chip
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.FilterSearch
 import no.pradhan.agentview.nativeapp.ui.GroupHeading

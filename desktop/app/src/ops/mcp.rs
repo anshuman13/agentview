@@ -728,10 +728,11 @@ impl Render for McpPage {
             None => self.list_el(&rows, cx),
         };
         let note = self.note.clone().map(|n| {
-            let close = kit::icon_button("mcp-note-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
-                p.note = None;
-                cx.notify();
-            }));
+            let close =
+                kit::icon_button("mcp-note-close", "Close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
+                    p.note = None;
+                    cx.notify();
+                }));
             kit::note(n, c.fg_strong, vec![close], &c)
         });
         let scroll = if open.is_some() {

@@ -1,6 +1,11 @@
 package no.pradhan.agentview.nativeapp.ui
 
-import android.app.Activity
+import io.github.anshuman13.tilework.TextOptions
+import io.github.anshuman13.tilework.ThemeMode
+import io.github.anshuman13.tilework.TileworkTheme
+import io.github.anshuman13.tilework.colors.TileworkColors
+import io.github.anshuman13.tilework.readingDensity
+import io.github.anshuman13.tilework.R as TileworkR
 import android.view.Window
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
@@ -27,14 +32,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import no.pradhan.agentview.nativeapp.R
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 import no.pradhan.agentview.nativeapp.ui.colors.DarkColors
 import no.pradhan.agentview.nativeapp.ui.colors.LightColors
+import no.pradhan.agentview.nativeapp.ui.colors.Looks
 import kotlin.math.roundToInt
 
 private const val FONT_LIGHT = 300
@@ -52,67 +58,44 @@ private fun variable(res: Int, vararg weights: Int) = FontFamily(
         Font(res, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
     }
 )
-val AppFont = variable(R.font.inter, FONT_LIGHT, FONT_REGULAR, FONT_MEDIUM, FONT_SEMIBOLD, FONT_BOLD)
-val MonoFont = variable(R.font.jetbrains_mono, FONT_REGULAR, FONT_MEDIUM, FONT_BOLD)
-
-private val typography = Typography(
-    displayLarge = Type.largeTitle, displayMedium = Type.display, displaySmall = Type.title,
-    headlineLarge = Type.largeTitle, headlineMedium = Type.display, headlineSmall = Type.title,
-    titleLarge = Type.title, titleMedium = Type.headline, titleSmall = Type.headline,
-    bodyLarge = Type.body, bodyMedium = Type.meta, bodySmall = Type.caption,
-    labelLarge = Type.callout, labelMedium = Type.label, labelSmall = Type.label,
-)
-
-// Status and navigation icons that can be read on the page behind them.
-@Composable
-private fun BarIcons(window: Window, dark: Boolean) {
-    val view = LocalView.current
-    SideEffect {
-        WindowCompat.getInsetsController(window, view).run {
-            isAppearanceLightStatusBars = !dark
-            isAppearanceLightNavigationBars = !dark
-        }
-    }
-}
+val AppFont = variable(TileworkR.font.tilework_inter, FONT_LIGHT, FONT_REGULAR, FONT_MEDIUM, FONT_SEMIBOLD, FONT_BOLD)
+val MonoFont = variable(TileworkR.font.tilework_jetbrains_mono, FONT_REGULAR, FONT_MEDIUM, FONT_BOLD)
 
 // A dialog that fills the screen is a window of its own, with icons of its own.
 @Composable
 fun DialogBarIcons() {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
-    BarIcons(window, av.bg.luminance() < MIDDLE)
+    val view = LocalView.current
+    val light = av.bg.luminance() >= MIDDLE
+    SideEffect {
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
+    }
 }
 
 private const val MIDDLE = 0.5f
 
+// A look has Tilework's colours. The ones only Mekk has stay its own, but an agent is grey and what needs you has the
+// amber of that look.
+private fun AvColors.inLook(look: TileworkColors) =
+    copy(base = look, agent = look.fgMuted, needsYou = look.modified)
+
+// look: a name in Looks, or empty for Mekk's own black and white.
 @Composable
-fun AgentViewTheme(theme: String = "", content: @Composable () -> Unit) {
-    val dark = when (theme) { "dark" -> true
-        "light" -> false
-        else -> isSystemInDarkTheme() }
-    val c = if (dark) DarkColors else LightColors
-    val base = if (dark) darkColorScheme() else lightColorScheme()
-    val scheme = base.copy(
-        primary = c.accent, onPrimary = c.onPrimary,
-        primaryContainer = c.primaryContainer, onPrimaryContainer = c.onPrimaryContainer,
-        secondary = c.fgMuted, onSecondary = c.bg,
-        secondaryContainer = c.accentSoft, onSecondaryContainer = c.onSecondaryContainer,
-        tertiary = c.agent, onTertiary = c.onAgent,
-        tertiaryContainer = c.agentContainer, onTertiaryContainer = c.onAgentContainer,
-        error = c.err, onError = c.onErr, errorContainer = c.errContainer, onErrorContainer = c.onErrContainer,
-        background = c.bg, onBackground = c.fg, surface = c.bg, onSurface = c.fg,
-        surfaceVariant = c.sunken, onSurfaceVariant = c.fgMuted,
-        surfaceContainerLowest = c.containerLowest, surfaceContainerLow = c.containerLow, surfaceContainer = c.surface,
-        surfaceContainerHigh = c.raised, surfaceContainerHighest = c.sunken,
-        surfaceBright = c.raised, surfaceDim = c.bg,
-        inverseSurface = c.inverseSurface, inverseOnSurface = c.inverseOnSurface, inversePrimary = c.inversePrimary,
-        outline = c.borderStrong, outlineVariant = c.border, scrim = c.scrim, surfaceTint = Color.Transparent,
-    )
-    val view = LocalView.current
-    if (!view.isInEditMode) BarIcons((view.context as Activity).window, dark)
-    val selection = TextSelectionColors(handleColor = c.accent, backgroundColor = c.accentSoft)
-    CompositionLocalProvider(LocalAv provides c, LocalTextSelectionColors provides selection) {
-        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+fun AgentViewTheme(theme: String = "", look: String = "", content: @Composable () -> Unit) {
+    val mode = when (theme) {
+        "dark" -> ThemeMode.Dark
+        "light" -> ThemeMode.Light
+        else -> ThemeMode.System
     }
+    val dark = mode == ThemeMode.Dark || mode == ThemeMode.System && isSystemInDarkTheme()
+    val own = if (dark) DarkColors else LightColors
+    val picked = Looks[look]?.let { if (dark) it.dark else it.light }
+    val c = remember(own, picked) { if (picked == null) own else own.inLook(picked) }
+    val text = TextOptions(transcriptText.scale, (codeFontSize + 1).sp, codeWrap)
+    TileworkTheme(c.base, c.base, mode, text = text) { CompositionLocalProvider(LocalAv provides c, content = content) }
 }
 
 private const val SMALL = 0.875f
@@ -127,22 +110,6 @@ enum class TextSize(val key: String, val label: String, val scale: Float) {
 
 var transcriptText by mutableStateOf(TextSize.Medium)
 
-// Android's font scale is a curve (large text grows less), so this scales the curve's result instead of
-// passing a bigger font scale to a plain Density, which would lose the curve.
-internal data class ScaledDensity(private val base: Density, private val scale: Float) : Density by base {
-    override val fontScale get() = base.fontScale * scale
-    override fun TextUnit.toDp(): Dp = with(base) { toDp() } * scale
-    override fun TextUnit.toPx(): Float = with(base) { toPx() } * scale
-    override fun TextUnit.roundToPx(): Int = toPx().roundToInt()
-    override fun Dp.toSp(): TextUnit = with(base) { (this@toSp / scale).toSp() }
-    override fun Float.toSp(): TextUnit = with(base) { (this@toSp / scale).toSp() }
-    override fun Int.toSp(): TextUnit = toFloat().toSp()
-}
-
 // LocalDensity for the transcript: text in it follows the picked size, icons and spacing stay as they are.
 @Composable
-fun transcriptDensity(): Density {
-    val base = LocalDensity.current
-    val size = transcriptText
-    return remember(base, size) { if (size == TextSize.Medium) base else ScaledDensity(base, size.scale) }
-}
+fun transcriptDensity(): Density = readingDensity()

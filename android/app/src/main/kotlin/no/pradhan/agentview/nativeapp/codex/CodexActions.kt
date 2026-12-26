@@ -7,7 +7,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.moveRule
 import no.pradhan.agentview.nativeapp.codex.tasks.movedWords
 import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // Each action edits through the store and offers one undo.
 private val UNROLL = mapOf<String, Any?>("rolls" to null, "rolled_from" to null)

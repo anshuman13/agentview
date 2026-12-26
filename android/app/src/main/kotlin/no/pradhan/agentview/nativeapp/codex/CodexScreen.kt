@@ -130,17 +130,18 @@ import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.ops.CONNECTORS_URL
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.LoadingText
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PageHeading
-import no.pradhan.agentview.nativeapp.ui.PullToRefresh
-import no.pradhan.agentview.nativeapp.ui.SNACK_MS
+import io.github.anshuman13.tilework.PullToRefresh
+import io.github.anshuman13.tilework.keepScrollInside
+import io.github.anshuman13.tilework.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
@@ -247,8 +248,10 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
                     CodexHeader(hub, st, nav, profile, filterKey, now)
                 }
                 if (!saysItself(nav, st)) SyncLine(st, now, refresh)
-                PullToRefresh(refreshing, refresh, Modifier.weight(1f), enabled = !nav.typed) {
-                    CodexBody(hub, st, nav, profile, now, actions, ops)
+                PullToRefresh(refreshing, refresh, Modifier.weight(1f)) {
+                    Box(if (nav.typed) Modifier.keepScrollInside() else Modifier) {
+                        CodexBody(hub, st, nav, profile, now, actions, ops)
+                    }
                 }
                 if (onThread(nav)) AskBar(hub, st, profile, now)
             }
@@ -413,7 +416,7 @@ private fun pageAdd(hub: Hub, nav: CodexNav): (@Composable () -> Unit)? {
 }
 
 @Composable
-private fun LibraryAdd(onAsk: (PageAsk) -> Unit) = MoreButton("Add", icon = "add") { close ->
+private fun LibraryAdd(onAsk: (PageAsk) -> Unit) = MoreButton(label = "Add", icon = "add") { close ->
     MenuItem("New page", "book", {
         close()
         onAsk(PageAsk.NewPage)

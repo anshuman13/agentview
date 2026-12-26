@@ -15,13 +15,13 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import no.pradhan.agentview.nativeapp.ui.rememberQuietCopy
 
 // What setup still needs or what broke, each with its fix, first in the Status sheet. onLeave closes the sheet when a
 // fix is on another page.
@@ -103,7 +103,7 @@ internal fun rememberFix(
     say: (String) -> Unit = { hub.notify(it) }
 ): () -> Unit {
     val uri = LocalUriHandler.current
-    val copy = rememberCopyText()
+    val copy = rememberQuietCopy()
     return {
         when (action.kind) {
             // Settings shows a sign-in that is under way.
@@ -113,7 +113,7 @@ internal fun rememberFix(
                 hub.link.value = DeepLink(page = "settings", slug = "models")
             }
             "terminal" -> {
-                copy.quietly(action.value)
+                copy(action.value)
                 say("Command copied. Run it in a terminal on the Mac")
             }
             "post" -> hub.setup.post(row, action.value)

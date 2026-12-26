@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.sessions
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.SavedSession
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // shared/chat/subChats.ts: a chat that sends /clear goes on in a new session, linked to the chat's first (root)
 // session.

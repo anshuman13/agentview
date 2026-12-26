@@ -161,13 +161,18 @@ impl Wiki {
             .filter(|a| a.first)
             .map(|a| {
                 let run = a.run.clone();
-                kit::icon_button(SharedString::from(format!("act-{}-{k}", a.label)), a.icon, &c)
-                    .tip(a.label.clone())
-                    .when(!on, |d| d.opacity(0.).group_hover(kit::ROW_GROUP, |s| s.opacity(1.)))
-                    .on_click(cx.listener(move |w, _, window, cx| {
-                        cx.stop_propagation();
-                        run(w, window, cx);
-                    }))
+                kit::icon_button(
+                    SharedString::from(format!("act-{}-{k}", a.label)),
+                    a.label.clone(),
+                    a.icon,
+                    &c,
+                )
+                .tip(a.label.clone())
+                .when(!on, |d| d.opacity(0.).group_hover(kit::ROW_GROUP, |s| s.opacity(1.)))
+                .on_click(cx.listener(move |w, _, window, cx| {
+                    cx.stop_propagation();
+                    run(w, window, cx);
+                }))
             })
             .collect();
         div()

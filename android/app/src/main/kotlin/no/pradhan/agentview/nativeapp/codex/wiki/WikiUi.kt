@@ -23,13 +23,13 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.TextDialog
+import io.github.anshuman13.tilework.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 private const val FLASH_MS = 1600L
 

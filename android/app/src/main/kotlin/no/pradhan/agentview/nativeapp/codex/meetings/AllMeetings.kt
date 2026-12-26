@@ -39,13 +39,13 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.QuietHeading
 import no.pradhan.agentview.nativeapp.ui.RaisedSearch
 import no.pradhan.agentview.nativeapp.ui.RetryBox
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -175,7 +175,7 @@ private fun NothingFound(asked: Asked, now: Long, onAll: (keepWords: Boolean) ->
     val words = asked.query.split(' ').count { it.isNotEmpty() }
     val text = asked.filter.nothing(words, now)
     if (words == 0 && asked.filter == HeldFilter.All) {
-        return EmptyState(text, "The meetings of your calendar show here once they have begun")
+        return EmptyState(text, hint = "The meetings of your calendar show here once they have begun")
     }
     Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) {
         NothingSaid(text)

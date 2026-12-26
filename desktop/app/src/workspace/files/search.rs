@@ -365,7 +365,11 @@ impl Render for Search {
                     })
                     .child(parts::count_pill(count, &c));
                 // A folded file is a row the arrows stop at, an open one has its hits.
-                groups.push(if open { head } else { kit::stop(head, &c, cx) }.into_any_element());
+                groups.push(if open {
+                    head.into_any_element()
+                } else {
+                    kit::stop(head, &c, cx).into_any_element()
+                });
             }
             if self.folded.contains(&h.path) {
                 continue;

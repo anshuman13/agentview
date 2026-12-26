@@ -21,7 +21,7 @@ import no.pradhan.agentview.nativeapp.app.hub.runControl
 import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 

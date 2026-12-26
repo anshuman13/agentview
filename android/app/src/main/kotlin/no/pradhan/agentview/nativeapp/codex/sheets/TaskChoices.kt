@@ -19,7 +19,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.whenWords
 import no.pradhan.agentview.nativeapp.codex.tasks.withEstimate
 import no.pradhan.agentview.nativeapp.codex.withRule
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.av
 

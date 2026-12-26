@@ -22,7 +22,7 @@ use super::memo::Memo;
 use crate::hub::tasks::search::parse_query;
 use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
-use crate::theme::reveal::Reveal;
+use crate::theme::in_view::Reveal;
 use crate::time::{day_start, now_ms};
 use recent::Recents;
 use rules::{Data, Group, Hit, Kind, Results, SCOPE_PAGE, search_all, transcript_hits};

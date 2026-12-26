@@ -17,7 +17,7 @@ import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.GROUP_ROWS
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.MoreRow
+import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import java.text.NumberFormat

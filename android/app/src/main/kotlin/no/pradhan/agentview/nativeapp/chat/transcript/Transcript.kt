@@ -79,19 +79,19 @@ import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedTurn
 import no.pradhan.agentview.nativeapp.codex.memory.rememberLearned
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
+import io.github.anshuman13.tilework.Badge
+import io.github.anshuman13.tilework.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.LocalDiagramCard
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
@@ -280,7 +280,7 @@ fun Transcript(
                     } else {
                         EmptyState(
                             "No messages yet",
-                            "Your prompts, the agent's steps and replies show up here",
+                            hint = "Your prompts, the agent's steps and replies show up here",
                             icon = "comment-discussion"
                         )
                     }

@@ -12,7 +12,7 @@ import no.pradhan.agentview.nativeapp.codex.hourOf
 import no.pradhan.agentview.nativeapp.codex.minuteOf
 import no.pradhan.agentview.nativeapp.codex.tasks.dayName
 import no.pradhan.agentview.nativeapp.codex.tasks.estimateOf
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate

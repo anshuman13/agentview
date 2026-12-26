@@ -2,8 +2,6 @@ package no.pradhan.agentview.nativeapp.ui
 
 const val UNTITLED = "Untitled"
 
-fun plural(n: Int, word: String, many: String = word + "s") = "$n ${if (n == 1) word else many}"
-
 fun isoMillis(iso: String): Long = runCatching { java.time.Instant.parse(iso).toEpochMilli() }.getOrDefault(0L)
 
 private const val AGO_MINUTE_MS = 60_000

@@ -14,9 +14,9 @@ import no.pradhan.agentview.nativeapp.app.hub.setTranscriptWidth
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.ui.CODE_FONT_SIZES
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.TextSize
-import no.pradhan.agentview.nativeapp.ui.Toggle
+import io.github.anshuman13.tilework.Toggle
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.transcriptText
 

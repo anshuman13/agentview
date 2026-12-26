@@ -37,7 +37,7 @@ import no.pradhan.agentview.nativeapp.sessions.askText
 import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.sessions.rowAsk
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // The words of Mordin's cards, with fixed wording and no model.
 

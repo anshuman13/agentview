@@ -24,6 +24,7 @@ The full check is `bun run check`, with `bun run check:rust` when `desktop/` cha
 `bun scripts/apps.ts launch [page or chat id]` compiles what changed and opens the Mac app and the phone app side by side
 on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code is in `scripts/apps/`.
 
+- `--show` puts their windows on the screen, for a person to use; without it both stay hidden until `launch stop`.
 - `--mac` or `--phone` opens only that one. `--state "build working"` posts `working` to `/stub/build` first and can be
   given more than once; `--state "fail off"` ends every refusal. Page names are the Mac's (`tasks`, `wiki`, `files`).
 - Run it again to open another page: it uses what still runs, installs a newer build and starts again what died. The

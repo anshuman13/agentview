@@ -1,5 +1,18 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.Checkbox
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SwipeLabel
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.SwipeRow
+import io.github.anshuman13.tilework.SwipeSide
+import io.github.anshuman13.tilework.WorkArc
+import io.github.anshuman13.tilework.color
+import io.github.anshuman13.tilework.rowFill
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -131,7 +144,9 @@ sealed interface RowLead {
 }
 
 // One swipe of a row, or one thing a long press on a heading offers; TalkBack has it as an action with the same name.
-class RowSwipe(val label: String, val icon: String, val run: () -> Unit)
+class RowSwipe(val label: String, val icon: String, val run: () -> Unit) {
+    fun action() = SwipeAction(label, run)
+}
 
 fun doneSwipe(run: () -> Unit) = RowSwipe("Done", "check", run)
 
@@ -210,7 +225,12 @@ private fun Swiped(start: RowSwipe?, end: RowSwipe?, row: @Composable () -> Unit
     if (start == null && end == null) {
         row()
     } else {
-        SwipeRow(start?.run, end?.run, { side -> SwipeBack(if (side == SwipeSide.Start) start else end, side) }, row)
+        SwipeRow(
+            start?.action(),
+            end?.action(),
+            background = { side -> SwipeBack(if (side == SwipeSide.Start) start else end, side) },
+            content = row
+        )
     }
 }
 
@@ -243,9 +263,9 @@ private fun MenuBox(
 private fun SwipeBack(swipe: RowSwipe?, side: SwipeSide) {
     val s = swipe ?: return
     if (side == SwipeSide.Start) {
-        SwipeLabel(av.okContainer, s.icon, s.label, av.onOkContainer, start = true)
+        SwipeLabel(av.okContainer, icon = s.icon, text = s.label, tint = av.onOkContainer, start = true)
     } else {
-        SwipeLabel(av.sunken, s.icon, s.label, av.fg)
+        SwipeLabel(av.sunken, icon = s.icon, text = s.label, tint = av.fg)
     }
 }
 
@@ -506,21 +526,6 @@ private fun holdMenu(hold: List<RowSwipe>): (@Composable ColumnScope.(() -> Unit
         }
     }
 }
-
-// A muted line that shows more of what is above it: "Show 5 more", "Go through all 8". start is where its text begins;
-// wide = false is only as wide as its text.
-@Composable
-fun MoreRow(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    start: Dp = Tokens.ringText,
-    wide: Boolean = true
-) = Box(
-    (if (wide) modifier.fillMaxWidth() else modifier).heightIn(min = Tokens.touch).clickable(onClick = onClick)
-        .padding(start = start, end = if (wide) Tokens.listPad else 0.dp),
-    contentAlignment = Alignment.CenterStart
-) { Text(text, style = Type.subheadline, color = av.fgMuted) }
 
 // How many of a group's rows show: all when it is open, else the first few.
 fun shownRows(total: Int, open: Boolean, limit: Int = GROUP_ROWS): Int = if (open) total else minOf(total, limit)

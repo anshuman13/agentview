@@ -195,7 +195,7 @@ impl Pulls {
         n: usize,
         h: Pixels,
         cx: &mut Context<Self>,
-        draw: impl Fn(usize, &Colors, &mut App) -> Stateful<Div> + 'static,
+        draw: impl Fn(usize, &Colors, &mut App) -> kit::Stop + 'static,
         text: impl Fn(usize, &Opened, &mut App) -> AnyElement,
     ) -> Option<Div> {
         if n == 0 {
@@ -296,7 +296,7 @@ impl Pulls {
                     .on_click(move |_, _, cx| me.update(cx, |p, cx| p.toggle((REVIEWS, i), cx)))
                     .child(chevron(open, c))
             } else {
-                kit::still_row(id).child(div().flex_none().w(px(14.)))
+                kit::still_row(id).child(div().flex_none().w(px(14.))).into()
             };
             row.min_h(CARD_ROW_H)
                 .child(kit::lines(r.author.clone(), first.map(str::to_owned), c))
@@ -426,7 +426,7 @@ impl Pulls {
             .child(kit::button("gh-open", "Open on GitHub", &c).on_click(move |_, _, cx| cx.open_url(&url)));
         let body = kit::page("pull-scroll", self.detail_el(pr, cx)).track_scroll(scroll);
         let note = self.fix_failed.clone().map(|e| {
-            let close = kit::icon_button("gh-fix-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
+            let close = kit::icon_button("gh-fix-close", "Close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
                 p.fix_failed = None;
                 cx.notify();
             }));

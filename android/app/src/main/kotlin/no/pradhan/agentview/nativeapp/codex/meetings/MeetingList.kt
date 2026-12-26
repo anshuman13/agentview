@@ -13,7 +13,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.allDay
 import no.pradhan.agentview.nativeapp.codex.overview.soonLine
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale

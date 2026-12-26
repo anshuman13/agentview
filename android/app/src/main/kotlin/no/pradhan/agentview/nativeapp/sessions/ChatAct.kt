@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import no.pradhan.agentview.nativeapp.app.hub.archive
 import no.pradhan.agentview.nativeapp.app.hub.mute
 import no.pradhan.agentview.nativeapp.app.hub.pin
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 

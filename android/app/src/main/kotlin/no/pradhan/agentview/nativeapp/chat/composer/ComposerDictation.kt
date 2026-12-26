@@ -16,8 +16,8 @@ import no.pradhan.agentview.nativeapp.chat.voice.Dictation
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceControl
 import no.pradhan.agentview.nativeapp.chat.voice.rememberVoice
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.LevelLine
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.LevelLine
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 

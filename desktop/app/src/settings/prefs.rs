@@ -7,6 +7,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use gpui_kit::{App, Global, Pixels, px};
 use serde::{Deserialize, Serialize};
 
+use crate::theme::MEKK;
+use crate::theme::tokens::LOOKS;
+
 pub const FILE: &str = "gpui-settings.json";
 pub const CODE_FONT_SIZES: [u32; 6] = [11, 12, 13, 14, 15, 16];
 pub const TAB_SIZES: [usize; 3] = [2, 4, 8];
@@ -16,6 +19,8 @@ pub const THEMES: [(&str, &str); 3] = [("system", "System"), ("light", "Light"),
 #[serde(default, rename_all = "camelCase")]
 pub struct Prefs {
     pub theme: String,
+    // The colours: `theme::MEKK` or the id of one of `tokens::LOOKS`.
+    pub look: String,
     pub code_font_size: u32,
     pub tab_size: usize,
     pub insert_spaces: bool,
@@ -32,6 +37,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             theme: "system".into(),
+            look: MEKK.into(),
             code_font_size: 13,
             tab_size: 2,
             insert_spaces: true,
@@ -52,6 +58,9 @@ impl Prefs {
         let d = Prefs::default();
         if !THEMES.iter().any(|(id, _)| *id == p.theme) {
             p.theme = d.theme;
+        }
+        if !LOOKS.iter().any(|l| l.id == p.look) {
+            p.look = d.look;
         }
         if !CODE_FONT_SIZES.contains(&p.code_font_size) {
             p.code_font_size = d.code_font_size;

@@ -34,7 +34,7 @@ import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.BuildScreen
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import io.github.anshuman13.tilework.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
 
 // The page of a feature that is built: the page of its plan, with what it asks you first and how far each task is.

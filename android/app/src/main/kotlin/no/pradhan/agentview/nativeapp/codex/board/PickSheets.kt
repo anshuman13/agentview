@@ -3,9 +3,9 @@ package no.pradhan.agentview.nativeapp.codex.board
 import androidx.compose.runtime.Composable
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.ProjectMark
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Stage

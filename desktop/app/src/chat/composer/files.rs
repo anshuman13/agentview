@@ -477,7 +477,7 @@ impl Composer {
             .child(state.flex_none().text_size(tokens::TEXT_SMALL))
             .child(
                 on_key(
-                    kit::icon_button(SharedString::from(format!("{id}-remove")), "close", c),
+                    kit::icon_button(SharedString::from(format!("{id}-remove")), "Remove", "close", c),
                     c,
                 )
                 .size(px(24.))

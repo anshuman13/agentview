@@ -7,6 +7,8 @@ type Value = string | Record<App, string>;
 export type Role = { [app in App]?: string[] } & { werk?: string } & Record<Theme, Value>;
 export interface Source {
   roles: Record<string, Role>;
+  // The looks of Tilework by the accent that sets them apart. Without one it is Tilework's own.
+  looks: Record<string, { label: string } & Record<Theme, string | null>>;
   // `on` is a role ("page"), a see-through role on another ("selected over page") or a wash ("own 16% over card",
   // where own is the text's colour).
   contrast: { name: string; min: number; text: string[]; on: string[] }[];

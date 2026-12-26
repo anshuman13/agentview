@@ -159,7 +159,7 @@ impl Finance {
             .into_any_element()
     }
 
-    fn dividend_row(&self, i: &InstrumentDividends, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn dividend_row(&self, i: &InstrumentDividends, cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         let name = if i.name.is_empty() { &i.symbol } else { &i.name };
         let last = day_text(&i.last_date, now_ms());

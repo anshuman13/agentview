@@ -26,11 +26,11 @@ import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
 import no.pradhan.agentview.nativeapp.codex.board.figure
 import no.pradhan.agentview.nativeapp.codex.board.rememberSketchDoc
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.OneLine
+import io.github.anshuman13.tilework.OneLine
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

@@ -118,7 +118,7 @@ impl Notes<'_> {
             )
             .children(other.map(|name| div().flex_none().text_color(c.fg_muted).child(name)))
             .child(
-                kit::icon_button(("design-note-remove", i), "close", c)
+                kit::icon_button(("design-note-remove", i), "Remove this note", "close", c)
                     .tip("Remove this note")
                     .on_click(move |_, window, cx| {
                         cx.stop_propagation();

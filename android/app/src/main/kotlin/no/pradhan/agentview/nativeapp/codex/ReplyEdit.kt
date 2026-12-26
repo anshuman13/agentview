@@ -16,10 +16,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.ui.TabItem
-import no.pradhan.agentview.nativeapp.ui.Tabs
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
+import io.github.anshuman13.tilework.TabItem
+import io.github.anshuman13.tilework.Tabs
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 

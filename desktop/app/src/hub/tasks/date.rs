@@ -140,9 +140,11 @@ impl DateDialog {
         let c = Theme::of(cx).c;
         let back = self.month > today().first_of_month();
         let back = back.then(|| {
-            kit::icon_button("date-before", "chevron-left", &c).on_click(cx.listener(|t, _, _, cx| t.turn(-1, cx)))
+            kit::icon_button("date-before", "Month before", "chevron-left", &c)
+                .on_click(cx.listener(|t, _, _, cx| t.turn(-1, cx)))
         });
-        let on = kit::icon_button("date-after", "chevron-right", &c).on_click(cx.listener(|t, _, _, cx| t.turn(1, cx)));
+        let on = kit::icon_button("date-after", "Month after", "chevron-right", &c)
+            .on_click(cx.listener(|t, _, _, cx| t.turn(1, cx)));
         month_bar(self.month, back.into_iter().chain([on]), &c)
     }
 

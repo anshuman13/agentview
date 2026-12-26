@@ -450,20 +450,20 @@ impl Home {
         div().flex_none().w(TIME_W).text_color(c.fg_muted).child(clock(at))
     }
 
-    fn line_el(id: String, c: &Colors, cx: &App) -> Stateful<Div> {
+    fn line_el(id: String, c: &Colors, cx: &App) -> keys::Stop {
         keys::stop(row(ElementId::Name(id.into()), c), c, cx)
             .mx(px(0.))
             .mb(tokens::SPACE_4)
     }
 
     fn around_el(i: usize, a: &Around, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        let cells = |el: Stateful<Div>| {
+        let cells = |el: keys::Stop| {
             el.text_color(c.fg_muted)
                 .child(Self::time_el(a.span.0, c))
                 .child(kit::cut(a.title.clone()).flex_1().min_w_0())
         };
         let Some(k) = a.meeting.clone() else {
-            return cells(kit::still_row(("plan-set", i)).mb(tokens::SPACE_4)).into_any_element();
+            return cells(kit::still_row(("plan-set", i)).mb(tokens::SPACE_4).into()).into_any_element();
         };
         cells(Self::line_el(format!("plan-meeting-{k}"), c, cx))
             .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenMeeting(k.clone()))))
@@ -473,7 +473,7 @@ impl Home {
     fn slot_el(s: &Slot, r: &Row, on: On, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         let (k, name, open, out) = (s.key.clone(), task_title(r), r.clone(), r.clone());
         let ring = c.focus;
-        let cross = kit::icon_button(ElementId::Name(format!("plan-out-{k}").into()), "close", c)
+        let cross = kit::icon_button(ElementId::Name(format!("plan-out-{k}").into()), "Close", "close", c)
             .debug_selector(|| "plan-out".into())
             .tab_index(0)
             .key_context(keys::CONTROL)

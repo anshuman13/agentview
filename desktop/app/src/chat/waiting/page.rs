@@ -341,7 +341,7 @@ impl WaitingPage {
         };
         let remove = m.can_change().then(|| {
             let id = m.id.clone();
-            kit::icon_button(SharedString::from(format!("waiting-remove-{id}")), "trash", c)
+            kit::icon_button(SharedString::from(format!("waiting-remove-{id}")), "Remove", "trash", c)
                 .debug_selector(|| format!("waiting-remove-{}", m.id))
                 .tip("Remove")
                 .on_click(cx.listener(move |p, _, _, cx| p.remove(vec![id.clone()], cx)))

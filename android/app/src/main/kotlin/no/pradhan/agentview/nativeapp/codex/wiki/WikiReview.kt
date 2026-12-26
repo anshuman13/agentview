@@ -34,18 +34,18 @@ import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -98,12 +98,12 @@ private fun ReviewClaimRow(
     val approve = approveSwipe(fact, ops)
     val reject = rejectSwipe(fact, ops)
     val entries = listOfNotNull(
-        MenuEntry(approve.label, approve.icon, run = approve.run),
+        MenuEntry(approve.label, approve.icon, onClick = approve.run),
         MenuEntry("Edit", "edit") { editing = true },
         MenuEntry("Open page", "book") { onClaim(fact) },
         chatOf(fact)?.let { id -> MenuEntry("Open chat", "comment") { onOpenChat(id) } },
         similar?.let { MenuEntry("Replace it", "arrow-swap") { ops.replace(fact, it) } },
-        MenuEntry(reject.label, reject.icon, danger = true, run = reject.run)
+        MenuEntry(reject.label, reject.icon, danger = true, onClick = reject.run)
     )
     Column {
         if (readOnly) {

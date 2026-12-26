@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import no.pradhan.agentview.nativeapp.ui.ChartPoint
+import io.github.anshuman13.tilework.ChartPoint
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

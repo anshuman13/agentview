@@ -318,7 +318,7 @@ pub const HEAD_H: Pixels = px(49.);
 
 // Find, and the menu of the last reply.
 pub(super) fn tools(c: &Colors, cx: &Context<Transcript>, store: &Store) -> Vec<AnyElement> {
-    let find = kit::icon_button("chat-find", "search", c)
+    let find = kit::icon_button("chat-find", "search", "Find in chat (⌘F)", c)
         .debug_selector(|| "chat-find".into())
         .tip("Find in chat (⌘F)")
         .on_click(cx.listener(|t, _, window, cx| t.open_find(window, cx)));

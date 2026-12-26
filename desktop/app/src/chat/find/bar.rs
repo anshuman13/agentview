@@ -28,7 +28,7 @@ impl FindPage {
     pub fn bar(&self, c: &Colors, cx: &Context<Self>) -> Option<Stateful<Div>> {
         let at = self.at.filter(|_| !self.open)?;
         let arrow = |id: &'static str, icon: &'static str, tip: &'static str, on: bool| {
-            kit::icon_button(id, icon, c)
+            kit::icon_button(id, tip, icon, c)
                 .debug_selector(|| id.into())
                 .tip(tip)
                 .on_click(cx.listener(move |f, _, _, cx| f.step(on, cx)))
@@ -81,7 +81,7 @@ impl FindPage {
             .child(arrow("find-previous", "arrow-up", "Previous (⇧Enter)", false))
             .child(arrow("find-next", "arrow-down", "Next (Enter)", true))
             .child(
-                kit::icon_button("find-close", "close", c)
+                kit::icon_button("find-close", "Close", "close", c)
                     .debug_selector(|| "find-close".into())
                     .tip("Close")
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(Find::Leave))),

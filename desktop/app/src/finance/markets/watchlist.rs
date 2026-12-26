@@ -210,12 +210,17 @@ impl Finance {
                 .group_hover(kit::ROW_GROUP, |d| d.opacity(1.))
                 .bg(c.card_hover)
                 .child(
-                    kit::icon_button(SharedString::from(format!("fn-unwatch-{}", r.symbol)), "close", &c)
-                        .tip("Remove")
-                        .on_click(cx.listener(move |f, _, _, cx| {
-                            cx.stop_propagation();
-                            f.unwatch(symbol.clone(), cx);
-                        })),
+                    kit::icon_button(
+                        SharedString::from(format!("fn-unwatch-{}", r.symbol)),
+                        "Remove",
+                        "close",
+                        &c,
+                    )
+                    .tip("Remove")
+                    .on_click(cx.listener(move |f, _, _, cx| {
+                        cx.stop_propagation();
+                        f.unwatch(symbol.clone(), cx);
+                    })),
                 )
         });
         let name = div()

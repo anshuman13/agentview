@@ -108,7 +108,7 @@ import no.pradhan.agentview.nativeapp.sessions.all.ArchivedDeeds
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
-import no.pradhan.agentview.nativeapp.ui.SNACK_MS
+import io.github.anshuman13.tilework.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.TextSize
 import no.pradhan.agentview.nativeapp.ui.codeFontSize
 import no.pradhan.agentview.nativeapp.ui.codeWrap
@@ -405,6 +405,9 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     init { replies.wait.cutOff()?.let { notify(it) } }
 
     val theme = MutableStateFlow(prefs.getString("theme", null) ?: "")
+
+    // A name in Looks, or empty for Mekk's own colours.
+    val look = MutableStateFlow(prefs.getString("look", null) ?: "")
     val transcriptView = MutableStateFlow(prefs.getString("transcriptView", null) ?: "normal")
     val chatViews =
         MutableStateFlow(

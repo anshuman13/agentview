@@ -21,17 +21,17 @@ import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ops.mcpHideKey
 import no.pradhan.agentview.nativeapp.ops.mcpScope
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
+import io.github.anshuman13.tilework.Badge
+import io.github.anshuman13.tilework.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -131,7 +131,7 @@ internal fun JobRepoSheet(hub: Hub, j: Row, onDismiss: () -> Unit) {
     }
     LaunchedEffect(Unit) { hub.refreshWorkspace() }
     Sheet(onDismiss, "Repo") {
-        if (repos.isEmpty()) EmptyState("No repos found", "Repos come from the Mac's work folders", icon = "repo")
+        if (repos.isEmpty()) EmptyState("No repos found", hint = "Repos come from the Mac's work folders", icon = "repo")
         Group {
             repos.forEach { r ->
                 ChoiceRow(

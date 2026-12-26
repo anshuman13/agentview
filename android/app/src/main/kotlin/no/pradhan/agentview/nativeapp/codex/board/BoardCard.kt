@@ -18,10 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
+import io.github.anshuman13.tilework.ROW_TITLE_LINES
 import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

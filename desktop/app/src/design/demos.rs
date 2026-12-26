@@ -140,7 +140,7 @@ pub fn check(d: &Design, cx: &mut Cx) -> AnyElement {
                 .into_any_element(),
             kit::still_row("ds-toggle-row")
                 .child(kit::lines("Remind me", None, &c))
-                .child(kit::toggle("ds-toggle", d.on, &c).on_click(flip(cx)))
+                .child(kit::toggle("ds-toggle", "On", d.on, &c).on_click(flip(cx)))
                 .into_any_element(),
         ],
         kit::ROW_PAD,
@@ -201,7 +201,7 @@ pub fn page_note(d: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     let end = vec![
         kit::action("ds-note-undo", "Undo", "history", &c).on_click(flip(cx)),
-        kit::icon_button("ds-note-close", "close", &c).on_click(flip(cx)),
+        kit::icon_button("ds-note-close", "Close", "close", &c).on_click(flip(cx)),
     ];
     div()
         .relative()
@@ -253,14 +253,14 @@ pub fn icon_button(_: &Design, cx: &mut Cx) -> AnyElement {
     stack()
         .child(
             line()
-                .child(kit::icon_button("ds-icon", "refresh", &c).on_click(press("Refresh", cx)))
-                .child(kit::icon_button_off("ds-icon-off", "refresh", &c)),
+                .child(kit::icon_button("ds-icon", "Refresh", "refresh", &c).on_click(press("Refresh", cx)))
+                .child(kit::icon_button_off("ds-icon-off", "Refresh", "refresh", &c)),
         )
         .child(kit::list(
             vec![
                 kit::still_row("ds-icon-row")
                     .child(kit::lines("Hover this row", None, &c))
-                    .child(kit::hover_button("ds-icon-hover", "trash", &c).on_click(press("Delete", cx)))
+                    .child(kit::hover_button("ds-icon-hover", "Delete", "trash", &c).on_click(press("Delete", cx)))
                     .into_any_element(),
             ],
             kit::ROW_PAD,

@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.ops
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.ChartPoint
+import io.github.anshuman13.tilework.ChartPoint
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

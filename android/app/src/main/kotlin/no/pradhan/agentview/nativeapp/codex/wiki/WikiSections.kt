@@ -19,16 +19,16 @@ import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreButton
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val SUMMARY_LINES = 3
@@ -55,8 +55,8 @@ internal fun LazyListScope.staleClaims(
             null
         } else {
             { close ->
-                val keep = MenuEntry(confirm.label, confirm.icon, run = confirm.run)
-                MenuEntries(listOf(keep, MenuEntry(retire.label, retire.icon, danger = true, run = retire.run)), close)
+                val keep = MenuEntry(confirm.label, confirm.icon, onClick = confirm.run)
+                MenuEntries(listOf(keep, MenuEntry(retire.label, retire.icon, danger = true, onClick = retire.run)), close)
             }
         }
     )
@@ -101,12 +101,12 @@ internal fun PageMenu(page: Row, groups: List<ClaimGroup>, pending: Boolean, act
     val copyText = rememberCopyText()
     MoreButton { close ->
         val entries = listOfNotNull(
-            act.ask?.let { MenuEntry("Ask", "sparkle", run = it) },
-            MenuEntry("Rename", "edit", run = act.rename),
-            MenuEntry("Review", "checklist", run = act.review).takeIf { pending },
+            act.ask?.let { MenuEntry("Ask", "sparkle", onClick = it) },
+            MenuEntry("Rename", "edit", onClick = act.rename),
+            MenuEntry("Review", "checklist", onClick = act.review).takeIf { pending },
             MenuEntry("Copy as Markdown", "copy") { copyText(wikiMarkdown(page.title, groups), "Page") }
                 .takeIf { hasLiveClaims(groups) },
-            MenuEntry("Archive", "archive", danger = true, run = act.archive)
+            MenuEntry("Archive", "archive", danger = true, onClick = act.archive)
         )
         MenuEntries(entries, close)
     }

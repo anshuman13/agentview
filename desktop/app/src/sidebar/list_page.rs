@@ -224,7 +224,7 @@ impl ListPage {
             .list("Chats", line)
     }
 
-    fn needs_line(row: &NeedsRow, project: String, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
+    fn needs_line(row: &NeedsRow, project: String, c: &Colors, cx: &Context<Self>) -> kit::Stop {
         let quiet = |text: String| kit::cut(text).text_color(c.fg_muted);
         let line = line(format!("needs-{}", row.row), c)
             .child(kit::cut(named(row.title)).flex_none().w(ASKS_CHAT_W))
@@ -277,7 +277,7 @@ impl ListPage {
         let rows = all
             .into_iter()
             .filter(|(chat, ..)| chat.title.to_lowercase().contains(&q));
-        let rows: Vec<Stateful<Div>> = rows
+        let rows: Vec<kit::Stop> = rows
             .map(|(chat, state, last)| {
                 let line = line(format!("project-{}", chat.session_id), c)
                     .child(kit::cut(named(&chat.title)).flex_1().min_w_0())

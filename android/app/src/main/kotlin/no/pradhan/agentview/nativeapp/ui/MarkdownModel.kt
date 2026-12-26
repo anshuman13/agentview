@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.Table
+import io.github.anshuman13.tilework.Text
+
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TableBlock

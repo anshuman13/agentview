@@ -261,10 +261,10 @@ impl Meetings {
     }
 
     // One line: its text, note and flag, a task's check, and the menu of what it is.
-    fn line_el(&self, id: &str, l: &Line, cx: &mut Context<Self>) -> (Stateful<Div>, Option<Rc<Vec<Entry>>>) {
+    fn line_el(&self, id: &str, l: &Line, cx: &mut Context<Self>) -> (kit::Stop, Option<Rc<Vec<Entry>>>) {
         let c = Theme::of(cx).c;
         let to = l.to.clone();
-        let mut row = icon_line(SharedString::from(id.to_string()), l.icon, l.label.clone(), None, &c)
+        let row = icon_line(SharedString::from(id.to_string()), l.icon, l.label.clone(), None, &c)
             .px(kit::ROW_PAD)
             .rounded_none()
             .when(!l.meta.is_empty(), |d| {
@@ -272,13 +272,14 @@ impl Meetings {
             })
             .children(l.flag.map(|f| kit::pill(f, c.warn)));
 
-        if !matches!(l.to, To::Nothing) {
-            row = self
-                .stop(row, cx)
+        let mut row = if matches!(l.to, To::Nothing) {
+            row.into()
+        } else {
+            self.stop(row, cx)
                 .cursor_pointer()
                 .hover(|d| d.bg(c.card_hover))
-                .on_click(cx.listener(move |p, _, window, cx| p.follow_line(&to, window, cx)));
-        }
+                .on_click(cx.listener(move |p, _, window, cx| p.follow_line(&to, window, cx)))
+        };
         let entries = match &l.to {
             To::Meeting(m) | To::Decision(m, _) if l.said => {
                 let near: Vec<String> = people_of(m).into_iter().take(RAISE_TO).collect();

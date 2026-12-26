@@ -18,7 +18,7 @@ import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
+import io.github.anshuman13.tilework.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import java.time.LocalDate
 

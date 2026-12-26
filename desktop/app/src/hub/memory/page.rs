@@ -128,7 +128,7 @@ impl Memory {
             _ => false,
         };
         let add = adds.then(|| {
-            kit::icon_button("memory-add", "add", c)
+            kit::icon_button("memory-add", "Add", "add", c)
                 .debug_selector(|| "memory-add".into())
                 .role(Role::Button)
                 .aria_label("New memory")

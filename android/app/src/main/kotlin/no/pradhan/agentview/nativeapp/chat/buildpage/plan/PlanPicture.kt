@@ -34,17 +34,17 @@ import no.pradhan.agentview.nativeapp.chat.design.Spot
 import no.pradhan.agentview.nativeapp.chat.design.StateMenu
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.PlanPart
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.OneLine
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.OneLine
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // The states a drawing can be shown in.
 internal fun Drawn.states(): List<String> =

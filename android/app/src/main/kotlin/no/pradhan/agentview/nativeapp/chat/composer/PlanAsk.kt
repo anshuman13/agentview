@@ -33,14 +33,15 @@ import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.ui.AskCard
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import io.github.anshuman13.tilework.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MdBlock
-import no.pradhan.agentview.nativeapp.ui.Segmented
-import no.pradhan.agentview.nativeapp.ui.TabItem
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Choice
+import io.github.anshuman13.tilework.SegmentedControl
+import io.github.anshuman13.tilework.TabItem
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -148,8 +149,8 @@ private fun PlanPage(notes: PlanNotes, chat: String, onClose: () -> Unit) {
 private fun GoesOn(notes: PlanNotes) = notes.changes?.let { now ->
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         Text("While it works", style = Type.footnote, color = av.fgMuted)
-        Segmented(
-            listOf(TabItem("ask", "Ask me"), TabItem("change", "Allow changes")),
+        SegmentedControl(
+            listOf(Choice("ask", "Ask me"), Choice("change", "Allow changes")),
             if (now) "change" else "ask",
             { notes.changes = it == "change" }
         )

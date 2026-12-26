@@ -45,12 +45,12 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.Panel
+import io.github.anshuman13.tilework.Panel
 import no.pradhan.agentview.nativeapp.ui.PillTabs
 import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.TabItem
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TimeDialog
+import io.github.anshuman13.tilework.TabItem
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TimeDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

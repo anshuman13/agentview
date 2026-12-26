@@ -12,7 +12,8 @@ use super::{Theme, kit, tokens};
 
 actions!(dialog, [Answer, Dismiss, NextButton]);
 
-pub const CONTEXT: &str = "Question";
+// Tilework's own dialog is "Question", with other keys.
+pub const CONTEXT: &str = "Ask";
 const WIDTH: Pixels = px(400.);
 const FILE_H: Pixels = px(30.);
 // Eight and a half files, so that more of them show that they scroll.
@@ -24,6 +25,8 @@ type Run = Rc<dyn Fn(&mut Window, &mut App)>;
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("enter", Answer, Some(CONTEXT)),
+        // Tilework's buttons keep Enter for themselves.
+        KeyBinding::new("enter", Answer, Some("Ask > Control")),
         KeyBinding::new("escape", Dismiss, Some(CONTEXT)),
         KeyBinding::new("tab", NextButton, Some(CONTEXT)),
         KeyBinding::new("shift-tab", NextButton, Some(CONTEXT)),
@@ -123,7 +126,7 @@ struct Held {
 }
 
 // The button that stands out.
-fn filled(id: &'static str, label: SharedString, fill: Hsla, c: &Colors) -> Stateful<Div> {
+fn filled(id: &'static str, label: SharedString, (fill, ink): (Hsla, Hsla)) -> Stateful<Div> {
     div()
         .id(id)
         .debug_selector(|| id.into())
@@ -138,7 +141,7 @@ fn filled(id: &'static str, label: SharedString, fill: Hsla, c: &Colors) -> Stat
         .bg(fill)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::MEDIUM)
-        .text_color(c.on_primary)
+        .text_color(ink)
         .whitespace_nowrap()
         .cursor_pointer()
         .hover(|d| d.opacity(0.9))
@@ -212,11 +215,15 @@ impl RenderOnce for Dialog {
             let act = kit::button("dialog-act", self.act, &c)
                 .text_color(c.err)
                 .debug_selector(|| "dialog-act".into());
-            (filled("dialog-cancel", "Cancel".into(), c.primary, &c), act)
+            (filled("dialog-cancel", "Cancel".into(), (c.primary, c.on_primary)), act)
         } else {
-            let fill = if deletes { c.err } else { c.primary };
+            let fill = if deletes {
+                (c.err_fill, c.on_err_fill)
+            } else {
+                (c.primary, c.on_primary)
+            };
             let cancel = kit::button("dialog-cancel", "Cancel", &c).debug_selector(|| "dialog-cancel".into());
-            (cancel, filled("dialog-act", self.act, fill, &c))
+            (cancel, filled("dialog-act", self.act, fill))
         };
         let buttons = div()
             .flex()

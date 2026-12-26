@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performClick
 import no.pradhan.agentview.nativeapp.chat.CWD
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

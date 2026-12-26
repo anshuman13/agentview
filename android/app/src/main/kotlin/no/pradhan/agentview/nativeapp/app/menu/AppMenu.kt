@@ -27,14 +27,13 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.SideDrawer
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SideDrawer
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.openWithMotion
-import no.pradhan.agentview.nativeapp.ui.rememberSideDrawer
+import io.github.anshuman13.tilework.rememberSideDrawer
 
 // What the button at the top left of a page does.
 fun Hub.openMenu() {
@@ -53,7 +52,7 @@ fun AppMenu(hub: Hub, go: (String) -> Unit, content: @Composable () -> Unit) {
         hub.shell.menu.filter { it }.collect {
             hub.shell.menu.value = false
             focus.clearFocus()
-            scope.launch { drawer.openWithMotion() }
+            scope.launch { drawer.open() }
         }
     }
     // A link opens its page under the menu, so the menu goes.

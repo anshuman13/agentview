@@ -59,7 +59,7 @@ impl Meetings {
         m: &Row,
         decision: bool,
         cx: &mut Context<Self>,
-    ) -> Stateful<Div> {
+    ) -> kit::Stop {
         let c = Theme::of(cx).c;
         let (to, line) = (m.clone(), decision.then(|| said.trim().to_string()));
         kit::stop(kit::row(SharedString::from(id.to_string()), &c), &c, cx)
@@ -342,12 +342,12 @@ impl Meetings {
         let join = join_url(m, now)
             .map(|url| kit::primary("meeting-join", "Join", "play", &c).on_click(move |_, _, cx| cx.open_url(&url)));
         let calendar = calendar_url(m).map(|url| {
-            kit::icon_button("meeting-calendar", "calendar", &c)
+            kit::icon_button("meeting-calendar", "Open in calendar", "calendar", &c)
                 .tip("Open in calendar")
                 .on_click(move |_, _, cx| cx.open_url(&url))
         });
         let md = to_markdown(m, &actions_of(self.items(cx), m));
-        let copy = kit::icon_button("meeting-copy", "copy", &c)
+        let copy = kit::icon_button("meeting-copy", "Copy as Markdown", "copy", &c)
             .tip("Copy as Markdown")
             .on_click(cx.listener(move |p, _, _, cx| p.copy(md.clone(), "Meeting", cx)));
         let series = self.is_series(m, cx).then(|| {

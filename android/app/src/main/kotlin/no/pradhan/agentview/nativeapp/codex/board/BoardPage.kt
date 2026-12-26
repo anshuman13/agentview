@@ -24,11 +24,11 @@ import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PillTabs
-import no.pradhan.agentview.nativeapp.ui.TabItem
+import io.github.anshuman13.tilework.TabItem
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
@@ -61,7 +61,7 @@ internal fun BoardHeader(
     onMenu: () -> Unit
 ) {
     val project = place.rows(items).project
-    PageHeader("Board", onMenu = onMenu, trailing = project, cutTrailing = true) {
+    PageHeader("Board", onMenu = onMenu, trailing = project) {
         IconBtn("filter", "Filter by project", { sheets.filter = true }, on = project != null)
         if (onAdd != null) IconBtn("add", "New task", onAdd)
     }
@@ -138,12 +138,12 @@ internal fun BoardPage(
         PillTabs(TABS, place.tab.key, { key -> Column.of(key)?.let(place::open) })
         when {
             !st.loaded -> LoadingRows("Loading tasks")
-            neverSynced(st) -> EmptyState("The Board could not be loaded", "Your tasks are safe.", small = false) {
+            neverSynced(st) -> EmptyState("The Board could not be loaded", hint = "Your tasks are safe.", small = false) {
                 Button("Retry", links.retry)
             }
             rows.all.isEmpty() -> EmptyState(
                 "No tasks yet",
-                "New tasks land in Unrefined backlog.",
+                hint = "New tasks land in Unrefined backlog.",
                 small = false,
                 action = if (readOnly) {
                     null

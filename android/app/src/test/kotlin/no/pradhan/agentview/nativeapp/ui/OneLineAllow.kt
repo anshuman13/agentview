@@ -2,6 +2,11 @@
 
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.ROW_TITLE_LINES
+import io.github.anshuman13.tilework.RowLabel
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.color
+
 // Every place the Android app cuts text, with how its full text is read. OneLineTest fails on a cut not listed here
 // and on a listed cut that is gone. A key is the file under nativeapp/ and its trimmed line, its value the route.
 // Only the one-line kinds stay (tabs, chips, badges, buttons, chart labels, input fields) and clamps with an expand.

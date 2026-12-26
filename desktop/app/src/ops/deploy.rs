@@ -576,7 +576,7 @@ impl Deploy {
             kit::stop(kit::row(id, c), c, cx)
                 .on_click(cx.listener(move |d, _, _, cx| d.toggle_commits(name.clone(), cx)))
         } else {
-            kit::still_row(id)
+            kit::still_row(id).into()
         };
         let lines = kit::lines(env.label.clone(), Some(deployed_text(env)), c).children(news);
         // What waits stands under the text where it would leave that too little room.
@@ -793,7 +793,7 @@ impl Render for Deploy {
         }
         let refresh = if self.loading { "loading" } else { "refresh" };
         let head = head.child(
-            kit::icon_button("dp-refresh", refresh, &c)
+            kit::icon_button("dp-refresh", "Refresh", refresh, &c)
                 .tip("Refresh")
                 .on_click(cx.listener(|d, _, _, cx| d.load(cx))),
         );
@@ -834,7 +834,7 @@ impl Render for Deploy {
             body = body.child(self.job_el(&job, cx));
         }
         let note = self.refused.clone().map(|e| {
-            let close = kit::icon_button("dp-note-close", "close", &c)
+            let close = kit::icon_button("dp-note-close", "Close", "close", &c)
                 .tip("Close")
                 .on_click(cx.listener(|d, _, _, cx| {
                     d.refused = None;

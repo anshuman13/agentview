@@ -392,7 +392,7 @@ impl Sketches {
             .border_b_1()
             .border_color(c.border)
             .child(
-                kit::icon_button("sk-back", "arrow-left", &c)
+                kit::icon_button("sk-back", "Back", "arrow-left", &c)
                     .debug_selector(|| "sk-back".into())
                     .tip("Back")
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(StepBack))),
@@ -507,7 +507,7 @@ impl Sketches {
         kit::stop(kit::row(format!("sk-{name}"), &c), &c, cx)
             .child(kit::lines(sketch_title(&name).to_string(), meta, &c))
             .child(
-                kit::hover_button(format!("sk-rename-{name}"), "edit", &c).on_click(cx.listener(
+                kit::hover_button(format!("sk-rename-{name}"), "Edit", "edit", &c).on_click(cx.listener(
                     move |s, _, window, cx| {
                         cx.stop_propagation();
                         s.start_rename(r.clone(), window, cx);
@@ -515,7 +515,7 @@ impl Sketches {
                 )),
             )
             .child(
-                kit::hover_button(format!("sk-delete-{name}"), "trash", &c).on_click(cx.listener(
+                kit::hover_button(format!("sk-delete-{name}"), "Delete", "trash", &c).on_click(cx.listener(
                     move |s, _, _, cx| {
                         cx.stop_propagation();
                         s.renaming = None;
@@ -641,7 +641,7 @@ impl Render for Sketches {
         }
         let c = Theme::of(cx).c;
         let note = self.note.clone().map(|n| {
-            let close = kit::icon_button("sk-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
+            let close = kit::icon_button("sk-note-close", "Close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
                 s.note = None;
                 cx.notify();
             }));

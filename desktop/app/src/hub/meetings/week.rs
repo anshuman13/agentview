@@ -319,18 +319,18 @@ impl Meetings {
 
     fn week_head(&self, w: &Week, some: bool, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let earlier = kit::icon_button("week-earlier", "chevron-left", &c)
+        let earlier = kit::icon_button("week-earlier", "Earlier week", "chevron-left", &c)
             .tip("Earlier week")
             .on_click(cx.listener(|p, _, _, cx| p.step_week(1, cx)));
         let later = if self.week.back > 0 {
-            kit::icon_button("week-later", "chevron-right", &c)
+            kit::icon_button("week-later", "Later week", "chevron-right", &c)
                 .tip("Later week")
                 .on_click(cx.listener(|p, _, _, cx| p.step_week(-1, cx)))
         } else {
-            kit::icon_button_off("week-later", "chevron-right", &c)
+            kit::icon_button_off("week-later", "Later week", "chevron-right", &c)
         };
         let copy = some.then(|| {
-            kit::icon_button("week-copy", "copy", &c)
+            kit::icon_button("week-copy", "Copy as Markdown", "copy", &c)
                 .tip("Copy as Markdown")
                 .on_click(cx.listener(|p, _, _, cx| p.copy_week(cx)))
         });

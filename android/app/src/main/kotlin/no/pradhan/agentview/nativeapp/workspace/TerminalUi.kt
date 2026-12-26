@@ -42,15 +42,15 @@ import no.pradhan.agentview.nativeapp.net.LiveSocket
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.LoadState
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
@@ -92,7 +92,7 @@ fun TerminalScreen(hub: Hub, onBack: () -> Unit) {
             load.data == null -> LoadState("the terminals", load, reload)
             id == null -> EmptyState(
                 "No terminal open",
-                "A terminal runs a shell in the chat's folder",
+                hint = "A terminal runs a shell in the chat's folder",
                 small = false,
                 action = if (hub.readOnly) {
                     null

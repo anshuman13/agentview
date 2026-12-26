@@ -19,13 +19,13 @@ import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.togglePick
-import no.pradhan.agentview.nativeapp.ui.Checkbox
-import no.pradhan.agentview.nativeapp.ui.Panel
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Checkbox
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // The actions of a meeting that is over. Choose turns those that are no task yet into boxes to tick.
 @Composable

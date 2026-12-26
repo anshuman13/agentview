@@ -72,15 +72,6 @@ fun rememberNow(active: Boolean): State<Long> {
     }
 }
 
-// A number that grows by one each second, for a mark that shows work going on; 0 when motion is off. Read it while
-// drawing (drawBehind, graphicsLayer), so only the mark is drawn again.
-@Composable
-fun rememberBeat(active: Boolean = true): () -> Int {
-    val moves = active && !motionOff()
-    KeepTicking(moves)
-    return remember(moves) { if (moves) ({ Tick.beat.intValue }) else ({ 0 }) }
-}
-
 // `value` once it has stayed the same for `ms`, so typing does not redo work on every key.
 @Composable
 fun <T> rememberSettled(value: T, ms: Long = 200): T {

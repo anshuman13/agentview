@@ -163,7 +163,7 @@ fn template_detail(c: &Colors) -> Div {
 fn template_settings(c: &Colors) -> Div {
     let toggle = kit::still_row("wrap")
         .child(kit::lines("Word wrap", None, c))
-        .child(kit::toggle("wrap-on", true, c));
+        .child(kit::toggle("wrap-on", "Word wrap", true, c));
     let rows = vec![text_row("Autopilot", "Away", c), toggle.into_any_element()];
     kit::group(kit::section("General", c), list(rows, c))
 }
@@ -217,7 +217,7 @@ fn colour_only(c: &Colors) -> Div {
 
 fn icon_with(name: &'static str, c: &Colors) -> Div {
     line()
-        .child(kit::icon_button("icon", "refresh", c))
+        .child(kit::icon_button("icon", "Refresh", "refresh", c))
         .child(kit::meta(name, c.fg_muted))
 }
 

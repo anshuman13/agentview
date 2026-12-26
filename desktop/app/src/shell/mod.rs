@@ -233,7 +233,6 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<link::Target>>, 
     crate::design::init(cx);
     crate::settings::init(cx);
     crate::theme::fonts::load(cx);
-    keys::init(cx);
     crate::workspace::editor::init(cx);
     crate::workspace::changes::init(cx);
     crate::workspace::files::init(cx);
@@ -1915,15 +1914,13 @@ fn answer(shell: &Entity<Shell>, route: Route, window: &mut Window, cx: &mut App
         Route::Keys(_) | Route::Settle => unreachable!("answered over several frames"),
         Route::Open(id) => open(shell, &id, window, cx),
         Route::Label(l) => at_label(shell, &l, window, cx),
-        Route::Theme(theme) => {
-            let theme = theme.to_owned();
-            prefs::apply(
-                Prefs {
-                    theme,
-                    ..Prefs::of(cx).clone()
-                },
-                cx,
-            );
+        Route::Theme(theme, look) => {
+            let mut p = Prefs::of(cx).clone();
+            p.theme = theme.to_owned();
+            if let Some(look) = look {
+                p.look = look.to_owned();
+            }
+            prefs::apply(p, cx);
             Theme::follow(window.appearance(), cx);
             Theme::sync_components(window, cx);
             window.refresh();

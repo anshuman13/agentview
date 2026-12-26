@@ -26,12 +26,12 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Divider
+import io.github.anshuman13.tilework.Divider
 import no.pradhan.agentview.nativeapp.ui.InlineField
-import no.pradhan.agentview.nativeapp.ui.OneLine
+import io.github.anshuman13.tilework.OneLine
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

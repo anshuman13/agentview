@@ -41,19 +41,19 @@ import no.pradhan.agentview.nativeapp.chat.work.rememberMinutes
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MoreRow
+import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.keepScrollInside
+import io.github.anshuman13.tilework.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The chat of a task's or step's agent: what it did, newest at the foot, with how it stands under it. An older try is
@@ -132,7 +132,7 @@ private fun TaskTranscript(
         } else {
             transcript(page, view, live, cwd, over, feed.session)
             item(key = "earlier") { Earlier(feed) }
-            if (view.rows.isEmpty()) item(key = "empty") { EmptyState("Nothing yet", "The agent just started") }
+            if (view.rows.isEmpty()) item(key = "empty") { EmptyState("Nothing yet", hint = "The agent just started") }
         }
     }
     if (view != null) TaskSheets(page, view, live, cwd, over, feed.session)

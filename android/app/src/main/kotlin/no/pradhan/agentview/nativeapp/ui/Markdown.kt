@@ -1,5 +1,13 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.Heading
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Link
+import io.github.anshuman13.tilework.Table
+import io.github.anshuman13.tilework.color
+import io.github.anshuman13.tilework.motionOff
+import io.github.anshuman13.tilework.rememberCopyText
+
 import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
@@ -78,9 +86,6 @@ val LocalCodeColors = staticCompositionLocalOf<(@Composable (text: String, lang:
 // Shows a closed mermaid block as a diagram card; set by a chat for assistant replies, so other Markdown keeps the code
 // block.
 val LocalDiagramCard = staticCompositionLocalOf<(@Composable (src: String) -> Unit)?> { null }
-
-// Shows a snack naming what was done, such as "Code copied"; set once by the app shell.
-val LocalNotice = staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 // The search that found a text in this message: the line with its first word stands out and comes into view.
 val LocalFoundQuery = compositionLocalOf<FoundQuery?> { null }

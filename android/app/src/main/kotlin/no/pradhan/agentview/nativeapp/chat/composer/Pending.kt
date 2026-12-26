@@ -44,18 +44,18 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.CodeBlock
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.MAX_DIFF_LINES
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.MoreRow
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
 import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.lineDiff
-import no.pradhan.agentview.nativeapp.ui.well
+import io.github.anshuman13.tilework.well
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.Lang
 import no.pradhan.agentview.nativeapp.workspace.langOf
@@ -168,7 +168,7 @@ internal fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Uni
 @Composable
 internal fun MoreWays(p: Pending, hub: Hub, answers: @Composable (close: () -> Unit) -> Unit) {
     var later by remember(p.id) { mutableStateOf(false) }
-    MoreButton("More ways to answer", icon = "ellipsis") { close ->
+    MoreButton(label = "More ways to answer", icon = "ellipsis") { close ->
         answers(close)
         MenuItem("Later", "clock", {
             close()
@@ -310,7 +310,7 @@ fun DiffView(lines: List<DiffLine>, lang: Lang = Lang.Plain, modifier: Modifier 
     Column(
         modifier.heightIn(
             max = Tokens.scrollMid
-        ).well(av).verticalScroll(rememberScrollState()).padding(vertical = Tokens.sp2)
+        ).well(av.base).verticalScroll(rememberScrollState()).padding(vertical = Tokens.sp2)
     ) {
         for (l in shown) DiffCodeLine(l, lang, wrap = codeWrap, scroll = scroll, gutter = Tokens.sp8)
         if (lines.size > MAX_DIFF_LINES) {

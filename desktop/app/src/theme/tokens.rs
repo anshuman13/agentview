@@ -3,7 +3,7 @@
 
 use gpui_kit::{Pixels, px};
 
-pub use super::colours::{Colors, dark, light};
+pub use super::colours::{Colors, LOOKS, Look, dark, light};
 
 pub const TEXT_META: Pixels = px(12.);
 pub const TEXT_SMALL: Pixels = px(13.);

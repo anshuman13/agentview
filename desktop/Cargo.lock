@@ -218,6 +218,7 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
+ "tilework-gpui",
  "tungstenite",
  "ureq",
  "url",
@@ -8029,6 +8030,16 @@ dependencies = [
  "quick-error 2.0.1",
  "weezl",
  "zune-jpeg",
+]
+
+[[package]]
+name = "tilework-gpui"
+version = "0.1.0"
+source = "git+https://github.com/anshuman13/tilework?rev=d820ff4a9e04f056d2c202fe32236eb580e1b6f8#d820ff4a9e04f056d2c202fe32236eb580e1b6f8"
+dependencies = [
+ "gpui-kit",
+ "jiff 1.1.1",
+ "serde_json",
 ]
 
 [[package]]

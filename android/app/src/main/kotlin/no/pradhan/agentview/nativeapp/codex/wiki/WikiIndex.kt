@@ -24,16 +24,16 @@ import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.TextDialog
+import io.github.anshuman13.tilework.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.itemGroup
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val PAGES_SHOWN = 5
@@ -242,7 +242,7 @@ private fun ClaimHit(f: Row, found: Found, onClaim: (Row) -> Unit) = ItemRow(
 @Composable
 private fun NothingFound(query: String, onAsk: (() -> Unit)?) = EmptyState(
     "Nothing matches “$query”",
-    onAsk?.let { "Ask sends it to a new chat with every claim" },
+    hint = onAsk?.let { "Ask sends it to a new chat with every claim" },
     action = onAsk?.let { ask -> { Button("Ask the library", ask) } }
 )
 

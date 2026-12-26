@@ -246,7 +246,7 @@ impl Wiki {
             .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
     }
 
-    fn to_review(&self, n: usize, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn to_review(&self, n: usize, cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         kit::stop(div().id("wiki-to-review"), &c, cx)
             .flex()
@@ -312,12 +312,17 @@ impl Wiki {
             .child(kit::lines(title, Some(about), &c))
             .when(at == At::Section, |d| {
                 d.child(
-                    kit::hover_button(SharedString::from(format!("archive-{}", key(p))), "archive", &c)
-                        .tip("Archive")
-                        .on_click(cx.listener(move |w, _, window, cx| {
-                            cx.stop_propagation();
-                            w.archive(&row, window, cx);
-                        })),
+                    kit::hover_button(
+                        SharedString::from(format!("archive-{}", key(p))),
+                        "Archive",
+                        "archive",
+                        &c,
+                    )
+                    .tip("Archive")
+                    .on_click(cx.listener(move |w, _, window, cx| {
+                        cx.stop_propagation();
+                        w.archive(&row, window, cx);
+                    })),
                 )
             })
             // Last in every list, so the marks stand under each other.

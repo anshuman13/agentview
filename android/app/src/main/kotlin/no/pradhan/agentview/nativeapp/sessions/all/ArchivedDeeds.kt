@@ -13,7 +13,7 @@ import no.pradhan.agentview.nativeapp.app.hub.restoreChats
 import no.pradhan.agentview.nativeapp.app.hub.unmerged
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // Delete for good, waiting for your answer. Without ids it is about every archived chat.
 class Asked(val ids: List<String>?, val unmerged: List<String>)

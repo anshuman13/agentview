@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.Link
+import io.github.anshuman13.tilework.Table
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

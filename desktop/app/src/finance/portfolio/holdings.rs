@@ -160,7 +160,7 @@ impl Finance {
         let frame = div().id(SharedString::from(format!("fn-holding-{}-{}", r.account_id, r.symbol)));
         let symbol = r.symbol.clone();
         let frame = if symbol.is_empty() {
-            frame
+            frame.into()
         } else {
             link(frame, &c, cx).on_click(cx.listener(move |f, _, window, cx| f.open(symbol.clone(), window, cx)))
         };

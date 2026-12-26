@@ -275,7 +275,7 @@ fn options_table(o: &OptionSnap) -> table::Table {
             let label = div().text_color(c.fg_muted).child(*label).into_any_element();
             let sides = sides.iter().map(|text| number(text.clone(), c.fg_strong, None, &c));
             table::Row {
-                frame: div().id(("fn-option", i)),
+                frame: div().id(("fn-option", i)).into(),
                 cells: std::iter::once(label).chain(sides).collect(),
             }
         },

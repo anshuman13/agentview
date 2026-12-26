@@ -95,7 +95,7 @@ impl Summary {
 
     fn note_el(&self, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
-        let close = kit::icon_button("sm-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
+        let close = kit::icon_button("sm-note-close", "Close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
             s.note = None;
             cx.notify();
         }));
@@ -195,12 +195,12 @@ impl Summary {
     }
 
     // A row that opens its message in Slack, when it has one.
-    fn slack_row(id: String, url: Option<String>, cx: &App) -> Stateful<Div> {
+    fn slack_row(id: String, url: Option<String>, cx: &App) -> kit::Stop {
         let c = Theme::of(cx).c;
         let id = SharedString::from(id);
         match url.filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
             Some(url) => kit::stop(kit::row(id, &c), &c, cx).on_click(move |_, _, cx| cx.open_url(&url)),
-            None => kit::still_row(id),
+            None => kit::still_row(id).into(),
         }
     }
 
@@ -293,7 +293,7 @@ impl Summary {
         let read = brief.map(|b| format!("Read {}", ago(num(b, "to_at"))));
         let copy = brief.map(|b| {
             let full = text(b, "text").to_string();
-            kit::icon_button("sm-copy", "copy", &c)
+            kit::icon_button("sm-copy", "Copy summary", "copy", &c)
                 .tip("Copy summary")
                 .on_click(cx.listener(move |s, _, _, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(full.clone()));

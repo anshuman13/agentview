@@ -54,7 +54,7 @@ impl Used {
         cx.emit(Picked(k));
     }
 
-    fn row_el(&self, i: usize, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn row_el(&self, i: usize, c: &Colors, cx: &mut Context<Self>) -> keys::Stop {
         let (k, words) = self.rows[i].clone();
         let row = div()
             .id(("used-row", i))

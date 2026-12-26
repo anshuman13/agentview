@@ -38,17 +38,17 @@ import no.pradhan.agentview.nativeapp.chat.composer.rememberAttach
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.ProjectMark
 import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextDialog
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
+import io.github.anshuman13.tilework.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 
 // The title, as many lines as it needs. Next on the keyboard goes on to the description. With focus the cursor is in it
@@ -228,7 +228,11 @@ internal fun NewTaskFoot(work: TaskWork, task: NewTask, projects: List<String>, 
             Modifier.fillMaxWidth().padding(start = Tokens.sp2, end = Tokens.listPad, bottom = Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconBtn("sketch", "Link a sketch", { work.linking = Linking() }, tint = av.fg)
+            // Tilework has no such icon and leaves its place empty.
+            Box(contentAlignment = Alignment.Center) {
+                IconBtn("sketch", "Link a sketch", { work.linking = Linking() })
+                AvIcon("sketch", null, Tokens.iconLg, tint = av.fg)
+            }
             IconBtn("edit", "Draw one", work.first::show, tint = av.fg)
             IconBtn("file-media", "Add image", images.choosePhoto, tint = av.fg)
             Box(Modifier.weight(1f))

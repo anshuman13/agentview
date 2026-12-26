@@ -22,8 +22,8 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.statesOf
 import no.pradhan.agentview.nativeapp.chat.design.StateMenu
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.Hairline
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.Hairline
 
 // One screen of the build, large, with a choice of the feature's screens and of its states. A tap steps through a
 // drawing.

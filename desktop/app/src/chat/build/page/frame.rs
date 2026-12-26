@@ -38,7 +38,7 @@ impl Render for BuildPage {
         // A drawing shows it under itself.
         let refused = self.refused.clone().filter(|_| !self.is_live(cx));
         let refused = refused.map(|why| {
-            let close = kit::icon_button("build-page-refused-close", "close", &c)
+            let close = kit::icon_button("build-page-refused-close", "Close", "close", &c)
                 .tip("Close")
                 .on_click(cx.listener(|p, _, _, cx| {
                     p.refused = None;
@@ -174,7 +174,7 @@ impl BuildPage {
         let bar = kit::bar(c).gap(tokens::SPACE_8);
         let bar = match side {
             _ if wide.is_none() => bar
-                .child(close(kit::icon_button(name, "arrow-left", c).tip("Back")))
+                .child(close(kit::icon_button(name, "Back", "arrow-left", c).tip("Back")))
                 .child(title),
             // The page beside it has the name of the task.
             Side::Task(_) => {
@@ -183,7 +183,7 @@ impl BuildPage {
             }
             Side::History | Side::Tried => bar
                 .child(title)
-                .child(close(kit::icon_button(name, "close", c).tip("Close"))),
+                .child(close(kit::icon_button(name, "Close", "close", c).tip("Close"))),
         };
         // The body scrolls and may keep a foot, such as the field of a message, so it gets the height as it is.
         // What the conversation it covers asks stands over it.

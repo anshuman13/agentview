@@ -135,3 +135,8 @@ fun Hub.setTheme(value: String) {
     theme.value = value
     prefs.edit().putString("theme", value).apply()
 }
+
+fun Hub.setLook(value: String) {
+    look.value = value
+    prefs.edit().putString("look", value).apply()
+}

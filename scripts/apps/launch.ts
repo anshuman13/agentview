@@ -11,7 +11,7 @@ import type { App } from './steps';
 import { openStub, setState } from './stub';
 import { Usage } from './usage';
 
-export const USAGE = `usage: apps.ts launch [page or chat id] [--mac] [--phone] [--state "<stub state>"]...
+export const USAGE = `usage: apps.ts launch [page or chat id] [--mac] [--phone] [--show] [--state "<stub state>"]...
        apps.ts launch stop
   a stub state is a path under /stub and its body: "build working", "fail?path=/api/cmd no", "fail off", "lose phone"`;
 
@@ -23,12 +23,14 @@ function options(args: string[]) {
       options: {
         mac: { type: 'boolean' },
         phone: { type: 'boolean' },
+        show: { type: 'boolean', default: false },
         state: { type: 'string', multiple: true, default: [] },
       },
     });
     if (positionals.length > 1) throw new Error('one page or chat at a time');
     const both = !values.mac && !values.phone;
-    return { page: positionals[0], states: values.state, mac: both || !!values.mac, phone: both || !!values.phone };
+    const start = { page: positionals[0], states: values.state };
+    return { start, show: values.show, mac: both || !!values.mac, phone: both || !!values.phone };
   } catch (e) {
     throw new Usage((e as Error).message);
   }
@@ -49,12 +51,17 @@ const unrest = (settled: Promise<string>) =>
   );
 
 export async function launchWord(args: string[]): Promise<string> {
-  const { mac, phone, ...start } = options(args);
+  const { mac, phone, show, start } = options(args);
   const launched = load();
   if (start.page === 'stop') {
     const said = await stopAll(launched);
     forget();
     return said;
+  }
+  // A window that was started hidden cannot be shown later.
+  if (show && !launched.shown) {
+    await Promise.all([stop(launched.mac), stop(launched.emulator)]);
+    launched.shown = true;
   }
   return openApps(launched, start, [...(mac ? ['mac' as const] : []), ...(phone ? ['phone' as const] : [])]);
 }

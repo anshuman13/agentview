@@ -29,37 +29,124 @@ export function colours(src: Source, app: App): { name: string; dark: string; li
   return out;
 }
 
+// The desktop's colours that Tilework has no part for.
+const OWN = ['lane', 'lane_card', 'scrim', 'agent', 'needs'];
+
 function rust(src: Source): string {
   const all = colours(src, 'desktop');
+  const own = all.filter((c) => OWN.includes(c.name));
+  const base = all.filter((c) => !OWN.includes(c.name));
   const value = (hex: string) => `${hex.length === 9 ? 'rgba' : 'rgb'}(0x${hex.slice(1)}).into()`;
-  const theme = (t: Theme) =>
-    `pub fn ${t}() -> Colors {\n    Colors {\n${all.map((c) => `        ${c.name}: ${value(c[t])},\n`).join('')}    }\n}\n`;
-  const fields = all.map((c) => `    pub ${c.name}: Hsla,\n`).join('');
+  const lines = (list: typeof all, t: Theme, pad: string) =>
+    list.map((c) => `${pad}${c.name}: ${value(c[t])},\n`).join('');
+  const theme = (t: Theme) => `pub fn ${t}() -> Colors {
+    Colors {
+        base: tilework_gpui::Colors {
+${lines(base, t, ' '.repeat(12))}            ..tilework_gpui::${t}()
+        },
+${lines(own, t, ' '.repeat(8))}    }
+}
+`;
+  const accent = (hex: string | null) => (hex ? `Some(0x${hex.slice(1)})` : 'None');
+  const looks = Object.entries(src.looks)
+    .map(
+      ([id, l]) => `    Look {
+        id: "${id}",
+        label: "${l.label}",
+        dark: ${accent(l.dark)},
+        light: ${accent(l.light)},
+    },
+`,
+    )
+    .join('');
   return `${NOTE}
+use std::ops::Deref;
+
 use gpui_kit::{Hsla, rgb, rgba};
 
+// Tilework's colours with the ones only Mekk has.
 #[derive(Clone, Copy, Debug)]
 pub struct Colors {
-${fields}}
+    pub base: tilework_gpui::Colors,
+${own.map((c) => `    pub ${c.name}: Hsla,\n`).join('')}}
+
+impl Deref for Colors {
+    type Target = tilework_gpui::Colors;
+
+    fn deref(&self) -> &Self::Target {
+        &self.base
+    }
+}
+
+// A look of Tilework: its colours with this accent, or with its own.
+pub struct Look {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub dark: Option<u32>,
+    pub light: Option<u32>,
+}
+
+pub const LOOKS: [Look; ${Object.keys(src.looks).length}] = [
+${looks}];
 
 ${theme('dark')}
 ${theme('light')}`;
 }
 
+// The phone's colours that Tilework has no part for.
+const OWN_PHONE = ['agent', 'onAgent', 'agentContainer', 'onAgentContainer', 'needsYou', 'work', 'personal'];
+// Tilework takes these from another colour: from `fgMuted`, `accent`, `ok`, `warn`, `err` and `hueBlue`.
+const TAKEN = [
+  ...['metaFg', 'fgMutedSelected', 'synOperator', 'synComment', 'accentText', 'link', 'focus', 'onSecondaryContainer'],
+  ...['diffAdd', 'modified', 'diffDel', 'synInvalid', 'info'],
+];
+
 function kotlin(src: Source): string {
   const all = colours(src, 'phone');
+  const own = all.filter((c) => OWN_PHONE.includes(c.name));
+  const base = all.filter((c) => !OWN_PHONE.includes(c.name));
   const value = (hex: string) => `Color(0x${(hex.slice(7) || 'ff').toUpperCase()}${hex.slice(1, 7).toUpperCase()})`;
-  const theme = (name: string, t: Theme) =>
-    `val ${name} = AvColors(\n${all.map((c) => `    ${c.name} = ${value(c[t])},\n`).join('')})\n`;
+  const lines = (list: typeof all, t: Theme, pad: string) =>
+    list.map((c) => `${pad}${c.name} = ${value(c[t])},\n`).join('');
+  const theme = (name: string, t: Theme) => `val ${name} = AvColors(
+    base = Tilework${name}.copy(
+${lines(
+  base.filter((c) => !TAKEN.includes(c.name)),
+  t,
+  ' '.repeat(8),
+)}    ),
+${lines(own, t, ' '.repeat(4))})
+`;
+  const looks = Object.entries(src.looks)
+    .map(([id, l]) => {
+      const colors =
+        l.light && l.dark
+          ? `Themes.of("${l.label}", light = ${value(l.light)}, dark = ${value(l.dark)})`
+          : `Themes.${l.label}`;
+      return `    "${id}" to ${colors},\n`;
+    })
+    .join('');
   return `${NOTE}
 package no.pradhan.agentview.nativeapp.ui.colors
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import io.github.anshuman13.tilework.colors.ThemeColors
+import io.github.anshuman13.tilework.colors.Themes
+import io.github.anshuman13.tilework.colors.TileworkColors
+import io.github.anshuman13.tilework.colors.DarkColors as TileworkDarkColors
+import io.github.anshuman13.tilework.colors.LightColors as TileworkLightColors
 
+// Tilework's colours with the ones only Mekk has.
 @Immutable
-class AvColors(
-${all.map((c) => `    val ${c.name}: Color,\n`).join('')})
+data class AvColors(
+    val base: TileworkColors,
+${own.map((c) => `    val ${c.name}: Color,\n`).join('')}) {
+${base.map((c) => `    val ${c.name}: Color get() = base.${c.name}\n`).join('')}}
+
+// Tilework's looks by id: its colours with this accent, or with its own.
+val Looks: Map<String, ThemeColors> = mapOf(
+${looks})
 
 ${theme('DarkColors', 'dark')}
 ${theme('LightColors', 'light')}`;

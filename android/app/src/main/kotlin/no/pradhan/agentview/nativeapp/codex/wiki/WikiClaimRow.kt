@@ -23,23 +23,23 @@ import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import io.github.anshuman13.tilework.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
+import io.github.anshuman13.tilework.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.SwipeLabel
-import no.pradhan.agentview.nativeapp.ui.SwipeRow
-import no.pradhan.agentview.nativeapp.ui.SwipeSide
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.SwipeLabel
+import io.github.anshuman13.tilework.SwipeRow
+import io.github.anshuman13.tilework.SwipeSide
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-import no.pradhan.agentview.nativeapp.ui.rowFill
+import io.github.anshuman13.tilework.plural
+import io.github.anshuman13.tilework.rememberCopyText
+import io.github.anshuman13.tilework.rowFill
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
 // Where a claim's links lead.
@@ -195,12 +195,12 @@ internal fun ClaimSwipe(
         }
     }
     if (start == null && end == null) return body()
-    SwipeRow(start?.run, end?.run, { side ->
+    SwipeRow(start?.action(), end?.action(), background = { side ->
         when (side) {
             SwipeSide.Start -> start?.let {
-                SwipeLabel(av.okContainer, it.icon, it.label, av.onOkContainer, start = true)
+                SwipeLabel(av.okContainer, icon = it.icon, text = it.label, tint = av.onOkContainer, start = true)
             }
-            SwipeSide.End -> end?.let { SwipeLabel(av.sunken, it.icon, it.label, av.fg) }
+            SwipeSide.End -> end?.let { SwipeLabel(av.sunken, icon = it.icon, text = it.label, tint = av.fg) }
         }
     }) { body() }
 }

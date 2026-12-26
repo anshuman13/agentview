@@ -125,10 +125,10 @@ impl DesignStep {
         });
         let close = cx.listener(|s, _: &ClickEvent, _, cx| s.open(false, cx));
         let (back, close) = if self.instead {
-            let back = kit::icon_button("design-back", "arrow-left", c).tip("Back to the chat");
+            let back = kit::icon_button("design-back", "Back to the chat", "arrow-left", c).tip("Back to the chat");
             (Some(back.on_click(close)), None)
         } else {
-            let shut = kit::icon_button("design-close", "close", c).tip("Close the design");
+            let shut = kit::icon_button("design-close", "Close the design", "close", c).tip("Close the design");
             (None, Some(shut.on_click(close)))
         };
         div()

@@ -45,7 +45,6 @@ const MAX_STATEMENT: u64 = 20_000_000;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
-    chart::init(cx);
 }
 
 // Sends one statement file, and says what came of it.

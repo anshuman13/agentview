@@ -41,22 +41,21 @@ import no.pradhan.agentview.nativeapp.codex.told.holds
 import no.pradhan.agentview.nativeapp.codex.told.toldAnswer
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import io.github.anshuman13.tilework.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.LocalRowFill
 import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.StateRing
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 private const val BUBBLE_WIDTH = 0.85f
@@ -208,12 +207,10 @@ private fun NoAnswer(why: String, failed: Boolean, onAgain: (() -> Unit)?) = Row
 @Composable
 internal fun RowBox(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
-    CompositionLocalProvider(LocalRowFill provides av.groupCard) {
-        Column(
-            Modifier.fillMaxWidth().clip(shape).background(av.groupCard).border(Tokens.hairline, av.border, shape),
-            content = content
-        )
-    }
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(av.groupCard).border(Tokens.hairline, av.border, shape),
+        content = content
+    )
 }
 
 @Composable

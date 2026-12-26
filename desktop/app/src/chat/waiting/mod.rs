@@ -259,7 +259,7 @@ impl Render for Waiting {
         };
         let send = first.actions(self.compacting).contains(&"send_now").then(|| {
             let id = first.id.clone();
-            kit::icon_button("waiting-send-now", "send", &c)
+            kit::icon_button("waiting-send-now", "Send now", "send", &c)
                 .debug_selector(|| "waiting-send-now".into())
                 .tip("Send now")
                 .on_click(cx.listener(move |w, _, _, cx| {

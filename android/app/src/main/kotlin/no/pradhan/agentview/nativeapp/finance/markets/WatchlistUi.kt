@@ -22,16 +22,16 @@ import no.pradhan.agentview.nativeapp.finance.Waiting
 import no.pradhan.agentview.nativeapp.finance.finance
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuLabel
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.PageBody
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SlotText
+import io.github.anshuman13.tilework.SlotText
 import no.pradhan.agentview.nativeapp.ui.av
 
 // The whole watchlist on its own page: sort it, add to it and, from a row's menu, remove from it.

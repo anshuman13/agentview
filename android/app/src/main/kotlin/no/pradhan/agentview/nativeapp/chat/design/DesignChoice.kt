@@ -24,11 +24,11 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.pathAct
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
+import io.github.anshuman13.tilework.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 
 private class PathText(val id: String, val title: String, val text: String)

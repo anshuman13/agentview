@@ -29,11 +29,12 @@ const TASKS: &str = "tasks";
 // The enabled switch, kept from opening the row it sits in.
 fn switch(
     id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
     on: bool,
     f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     c: &Colors,
 ) -> Stateful<Div> {
-    kit::toggle(ElementId::Name(id.into()), on, c).on_click(move |e, w, cx| {
+    kit::toggle(ElementId::Name(id.into()), label, on, c).on_click(move |e, w, cx| {
         cx.stop_propagation();
         f(e, w, cx);
     })
@@ -80,7 +81,7 @@ fn whole(title: String, meta: String, c: &Colors) -> Div {
 }
 
 impl Jobs {
-    fn job_row(&self, j: &Row, runs: &[Row], menu: Rc<Vec<Entry>>, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn job_row(&self, j: &Row, runs: &[Row], menu: Rc<Vec<Entry>>, cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         let now = now_ms();
         let meta = row_line(j, runs, now, &self.hub.read(cx).paused);
@@ -94,7 +95,7 @@ impl Jobs {
             .child(kit::lines(job_name(j), Some(meta), &c).when(!on, |d| d.opacity(0.6)))
             .when(can_run, |d| {
                 d.child(
-                    kit::hover_button(SharedString::from(format!("job-run-{k}")), "play", &c)
+                    kit::hover_button(SharedString::from(format!("job-run-{k}")), "Run now", "play", &c)
                         .tip("Run now")
                         .on_click(cx.listener(move |p, _, _, cx| {
                             cx.stop_propagation();
@@ -106,6 +107,7 @@ impl Jobs {
             .children(failed.then(|| kit::pill("Failed", c.err)))
             .child(switch(
                 format!("job-on-{k}"),
+                job_name(j),
                 on,
                 cx.listener(move |p, _, _, cx| p.flip(&flip, cx)),
                 &c,
@@ -274,7 +276,7 @@ impl Jobs {
             kit::stop(kit::row(el_id, &c), &c, cx)
                 .on_click(cx.listener(move |p, _, _, cx| p.toggle_run(id.clone(), cx)))
         } else {
-            kit::still_row(el_id)
+            kit::still_row(el_id).into()
         };
         let row = row
             .child(if open {
@@ -403,11 +405,14 @@ impl Jobs {
                         kit::primary_off("job-page-run", "Run now", "play", &c)
                     })
                     .child(
-                        switch("job-page-on", on, cx.listener(move |p, _, _, cx| p.flip(&flip, cx)), &c).tip(if on {
-                            "Turn off (o)"
-                        } else {
-                            "Turn on (o)"
-                        }),
+                        switch(
+                            "job-page-on",
+                            "On",
+                            on,
+                            cx.listener(move |p, _, _, cx| p.flip(&flip, cx)),
+                            &c,
+                        )
+                        .tip(if on { "Turn off (o)" } else { "Turn on (o)" }),
                     )
                     .child(menu::more("job-more", more)),
             )
@@ -435,6 +440,7 @@ impl Jobs {
                 d.child(
                     line("job-quiet", "Only push when it found something", None, &c).child(switch(
                         "job-quiet-switch",
+                        "Only push when it found something",
                         quiet,
                         cx.listener(move |p, _, _, cx| p.set_quiet(&q, !quiet, cx)),
                         &c,
@@ -488,11 +494,12 @@ impl Render for Jobs {
             let undo = self.undo.is_some().then(|| {
                 kit::action("jobs-undo", "Undo", "history", &c).on_click(cx.listener(|p, _, _, cx| p.undo_last(cx)))
             });
-            let close = kit::icon_button("jobs-note-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
-                p.note = None;
-                p.undo = None;
-                cx.notify();
-            }));
+            let close =
+                kit::icon_button("jobs-note-close", "Close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
+                    p.note = None;
+                    p.undo = None;
+                    cx.notify();
+                }));
             kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
         });
         let context = if job.is_some() { PAGE } else { CONTEXT };

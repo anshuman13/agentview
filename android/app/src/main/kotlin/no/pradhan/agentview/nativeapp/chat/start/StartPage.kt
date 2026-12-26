@@ -66,18 +66,18 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.CloseHeader
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.InlineField
-import no.pradhan.agentview.nativeapp.ui.LevelLine
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
+import io.github.anshuman13.tilework.LevelLine
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.OneLine
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.OneLine
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -248,9 +248,9 @@ private fun AddFiles(attach: Attach, face: @Composable (onClick: () -> Unit) -> 
         Menu(open, { open = false }, keepKeyboard = true) {
             MenuEntries(
                 listOf(
-                    MenuEntry("Camera", "device-camera", run = attach.takePhoto),
-                    MenuEntry("Photos", "file-media", run = attach.choosePhoto),
-                    MenuEntry("Files", "file", run = attach.chooseFile)
+                    MenuEntry("Camera", "device-camera", onClick = attach.takePhoto),
+                    MenuEntry("Photos", "file-media", onClick = attach.choosePhoto),
+                    MenuEntry("Files", "file", onClick = attach.chooseFile)
                 )
             ) { open = false }
         }

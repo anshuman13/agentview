@@ -280,7 +280,7 @@ impl Board {
             .children(n.map(|n| div().text_color(c.fg_muted).child(n.to_string())))
             .child(div().flex_1())
             .children(n.map(|_| {
-                kit::icon_button(SharedString::from(format!("board-add-{col}")), "add", &c)
+                kit::icon_button(SharedString::from(format!("board-add-{col}")), "New task", "add", &c)
                     .tip("New task")
                     .on_click(cx.listener(move |b, _, window, cx| b.new_task(col, window, cx)))
             }))

@@ -8,7 +8,7 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.waitsForYou
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.SubChat
 import no.pradhan.agentview.nativeapp.net.SubChatCommit
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // shared/build/flow.ts: a build's tasks in lanes, as the server makes them from the spec, the run and the live agents.
 @Serializable

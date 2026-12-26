@@ -192,9 +192,10 @@ impl Finance {
         div().flex().flex_col().gap(tokens::SPACE_8).child(head)
     }
 
-    fn opener(&self, el: Stateful<Div>, key: &str, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn opener(&self, el: impl Into<kit::Stop>, key: &str, cx: &mut Context<Self>) -> kit::Stop {
         let key = key.to_string();
-        el.cursor_pointer()
+        el.into()
+            .cursor_pointer()
             .on_click(cx.listener(move |f, _, window, cx| f.open(key.clone(), window, cx)))
     }
 

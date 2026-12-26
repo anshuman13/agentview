@@ -16,8 +16,8 @@ use crate::hub::home::Go;
 use crate::page_picture;
 use crate::sidebar::Page;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::tokens::{Colors, LOOKS};
+use crate::theme::{MEKK, Theme, keys, kit, tokens};
 
 // Room for the list of groups and the settings beside it.
 const BOTH_MIN: Pixels = px(900.);
@@ -39,9 +39,15 @@ fn seg(id: &str, options: Vec<(String, String)>, current: &str, pick: Pick, cx: 
     kit::segmented(items, &c).into_any_element()
 }
 
-fn on_off(id: &str, on: bool, set: fn(&mut Prefs, bool), cx: &mut Context<Settings>) -> AnyElement {
+fn on_off(
+    id: &str,
+    label: &'static str,
+    on: bool,
+    set: fn(&mut Prefs, bool),
+    cx: &mut Context<Settings>,
+) -> AnyElement {
     let c = Theme::of(cx).c;
-    kit::toggle(SharedString::from(id.to_string()), on, &c)
+    kit::toggle(SharedString::from(id.to_string()), label, on, &c)
         .on_click(cx.listener(move |s, _, window, cx| s.set_prefs(|p| set(p, !on), window, cx)))
         .into_any_element()
 }
@@ -103,7 +109,21 @@ impl Settings {
             }),
             cx,
         );
-        vec![setting("theme", "Theme", "System follows macOS", theme, &c)]
+        let looks = std::iter::once((MEKK, "Mekk")).chain(LOOKS.iter().map(|l| (l.id, l.label)));
+        let look = seg(
+            "st-look",
+            looks.map(|(v, l)| (v.to_string(), l.to_string())).collect(),
+            &p.look,
+            Box::new(|s, v, window, cx| {
+                let v = v.to_string();
+                s.set_prefs(|p| p.look = v, window, cx);
+            }),
+            cx,
+        );
+        vec![
+            setting("theme", "Theme", "System follows macOS", theme, &c),
+            setting("look", "Colours", "", look, &c),
+        ]
     }
 
     fn editor(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -138,14 +158,20 @@ impl Settings {
                 "spaces",
                 "Insert spaces",
                 "Tab inserts spaces",
-                on_off("st-spaces", p.insert_spaces, |p, on| p.insert_spaces = on, cx),
+                on_off(
+                    "st-spaces",
+                    "Insert spaces",
+                    p.insert_spaces,
+                    |p, on| p.insert_spaces = on,
+                    cx,
+                ),
                 &c,
             ),
             setting(
                 "wrap",
                 "Word wrap",
                 "Wrap lines at 80 characters in files and diffs",
-                on_off("st-wrap", p.word_wrap, |p, on| p.word_wrap = on, cx),
+                on_off("st-wrap", "Word wrap", p.word_wrap, |p, on| p.word_wrap = on, cx),
                 &c,
             ),
         ]
@@ -439,7 +465,7 @@ impl Settings {
                     )
                     .on_click(cx.listener(move |s, _, window, cx| s.open(g, window, cx)));
                 // While a search shows, the arrows go over what it found.
-                if searches { row } else { kit::stop(row, &c, cx) }
+                if searches { row.into() } else { kit::stop(row, &c, cx) }
             })
             .collect();
         kit::card(&c)
@@ -591,7 +617,7 @@ impl Render for Settings {
             .child(pane);
         let tone = if self.note_ok { c.fg_strong } else { c.err };
         let note = self.note.clone().map(|n| {
-            let close = kit::icon_button("st-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
+            let close = kit::icon_button("st-note-close", "Close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
                 s.note = None;
                 cx.notify();
             }));

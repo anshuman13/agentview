@@ -115,7 +115,7 @@ impl Column {
 
 // A row: its frame with an id and what a click does, and a cell for every column, also those a narrow table leaves out.
 pub struct Row {
-    pub frame: Stateful<Div>,
+    pub frame: kit::Stop,
     pub cells: Vec<AnyElement>,
 }
 

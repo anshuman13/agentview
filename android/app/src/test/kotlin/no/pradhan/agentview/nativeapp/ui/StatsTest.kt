@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.statChange
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
@@ -23,20 +25,6 @@ class StatsTest {
             val tone = o["tone"]!!.jsonPrimitive.content.replaceFirstChar { it.uppercase() }
             assertEquals("$value from $base", o["text"]!!.jsonPrimitive.content, got.text)
             assertEquals("$value from $base", tone, got.tone.name)
-        }
-    }
-
-    @Test fun meterStateMatchesTheSharedFixture() {
-        val fx = fixture("meter-state.json")
-        assertEquals(fx["near"]!!.jsonPrimitive.double, METER_NEAR, 0.0)
-        fx["cases"]!!.jsonArray.forEach { c ->
-            val o = c.jsonObject
-            val value = o["value"]!!.jsonPrimitive.double
-            val limit = o["limit"]!!.jsonPrimitive.double
-            val got = meterState(value, limit)
-            val level = o["state"]!!.jsonPrimitive.content.replaceFirstChar { it.uppercase() }
-            assertEquals("$value of $limit", level, got.level.name)
-            assertEquals("$value of $limit", o["fraction"]!!.jsonPrimitive.double, got.fraction.toDouble(), 1e-6)
         }
     }
 }

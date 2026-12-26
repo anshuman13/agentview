@@ -21,15 +21,15 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.shrunk
 import no.pradhan.agentview.nativeapp.chat.design.FrameLook
 import no.pradhan.agentview.nativeapp.chat.design.WebFrame
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
-import no.pradhan.agentview.nativeapp.ui.CloseHeader
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.LoadState
 import no.pradhan.agentview.nativeapp.ui.PageSheet
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.keepScrollInside
+import io.github.anshuman13.tilework.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private val SPACES = Regex("\\s+")

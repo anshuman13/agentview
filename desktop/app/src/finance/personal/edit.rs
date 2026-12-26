@@ -721,7 +721,7 @@ impl Finance {
                 .child(div().flex_1().min_w_0().child(Input::new(&l.name)))
                 .child(div().flex_none().w(AMOUNT_W).child(Input::new(&l.amount)))
                 .child(
-                    kit::icon_button(("fn-line-remove", i), "close", &c)
+                    kit::icon_button(("fn-line-remove", i), "Remove line", "close", &c)
                         .tip("Remove line")
                         .on_click(cx.listener(move |f, _, _, cx| {
                             if let Some(form) = f.form().filter(|form| i < form.lines.len()) {

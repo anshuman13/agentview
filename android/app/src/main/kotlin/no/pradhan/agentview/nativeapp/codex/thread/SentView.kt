@@ -12,8 +12,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.joined
 import no.pradhan.agentview.nativeapp.codex.sendingLine
 import no.pradhan.agentview.nativeapp.codex.sendingTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
-import no.pradhan.agentview.nativeapp.ui.Panel
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av

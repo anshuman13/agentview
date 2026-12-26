@@ -45,18 +45,17 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.CloseHeader
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FieldLook
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
@@ -118,7 +117,7 @@ private fun toolsShown(every: List<AnyChat>, read: Read, query: String, filter: 
 @Composable
 private fun Tools(query: String, onQuery: (String) -> Unit, filter: Filter, focus: Boolean, onFilter: () -> Unit) =
     Row(Modifier.padding(end = Tokens.listPad), verticalAlignment = Alignment.CenterVertically) {
-        SearchField(query, onQuery, "Search chats", Modifier.weight(1f), focus, FieldLook.Outlined)
+        SearchField(query, onQuery, "Search chats", Modifier.weight(1f), focus)
         Button(filter.label, onFilter, opens = true)
     }
 

@@ -27,14 +27,14 @@ import no.pradhan.agentview.nativeapp.codex.memory.UsedMemories
 import no.pradhan.agentview.nativeapp.codex.memory.rememberUsed
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.MenuItem
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
+import io.github.anshuman13.tilework.rememberCopyText
 
 // The newest reply shows Copy, Read aloud and a menu under it, and its text selects on a long press. An older one shows
 // no buttons: a long press opens the same menu, with Select text. The menu is a sheet from the bottom.

@@ -58,13 +58,13 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import io.github.anshuman13.tilework.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreButton
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -276,7 +276,7 @@ fun ColumnScope.TaskMenu(
     val other = if (row.profile == WORK) PERSONAL else WORK
     val entries = ownerEntries(row, actions) +
         whenEntries(row, late, actions) + listOfNotNull(
-            onSelect?.let { MenuEntry("Select", "checklist", run = it) },
+            onSelect?.let { MenuEntry("Select", "checklist", onClick = it) },
             MenuEntry("Make it ${profileLabel(other).lowercase()}", "arrow-swap") { actions.move(row, other) },
             MenuEntry("Delete", "trash", danger = true) { actions.delete(row) }
         )

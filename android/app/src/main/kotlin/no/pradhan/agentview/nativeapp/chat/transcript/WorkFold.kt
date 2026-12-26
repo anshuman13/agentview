@@ -7,7 +7,7 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.isBuildLine
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.replaceTarget
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
 // A turn's work: one fold above its last reply, or in the chat's last turn one fold per run of steps between its texts.

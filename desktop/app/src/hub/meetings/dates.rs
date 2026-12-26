@@ -120,12 +120,12 @@ impl Render for DatesDialog {
             || "Choose the first day".to_string(),
             |day| format!("From {} to", long_day(midnight(day), now_ms())),
         );
-        let arrow = |id, icon, by: i64| {
-            kit::icon_button(id, icon, &c).on_click(cx.listener(move |t: &mut Self, _, _, cx| t.turn(by, cx)))
+        let arrow = |id, label: &'static str, icon, by: i64| {
+            kit::icon_button(id, label, icon, &c).on_click(cx.listener(move |t: &mut Self, _, _, cx| t.turn(by, cx)))
         };
         let arrows = [
-            arrow("dates-before", "chevron-left", -1),
-            arrow("dates-after", "chevron-right", 1),
+            arrow("dates-before", "Month before", "chevron-left", -1),
+            arrow("dates-after", "Month after", "chevron-right", 1),
         ];
         let head = date::month_bar(self.month, arrows, &c);
         let grid = date::grid(self.month, |day, cell| self.day_el(day, cell, cx), &c);

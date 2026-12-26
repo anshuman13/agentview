@@ -120,7 +120,7 @@ impl TaskPage {
         } else {
             let of = key.clone();
             let larger = shown.map(|_| {
-                kit::icon_button(("sketch-larger", i), "screen-full", c)
+                kit::icon_button(("sketch-larger", i), "Larger", "screen-full", c)
                     .debug_selector(|| "sketch-larger".into())
                     .tip("Larger")
                     .on_click(cx.listener(move |p, _, window, cx| p.open_larger(&of, window, cx)))

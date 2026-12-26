@@ -6,7 +6,7 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.nextRoundText
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 // The chat header line (web runLogic headerState), checked by shared/fixtures/chat-state.json.
 data class StatusLine(val text: String, val tone: ChatTone)

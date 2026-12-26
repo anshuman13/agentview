@@ -161,8 +161,8 @@ impl Note {
         let go_on = self
             .goes_on
             .then(|| kit::button((page, 0usize), "Go on", c).on_click(move |_, window, cx| going(&true, window, cx)));
-        let close =
-            kit::icon_button((page, 1usize), "close", c).on_click(move |_, window, cx| close(&false, window, cx));
+        let close = kit::icon_button((page, 1usize), "Close", "close", c)
+            .on_click(move |_, window, cx| close(&false, window, cx));
         Some(kit::note(
             text,
             c.fg_strong,

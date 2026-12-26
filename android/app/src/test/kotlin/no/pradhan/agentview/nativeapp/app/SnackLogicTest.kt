@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.ui.SNACK_MS
+import io.github.anshuman13.tilework.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.snackMillis
 import org.junit.Assert.assertEquals
 import org.junit.Test

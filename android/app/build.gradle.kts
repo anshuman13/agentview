@@ -111,13 +111,14 @@ detekt {
 }
 
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
-    exclude("**/ui/Tokens.kt", "**/ui/colors/Colors.kt", "**/ui/Codicons.kt")
+    exclude("**/ui/Tokens.kt", "**/ui/colors/Colors.kt")
     reports { html.required.set(false); sarif.required.set(false); md.required.set(false) }
 }
 
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2026.03.01")
     implementation(bom)
+    implementation("io.github.anshuman13:tilework-compose:0.1.0")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -155,13 +156,4 @@ tasks.register("generateTokens") {
     inputs.file(css)
     outputs.file(out)
     doLast { out.writeText(no.pradhan.agentview.tokens.TokenGen.generate(css.readText(), "no.pradhan.agentview.nativeapp.ui")) }
-}
-
-tasks.register("generateIcons") {
-    val css = rootProject.file("../node_modules/@vscode/codicons/dist/codicon.css")
-    val lines = rootProject.file("../shared/text/lineIcons.ts")
-    val out = file("src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Codicons.kt")
-    inputs.files(css, lines)
-    outputs.file(out)
-    doLast { out.writeText(no.pradhan.agentview.tokens.IconGen.generate(css.readText(), "no.pradhan.agentview.nativeapp.ui", lines.readText())) }
 }

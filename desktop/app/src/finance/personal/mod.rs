@@ -119,7 +119,7 @@ fn year_row(y: &IncomeTotal, c: &Colors) -> table::Row {
     let amount = |n: Option<f64>| number(n.map_or("-".into(), whole), c.fg_strong, None, c);
     let rate = y.tax_pct().map_or("-".into(), |n| format!("{}%", nb(n, 1, 1)));
     table::Row {
-        frame: div().id(SharedString::from(format!("fn-income-{}", y.year))),
+        frame: div().id(SharedString::from(format!("fn-income-{}", y.year))).into(),
         cells: vec![
             kit::lines(y.year.to_string(), Some(from), c).into_any_element(),
             amount(y.gross),

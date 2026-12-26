@@ -240,9 +240,10 @@ impl BuildPage {
     fn message_foot(&self, c: &Colors, cx: &Context<Self>) -> Div {
         let (stale, input) = (self.agent_state.stale.clone(), self.agent_state.input.clone());
         let send = if self.busy {
-            kit::icon_button_off("build-task-send", "arrow-up", c)
+            kit::icon_button_off("build-task-send", "Send", "arrow-up", c)
         } else {
-            kit::icon_button("build-task-send", "arrow-up", c).on_click(cx.listener(|p, _, _, cx| p.send_message(cx)))
+            kit::icon_button("build-task-send", "Send", "arrow-up", c)
+                .on_click(cx.listener(|p, _, _, cx| p.send_message(cx)))
         };
         let field = kit::field(c)
             .debug_selector(|| "build-task-message".into())

@@ -19,18 +19,18 @@ import no.pradhan.agentview.nativeapp.finance.Waiting
 import no.pradhan.agentview.nativeapp.finance.dayText
 import no.pradhan.agentview.nativeapp.finance.kroner
 import no.pradhan.agentview.nativeapp.finance.localDay
-import no.pradhan.agentview.nativeapp.ui.BarPart
-import no.pradhan.agentview.nativeapp.ui.ChartEmpty
-import no.pradhan.agentview.nativeapp.ui.ChartSeries
+import io.github.anshuman13.tilework.BarPart
+import io.github.anshuman13.tilework.ChartEmpty
+import io.github.anshuman13.tilework.ChartSeries
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.LineChart
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.LineChart
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.PartBar
-import no.pradhan.agentview.nativeapp.ui.Swatch
+import io.github.anshuman13.tilework.PartBar
+import io.github.anshuman13.tilework.Swatch
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.chartColor
+import io.github.anshuman13.tilework.chartColor
 import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val MONTH = "This month"

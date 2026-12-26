@@ -1,5 +1,10 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.Spinner
+import io.github.anshuman13.tilework.WorkArc
+import io.github.anshuman13.tilework.rememberBeat
+import io.github.anshuman13.tilework.rememberCopyText
+
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -8,7 +13,7 @@ class UiRulesTest {
     private val dir = listOf(File("src/main/kotlin"), File("app/src/main/kotlin")).first { it.exists() }
 
     private fun lines(skip: (File) -> Boolean = { false }) = dir.walkTopDown()
-        .filter { it.extension == "kt" && it.name != "Codicons.kt" && it.name != "Tokens.kt" && !skip(it) }
+        .filter { it.extension == "kt" && it.name != "Tokens.kt" && !skip(it) }
         .flatMap { f -> f.readLines().mapIndexed { i, l -> Triple(f, i, l) } }
         .toList()
 

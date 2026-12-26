@@ -32,11 +32,10 @@ pub const TOKEN_GROUPS: [TokenGroup; 4] = [
     },
 ];
 
-// Every colour of the theme by its name. A field that is missing here does not compile.
+// The colours of the theme by name. Tilework's names that only repeat one of these are left out.
 macro_rules! colour_list {
     ($c:expr, $($name:ident),* $(,)?) => {{
-        let Colors { $($name),* } = *$c;
-        vec![$((stringify!($name), $name)),*]
+        vec![$((stringify!($name), $c.$name)),*]
     }};
 }
 

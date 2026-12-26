@@ -54,9 +54,9 @@ impl TaskPage {
         };
         let step = |id: &'static str, icon: &str, tip: &'static str, by: i32, on: bool| {
             if !on {
-                return kit::icon_button_off(id, icon, c);
+                return kit::icon_button_off(id, tip, icon, c);
             }
-            kit::icon_button(id, icon, c)
+            kit::icon_button(id, tip, icon, c)
                 .debug_selector(move || id.into())
                 .tip(tip)
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(TaskEvent::Step(by))))

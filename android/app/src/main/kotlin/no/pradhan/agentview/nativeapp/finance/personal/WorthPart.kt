@@ -4,7 +4,7 @@ import no.pradhan.agentview.nativeapp.finance.Account
 import no.pradhan.agentview.nativeapp.finance.FinancePage
 import no.pradhan.agentview.nativeapp.finance.dayText
 import no.pradhan.agentview.nativeapp.finance.signedKroner
-import no.pradhan.agentview.nativeapp.ui.ChartPoint
+import io.github.anshuman13.tilework.ChartPoint
 
 // What Overview says about your money, from the data the personal route already sends.
 

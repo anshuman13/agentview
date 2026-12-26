@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.chat.findings
 
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.ReviewFindings
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.workspace.findingKey
 
 // What a review found as a list you step through, the most serious first as the server orders it. The Mac has the same

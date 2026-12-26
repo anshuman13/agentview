@@ -27,15 +27,15 @@ import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
 import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
+import io.github.anshuman13.tilework.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.keepScrollInside
+import io.github.anshuman13.tilework.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The steps behind one quiet line of the chat, as a page over the chat, which stays where it was. A step opens in place
@@ -83,7 +83,7 @@ private fun ColumnScope.FoldSteps(
     val rows = remember(fold?.hidden, turn.live) { sheetRows(fold?.hidden.orEmpty(), turn.live) }
     val open = foldOpen(hub.chatView(), "step")
     if (fold == null || rows.isEmpty()) {
-        return EmptyState("No steps", "This turn is not in the loaded chat", icon = "list-tree")
+        return EmptyState("No steps", hint = "This turn is not in the loaded chat", icon = "list-tree")
     }
     // A run of the last turn has no time of its own.
     val time = if (fold.last) "" else duration(fold.work.ms)

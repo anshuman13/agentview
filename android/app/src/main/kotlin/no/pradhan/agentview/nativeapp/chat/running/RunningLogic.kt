@@ -10,7 +10,7 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.sessions.needsYou
 import no.pradhan.agentview.nativeapp.sessions.waits
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 data class RunningAgent(val id: String, val step: String, val startedAt: Long)
 

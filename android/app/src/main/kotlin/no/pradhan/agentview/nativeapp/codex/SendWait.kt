@@ -14,7 +14,7 @@ import no.pradhan.agentview.nativeapp.codex.same.SameDesk
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
 import no.pradhan.agentview.nativeapp.codex.thread.LastDone
 import no.pradhan.agentview.nativeapp.net.KeyValue
-import no.pradhan.agentview.nativeapp.ui.plural
+import io.github.anshuman13.tilework.plural
 
 const val UNDO_SECONDS = 5
 private const val SECOND_MS = 1_000L

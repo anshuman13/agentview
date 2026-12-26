@@ -229,7 +229,7 @@ impl Travel {
             )
     }
 
-    fn trip_card(&self, t: &Trip, receipts: &[Receipt], cx: &mut Context<Self>) -> Stateful<Div> {
+    fn trip_card(&self, t: &Trip, receipts: &[Receipt], cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         let f = rules::trip_facts(&t.from, &t.to, receipts, &today());
         let tone = state_color(f.state, &c);
@@ -686,7 +686,7 @@ impl Render for Travel {
             None => self.list_el(cx),
         };
         let note = self.note.clone().map(|n| {
-            let close = kit::icon_button("tv-note-close", "close", &c).on_click(cx.listener(|t, _, _, cx| {
+            let close = kit::icon_button("tv-note-close", "Close", "close", &c).on_click(cx.listener(|t, _, _, cx| {
                 t.note = None;
                 cx.notify();
             }));

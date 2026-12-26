@@ -150,7 +150,7 @@ impl BuildPage {
             left.remove(i);
             let screen = screen.id.clone();
             let about = (!note.under.is_empty()).then(|| small(format!("On \"{}\"", note.under), c.fg_muted));
-            let drop = kit::icon_button(format!("build-note-{screen}-{i}"), "close", c)
+            let drop = kit::icon_button(format!("build-note-{screen}-{i}"), "Remove note", "close", c)
                 .tip("Remove note")
                 .on_click(cx.listener(move |p, _, _, cx| {
                     let act = PlanAct::Notes {

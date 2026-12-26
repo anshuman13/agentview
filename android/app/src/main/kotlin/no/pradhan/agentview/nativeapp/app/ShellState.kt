@@ -6,7 +6,7 @@ import no.pradhan.agentview.nativeapp.chat.chats.ChatTrail
 import no.pradhan.agentview.nativeapp.codex.PageAsk
 import no.pradhan.agentview.nativeapp.codex.meetings.Heard
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingShow
-import no.pradhan.agentview.nativeapp.ui.SnackFloor
+import io.github.anshuman13.tilework.SnackFloor
 import no.pradhan.agentview.nativeapp.ui.ToastState
 
 // A build's spec and the build's chat.

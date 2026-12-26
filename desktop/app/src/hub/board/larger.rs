@@ -154,13 +154,13 @@ impl TaskPage {
     // The buttons that Larger has in the bar of its sketch.
     pub(super) fn zoom_el(&self, c: &Colors, cx: &mut Context<Self>) -> [Stateful<Div>; 3] {
         [
-            kit::icon_button("larger-out", "remove", c)
+            kit::icon_button("larger-out", "Zoom out", "remove", c)
                 .tip("Zoom out")
                 .on_click(cx.listener(|p, _, _, cx| p.zoom(1. / ZOOM, cx))),
-            kit::icon_button("larger-in", "add", c)
+            kit::icon_button("larger-in", "Zoom in", "add", c)
                 .tip("Zoom in")
                 .on_click(cx.listener(|p, _, _, cx| p.zoom(ZOOM, cx))),
-            kit::icon_button("larger-close", "close", c)
+            kit::icon_button("larger-close", "Close", "close", c)
                 .debug_selector(|| "larger-close".into())
                 .tip("Close")
                 .on_click(cx.listener(|p, _, window, cx| p.close_larger(window, cx))),

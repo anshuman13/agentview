@@ -66,7 +66,7 @@ impl Meetings {
     }
 
     // A row that opens its task on Tasks.
-    fn task_row(&self, id: &str, r: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn task_row(&self, id: &str, r: &Row, cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         let open = r.clone();
         kit::stop(kit::row(SharedString::from(id.to_string()), &c), &c, cx)
@@ -219,7 +219,7 @@ impl Meetings {
     pub(super) fn said_row(
         &self,
         id: &str,
-        row: Stateful<Div>,
+        row: impl Into<kit::Stop>,
         said: &str,
         m: &Row,
         to: &[String],

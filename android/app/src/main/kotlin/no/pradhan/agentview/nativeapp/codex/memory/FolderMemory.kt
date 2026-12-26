@@ -29,18 +29,18 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreButton
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.ToastCard
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.ToastCard
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
@@ -113,10 +113,10 @@ private fun underUndo(
     onDone: () -> Unit,
     body: @Composable ColumnScope.() -> Unit
 ): @Composable ColumnScope.() -> Unit = {
-    ToastCard(change.text, "Undo", {
+    ToastCard(change.text, Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp4), "Undo") {
         onDone()
         change.undo?.invoke()
-    }, Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp4))
+    }
     body()
 }
 
@@ -176,7 +176,7 @@ private fun FileList(
             if (list.isEmpty()) {
                 EmptyState(
                     "No rules or memory files",
-                    "Add a rule to create one".takeIf { newRules != null }
+                    hint = "Add a rule to create one".takeIf { newRules != null }
                 )
             }
             if (list.isNotEmpty()) FileRows(list, folder) { state.open = it }

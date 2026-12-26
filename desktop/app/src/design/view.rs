@@ -313,7 +313,7 @@ impl Design {
             )
             .when(!self.query(cx).is_empty(), |d| {
                 d.pr(tokens::SPACE_4).child(
-                    kit::icon_button("ds-search-clear", "close", &c)
+                    kit::icon_button("ds-search-clear", "Close", "close", &c)
                         .on_click(cx.listener(|d, _, window, cx| d.back(window, cx))),
                 )
             })

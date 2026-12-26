@@ -21,6 +21,7 @@ import no.pradhan.agentview.nativeapp.app.hub.knownMacs
 import no.pradhan.agentview.nativeapp.app.hub.setDefaultProvider
 import no.pradhan.agentview.nativeapp.app.hub.setFeatureUse
 import no.pradhan.agentview.nativeapp.app.hub.setQuietHours
+import no.pradhan.agentview.nativeapp.app.hub.setLook
 import no.pradhan.agentview.nativeapp.app.hub.setTheme
 import no.pradhan.agentview.nativeapp.app.push.PushSetting
 import no.pradhan.agentview.nativeapp.chat.router.RouterPage
@@ -30,13 +31,15 @@ import no.pradhan.agentview.nativeapp.codex.setup.signedInText
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.ListRow
 import no.pradhan.agentview.nativeapp.ui.PageBody
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Toggle
+import io.github.anshuman13.tilework.Toggle
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.transcriptText
+
+import no.pradhan.agentview.nativeapp.ui.colors.Looks
 
 private const val ACCOUNTS = "accounts"
 private const val OPENROUTER = "openrouter"
@@ -44,6 +47,7 @@ private const val TEXT = "text"
 private const val NOTICES = "notices"
 
 private val THEMES = listOf("" to "System", "light" to "Light", "dark" to "Dark")
+private val LOOKS = listOf("" to "Mekk") + Looks.keys.map { it to it.replaceFirstChar(Char::uppercase) }
 
 // The page a setup row opens.
 internal fun settingsGroup(page: String?) = if (page == "models") ACCOUNTS else null
@@ -123,10 +127,12 @@ private fun ColumnScope.AgentRows(hub: Hub, onPage: (String) -> Unit) {
 @Composable
 private fun ColumnScope.PhoneRows(hub: Hub, onPage: (String) -> Unit) {
     val theme by hub.theme.collectAsStateWithLifecycle()
+    val look by hub.look.collectAsStateWithLifecycle()
     val notices by hub.noticesOn.collectAsStateWithLifecycle()
     val quiet by hub.quietHours.collectAsStateWithLifecycle()
     GroupHeading("This phone")
     ChoiceSetting("Theme", THEMES, theme, onPick = hub::setTheme)
+    ChoiceSetting("Colours", LOOKS, look, onPick = hub::setLook)
     FactRow("Text and code", transcriptText.label, leads = true, onClick = { onPage(TEXT) })
     FactRow("Notifications", noticesText(notices), leads = true, onClick = { onPage(NOTICES) })
     PushSetting(hub, usedMac(hub))

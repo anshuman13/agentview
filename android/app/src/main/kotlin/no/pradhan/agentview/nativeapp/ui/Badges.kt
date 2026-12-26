@@ -1,5 +1,9 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import io.github.anshuman13.tilework.WorkArc
+import io.github.anshuman13.tilework.color
+import io.github.anshuman13.tilework.rememberBeat
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -39,92 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 
 private const val PULSE_MIN_ALPHA = 0.6f
-
-enum class Status { Neutral, Ok, Warn, Err, Run, Agent, Info }
-
-@Composable
-fun Status.color(): Color = when (this) {
-    Status.Neutral -> av.fgMuted
-    Status.Ok -> av.ok
-    Status.Warn -> av.warn
-    Status.Err -> av.err
-    Status.Run, Status.Agent -> av.agent
-    Status.Info -> av.info
-}
-
-@Composable
-fun Status.container(): Color = when (this) {
-    Status.Neutral -> av.sunken
-    Status.Ok -> av.okContainer
-    Status.Warn -> av.warnContainer
-    Status.Err -> av.errContainer
-    Status.Run, Status.Agent -> av.agentContainer
-    Status.Info -> av.infoContainer
-}
-
-@Composable
-fun Status.onContainer(): Color = when (this) {
-    Status.Neutral -> av.fg
-    Status.Ok -> av.onOkContainer
-    Status.Warn -> av.onWarnContainer
-    Status.Err -> av.onErrContainer
-    Status.Run, Status.Agent -> av.onAgentContainer
-    Status.Info -> av.onInfoContainer
-}
-
-// Static tag (web .chip with a status tone): the status container with its on-container text.
-@Composable
-fun Tag(text: String, status: Status = Status.Neutral, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier.clip(
-            RoundedCornerShape(Tokens.radiusSm)
-        ).background(status.container()).padding(horizontal = Tokens.sp4),
-        style = Type.footnote.copy(lineHeight = Tokens.lineSm),
-        color = status.onContainer(),
-        maxLines = 1,
-    )
-}
-
-enum class BadgeTone { Default, Quiet, Waiting, Done, Failed, New, Running }
-
-// A row's trailing chevron in the same 48dp box as an IconBtn, so it lines up with the menus of the rows around it.
-@Composable
-fun Chevron(count: String? = null) {
-    if (count != null) Text(count, style = Type.body, color = av.fgMuted)
-    Box(rowEndShift().width(Tokens.touch), contentAlignment = Alignment.Center) {
-        AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
-    }
-}
-
-// Badge (web Badge): a small pill with a count or a status word.
-@Composable
-fun Badge(text: String, tone: BadgeTone = BadgeTone.Default, modifier: Modifier = Modifier) {
-    val c = av
-    val (bg, fg) = when (tone) {
-        BadgeTone.Default -> c.sunken to c.fg
-        BadgeTone.Quiet -> c.sunken to c.fgMuted
-        BadgeTone.Waiting -> c.warnContainer to c.onWarnContainer
-        BadgeTone.Done -> c.okContainer to c.onOkContainer
-        BadgeTone.Failed -> c.errContainer to c.onErrContainer
-        BadgeTone.New -> c.infoContainer to c.onInfoContainer
-        BadgeTone.Running -> c.agentContainer to c.onAgentContainer
-    }
-    Box(
-        modifier.defaultMinSize(
-            minWidth = Tokens.size2xs,
-            minHeight = Tokens.size2xs
-        ).clip(RoundedCornerShape(Tokens.radiusPill)).background(bg).padding(horizontal = Tokens.sp2),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text,
-            style = Type.label.copy(fontWeight = FontWeight.SemiBold, lineHeight = Tokens.lineXs),
-            color = fg,
-            maxLines = 1
-        )
-    }
-}
 
 enum class DotState { Faint, Ok, Bad, Warn, Needs, Busy, Running, Unread, Idle, Agent }
 
@@ -196,60 +114,6 @@ fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
         }
     }
 }
-
-// Work going on, for as long as it takes: an open ring that turns. Only its layer moves, at a low frame rate where the
-// screen has one, and not at all out of sight.
-@Composable
-fun WorkArc(modifier: Modifier = Modifier, color: Color = av.agent) {
-    val turn = if (motionOff()) {
-        Modifier
-    } else {
-        val angle = rememberInfiniteTransition(label = "work").animateFloat(
-            0f,
-            FULL_TURN,
-            infiniteRepeatable(tween(ARC_TURN_MS, easing = LinearEasing)),
-            label = "turn"
-        )
-        Modifier.preferredFrameRate(ARC_FRAME_RATE).graphicsLayer { rotationZ = angle.value }
-    }
-    Canvas(modifier.size(Tokens.arc).then(turn)) {
-        val w = Tokens.stroke.toPx()
-        drawArc(
-            color,
-            ARC_START,
-            ARC_SWEEP,
-            false,
-            topLeft = Offset(w / 2, w / 2),
-            size = Size(size.width - w, size.height - w),
-            style = Stroke(w)
-        )
-    }
-}
-
-private const val FULL_TURN = 360f
-private const val ARC_START = 0f
-private const val ARC_SWEEP = 270f
-private const val ARC_TURN_MS = 1_200
-private const val ARC_FRAME_RATE = 30f
-
-// A small ring filled to `pct` with the number inside, for one share a header shows (the context used).
-@Composable
-fun PercentRing(pct: Int, color: Color, modifier: Modifier = Modifier) {
-    val track = av.border
-    Box(modifier.size(Tokens.controlSm), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            val w = Tokens.strokeBold.toPx()
-            val box = Size(size.width - w, size.height - w)
-            val at = Offset(w / 2, w / 2)
-            drawArc(track, RING_TOP, FULL_TURN, false, at, box, style = Stroke(w))
-            drawArc(color, RING_TOP, FULL_TURN * pct / FULL_PCT, false, at, box, style = Stroke(w))
-        }
-        Text("$pct", Modifier.clearAndSetSemantics {}, style = Type.label, color = av.fgMuted)
-    }
-}
-
-private const val RING_TOP = -90f
-private const val FULL_PCT = 100
 
 // How far a task is: loose while nobody shaped it, waiting to start, half done and done.
 enum class Stage { Loose, Waiting, Half, Asks, Out, Done }

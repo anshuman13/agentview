@@ -7,7 +7,7 @@ import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.metaLine
 import no.pradhan.agentview.nativeapp.ui.DotState
-import no.pradhan.agentview.nativeapp.ui.Status
+import io.github.anshuman13.tilework.Status
 import no.pradhan.agentview.nativeapp.workspace.PrFile
 
 // shared/protocol.ts PullRequest and PullRequestDetail.

@@ -59,7 +59,7 @@ import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.branchPr
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
-import no.pradhan.agentview.nativeapp.ui.EmptyState
+import io.github.anshuman13.tilework.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.LocalOpenFile
 import no.pradhan.agentview.nativeapp.ui.PageHeader
@@ -159,7 +159,7 @@ fun ChatScreen(hub: Hub, onBack: (() -> Unit)? = null) {
     if (live == null) {
         Column(Modifier.fillMaxSize()) {
             PageHeader("Chat", onBack)
-            EmptyState("No chat open", "Open a chat from Sessions")
+            EmptyState("No chat open", hint = "Open a chat from Sessions")
         }
         return
     }

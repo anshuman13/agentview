@@ -241,7 +241,7 @@ impl Tasks {
         });
         let crumbs = kit::crumbs(backs, self.title(), &c);
         let find = first.then(|| {
-            kit::icon_button("tasks-search", "search", &c)
+            kit::icon_button("tasks-search", "Search", "search", &c)
                 .tip("Search")
                 .on_click(cx.listener(|t, _, window, cx| t.start_search(window, cx)))
         });

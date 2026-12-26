@@ -251,7 +251,7 @@ impl Sidebar {
             }));
             return Some(kit::toast(note.text.clone(), Some(undo), window, c).into_any_element());
         }
-        let close = kit::icon_button("chat-note", "close", c).on_click(cx.listener(|s, _, _, cx| {
+        let close = kit::icon_button("chat-note", "Close", "close", c).on_click(cx.listener(|s, _, _, cx| {
             s.note = None;
             cx.notify();
         }));
