@@ -414,7 +414,10 @@ never import material3.
 - `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, time, icon, blank to stay in line
   with ringed rows, or none to start at the edge), a title in medium weight on at most
   two lines, one muted line and one short time, or a chevron or text button in its place. A tap opens it, a tap on the ring completes it, the swipes
-  (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
+  (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu. `lined` is the lower row of a
+  page that is a list of tasks: regular weight, its parts on one middle, a line under it
+- `QuietHeading`, `LeadLine`: the small grey heading over lined rows, and the grey line with an arrow before it that
+  leads to another page, such as All of today
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
 - `TickRow`: a step to tick, a ring and its whole text, struck through once done
 - `FactRow`: one fact of an item's page, its name and its value at the right; a tap opens its choices
@@ -439,7 +442,7 @@ never import material3.
 - `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button, and `MoreButton` with the add
   icon is a header's + with more than one thing to add. One `Filled` button per screen,
   the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label.
-  `Raised` is an outlined one with a white fill in light, for a button on a grey box or sheet. `Plain` is only its text, for the
+  `Raised` is an outlined one with a white fill in light, for a button on a grey box or sheet. `Plain` is only its text in grey, for the
   lesser of two buttons in a row. No button is coloured
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `Rests`: around a card that comes up where another was answered. Its buttons are grey and take no press for half a second,

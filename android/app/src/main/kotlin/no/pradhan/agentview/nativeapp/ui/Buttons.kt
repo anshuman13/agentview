@@ -103,7 +103,7 @@ enum class ButtonSize { Sm, Md, Lg }
 
 // Button: a pill, filled with ink for the one action the user most likely wants and outlined in the text colour for
 // every other. Raised is an outlined one that is lighter than the grey box or sheet it is on, Danger is outlined with
-// its label in red, and Plain is only its text, beside an outlined one.
+// its label in red, and Plain is only its text in grey, beside another one.
 @Composable
 fun Button(
     text: String,
@@ -144,7 +144,8 @@ fun Button(
 // The fill and the label.
 private fun coloursOf(variant: ButtonVariant, c: AvColors): Pair<Color, Color> = when (variant) {
     ButtonVariant.Filled -> c.primary to c.onPrimary
-    ButtonVariant.Outlined, ButtonVariant.Plain -> Color.Transparent to c.fg
+    ButtonVariant.Outlined -> Color.Transparent to c.fg
+    ButtonVariant.Plain -> Color.Transparent to c.fgMuted
     ButtonVariant.Raised -> c.raised to c.fg
     ButtonVariant.Danger -> Color.Transparent to c.err
 }

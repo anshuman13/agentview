@@ -222,8 +222,7 @@ back.
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
 stays; the chat opens once the server has it.
 
-On the phone the bar is under the thread and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. Under
-Tasks the message after a task has Undo, and a question goes to the Mordin tab. A photo or a canned question from / is
+On the phone the bar is under the thread only (`codex/overview/AskBar.kt`) and grows to 4 lines. A photo or a canned question from / is
 always for Claude unless you tap the chip or a job waits for the photo. A photo stays on the phone until Send
 (`codex/overview/AskPhoto.kt`) and goes before the words. When it does not arrive, both stay in the box under "Not sent" with
 the reason and Retry. Messages show above the bar and above a chat's composer, also with the
@@ -320,7 +319,7 @@ It has no reminders, priority or tag fields, estimate suggestions, time log, foc
 
 - A row swipes right for Done and left for the next morning. A long press has Mine and Not mine where they apply, Move to
   today, Move to tomorrow, Select, Make it work or personal and Delete. A selection has Done, Move and Delete
-- Add task opens from the + of the page and from the app's shortcut. The box at the bottom adds one too (Ask bar)
+- Add task opens from the + of the page and from the app's shortcut. The box on the Mordin tab adds one too (Ask bar)
 - A tap on the title or the note edits it in place. The length ("~30m") is not in the title's field and the repeat rule is not
   in the note, and an edit keeps both
 - Priority, tags, reminders and time spent are not shown. They still sync, and an edit leaves them as they are

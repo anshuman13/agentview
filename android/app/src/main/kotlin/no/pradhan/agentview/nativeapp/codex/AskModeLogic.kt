@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.chat.composer.IMAGE_MARK
 
 private val ASK = Regex(
@@ -32,9 +31,6 @@ fun sendTo(text: String, mode: AskMode) = when {
     IMAGE_MARK.containsMatchIn(text) -> SendTo.Chat
     else -> SendTo.Thread
 }
-
-// The answer comes in the thread, so a question asked under another tab goes there; null stays.
-fun tabAfter(to: SendTo, from: Tab): Tab? = Tab.Codex.takeIf { to == SendTo.Thread && from != it }
 
 // One question runs at a time. Meanwhile Send is Stop, but a typed task can still be added.
 fun showsStop(text: String, to: SendTo, running: Boolean) = running && (text.isBlank() || to == SendTo.Thread)

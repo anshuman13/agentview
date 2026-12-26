@@ -123,7 +123,7 @@ private fun ColumnScope.Greeting(onBrief: (() -> Unit)?) {
 }
 
 @Composable
-internal fun Leads() = AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+private fun Leads() = AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
 
 @Composable
 private fun Asked(text: String) =

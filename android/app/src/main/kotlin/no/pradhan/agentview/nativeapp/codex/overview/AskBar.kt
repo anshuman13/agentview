@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.update
-import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.codexProfile
@@ -36,7 +35,6 @@ import no.pradhan.agentview.nativeapp.codex.askMode
 import no.pradhan.agentview.nativeapp.codex.guessProfile
 import no.pradhan.agentview.nativeapp.codex.sendTo
 import no.pradhan.agentview.nativeapp.codex.showsStop
-import no.pradhan.agentview.nativeapp.codex.tabAfter
 import no.pradhan.agentview.nativeapp.codex.tasks.ReadChips
 import no.pradhan.agentview.nativeapp.codex.tasks.SideChip
 import no.pradhan.agentview.nativeapp.codex.tasks.parseNewTask
@@ -65,19 +63,16 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 private const val MAX_LINES = 4
+private const val PLACEHOLDER = "Add a task or ask"
 
-// The box under the thread and Tasks: a task, read as Add task reads it, or a question for the thread. from is the tab
-// it stands on, and onTab goes to the one a question is answered on.
+// The box under the thread: a task, read as Add task reads it, or a question for the thread.
 @Composable
 fun AskBar(
     hub: Hub,
     st: CodexState,
     profile: String?,
     now: Long,
-    from: Tab,
-    onTab: (Tab) -> Unit,
-    modifier: Modifier = Modifier,
-    placeholder: String = "Add a task or ask"
+    modifier: Modifier = Modifier
 ) {
     val text by hub.codexDraft.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
@@ -94,15 +89,15 @@ fun AskBar(
     }
     val ops = remember(hub) { ThreadOps(hub.codex) }
     val running = remember(st.thread, profile, st.reached) { runningQuestion(st.thread, profile, st.reached) }
-    val box = rememberBox(hub, st, text, pickedMode, profile, from)
+    val box = rememberBox(hub, st, text, pickedMode, profile)
     val target = profile ?: picked ?: guessed(hub, st, box)
     // A canned question is for Claude, whatever its words are.
     val fill = { t: String ->
         pickedMode = AskMode.Ask
         hub.setCodexDraft(t)
     }
-    val send = { way: SendTo -> Sender(hub, st, ops, target, from, off).send(box, way) }
-    val usual = { if (send(box.to)) tabAfter(box.to, from)?.let(onTab) }
+    val send = { way: SendTo -> Sender(hub, st, ops, target, off).send(box, way) }
+    val usual: () -> Unit = { send(box.to) }
     Column(modifier.aboveSnacks(hub.shell.snackFloor)) {
         if (!blank) {
             AskChips(box.chip, { pickedMode = box.next }, box.hint) {
@@ -112,9 +107,9 @@ fun AskBar(
         AskRecipes(text, fill)
         NotSent(hub, text, usual)
         if (box.changes != null) {
-            AskField(hub, text, box.to, placeholder, null, changeDraft(hub, box.changes, text, send))
+            AskField(hub, text, box.to, PLACEHOLDER, null, changeDraft(hub, box.changes, text, send))
         } else {
-            AskField(hub, text, box.to, box.placeholder(placeholder), stopOf(ops, running, box), usual)
+            AskField(hub, text, box.to, box.placeholder, stopOf(ops, running, box), usual)
         }
     }
 }
@@ -149,7 +144,7 @@ private data class Box(val text: String, val picked: AskMode?, val job: HubRow?,
     }
     val next get() = if (job != null) nextPick(text, picked, job) else nextPick(text, picked, draft != null)
 
-    fun placeholder(usual: String) = if (job == null) usual else "Answer Mordin"
+    val placeholder = if (job == null) PLACEHOLDER else "Answer Mordin"
 
     val hint = if (answers) job?.let { jobTitle(it) }.orEmpty() else ""
     val adds = changes == null && to == SendTo.Task
@@ -161,10 +156,8 @@ private fun rememberBox(
     st: CodexState,
     text: String,
     picked: AskMode?,
-    profile: String?,
-    from: Tab
+    profile: String?
 ): Box {
-    if (from != Tab.Codex) return Box(text, picked, null, null)
     val job = remember(st.thread, profile) { waitingJob(st.thread, profile) }
     return Box(text, picked, job, if (job == null) hub.replies.change.openFor(profile) else null)
 }
@@ -172,13 +165,12 @@ private fun rememberBox(
 private fun stopOf(ops: ThreadOps, running: HubRow?, box: Box): (() -> Unit)? =
     running?.takeIf { showsStop(box.text, box.to, true) }?.let { q -> { ops.stop(q) } }
 
-// Sends what is in the box, for the tab it stands on.
+// Sends what is in the box.
 private class Sender(
     val hub: Hub,
     val st: CodexState,
     val ops: ThreadOps,
     val profile: String,
-    val from: Tab,
     val off: String?
 ) {
     // False when it was not saved, or a photo goes first; the text then stays in the box.
@@ -198,14 +190,9 @@ private class Sender(
         return sent
     }
 
-    // Under the thread Mordin says that it was added.
-    private fun addTask(typed: String): Boolean {
-        val now = System.currentTimeMillis()
-        val new = parseNewTask(typed, off, now)
-        val added = ops.addTask(new, typed.trim(), profile) ?: return false
-        if (from != Tab.Codex) hub.notify(new.added(now)) { ops.undo(added) }
-        return true
-    }
+    // In the thread Mordin says that it was added.
+    private fun addTask(typed: String) =
+        ops.addTask(parseNewTask(typed, off, System.currentTimeMillis()), typed.trim(), profile) != null
 
     private fun question(text: String) = askIn(st, text.trim(), profile)
 

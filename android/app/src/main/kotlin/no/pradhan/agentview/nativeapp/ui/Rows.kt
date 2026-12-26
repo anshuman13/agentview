@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -134,7 +135,8 @@ fun stateLine(state: String, color: Color, rest: String? = null): AnnotatedStrin
 // The row of tasks, asks, chats, routines and meetings: its lead, a title on at most two lines, one muted line and at
 // most one short time, or the lines a file gained and lost. A tap opens it, a tap on the ring runs onRing (named by
 // ringLabel), a swipe right is start and left is end, and a long press opens the menu. trailing is a chevron or one
-// text button in place of the time.
+// text button in place of the time. lined is the row of a long list: lower, with its parts on one
+// middle and a line under it.
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ItemRow(
@@ -148,6 +150,7 @@ fun ItemRow(
     onRing: (() -> Unit)? = null,
     ringLabel: String = COMPLETE,
     selected: Boolean = false,
+    lined: Boolean = false,
     start: RowSwipe? = null,
     end: RowSwipe? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -157,28 +160,34 @@ fun ItemRow(
     val body = @Composable {
         MenuBox(menu, Modifier.background(if (selected) av.selected else rowFill())) { hold ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne)
+                Modifier.fillMaxWidth().heightIn(min = lowest(lined))
                     .combinedClickable(onLongClickLabel = "More", onLongClick = hold, onClick = onClick)
                     .semantics { customActions = actions }.padding(end = Tokens.listPad)
             ) {
-                Lead(lead, onRing, ringLabel, leadPlace(lead))
-                RowText(title, line, wraps, Modifier.weight(1f).then(textPlace(lead, time)))
-                if (time != null) SideTime(time, Modifier.alignByBaseline().padding(start = Tokens.sp6))
-                if (trailing != null) Box(Modifier.align(Alignment.CenterVertically)) { trailing() }
+                Lead(lead, onRing, ringLabel, place(lined || lead is RowLead.Icon), lined)
+                RowText(title, line, wraps, Modifier.weight(1f).then(place(lined || alone(lead, time))), lined)
+                if (time != null) SideTime(time, place(lined).padding(start = Tokens.sp6))
+                if (trailing != null) Box(place(middle = true)) { trailing() }
             }
+            LineUnder(lined)
         }
     }
     Box(modifier) { Swiped(start, end, body) }
 }
 
-// With nothing beside it to share a baseline with, the text stands in the middle, as the icon and the arrow do.
-private fun RowScope.textPlace(lead: RowLead, time: CharSequence?): Modifier {
-    val alone = time == null && lead !is RowLead.Ring && lead !is RowLead.Time
-    return if (alone) Modifier.align(Alignment.CenterVertically) else Modifier.alignByBaseline()
+private fun lowest(lined: Boolean) = if (lined) Tokens.rowLined else Tokens.rowOne
+
+@Composable
+private fun BoxScope.LineUnder(lined: Boolean) {
+    if (lined) Divider(Modifier.align(Alignment.BottomCenter).padding(horizontal = Tokens.listPad))
 }
 
-private fun RowScope.leadPlace(lead: RowLead) =
-    if (lead is RowLead.Icon) Modifier.align(Alignment.CenterVertically) else Modifier.alignByBaseline()
+private fun alone(lead: RowLead, time: CharSequence?) =
+    time == null && lead !is RowLead.Ring && lead !is RowLead.Time
+
+// A part with nothing beside it to share a baseline with stands in the middle, as the icon and the arrow do.
+private fun RowScope.place(middle: Boolean) =
+    if (middle) Modifier.align(Alignment.CenterVertically) else Modifier.alignByBaseline()
 
 @Composable
 private fun Swiped(start: RowSwipe?, end: RowSwipe?, row: @Composable () -> Unit) {
@@ -201,7 +210,7 @@ private fun swipeActions(swipes: List<RowSwipe>) = swipes.map { s ->
 private fun MenuBox(
     menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
     modifier: Modifier = Modifier,
-    row: @Composable (hold: (() -> Unit)?) -> Unit
+    row: @Composable BoxScope.(hold: (() -> Unit)?) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
@@ -225,10 +234,17 @@ private fun SwipeBack(swipe: RowSwipe?, side: SwipeSide) {
 }
 
 @Composable
-private fun RowText(words: CharSequence, line: CharSequence?, wraps: Boolean, modifier: Modifier = Modifier) {
+private fun RowText(
+    words: CharSequence,
+    line: CharSequence?,
+    wraps: Boolean,
+    modifier: Modifier = Modifier,
+    lined: Boolean = false
+) {
     val title = words as? AnnotatedString ?: AnnotatedString(words.toString())
-    Column(modifier.padding(vertical = Tokens.sp4)) {
-        Text(title, style = RowTitle, color = av.fg, maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
+    Column(modifier.padding(vertical = if (lined) Tokens.sp6 else Tokens.sp4)) {
+        val style = if (lined) Type.body else RowTitle
+        Text(title, style = style, color = av.fg, maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)
         if (line.isNullOrEmpty()) return@Column
         val under = line as? AnnotatedString ?: AnnotatedString(line.toString())
         if (wraps) {
@@ -260,7 +276,13 @@ private fun SideTime(text: CharSequence, modifier: Modifier = Modifier) = Text(
 )
 
 @Composable
-private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifier: Modifier = Modifier) {
+private fun Lead(
+    lead: RowLead,
+    onRing: (() -> Unit)?,
+    ringLabel: String,
+    modifier: Modifier = Modifier,
+    lined: Boolean = false
+) {
     when (lead) {
         RowLead.Blank -> Spacer(Modifier.width(Tokens.ringText))
         RowLead.None -> Spacer(Modifier.width(Tokens.listPad))
@@ -271,12 +293,16 @@ private fun Lead(lead: RowLead, onRing: (() -> Unit)?, ringLabel: String, modifi
         is RowLead.Icon -> Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp8)) {
             AvIcon(lead.name, null, Tokens.iconMd, tint = av.fgMuted)
         }
-        is RowLead.Ring -> RingTap(lead.state, onTap = onRing, label = ringLabel)
+        is RowLead.Ring -> if (lined) {
+            RingTap(lead.state, modifier, onRing, ringLabel, top = null)
+        } else {
+            RingTap(lead.state, onTap = onRing, label = ringLabel)
+        }
     }
 }
 
 // The ring at the start of a row or of an item's page, on the middle of the first line of text in style that starts
-// top under the edge. Its touch target is the whole start.
+// top under the edge, or in the middle of its touch target, which is the whole start, without a top.
 @Composable
 fun RingTap(
     state: RingState,
@@ -284,12 +310,14 @@ fun RingTap(
     onTap: (() -> Unit)? = null,
     label: String = COMPLETE,
     style: TextStyle = Type.body,
-    top: Dp = Tokens.sp4
+    top: Dp? = Tokens.sp4
 ) {
     val drop = with(LocalDensity.current) { (style.lineHeight.toDp() - Tokens.icon) / 2 }
     val tap = onTap?.let { Modifier.clickable(onClickLabel = label, onClick = it) } ?: Modifier
-    Box(modifier.width(Tokens.ringText).heightIn(min = Tokens.touch).then(tap)) {
-        StateRing(state, Modifier.padding(start = Tokens.listPad, top = top + drop.coerceAtLeast(0.dp)))
+    val side = if (top == null) Alignment.CenterStart else Alignment.TopStart
+    Box(modifier.width(Tokens.ringText).heightIn(min = Tokens.touch).then(tap), contentAlignment = side) {
+        val under = top?.let { it + drop.coerceAtLeast(0.dp) } ?: 0.dp
+        StateRing(state, Modifier.padding(start = Tokens.listPad, top = under))
     }
 }
 
@@ -367,6 +395,27 @@ private fun HeadingText(text: String, modifier: Modifier = Modifier, hold: List<
         style = GroupTitle,
         color = av.fg
     )
+}
+
+// The small grey heading over a group of lined rows.
+@Composable
+fun QuietHeading(text: String, modifier: Modifier = Modifier) = Text(
+    text,
+    modifier.fillMaxWidth().semantics { heading() }.padding(horizontal = Tokens.listPad)
+        .padding(top = Tokens.sp10 + Tokens.gapXs, bottom = Tokens.sp4),
+    style = Type.subheadline,
+    color = av.fgMuted
+)
+
+// A grey line under lined rows that leads to another page: "All of today".
+@Composable
+fun LeadLine(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Row(
+    modifier.fillMaxWidth().clickable(onClick = onClick).padding(Tokens.listPad),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+    Text(text, style = Type.body, color = av.fgMuted)
 }
 
 // The heading of a group that folds, such as a project of Sessions: a tap folds it, and + adds to it. A long press

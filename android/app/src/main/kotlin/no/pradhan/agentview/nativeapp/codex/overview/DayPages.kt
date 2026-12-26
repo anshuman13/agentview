@@ -34,15 +34,15 @@ import no.pradhan.agentview.nativeapp.codex.plan.notSavedWords
 import no.pradhan.agentview.nativeapp.codex.taskUnder
 import no.pradhan.agentview.nativeapp.codex.tasks.End
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
-import no.pradhan.agentview.nativeapp.codex.thread.Leads
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.LeadLine
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.QuietHeading
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.SnackFloor
@@ -144,7 +144,7 @@ private fun DayRows(
         homeDayOf(withTimes(st.items, failed.filterValues { it < dayEnd(now) }), st.meetings, profile, now)
     }
     val open = { r: Row -> if (r.table == "meetings") links.onMeeting(r) else links.onTask(r) }
-    val does = DayRowDoes(open, actions, lines = true, unsaved = failed.keys)
+    val does = DayRowDoes(open, actions, unsaved = failed.keys)
     if (route == ANY_ROUTE) return AnyRows(day.any, st, now, does)
     val entries = day.late + day.before + day.after + day.any
     val missed = st.items.filter { it.key in failed && entries.any { e -> e.key == it.key } }
@@ -152,13 +152,13 @@ private fun DayRows(
     if (entries.all { it.meeting }) NoTasks(entries.map { it.at }, now)
     val parts = listOf("Late" to day.late, "Before lunch" to day.before, "After lunch" to day.after)
     parts.filter { it.second.isNotEmpty() }.forEach { (label, entries) ->
-        GroupHeading(label)
+        QuietHeading(label)
         DayEntries(entries, st, now, does)
     }
     if (day.any.isEmpty()) return
-    GroupHeading("Any time today")
+    QuietHeading("Any time today")
     DayEntries(day.any.take(ANY_FIRST), st, now, does)
-    day.untimed?.let { ItemRow(it, { links.push(ANY_ROUTE) }, RowLead.Blank, trailing = { Leads() }) }
+    day.untimed?.let { LeadLine(it, { links.push(ANY_ROUTE) }) }
 }
 
 @Composable
@@ -183,12 +183,11 @@ private fun AnyRows(any: List<DayEntry>, st: CodexState, now: Long, does: DayRow
     if (left > 0) Button("Show the next $left", { shown += ANY_ROWS }, Modifier.padding(Tokens.listPad))
 }
 
-// What a tap on a row of the day opens, and what ticks a task off. lines says under a task what it is about,
-// unsaved are the tasks whose new time could not be saved.
+// What a tap on a row of the day opens, and what ticks a task off. unsaved are the tasks whose new time could not be
+// saved.
 class DayRowDoes(
     val open: (Row) -> Unit,
     val tasks: TaskActions,
-    val lines: Boolean = false,
     val unsaved: Set<String> = emptySet()
 )
 
@@ -202,7 +201,7 @@ internal fun DayEntries(entries: List<DayEntry>, st: CodexState, now: Long, does
 @Composable
 private fun DayRow(e: DayEntry, row: Row, now: Long, does: DayRowDoes) {
     val open = { does.open(row) }
-    if (e.meeting) return ItemRow(meetingTitle(row), open, RowLead.Blank, time = clock(e.at))
+    if (e.meeting) return ItemRow(meetingTitle(row), open, RowLead.Blank, time = clock(e.at), lined = true)
     val time: CharSequence? = when {
         e.key in does.unsaved -> "Not saved"
         e.at < dayStart(now) -> AnnotatedString(lateFor(e.at, now), SpanStyle(color = av.err))
@@ -210,9 +209,18 @@ private fun DayRow(e: DayEntry, row: Row, now: Long, does: DayRowDoes) {
         else -> null
     }
     val done = { does.tasks.done(row, "${taskTitle(row)} is done") }
-    val line = if (does.lines) taskUnder(row, End.Time, now, does.tasks.store) else null
+    val line = taskUnder(row, End.Time, now, does.tasks.store)
     val start = doneSwipe(done)
-    ItemRow(taskTitle(row), open, RowLead.Ring(RingState.Task), line = line, time = time, onRing = done, start = start)
+    ItemRow(
+        taskTitle(row),
+        open,
+        RowLead.Ring(RingState.Task),
+        line = line,
+        time = time,
+        onRing = done,
+        lined = true,
+        start = start
+    )
 }
 
 @Composable

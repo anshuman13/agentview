@@ -189,7 +189,8 @@ fun bolded(text: String, query: String): AnnotatedString {
 class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Unit)
 
 // One task on any page: its ring, its title without the estimate, one thing about it and what end says. A swipe
-// right is Done and left Later, and a long press has the rest. mark is a search whose words stand out.
+// right is Done and left Later, and a long press has the rest. mark is a search whose words stand out,
+// lined the row of a page that is a list of tasks.
 @Composable
 fun TaskRowView(
     row: Row,
@@ -198,6 +199,7 @@ fun TaskRowView(
     end: End = End.Day,
     pick: RowPick? = null,
     mark: String = "",
+    lined: Boolean = false,
     onOpen: () -> Unit
 ) {
     val picking = pick?.takeIf { it.picking }
@@ -220,6 +222,7 @@ fun TaskRowView(
         onRing = ring.takeIf { row.status != "note" },
         ringLabel = checkLabel(row, isClosed(row), picking != null, picking?.selected == true),
         selected = picking?.selected == true,
+        lined = lined,
         start = if (act) doneSwipe { actions.done(current) } else null,
         end = if (act) laterSwipe { actions.later(current, nextNine(now, current.profile)) } else null,
         menu = menu.takeIf { picking == null }

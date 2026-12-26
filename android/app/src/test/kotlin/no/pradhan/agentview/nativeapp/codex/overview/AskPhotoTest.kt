@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import kotlinx.coroutines.runBlocking
-import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -69,7 +68,7 @@ class AskPhotoTest {
         fx.hub.codex.add(job)
         rule.setContent {
             AgentViewTheme("light") {
-                AskBar(fx.hub, CodexState(thread = listOf(job)), null, now, Tab.Codex, {})
+                AskBar(fx.hub, CodexState(thread = listOf(job)), null, now)
             }
         }
         rule.onNodeWithText("Answer to Mordin").assertIsDisplayed()

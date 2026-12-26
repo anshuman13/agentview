@@ -30,11 +30,11 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.QuietHeading
 import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -161,10 +161,10 @@ private fun LazyListScope.oldRows(
     go: (TaskView) -> Unit
 ) {
     page.parts.forEach { part ->
-        if (part.label.isNotEmpty()) item(key = "month") { GroupHeading(part.label) }
+        if (part.label.isNotEmpty()) item(key = "month") { QuietHeading(part.label) }
         items(part.rows, key = { it.key }) { r ->
             val pick = RowPick(true, r.key in picks.keys.orEmpty()) { picks.set(togglePick(picks.keys, r.key)) }
-            TaskRowView(r, now, actions, End.First, pick, onOpen = pick.toggle)
+            TaskRowView(r, now, actions, End.First, pick, lined = true, onOpen = pick.toggle)
         }
         part.leads?.let { item(key = "rest") { LeadRow(it, go) } }
     }

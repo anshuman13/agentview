@@ -35,6 +35,7 @@ object TokenGen {
         "fileError" to "140",
         "subIndent" to "7",
         "spark" to "120",
+        "rowLined" to "50",
         "rowOne" to "56",
         "rowTwo" to "72",
         "rowThree" to "88",

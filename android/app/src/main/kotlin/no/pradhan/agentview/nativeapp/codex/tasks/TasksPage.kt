@@ -33,18 +33,16 @@ import no.pradhan.agentview.nativeapp.codex.chosenRows
 import no.pradhan.agentview.nativeapp.codex.isLateRow
 import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.codex.sheets.MoveSheet
-import no.pradhan.agentview.nativeapp.codex.thread.Leads
 import no.pradhan.agentview.nativeapp.codex.togglePick
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ItemRow
+import no.pradhan.agentview.nativeapp.ui.LeadLine
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.QuietHeading
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -274,16 +272,15 @@ private fun Note(text: String) =
     Text(text, Modifier.padding(Tokens.listPad), style = Type.body, color = if (text == NO_TASKS) av.fg else av.fgMuted)
 
 private fun LazyListScope.taskPart(part: TaskPart, list: TaskList, go: (TaskView) -> Unit) {
-    if (part.label.isNotEmpty()) item(key = "part-${part.label}") { GroupHeading(part.label) }
+    if (part.label.isNotEmpty()) item(key = "part-${part.label}") { QuietHeading(part.label) }
     items(part.rows, key = { it.key }) { r ->
-        TaskRowView(r, list.now, list.actions, part.end, list.pick(r), list.mark) { list.open(r) }
+        TaskRowView(r, list.now, list.actions, part.end, list.pick(r), list.mark, lined = true) { list.open(r) }
     }
     part.leads?.let { item(key = "lead-${part.label}") { LeadRow(it, go) } }
 }
 
 @Composable
-internal fun LeadRow(lead: Lead, go: (TaskView) -> Unit) =
-    ItemRow(lead.label, { go(lead.to) }, RowLead.Blank, trailing = { Leads() })
+internal fun LeadRow(lead: Lead, go: (TaskView) -> Unit) = LeadLine(lead.label, { go(lead.to) })
 
 @Composable
 private fun NotLoaded(onRetry: () -> Unit) = EmptyState(

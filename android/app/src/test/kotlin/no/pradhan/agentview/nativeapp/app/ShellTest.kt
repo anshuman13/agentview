@@ -1,10 +1,8 @@
 package no.pradhan.agentview.nativeapp.app
 
 import no.pradhan.agentview.nativeapp.codex.CODEX_TABS
-import no.pradhan.agentview.nativeapp.codex.CodexPage
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.rootOf
-import no.pradhan.agentview.nativeapp.codex.tabOf
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
 import no.pradhan.agentview.nativeapp.net.OfflineState
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -92,8 +90,5 @@ class ShellTest {
 
     @Test fun everyMordinTabHasItsOwnPage() {
         assertEquals(listOf("overview", "tasks", "meetings"), CODEX_TABS.map { rootOf(it).key })
-        for (tab in CODEX_TABS) assertEquals(tab, tabOf(rootOf(tab)))
-        assertNull(tabOf(CodexPage.Board))
-        assertNull(tabOf(CodexPage.Extra("wiki")))
     }
 }

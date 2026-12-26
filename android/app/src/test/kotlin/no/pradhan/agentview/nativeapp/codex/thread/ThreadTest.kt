@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
-import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.codex.AskMode
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.CodexStore
@@ -21,7 +20,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.at
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.now
 import no.pradhan.agentview.nativeapp.codex.sendTo
 import no.pradhan.agentview.nativeapp.codex.showsStop
-import no.pradhan.agentview.nativeapp.codex.tabAfter
 import no.pradhan.agentview.nativeapp.codex.tasks.NewTask
 import no.pradhan.agentview.nativeapp.codex.tasks.listed
 import org.junit.After
@@ -193,14 +191,10 @@ class ThreadTest {
         assertTrue(s.state.value.items.single().deleted && s.state.value.thread.single().deleted)
     }
 
-    @Test fun aQuestionFromTasksGoesToTheThreadAndOneWithAPhotoToAChat() {
+    @Test fun aQuestionGoesToTheThreadAndOneWithAPhotoToAChat() {
         assertEquals(SendTo.Thread, sendTo("When is the training?", AskMode.Ask))
-        assertEquals(Tab.Codex, tabAfter(SendTo.Thread, Tab.Tasks))
-        assertNull(tabAfter(SendTo.Thread, Tab.Codex))
         assertEquals(SendTo.Task, sendTo("Buy milk", AskMode.Task))
-        assertNull(tabAfter(SendTo.Task, Tab.Tasks))
         assertEquals(SendTo.Chat, sendTo("What is this? [Image: /tmp/shelf.jpg] ", AskMode.Ask))
-        assertNull(tabAfter(SendTo.Chat, Tab.Tasks))
     }
 
     @Test fun thePhoneSyncsOftenOnlyWhileAQuestionIsOpen() {

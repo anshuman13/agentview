@@ -99,6 +99,7 @@ object Tokens {
     val fileError = 140.dp
     val subIndent = 7.dp
     val spark = 120.dp
+    val rowLined = 50.dp
     val rowOne = 56.dp
     val rowTwo = 72.dp
     val rowThree = 88.dp

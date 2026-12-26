@@ -37,8 +37,6 @@ import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.LibraryMenu
 import no.pradhan.agentview.nativeapp.app.NEW_CARD
 import no.pradhan.agentview.nativeapp.app.PROJECT_ROUTE
-import no.pradhan.agentview.nativeapp.app.Place
-import no.pradhan.agentview.nativeapp.app.Tab
 import no.pradhan.agentview.nativeapp.app.codexPlace
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.Undoable
@@ -151,7 +149,6 @@ import no.pradhan.agentview.nativeapp.ui.select
 
 // What a Mordin screen shows and has open: a page, or a route of ExtraRoutes.kt.
 private class CodexNav(val page: CodexPage, val route: String?, val push: (String) -> Unit, val pop: () -> Unit) {
-    var onTab: (Tab) -> Unit = {}
     var onRefresh: () -> Unit = {}
 
     var editKey by mutableStateOf<String?>(null)
@@ -165,9 +162,6 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
     val board = BoardSheets()
 
     val extra get() = route ?: (page as? Extra)?.root
-
-    // The box is under the thread and under Tasks, not while you pick there.
-    val askShown get() = route == null && (page == Overview || (page == Tasks && picked == null))
 
     // A task or a project you type in has no pull: the scroll to the cursor as the keyboard opens counts as one.
     val typed get() = route?.startsWith(CARD_ROUTE) == true || route?.startsWith(PROJECT_ROUTE) == true
@@ -248,7 +242,6 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
         Unit
     }
     nav.onRefresh = refresh
-    nav.onTab = { tab -> hub.move { it.go(Place(tab.route)).tap(tab) } }
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
         Box(Modifier.fillMaxSize().background(av.bg)) {
@@ -260,7 +253,7 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
                 PullToRefresh(refreshing, refresh, Modifier.weight(1f), enabled = !nav.typed) {
                     CodexBody(hub, st, nav, profile, now, actions, ops)
                 }
-                PageBox(hub, st, nav, profile, now)
+                if (onThread(nav)) AskBar(hub, st, profile, now)
             }
         }
         CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing)
@@ -310,13 +303,6 @@ private fun SyncLine(st: CodexState, now: Long, onRetry: () -> Unit) {
     }
 }
 
-@Composable
-private fun PageBox(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long) {
-    if (!nav.askShown) return
-    val hint = if (nav.page == Tasks) "Add a task" else "Add a task or ask"
-    AskBar(hub, st, profile, now, tabOf(nav.page) ?: Tab.Codex, nav.onTab, placeholder = hint)
-}
-
 private fun onTasks(nav: CodexNav) = nav.route == null && nav.page == Tasks
 
 private val MEETINGS = Extra("meetings")
@@ -341,7 +327,6 @@ private fun saysItself(nav: CodexNav, st: CodexState) = when {
 // The shell leaves out its own Offline line then.
 internal fun threadSaysOffline(st: CodexState) = st.loaded && st.error != null
 
-// The box stands under it already.
 @Composable
 private fun TextLoading() = Text(
     "Loading…",
