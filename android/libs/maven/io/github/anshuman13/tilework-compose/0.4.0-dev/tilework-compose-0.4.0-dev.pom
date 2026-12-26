@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.anshuman13</groupId>
   <artifactId>tilework-compose</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0-dev</version>
   <packaging>aar</packaging>
   <name>Tilework</name>
   <description>Phone components for Jetpack Compose</description>

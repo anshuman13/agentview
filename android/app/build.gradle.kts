@@ -116,7 +116,7 @@ tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2026.03.01")
     implementation(bom)
-    implementation("io.github.anshuman13:tilework-compose:0.3.0")
+    implementation("io.github.anshuman13:tilework-compose:0.4.0-dev")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.12.4")

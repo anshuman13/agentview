@@ -12,19 +12,21 @@ use it and its options:
 
 | | Desktop | Phone |
 | --- | --- | --- |
-| Library | `tilework-gpui`, a commit in `desktop/app/Cargo.toml` | `tilework-compose` in `android/app/build.gradle.kts` |
+| Library | `tilework-gpui`, its `main` branch in `desktop/app/Cargo.toml` | `tilework-compose` in `android/app/build.gradle.kts` |
 | Parts | [gpui/docs/components](https://github.com/anshuman13/tilework/tree/main/gpui/docs/components) | [compose/docs/components](https://github.com/anshuman13/tilework/tree/main/compose/docs/components) |
 | Mekk's own | `desktop/app/src/theme/` | `nativeapp/ui/` |
 
-- **Mekk has no colour, size, icon or general part of its own.** What is missing is added to Tilework, in a new release.
+- **Mekk has no colour, size, icon or general part of its own.** What is missing is added to Tilework.
   Mekk keeps only what knows about chats, tasks and agents, built from Tilework's parts.
 - **Themes** are Violet, Rose, Blue, Teal, Orange, Graphite and Ink, each complete in light and dark. Settings picks one and
   light, dark or the system. Ink, black and white, is the first one. An id that no theme has gives Ink.
-- **A new version, desktop**: put the commit of the release as `rev` in `desktop/app/Cargo.toml` and run `cargo update -p tilework-gpui`.
-- **A new version, phone**: the library is not on Maven Central, so its files are in `android/libs/maven`. In a checkout of the
-  release's tag run `./gradlew :tilework:publish` in `compose/`, put its `build/maven` in place of that folder and change the
-  version in `android/app/build.gradle.kts`.
-- Read the changelog of a release first. A line that starts with "Breaking:" needs a change here.
+- **Mekk follows Tilework's `main`.** Work goes on Tilework's `dev` branch and is merged to `main` when its checks pass.
+  Tilework makes a release only for a large set of fixes or features, and Mekk does not wait for one.
+- **Take the newest `main`, desktop**: run `cargo update -p tilework-gpui` in `desktop/`. `Cargo.lock` keeps the commit.
+- **Take the newest `main`, phone**: the library is not on Maven Central, so its files are in `android/libs/maven`. In a
+  checkout of the same commit run `./gradlew :tilework:publish` in `compose/`, put the `.aar`, `.module` and `.pom` of
+  that version in place of the old ones and, if the version changed, change it in `android/app/build.gradle.kts`.
+- Read the changelogs first. A line that starts with "Breaking:" needs a change here.
 
 ## Guidelines
 
