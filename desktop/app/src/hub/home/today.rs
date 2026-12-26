@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use hubstore::sync::{Row, num, text};
 
 use super::day::{Day, day};
-use super::rules::{LiveItem, LiveMeeting, has_time, live_morning, parse_morning_rows};
+use super::rules::has_time;
 use crate::hub::plan::{PlanTask, Span, plan_today, timed};
 use crate::hub::rows::{deleted, is_block, key, live, same_event, shown_title};
 use crate::time::{MORNING, at_hour, at_time, day_end, day_start, hour_minute};
@@ -101,32 +101,6 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], now: i64) -> Today
             .collect(),
         all,
     }
-}
-
-// One brief as it stands now: its headline and rows, over the rows of its profile.
-pub fn brief_now(b: &Row, items: &[Row], meetings: &[Row], now: i64) -> (String, Vec<super::rules::MorningRow>) {
-    let profile = text(b, "profile");
-    let items: Vec<LiveItem> = items
-        .iter()
-        .filter(|i| text(i, "profile") == profile)
-        .map(|i| LiveItem {
-            id: text(i, "id"),
-            status: text(i, "status"),
-            deleted: deleted(i),
-        })
-        .collect();
-    let meetings: Vec<LiveMeeting> = meetings
-        .iter()
-        .filter(|m| text(m, "profile") == profile)
-        .map(|m| LiveMeeting {
-            id: text(m, "id"),
-            starts_at: at_time(m.get("starts_at")),
-            ends_at: at_time(m.get("ends_at")),
-            deleted: deleted(m),
-        })
-        .collect();
-    let day = at_time(b.get("from_at")).unwrap_or(now);
-    live_morning(&parse_morning_rows(text(b, "rows")), &items, &meetings, day, now)
 }
 
 // Plan your day: slots for today's estimated tasks, as (task key, span) by start time.

@@ -187,18 +187,18 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
   }
 }
 
-// Opens Mekk where the user works: the desktop app, raised, with the chat link when there is one.
+// Opens Mekk where the user works: the desktop app, raised, at what the link names.
 func openAgentView(_ url: URL) {
   let ws = NSWorkspace.shared
   switch openPlan(url, desktopApp: ws.urlForApplication(withBundleIdentifier: "no.pradhan.agentview")) {
   case .notInstalled: showOpenProblem("The Mekk desktop app is not installed", "Run desktop/install.sh in the agentview folder.")
-  case .app(let app, let chat):
+  case .app(let app, let link):
     let config = NSWorkspace.OpenConfiguration()
     config.activates = true
     let done: (NSRunningApplication?, Error?) -> Void = { _, error in
       if let error { DispatchQueue.main.async { showOpenProblem("Mekk did not open", error.localizedDescription) } }
     }
-    if let chat { ws.open([chat], withApplicationAt: app, configuration: config, completionHandler: done) } else { ws.openApplication(at: app, configuration: config, completionHandler: done) }
+    if let link { ws.open([link], withApplicationAt: app, configuration: config, completionHandler: done) } else { ws.openApplication(at: app, configuration: config, completionHandler: done) }
   }
 }
 

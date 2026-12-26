@@ -14,7 +14,7 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.Instant
 
 // The rows of today, from the synced tasks and meetings. The desktop has the same in hub/home/day.rs; both run
-// shared/fixtures/home-day.json. What Home on the Mac shows under the first thing is only there.
+// shared/fixtures/home-day.json.
 
 // over is a meeting that has ended.
 data class DayEntry(val key: String, val at: Long, val meeting: Boolean, val over: Boolean = false)
@@ -26,8 +26,16 @@ data class HomeDay(
     // Due today at no time.
     val any: List<DayEntry>
 ) {
-    val onlyAny get() = late.isEmpty() && before.isEmpty() && after.isEmpty()
-    val empty get() = onlyAny && any.isEmpty()
+    val empty get() = listOf(late, before, after, any).all { it.isEmpty() }
+
+    // The few that show with what is first, whose key first is.
+    fun rows(first: String? = null): List<DayEntry> {
+        val ahead = (before + after).filter { !it.over && it.key != first }
+        // Late tasks leave room for the day itself.
+        val timed = ahead.take(SHOWN - minOf(late.size, LATE_FIRST))
+        val some = late.take(SHOWN - timed.size) + timed
+        return some + any.take(SHOWN - some.size)
+    }
 }
 
 private fun onlyDay(at: Long) = !hasTime(at) || (hourOf(at) == 0 && minuteOf(at) == 0)
@@ -52,6 +60,8 @@ fun homeDay(tasks: List<Pair<String, Long>>, meetings: List<Triple<String, Long,
 }
 
 private const val ANY_PART = 3
+private const val SHOWN = 3
+private const val LATE_FIRST = 2
 
 // "2 days", for a task that was due before today.
 fun lateFor(at: Long, now: Long) = plural(-daysFrom(at, now).toInt(), "day")

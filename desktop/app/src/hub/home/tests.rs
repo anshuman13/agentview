@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 
 use super::day::{Entry, day, late_for};
 use super::first::{Kind, Meet, Need, Waiting, asks, comes_up, later, order};
-use super::rules::{LiveItem, LiveMeeting, live_morning, morning_lines, parse_morning_rows, task_rows};
+use super::rules::{last_read, left, lines, nothing_waits, together};
 use super::same::{Asker, SameAsk, groups};
 use super::today::{due_at, today};
 use crate::hub::plan::{PlanTask, estimate_min, minutes_text, plan_today};
@@ -36,6 +36,7 @@ fn what_stands_first_cases() {
         "ask" => Kind::Ask,
         "confirm" => Kind::Confirm,
         "unsure" => Kind::Unsure,
+        "due" => Kind::Due,
         "setup" => Kind::Setup,
         other => panic!("{other}"),
     };
@@ -61,6 +62,7 @@ fn what_stands_first_cases() {
                     kind: kind(&n["kind"]),
                     at: n["at"].as_i64().unwrap(),
                     by: ms(&n["by"]),
+                    brief: n["brief"].as_u64().and_then(|b| usize::try_from(b).ok()),
                     follows: n["follows"].as_str().map(str::to_owned),
                 })
                 .collect(),
@@ -145,61 +147,36 @@ fn today_cases() {
 }
 
 #[test]
-fn live_morning_cases() {
-    for c in fixture("morning-live")["cases"].as_array().unwrap() {
-        let flag = |v: &Value| v.as_i64().unwrap_or(0) != 0 || v.as_bool().unwrap_or(false);
-        let items: Vec<LiveItem> = c["items"]
-            .as_array()
-            .unwrap()
+fn morning_brief_cases() {
+    let fx = fixture("morning-brief");
+    let now = ms(&fx["now"]).unwrap();
+    for c in list(&fx["cases"]) {
+        let rows: Vec<String> = list(&c["rows"]).iter().map(Value::to_string).collect();
+        let chats: Vec<(String, String)> = list(&c["chats"]).iter().map(|x| (word(&x[0]), word(&x[1]))).collect();
+        let open = |k: &str| list(&c["open"]).iter().any(|o| o == k);
+        let got: Vec<Value> = left(&lines(rows.iter().map(String::as_str)), open, &chats)
             .iter()
-            .map(|i| LiveItem {
-                id: i["id"].as_str().unwrap(),
-                status: i["status"].as_str().unwrap_or(""),
-                deleted: flag(&i["deleted"]),
-            })
+            .map(|l| json!([l.key, l.title, l.why]))
             .collect();
-        let meetings: Vec<LiveMeeting> = c["meetings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|m| LiveMeeting {
-                id: m["id"].as_str().unwrap(),
-                starts_at: ms(&m["starts_at"]),
-                ends_at: ms(&m["ends_at"]),
-                deleted: flag(&m["deleted"]),
-            })
-            .collect();
-        let rows = parse_morning_rows(&c["rows"].to_string());
-        let now = ms(&c["now"]).unwrap();
-        let day = ms(&c["day"]).unwrap_or(now);
-        let (headline, left) = live_morning(&rows, &items, &meetings, day, now);
-        assert_eq!(json!({ "headline": headline, "rows": left }), c["out"], "{}", c["name"]);
+        assert_eq!(json!(got), c["out"], "{}", c["name"]);
     }
-}
-
-#[test]
-fn morning_lines_join_topics() {
-    let rows = parse_morning_rows(
-        &json!([
-            { "section": "tasks", "title": "Send invoice", "meta": "overdue" },
-            { "section": "meetings", "title": "Standup", "meta": "09:00-09:30" },
-            { "section": "meetings", "title": "Review", "meta": "13:00-14:00" },
-            { "section": "plan", "title": "Free 7h30", "meta": "" },
-            { "section": "plan", "title": "1 task at risk", "meta": "" },
-            { "section": "closed", "title": "Reply to Per", "meta": "Answered", "item": "t1" },
-        ])
-        .to_string(),
-    );
-    assert_eq!(
-        morning_lines(&rows),
-        vec![
-            ("Meetings", "Standup (09:00-09:30) and 1 more".to_string()),
-            ("Time", "Free 7h30, 1 task at risk".to_string()),
-            ("Tasks", "Send invoice (overdue)".to_string()),
-        ]
-    );
-    assert_eq!(task_rows(&rows, "closed").len(), 1);
-    assert!(parse_morning_rows("nope").is_empty());
+    assert!(lines(["nope"]).is_empty());
+    for c in list(&fx["quiet"]) {
+        let meetings = list(&c["meetings"])
+            .iter()
+            .map(|m| (m[0].as_str().unwrap(), ms(&m[1]).unwrap()));
+        assert_eq!(json!(nothing_waits(meetings, now)), c["out"]);
+    }
+    for c in list(&fx["read"]) {
+        let said = last_read(c["profile"].as_str().unwrap(), ms(&c["at"]).unwrap(), now);
+        assert_eq!(json!(said), c["out"]);
+    }
+    for c in list(&fx["together"]) {
+        let titles: Vec<&str> = list(&c["titles"]).iter().filter_map(Value::as_str).collect();
+        let at: Vec<i64> = list(&c["at"]).iter().filter_map(ms).collect();
+        let (head, line) = together(&titles, c["question"] == true, &at, now);
+        assert_eq!(json!([head, line]), c["out"]);
+    }
 }
 
 #[test]

@@ -78,6 +78,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.GO_PEOPLE
 import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.Need
+import no.pradhan.agentview.nativeapp.codex.overview.TODAY_ROUTE
 import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
 import no.pradhan.agentview.nativeapp.codex.same.SAME_ROUTE
 import no.pradhan.agentview.nativeapp.codex.same.SamePage
@@ -527,8 +528,13 @@ private fun MordinPage(
     // Text in the box changes a draft only while the thread is open.
     DisposableEffect(hub) { onDispose { hub.replies.change.open = null } }
     val opens = opensOf(hub, nav, openLink())
-    // The day of the brief that is open; it is open again after Back from a meeting it led to.
-    var brief by rememberSaveable { mutableStateOf<Long?>(null) }
+    var brief by rememberSaveable { mutableStateOf(false) }
+    val briefAsked by hub.shell.openBrief.collectAsStateWithLifecycle()
+    LaunchedEffect(briefAsked) {
+        if (!briefAsked) return@LaunchedEffect
+        brief = true
+        hub.shell.openBrief.value = false
+    }
     // The form, result or session a job's or routine's card opened.
     var sheet by rememberSaveable { mutableStateOf<RowSheet?>(null) }
     val ops = remember(hub) { ThreadOps(hub.codex) }
@@ -540,7 +546,7 @@ private fun MordinPage(
         opens::open,
         { actions.done(it) },
         { q -> hub.askCodex(askIn(st, q.text.orEmpty(), q.profile), q.profile) },
-        { m -> brief = m.row.long("from_at") },
+        { brief = true },
         rowCards
     )
     val log = remember(hub) { CardLog(PrefsKeyValue(hub.prefs)) }
@@ -548,18 +554,16 @@ private fun MordinPage(
     val cards = CardDoes(log, opens, actions, replies, hub::answerCard, hub::pickCard)
     ThreadPage(st, profile, now, does) { last -> MordinSays(hub, st, profile, now, last, cards, trouble) }
     sheet?.let { RowCardSheets(hub, st, now, it, rowCards, { to -> sheet = to }, opens::open) }
-    val day = brief ?: return
-    val leave = { next: () -> Unit ->
-        brief = null
-        next()
+    if (!brief) return
+    val start = { card: String? ->
+        brief = false
+        log.chosen = card
     }
-    val links = BriefLinks(
-        opens::open,
-        { leave { nav.adding = true } },
-        { leave { nav.push(GO_THROUGH) } },
-        { leave {} }
-    )
-    BriefSheet(hub, st, profile, now, day, links)
+    val today = {
+        brief = false
+        nav.push(TODAY_ROUTE)
+    }
+    BriefSheet(hub, st, profile, now, log, BriefLinks(start, today) { brief = false })
 }
 
 // The Meetings list, or a page of ExtraRoutes.kt.
@@ -578,7 +582,7 @@ private fun ExtraPage(
         extra.startsWith(SAME_ROUTE) -> SamePage(hub, st, extra, ops.replies, nav.pop)
         extra.startsWith(TOLD_ROUTE) -> ToldPage(hub, st, profile, extra, nav.push, nav.pop)
         extra in DAY_ROUTES -> {
-            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop)
+            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.pop)
             DayPages(extra, st, profile, now, actions, links)
         }
         extra == MEETINGS.root -> {

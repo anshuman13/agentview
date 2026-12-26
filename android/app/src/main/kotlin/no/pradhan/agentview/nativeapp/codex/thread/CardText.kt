@@ -14,6 +14,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.askPerson
 import no.pradhan.agentview.nativeapp.codex.overview.askPlace
 import no.pradhan.agentview.nativeapp.codex.overview.askWords
+import no.pradhan.agentview.nativeapp.codex.overview.countOf
 import no.pradhan.agentview.nativeapp.codex.overview.focusOf
 import no.pradhan.agentview.nativeapp.codex.overview.isCalendar
 import no.pradhan.agentview.nativeapp.codex.overview.joined
@@ -21,8 +22,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.needTitle
 import no.pradhan.agentview.nativeapp.codex.overview.originOf
 import no.pradhan.agentview.nativeapp.codex.overview.sentence
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
+import no.pradhan.agentview.nativeapp.codex.overview.together
 import no.pradhan.agentview.nativeapp.codex.same.SameRows
-import no.pradhan.agentview.nativeapp.codex.same.countWord
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -46,11 +47,15 @@ fun sentenceOf(card: Card, now: Long, titles: (String) -> String?): String? = wh
     is Card.After -> afterSentence(card.row)
     is Card.Unsure -> maybeDone(card.row.tags, card.row.text)?.reason?.ifEmpty { null }?.let(::sentence)
     is Card.Same -> sameSentence(card.rows)
-    is Card.Waits -> when (val n = card.need) {
-        is Need.Chat -> chatSentence(n.chat)
-        is Need.Ask -> askSentence(n)
-        is Need.Confirm -> foundSentence(originOf(n.row, titles))
-    }
+    is Card.Due -> card.why.ifEmpty { null }
+    is Card.Chats -> chatsWords(card, now).second
+    is Card.Waits -> needSentence(card.need, titles)
+}
+
+private fun needSentence(n: Need.Home, titles: (String) -> String?) = when (n) {
+    is Need.Chat -> chatSentence(n.chat)
+    is Need.Ask -> askSentence(n)
+    is Need.Confirm -> foundSentence(originOf(n.row, titles))
 }
 
 private fun offlineSentence(card: Card.Offline, now: Long): String {
@@ -78,6 +83,16 @@ private fun brokenSentence(card: Card.Broken, now: Long): String {
     }
     val day = if (sameDay(card.checked, now)) "" else "${dayInLine(card.checked, now)} "
     return "$head Meetings are as they were ${day}at ${clock(card.checked)}. New ones are missing until then."
+}
+
+private fun chatsWords(card: Card.Chats, now: Long) = card.chats.let { all ->
+    together(all.map(::chatName), all.all { it.asked is Pending.Question }, all.map { it.lastActive }, now)
+}
+
+// "Two chats in bike-shop", or only how many when they are in more than one.
+private fun whereChats(card: Card.Chats): String {
+    val folder = card.chats.map { folderName(it.cwd) }.distinct().singleOrNull()
+    return "${countOf(card.chats.size)} chats" + if (folder.isNullOrEmpty()) "" else " in $folder"
 }
 
 fun chatName(c: LiveChat) = c.title.ifBlank { "A chat" }
@@ -127,21 +142,10 @@ private fun askSentence(n: Need.Ask): String {
     return "$head. $line".trim()
 }
 
-private fun lateLine(n: Int) = when (n) {
-    0 -> null
-    1 -> "One task is late."
-    else -> "${countWord(n)} tasks are late."
-}
-
-// Said when there is no card: "Nothing needs you now. Two tasks are late. Rollout review starts at 10:30." back is what
-// works again, and title the name of a meeting by its key.
-fun quietLine(day: HomeDay, now: Long, back: String? = null, title: (String) -> String?): String {
-    if (day.empty) {
-        return listOfNotNull(back, "Nothing is planned for today. What do you want to get done?").joinToString(" ")
-    }
-    val next = (day.before + day.after).firstOrNull { it.meeting && it.at > now }
-    val starts = next?.let { n -> title(n.key)?.let { "$it starts at ${clock(n.at)}." } }
-    return listOfNotNull(back, NOTHING, lateLine(day.late.size), starts).joinToString(" ")
+// Said when there is no card. back is what works again.
+fun quietLine(day: HomeDay, back: String? = null): String {
+    val line = if (day.empty) "Nothing is planned for today. What do you want to get done?" else NOTHING
+    return listOfNotNull(back, line).joinToString(" ")
 }
 
 // The time over the card is when it first came up; the day is said when the last message does not say it.
@@ -161,16 +165,19 @@ fun cardWords(card: Card, now: Long, readOnly: Boolean, titles: (String) -> Stri
         "Your task ${taskTitle(card.row)}"
     )
     is Card.Same -> CardWords(card.rows.group.same.ask, card.rows.group.people)
-    is Card.Waits -> {
-        val n = card.need
-        val ago = agoShort(n.at, now, " ago")
-        when (n) {
-            is Need.Chat -> n.chat.rowAsk(readOnly)?.let {
-                CardWords(needTitle(n), joined(folderName(n.chat.cwd), ago), "${it.title}\n${it.subject}".trim())
-            }
-            is Need.Ask -> askCard(n)
-            is Need.Confirm -> CardWords(needTitle(n), joined(originOf(n.row, titles), ago), messageOf(n.row))
+    is Card.Due -> CardWords(taskTitle(card.row), "Your task")
+    is Card.Chats -> CardWords(chatsWords(card, now).first, whereChats(card))
+    is Card.Waits -> needWords(card.need, now, readOnly, titles)
+}
+
+private fun needWords(n: Need.Home, now: Long, readOnly: Boolean, titles: (String) -> String?): CardWords? {
+    val ago = agoShort(n.at, now, " ago")
+    return when (n) {
+        is Need.Chat -> n.chat.rowAsk(readOnly)?.let {
+            CardWords(needTitle(n), joined(folderName(n.chat.cwd), ago), "${it.title}\n${it.subject}".trim())
         }
+        is Need.Ask -> askCard(n)
+        is Need.Confirm -> CardWords(needTitle(n), joined(originOf(n.row, titles), ago), messageOf(n.row))
     }
 }
 

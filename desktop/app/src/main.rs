@@ -14,7 +14,7 @@ fn main() {
         shell::raise(false, cx)
     });
     app.on_open_urls(move |urls| {
-        let _ = links.send_blocking(urls.iter().find_map(|u| link::chat_target(u)));
+        let _ = links.send_blocking(urls.iter().find_map(|u| link::target(u)));
     });
     app.run(move |cx| {
         dock_icon();

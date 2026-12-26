@@ -212,12 +212,18 @@ private fun FollowLinks(hub: Hub) {
         l.term?.let { hub.termId.value = it }
         if (l.action == Shortcut.NEW_CHAT) hub.newChat()
         taskOf(l)?.let { hub.shell.openTask.value = it }
-        if (l.action == Shortcut.ADD_TASK) hub.shell.addTask.value = true
+        openSheets(hub.shell, l)
         placeFor(l, hub.chatPlace(hub.store.wanted, l.transcript))?.let { to ->
             hub.move { if (l.starts) it.start(to) else it.go(to) }
         }
         hub.link.value = null
     }
+}
+
+// The sheets a link opens over the thread.
+private fun openSheets(shell: ShellState, l: DeepLink) {
+    if (l.view == "brief") shell.openBrief.value = true
+    if (l.action == Shortcut.ADD_TASK) shell.addTask.value = true
 }
 
 // A row of the menu or of Tools.

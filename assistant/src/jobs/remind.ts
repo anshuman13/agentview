@@ -9,9 +9,9 @@ import { HUB_URL } from '../slack/slack.js';
 import { webUrl } from '../slack/slackSave.js';
 import { loop } from '../core/once.js';
 import { applyChanges } from '../core/sync.js';
-import { inWeekHours } from '../core/time.js';
+import { morningTold, nightTo } from '../morning/told.js';
 import { DAY } from '../../../shared/time.js';
-import { QUIET, quiet } from '../../../shared/tasks/rules.js';
+import { quiet } from '../../../shared/tasks/rules.js';
 
 const BEFORE = 10 * 60_000;
 // A task's remind is minutes before its due time to push; none is at the due time and a negative one is never.
@@ -19,14 +19,8 @@ const EARLY = 'IFNULL(CAST(remind AS INTEGER), 0)';
 const ALERT = `(CAST(at AS INTEGER) - ${EARLY} * 60000)`;
 const LATE = 5 * 60_000;
 const FRESH = 2 * 3600_000;
-// No pushes from 17:00 to 08:00; tasks that fell due in that time go out with the first check of the morning, also when
-// the midnight rollover has already moved them to the same time today.
-function taskSince(now: number) {
-  const morning = new Date(now).setHours(QUIET.to, 0, 0, 0);
-  return now - morning < FRESH
-    ? Math.min(now - FRESH, new Date(morning - DAY).setHours(QUIET.from, 0, 0, 0))
-    : now - FRESH;
-}
+// No pushes from 17:00 to 08:00. What came in that time is in the morning's one notification (morning/).
+const since = (now: number) => Math.max(now - FRESH, nightTo(now));
 
 type Meeting = {
   id: string;
@@ -199,7 +193,7 @@ function actionReminders(db: Database, now: number, sent: Sent): Reminder[] {
     .prepare(
       "SELECT * FROM meetings WHERE deleted = 0 AND transcript = 'done' AND ends_at > ? AND CAST(json_extract(field_times, '$.transcript') AS INTEGER) > ?",
     )
-    .all(now - DAY, taskSince(now)) as Meeting[];
+    .all(now - DAY, since(now)) as Meeting[];
   for (const m of read) {
     const key = `actions:${m.profile}:${m.id}`;
     if (sent(key)) continue;
@@ -226,9 +220,9 @@ function actionReminders(db: Database, now: number, sent: Sent): Reminder[] {
 function taskReminders(db: Database, now: number, sent: Sent): Reminder[] {
   const tasks = db
     .prepare(
-      `SELECT id, profile, title, text, at FROM items WHERE deleted = 0 AND status = 'open' AND COALESCE(source, '') NOT IN ('calendar', 'meeting') AND ${EARLY} >= 0 AND ((${ALERT} > ?1 AND ${ALERT} <= ?2) OR (?4 AND rolled_from IS NOT NULL AND ${ALERT} - ?3 > ?1 AND ${ALERT} - ?3 <= ?2))`,
+      `SELECT id, profile, title, text, at FROM items WHERE deleted = 0 AND status = 'open' AND COALESCE(source, '') NOT IN ('calendar', 'meeting') AND ${EARLY} >= 0 AND ${ALERT} > ? AND ${ALERT} <= ?`,
     )
-    .all(taskSince(now), now, DAY, inWeekHours(now, 0, 24) ? 1 : 0) as {
+    .all(since(now), now) as {
     id: string;
     profile: string;
     title: string | null;
@@ -286,18 +280,20 @@ function groupTasks(byProfile: Map<string, Reminder[]>): Reminder[] {
   return out;
 }
 
+async function send(db: Database, r: Reminder) {
+  const keys = (r.keys ?? [r.key]).map((k) => `remind:${k}`);
+  for (const key of keys) setMeta(db, key, String(Date.now()));
+  const extra: PushExtra = { kind: 'needs', target: r.target };
+  if (await pushNtfy(r.title, '', r.body, r.url, r.actions, extra).catch(() => false)) return;
+  for (const key of keys) deleteMeta(db, key);
+}
+
 export function startReminders(db: () => Database, every = 60_000) {
   loop('reminders', every, async () => {
     rollOver(db());
     pruneMeta(db(), 'remind:', Date.now() - 2 * DAY);
     if (quiet(Date.now())) return;
-    await flushHeld(db());
-    for (const r of dueReminders(db())) {
-      const keys = (r.keys ?? [r.key]).map((k) => `remind:${k}`);
-      for (const key of keys) setMeta(db(), key, String(Date.now()));
-      const extra: PushExtra = { kind: 'needs', target: r.target };
-      if (!(await pushNtfy(r.title, '', r.body, r.url, r.actions, extra).catch(() => false)))
-        for (const key of keys) deleteMeta(db(), key);
-    }
+    if (morningTold(db())) await flushHeld(db());
+    for (const r of dueReminders(db())) await send(db(), r);
   });
 }

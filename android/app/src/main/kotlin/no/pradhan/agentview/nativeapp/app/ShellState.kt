@@ -28,6 +28,9 @@ class ShellState {
     var trail = ChatTrail()
     val addTask = MutableStateFlow(false)
 
+    // The notification of the morning opens its brief, taken by the thread.
+    val openBrief = MutableStateFlow(false)
+
     // The task a link opens, taken by Tasks.
     val openTask = MutableStateFlow<String?>(null)
 

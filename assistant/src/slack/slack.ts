@@ -2,6 +2,7 @@ import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { pushOrHold, pushQueued } from './hold.js';
+import { morningTold, SLACK_QUEUE } from '../morning/told.js';
 import { claimCite } from './draft.js';
 import { loadSettings } from '../../../server/src/settings.js';
 import { getMeta, setMeta } from '../core/db.js';
@@ -252,7 +253,7 @@ export function askPush(a: NewAsk, mode: Mode, cite = '') {
 }
 
 async function pushUrgent(db: Database, c: SlackConfig, urgent: NewAsk[], mode: Mode = 'off', now = Date.now()) {
-  await pushQueued(db, 'slack:unpushed', urgent, pushHours(c, now, mode === 'away'), (a) => {
+  await pushQueued(db, SLACK_QUEUE, urgent, pushHours(c, now, mode === 'away') && morningTold(db, now), (a) => {
     const p = askPush(a, mode, mode === 'assist' ? claimCite(db, a.claims) : '');
     return pushOrHold(db, p.title, a.chat, p.body, p.url, p.actions, now, a.id, a.urgent);
   });

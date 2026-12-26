@@ -1,7 +1,7 @@
 import type { BuildNeeds, PendingRequest } from '../protocol.js';
 import { MAX_CONTENT } from './webPush.js';
 
-// What a push says besides its text, read by the phone. A view's id is its name: tasks, sessions or mordin.
+// What a push says besides its text, read by the phone. A view's id is its name: tasks, sessions, mordin or brief.
 export type PushExtra = {
   kind: 'needs' | 'finished' | 'failed';
   target?: { type: 'chat' | 'task' | 'meeting' | 'routine' | 'view'; id: string; profile?: string };
@@ -16,7 +16,7 @@ export type PushExtra = {
   question?: BuildNeeds & { task: number; check?: true; line?: string };
 };
 
-export const view = (id: 'tasks' | 'sessions' | 'mordin') => ({ type: 'view' as const, id });
+export const view = (id: 'tasks' | 'sessions' | 'mordin' | 'brief') => ({ type: 'view' as const, id });
 
 type PushAction = { type: 'view' | 'http'; label: string; url: string; method?: string };
 

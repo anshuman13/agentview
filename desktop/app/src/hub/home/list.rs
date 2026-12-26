@@ -13,8 +13,6 @@ use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, day_start};
 
-// How many tasks without a time show at first and with each press on Show the next.
-pub const ANY: usize = 8;
 const COLUMN: Pixels = px(664.);
 const ROW: Pixels = px(39.);
 
@@ -114,56 +112,20 @@ impl Home {
     pub(super) fn today_page(&self, t: &Today, now: i64, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let d = &t.day;
-        let brief = (!t.briefs.is_empty() && !self.reading).then(|| {
-            let row = keys::stop(row("home-brief", &c), &c, cx)
-                .child(div().flex_1().child("Morning brief"))
-                .child(kit::icon("chevron-right", px(14.), c.fg_muted))
-                .on_click(cx.listener(|h, _, _, cx| {
-                    h.reading = true;
-                    cx.notify();
-                }));
-            lined(row, &c)
-        });
-        let cards = [self.plan_card(t, cx), self.morning_card(t, now, cx)];
         let mut page = column()
             .child(kit::title("All of today", &c).pb(tokens::SPACE_8))
-            .children(cards.into_iter().flatten().map(|card| card.pt(tokens::SPACE_8)))
-            .children(brief);
+            .children(self.plan_card(t, cx).map(|card| card.pt(tokens::SPACE_8)));
         for (label, list) in [
             ("Late", &d.late),
             ("Before lunch", &d.before),
             ("After lunch", &d.after),
+            ("Any time today", &d.any),
         ] {
             if !list.is_empty() {
                 page = page.child(part(label, &c)).children(Self::entries(list, t, now, cx));
             }
         }
-        if d.any.is_empty() {
-            return page;
-        }
-        let more = if d.is_only_any() { "" } else { " more" };
-        let label = format!("{}{more} without a time", d.any.len());
-        page.child(part("Any time today", &c))
-            .child(Self::leads("home-any", label, View::Any, &c, cx))
-    }
-
-    pub(super) fn any_page(&self, t: &Today, now: i64, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let left = t.day.any.len().saturating_sub(self.any);
-        let next = (left > 0).then(|| {
-            div().flex().pt(tokens::SPACE_12).child(
-                kit::button("home-next", format!("Show the next {}", left.min(ANY)), &c).on_click(cx.listener(
-                    |h, _, _, cx| {
-                        h.any += ANY;
-                        cx.notify();
-                    },
-                )),
-            )
-        });
-        column()
-            .child(kit::title("Any time today", &c).pb(tokens::SPACE_8))
-            .children(Self::entries(t.day.any.iter().take(self.any), t, now, cx))
-            .children(next)
+        page
     }
 
     pub(super) fn waits_page(&self, now: i64, c: &Colors, cx: &mut Context<Self>) -> (String, Div) {

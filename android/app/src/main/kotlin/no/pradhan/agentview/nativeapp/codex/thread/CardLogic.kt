@@ -5,8 +5,10 @@ import no.pradhan.agentview.nativeapp.codex.ReplyPlace
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.canMarkNotDone
+import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.decides
 import no.pradhan.agentview.nativeapp.codex.meetings.joinLink
+import no.pradhan.agentview.nativeapp.codex.overview.CHATS
 import no.pradhan.agentview.nativeapp.codex.overview.FULL
 import no.pradhan.agentview.nativeapp.codex.overview.FullAccounts
 import no.pradhan.agentview.nativeapp.codex.overview.Meet
@@ -16,6 +18,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.OFFLINE
 import no.pradhan.agentview.nativeapp.codex.overview.Waiter
 import no.pradhan.agentview.nativeapp.codex.overview.Waiting
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
+import no.pradhan.agentview.nativeapp.codex.overview.briefToday
 import no.pradhan.agentview.nativeapp.codex.overview.comingMeetings
 import no.pradhan.agentview.nativeapp.codex.overview.firstOf
 import no.pradhan.agentview.nativeapp.codex.overview.focusOf
@@ -78,6 +81,16 @@ sealed interface Card {
         val toAdd get() = actions.filter { it.status == "suggested" }
     }
 
+    // A task of the morning brief that is due. slot is free time ahead that can be kept for it.
+    data class Due(val row: Row, val why: String, val slot: Pair<Long, Long>?) : Card {
+        override val key get() = taskKey(row.key)
+    }
+
+    // The chats of the morning brief, as long as more than one waits.
+    data class Chats(val chats: List<LiveChat>) : Card {
+        override val key get() = CHATS
+    }
+
     // A task that may be done.
     data class Unsure(val row: Row) : Card {
         override val key get() = taskKey(row.key)
@@ -85,19 +98,21 @@ sealed interface Card {
 }
 
 // The synced rows the cards are made from.
-class CardRows(
+data class CardRows(
     val chats: List<LiveChat>,
     val items: List<Row>,
     val meetings: List<Row>,
     val briefs: List<Row> = emptyList()
 )
 
-// What is in the way of everything else, and what was put off, by the key of its card.
+// What is in the way of everything else, and what was put off, by the key of its card. chosen is what was tapped in the
+// brief, which is on top until it is handled.
 class Around(
     val offline: Card.Offline? = null,
     val full: FullAccounts? = null,
     val broken: List<Card.Broken> = emptyList(),
-    val away: Map<String, Long> = emptyMap()
+    val away: Map<String, Long> = emptyMap(),
+    val chosen: String? = null
 )
 
 private fun listedIn(card: Card.After) = card.toAdd.map { taskKey(it.key) }
@@ -142,6 +157,29 @@ private fun waitersOf(
     return over + groups + (asked + more).filter { it.second.key !in listed }
 }
 
+// What waits, each with its place.
+private fun waitsNow(
+    rows: CardRows,
+    profile: String?,
+    now: Long,
+    writing: String?,
+    said: Set<String>,
+    away: Map<String, Long>
+): List<Pair<Card, Waiter>> {
+    val needs = homeNeeds(rows.chats, rows.items, profile, now).filter { (away[it.key] ?: 0L) <= now }
+    val up = needs.map { it.key }.toSet()
+    // It comes up with the first of its requests.
+    val same = sameRows(rows.items.filter { matchesProfile(profile, it) }, now).filter { s ->
+        s.send.any { taskKey(it.key) in up }
+    }
+    val after = afterCards(rows, profile, now, said)
+    val waits = waitersOf(needs, after, unsureOf(rows.items, profile, now), same, writing)
+    return byBrief(waits, briefToday(rows.briefs, profile, now).orEmpty(), rows.items, now)
+}
+
+fun cardsNow(rows: CardRows, profile: String?, now: Long, said: Set<String>, away: Map<String, Long>): List<Card> =
+    waitsNow(rows, profile, now, null, said, away).map { it.first }
+
 // joined: the meetings whose Join was tapped, so the next card took their place. said: the ones that are over and that
 // you are done with. writing: the card whose reply is being written, changed or sent, which stays until it went out.
 fun frontOf(
@@ -155,14 +193,7 @@ fun frontOf(
 ): Card? {
     val near = comingMeetings(rows.meetings, profile, now).filterNot(::allDay)
         .map { Card.Meeting(it, joined = it.key in joined) }
-    val needs = homeNeeds(rows.chats, rows.items, profile, now).filter { (around.away[it.key] ?: 0L) <= now }
-    val up = needs.map { it.key }.toSet()
-    // It comes up with the first of its requests.
-    val same = sameRows(rows.items.filter { matchesProfile(profile, it) }, now).filter { s ->
-        s.send.any { taskKey(it.key) in up }
-    }
-    val after = afterCards(rows, profile, now, said)
-    val waits = waitersOf(needs, after, unsureOf(rows.items, profile, now), same, writing)
+    val waits = waitsNow(rows, profile, now, writing, said, around.away)
     val order = firstOf(
         Waiting(
             around.offline != null,
@@ -176,7 +207,9 @@ fun frontOf(
     )
     val cards = near + waits.map { it.first } + around.broken +
         listOfNotNull(around.offline, around.full?.let(Card::Full))
-    val card = (listOfNotNull(writing) + order).firstNotNullOfOrNull { key -> cards.firstOrNull { it.key == key } }
+    val chosen = around.chosen?.takeIf { it in order }
+    val keys = listOfNotNull(writing, chosen) + order
+    val card = keys.firstNotNullOfOrNull { key -> cards.firstOrNull { it.key == key } }
     return if (card is Card.Meeting) card.copy(before = beforeLines(card.row, rows, now)) else card
 }
 
@@ -209,6 +242,11 @@ enum class Press(val label: String) {
     Write("Write a reply"),
     ReadReply("Read the reply"),
     OpenTask("Open task"),
+    Open("Open"),
+
+    // Its button says when: "Keep 14:00 for it".
+    Keep("Keep"),
+    OpenFirst("Open the first"),
     Deny("Deny"),
     Allow("Allow"),
     OpenChat("Open chat"),
@@ -240,6 +278,8 @@ fun buttonsOf(
     is Card.After -> afterButtons(card.toAdd.size)
     is Card.Unsure -> listOf(Press.NotDone, Press.Done)
     is Card.Same -> listOf(Press.Later, Press.ReadReply)
+    is Card.Due -> listOfNotNull(Press.Later, Press.Open, Press.Keep.takeIf { card.slot != null })
+    is Card.Chats -> listOf(Press.Later, Press.OpenFirst)
     is Card.Waits -> waitsButtons(card.need, readOnly, editing, asks)
 }
 
@@ -271,6 +311,7 @@ fun labelsOf(card: Card, first: AskFirst? = null): Map<Press, String> = buildMap
         put(Press.Pick, o.first().label)
         o.getOrNull(1)?.let { put(Press.Other, it.label) }
     }
+    (card as? Card.Due)?.slot?.let { put(Press.Keep, "Keep ${clock(it.first)} for it") }
     (card as? Card.Broken)?.row?.button?.let { put(Press.Fix, fixLabel(it)) }
 }
 

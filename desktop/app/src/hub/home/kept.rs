@@ -15,6 +15,8 @@ pub struct Kept {
     // When, by the meeting's key.
     pub joined: HashMap<String, i64>,
     pub mac: String,
+    // The day you started, so its brief is over.
+    pub started: i64,
     #[serde(skip)]
     path: PathBuf,
 }

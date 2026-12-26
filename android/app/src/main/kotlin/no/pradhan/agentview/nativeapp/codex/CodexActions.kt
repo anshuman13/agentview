@@ -115,7 +115,7 @@ class TaskActions(
         if (store.add(r)) snack(text) { store.update(r, mapOf("deleted" to true)) }
     }
 
-    fun done(r: Row) {
+    fun done(r: Row, said: String = "Done") {
         val next = nextRepeat(r, now(), store.state.value.items)
         if (next == null) {
             if (store.update(
@@ -123,13 +123,13 @@ class TaskActions(
                     mapOf("status" to "done")
                 )
             ) {
-                snack("Done") { store.update(r, mapOf("status" to r.status)) }
+                snack(said) { store.update(r, mapOf("status" to r.status)) }
             }
             return
         }
         val made = store.capture("${next.title}\n${next.text}", "open", r.profile, next.at)
         if (made == null || !store.update(r, mapOf("status" to "done"))) return
-        snack("Done · next ${whenText(next.at, now())}") {
+        snack("$said · next ${whenText(next.at, now())}") {
             store.update(r, mapOf("status" to r.status))
             store.update(made, mapOf("deleted" to true))
         }

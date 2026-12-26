@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.isCalendar
 import no.pradhan.agentview.nativeapp.codex.overview.needTitle
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.replyPlace
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.decodeOrKeep
@@ -44,7 +45,7 @@ interface CardOpens {
 class CardDoes(
     val log: CardLog,
     val opens: CardOpens,
-    private val tasks: TaskActions,
+    val tasks: TaskActions,
     private val replies: ReplyOps,
     private val answer: (RowAsk, Boolean) -> Unit,
     private val pick: (LiveChat, String) -> Unit,
@@ -55,9 +56,16 @@ class CardDoes(
         is Card.Offline, is Card.Full, is Card.Broken -> onTrouble(press)
         is Card.Meeting -> if (press == Press.OpenMeeting) openCard(card) else join(card.row)
         is Card.After -> onAfter(press, card, picked)
-        is Card.Same -> openCard(card)
+        is Card.Same, is Card.Chats -> openCard(card)
+        is Card.Due -> if (press == Press.Keep) keep(card) else openCard(card)
         is Card.Unsure -> if (press == Press.Done) tasks.done(card.row) else tasks.notDone(card.row)
         is Card.Waits -> onNeed(press, card.need, reply)
+    }
+
+    private fun keep(card: Card.Due) {
+        val (from, to) = card.slot ?: return
+        val said = "${clock(from)} to ${clock(to)} is kept for ${taskTitle(card.row)}"
+        tasks.change(card.row, mapOf("at" to from, "rolls" to null, "rolled_from" to null), said)
     }
 
     private fun onTrouble(press: Press) = when (press) {
@@ -78,16 +86,13 @@ class CardDoes(
         val day = if (daysFrom(until, now()) == 0L) "" else "tomorrow "
         val by = neededBy(card)?.second?.takeIf { it > until && daysFrom(it, now()) == 0L }
         val before = by?.let { ", before ${hourWord(it)}" }.orEmpty()
-        val said = "${awayName(card)} comes back ${day}at ${clock(until)}$before"
+        val comes = if (card is Card.Chats) "come" else "comes"
+        val said = "${awayName(card)} $comes back ${day}at ${clock(until)}$before"
         if (card is Card.Same) return putOffAll(card.rows.all, until, said)
-        val row = when (val n = (card as? Card.Waits)?.need) {
-            is Need.Ask -> n.row
-            is Need.Confirm -> n.row
-            else -> null
-        }
-        if (row != null) return tasks.change(row, mapOf("snoozed_until" to until), said)
-        log.putOff(card.key, until, now())
-        tasks.undoable(said) { log.back(card.key) }
+        rowOf(card)?.let { return tasks.change(it, mapOf("snoozed_until" to until), said) }
+        val keys = if (card is Card.Chats) card.chats.map { Need.Chat(it).key } else listOf(card.key)
+        keys.forEach { log.putOff(it, until, now()) }
+        tasks.undoable(said) { keys.forEach(log::back) }
     }
 
     private fun putOffAll(rows: List<Row>, until: Long, said: String) {
@@ -102,6 +107,8 @@ class CardDoes(
         is Card.Meeting -> opens.open(Opens.Meeting(card.row))
         is Card.After -> opens.open(Opens.Meeting(card.row))
         is Card.Unsure -> opens.open(Opens.Task(card.row))
+        is Card.Due -> opens.open(Opens.Task(card.row))
+        is Card.Chats -> opens.chat(card.chats.first().id)
         is Card.Waits -> when (val n = card.need) {
             is Need.Chat -> opens.chat(n.chat.id)
             is Need.Ask -> opens.open(Opens.Task(n.row))
@@ -181,7 +188,20 @@ class CardDoes(
     }
 }
 
+// The ask or the task a card is about.
+private fun rowOf(card: Card): Row? = when (card) {
+    is Card.Due -> card.row
+    is Card.Waits -> when (val n = card.need) {
+        is Need.Chat -> null
+        is Need.Ask -> n.row
+        is Need.Confirm -> n.row
+    }
+    else -> null
+}
+
 private fun awayName(card: Card): String = when (card) {
+    is Card.Due -> taskTitle(card.row)
+    is Card.Chats -> "The chats"
     is Card.Same -> card.rows.group.same.name
     is Card.Broken -> if (isCalendar(card.row.id)) "The calendar" else card.row.text.substringBefore(": ")
     is Card.Waits -> when (val n = card.need) {
@@ -207,6 +227,15 @@ class CardLog(private val kv: KeyValue) {
     // The chats and connections put off on this phone, by card, and until when.
     var away by mutableStateOf(kv.decodeOrKeep("thread.away", serializer, emptyMap()))
         private set
+
+    // What was tapped in the brief, on top until it is handled.
+    private var top by mutableStateOf(kv.decodeOrKeep("thread.chosen", String.serializer().nullable, null))
+    var chosen: String?
+        get() = top
+        set(value) {
+            top = value
+            kv.put("thread.chosen", protocolJson.encodeToString(String.serializer().nullable, value))
+        }
 
     // The meetings that are over and that you are done with, and the actions added last.
     private var over by mutableStateOf(kv.decodeOrKeep("thread.said", serializer, emptyMap()))

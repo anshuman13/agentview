@@ -292,13 +292,11 @@ private fun HeldSheet(
     }
 }
 
-// A page of one item over the list it came from, as high as the window. PageFrame is what it holds. handle shows the
-// bar to drag it by.
+// A page of one item over the list it came from, as high as the window. PageFrame is what it holds.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageSheet(
     onDismiss: () -> Unit,
-    handle: Boolean = false,
     color: Color = av.containerLow,
     content: @Composable ColumnScope.() -> Unit
 ) = ModalBottomSheet(
@@ -309,7 +307,7 @@ fun PageSheet(
     scrimColor = av.scrim,
     shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),
     tonalElevation = 0.dp,
-    dragHandle = if (handle) { { SheetHandle() } } else null,
+    dragHandle = null,
     contentWindowInsets = { WindowInsets.safeDrawing },
 ) {
     val sheet = this
@@ -352,7 +350,7 @@ private object KeepScrollInside : NestedScrollConnection {
 
 // Content that scrolls in a PageSheet; a drag past its top moves the sheet.
 @Composable
-fun Modifier.scrollInSheet(): Modifier =
+private fun Modifier.scrollInSheet(): Modifier =
     nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(rememberScrollState())
 
 // The content's leftover fling stops here: a fling that runs the content out of room would otherwise fling the sheet

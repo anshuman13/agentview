@@ -462,7 +462,7 @@ impl Home {
             None => count,
         };
         let name = g.group.same.name.clone();
-        let later = self.later("home-later", String::new(), name, g.all(), g.by(), cx);
+        let later = self.later("home-later", Vec::new(), name, g.all(), g.by(), cx);
         let k = g.group.key();
         let read = press(
             "home-read",

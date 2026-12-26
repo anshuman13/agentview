@@ -1,5 +1,6 @@
 // The Home page over the hub copy: the one thing that needs you now with its buttons, and the next few rows of today under
-// it. All of today, the tasks without a time and what waits for a full account are pages of their own.
+// it. All of today and what waits for a full account are pages of their own, and the
+// morning brief stands in place of it all until you start the day.
 mod after;
 mod brief;
 mod day;
@@ -31,6 +32,7 @@ use super::plan::Span;
 use super::rows::key;
 use super::setup::Setup;
 use super::tasks::actions::{self, Deed};
+use super::tasks::parts::task_title;
 use super::undo::{Back, Change};
 use crate::format::plural;
 use crate::held::Field;
@@ -84,7 +86,6 @@ pub struct OpenTask(pub Row);
 enum View {
     Now,
     Today,
-    Any,
     Waits,
     // One reply for several people.
     Same,
@@ -94,21 +95,12 @@ enum View {
 }
 
 impl View {
-    const ALL: [Self; 7] = [
-        Self::Now,
-        Self::Today,
-        Self::Any,
-        Self::Waits,
-        Self::Same,
-        Self::Told,
-        Self::Rule,
-    ];
+    const ALL: [Self; 6] = [Self::Now, Self::Today, Self::Waits, Self::Same, Self::Told, Self::Rule];
 
     fn name(self) -> &'static str {
         match self {
             Self::Now => "now",
             Self::Today => "today",
-            Self::Any => "any",
             Self::Waits => "waits",
             Self::Same => "same",
             Self::Told => "told",
@@ -119,7 +111,6 @@ impl View {
     // The page it was opened from.
     fn out(self) -> Self {
         match self {
-            Self::Any => Self::Today,
             Self::Rule => Self::Told,
             _ => Self::Now,
         }
@@ -134,8 +125,6 @@ pub struct Home {
     store: Entity<Store>,
     kept: Kept,
     view: View,
-    // How many of the tasks without a time show.
-    any: usize,
     trouble: Trouble,
     // The name of Mordin's Mac was read since the app started.
     named: bool,
@@ -153,8 +142,8 @@ pub struct Home {
     // The actions of a finished meeting that were chosen, once Choose was clicked.
     picked: Option<HashSet<String>>,
     rest: Rest,
-    // The morning brief is open.
-    reading: bool,
+    // The card that was clicked in the brief, on top until it is handled.
+    chosen: Option<String>,
     plan: Option<Vec<(String, Span)>>,
     // The line at the foot, and what takes it away.
     note: Option<(String, Task<()>)>,
@@ -206,7 +195,6 @@ impl Home {
             store,
             kept: Kept::open(dir),
             view: View::Now,
-            any: list::ANY,
             trouble: Trouble::default(),
             named: false,
             reply: Field::new(reply),
@@ -218,7 +206,7 @@ impl Home {
             left: HashSet::new(),
             picked: None,
             rest: Rest::default(),
-            reading: false,
+            chosen: None,
             plan: None,
             note: None,
             scroll: ScrollHandle::new(),
@@ -259,13 +247,21 @@ impl Home {
     }
 
     fn tick(&mut self, r: &Row, cx: &mut Context<Self>) {
-        let deed = actions::done(r, self.hub.read(cx).rows("items"), now_ms());
+        let mut deed = actions::done(r, self.hub.read(cx).rows("items"), now_ms());
+        deed.said = deed.said.replacen("Done", &format!("{} is done", task_title(r)), 1);
         self.act(deed, cx);
     }
 
-    // Takes the thing with `key` away until `at`. `rows`, the asks or the task it is about, are put off on every device,
-    // the rest only here. `by` is when the answer is needed.
-    fn put_off(&mut self, k: &str, name: &str, rows: &[Row], (at, by): (i64, Option<i64>), cx: &mut Context<Self>) {
+    // Takes what has the keys `ours` away until `at`. `rows`, the asks or the task it is about, are put off on every
+    // device, the rest only here. `by` is when the answer is needed.
+    fn put_off(
+        &mut self,
+        ours: &[String],
+        name: &str,
+        rows: &[Row],
+        (at, by): (i64, Option<i64>),
+        cx: &mut Context<Self>,
+    ) {
         let now = now_ms();
         let day = if local(at).date() == local(now).date() {
             ""
@@ -274,18 +270,19 @@ impl Home {
         };
         let by = by.filter(|by| *by > at && local(*by).date() == local(now).date());
         let before = by.map_or_else(String::new, |by| format!(", before {}", first::hour_word(by)));
-        let said = format!("{name} comes back {day}at {}{before}", clock(at));
+        let comes = if ours.len() > 1 { "come" } else { "comes" };
+        let said = format!("{name} {comes} back {day}at {}{before}", clock(at));
         if !rows.is_empty() {
             let off = |r| Change::new("items", r, json!({ "snoozed_until": at }));
             let changes = rows.iter().map(off).collect();
             return self.act(Deed { said, changes }, cx);
         }
-        self.kept.away.insert(k.to_owned(), at);
+        self.kept.away.extend(ours.iter().map(|k| (k.clone(), at)));
         self.kept.save(now);
-        let (home, k) = (cx.weak_entity(), k.to_owned());
+        let (home, ours) = (cx.weak_entity(), ours.to_vec());
         let back = move |cx: &mut App| {
             let _ = home.update(cx, |h, cx| {
-                h.kept.away.remove(&k);
+                h.kept.away.retain(|k, _| !ours.contains(k));
                 h.kept.save(now_ms());
                 cx.notify();
             });
@@ -328,7 +325,6 @@ impl Home {
 
     fn show(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
         self.view = view;
-        self.any = list::ANY;
         Top::default().put(&self.scroll);
         self.focus.focus(window, cx);
         cx.notify();
@@ -382,7 +378,8 @@ impl Home {
             "batches": self.batches_state(),
             "sending": self.sending.is_some(),
             "writing": self.writing.as_ref().map(|r| text(r, "id")),
-            "reading": self.reading,
+            "brief": Self::brief_lines(&t).iter().map(|l| &l.key).collect::<Vec<_>>(),
+            "started": self.kept.started,
             "plan": self.plan.as_ref().map(|p| p.iter().map(|(k, s)| json!([k, clock(s.0), clock(s.1)])).collect::<Vec<_>>()),
             "note": self.note.as_ref().map(|n| &n.0),
         })
@@ -408,7 +405,7 @@ impl Home {
             let label = match v {
                 View::Now => "Home",
                 View::Told => told::TITLE,
-                _ => "All of today",
+                _ => "",
             };
             let back = div()
                 .id(("home-crumb", v as usize))
@@ -449,7 +446,6 @@ impl Render for Home {
                 self.now_page(&t, now, window, cx),
             ),
             View::Today => ("All of today".into(), self.today_page(&t, now, cx)),
-            View::Any => ("Any time today".into(), self.any_page(&t, now, cx)),
             View::Waits => self.waits_page(now, &c, cx),
             View::Same => {
                 let (name, button, body) = self.same_page(now, &c, cx);

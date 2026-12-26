@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { ACCOUNT_OF } from './calendar.js';
 import { scanPaused } from '../core/claude.js';
 import { pushOrHold, pushQueued } from '../slack/hold.js';
+import { MAIL_QUEUE, morningTold } from '../morning/told.js';
 import { readJsonSync } from '../../../shared/node/json.js';
 import { shownTitle, ymd } from '../../../shared/util.js';
 import { DB_DIR, getMeta, setMeta } from '../core/db.js';
@@ -345,7 +346,7 @@ async function pushUrgent(
     PROFILE,
     urgent.map((a) => a.id),
   );
-  await pushQueued(db, 'gmail:unpushed', urgent, pushHours(c, now), (a) => {
+  await pushQueued(db, MAIL_QUEUE, urgent, pushHours(c, now) && morningTold(db, now), (a) => {
     const accept = `http, Make task, ${HUB_URL}/gmail/accept?id=${encodeURIComponent(a.id)}, method=POST, clear=true`;
     return pushOrHold(
       db,

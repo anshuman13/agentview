@@ -127,36 +127,19 @@ it('holds urgent pushes during a meeting and combines them once it ends', async 
   });
 });
 
-it('sends tasks that fell due overnight with the first morning check', () => {
-  const db = openDb(':memory:');
-  const now = new Date(2026, 9, 30, 8, 30).getTime();
-  const item = db.prepare(
-    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'personal', 1, 0, ?, 'capture', 'open', ?)",
-  );
-  item.run('a', 'Evening', new Date(2026, 9, 29, 22, 0).getTime());
-  item.run('b', 'Afternoon', new Date(2026, 9, 29, 16, 0).getTime());
-  expect(dueReminders(db, now).map((r) => r.title)).toEqual(['Evening']);
-});
-
-it('catches up an evening task the midnight rollover moved to today', () => {
-  const db = openDb(':memory:');
-  const now = new Date(2026, 9, 30, 8, 30).getTime();
-  db.prepare(
-    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at, rolled_from) VALUES ('a', 'personal', 1, 0, 'Rolled', 'capture', 'open', ?, ?)",
-  ).run(new Date(2026, 9, 30, 22, 0).getTime(), new Date(2026, 9, 29, 22, 0).getTime());
-  expect(dueReminders(db, now).map((r) => r.title)).toEqual(['Rolled']);
-});
-
-it('sends meeting actions the next morning when the transcript landed in the quiet hours', () => {
+it('leaves what the night brought to the one notification of the morning', () => {
   const db = openDb(':memory:');
   const landed = new Date(2026, 9, 29, 17, 45).getTime();
+  const item = db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, meeting_id, title, source, status, at, rolled_from) VALUES (?, 'work', 1, 0, ?, ?, 'capture', 'open', ?, ?)",
+  );
+  const night = new Date(2026, 9, 29, 22).getTime();
+  item.run('a', null, 'Evening', night, null);
+  item.run('b', null, 'Rolled', new Date(2026, 9, 30, 22).getTime(), night);
+  item.run('c', null, 'Morning', new Date(2026, 9, 30, 8, 15).getTime(), null);
   db.prepare(
-    "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at, transcript, field_times) VALUES ('a', 'work', 1, 0, 'Planning', ?, ?, 'done', ?)",
+    "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at, transcript, field_times) VALUES ('m', 'work', 1, 0, 'Planning', ?, ?, 'done', ?)",
   ).run(landed - 7200_000, landed - 3600_000, JSON.stringify({ transcript: landed }));
-  db.prepare(
-    "INSERT INTO items (id, profile, version, updated_at, meeting_id, title, source, status) VALUES ('x', 'work', 1, 0, 'a', 'Send the notes', 'action', 'open')",
-  ).run();
-  expect(dueReminders(db, new Date(2026, 9, 30, 8, 30).getTime()).map((r) => r.title)).toEqual([
-    '1 for you from Planning',
-  ]);
+  item.run('d', 'm', 'Send the notes', null, null);
+  expect(dueReminders(db, new Date(2026, 9, 30, 8, 30).getTime()).map((r) => r.title)).toEqual(['Morning']);
 });

@@ -72,14 +72,17 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   connection only on that one. The note after each has Undo
 - **Full accounts**: when every Claude account is at its limit Home says until when. Show what waits lists what the hub holds in
   the order it will run (`full` of the sync reply, `assistant/src/jobs/full.ts`). While one account has room nothing shows
-- **Four rows of today** stand under it: late tasks first, then meetings and timed tasks, then those without a time. All of today has
-  every row under Late, Before lunch and After lunch, and one row for the tasks without a time, which opens them 8 at a time
+- **Three rows of today** stand under it: late tasks first, then meetings and timed tasks, then those without a time. All of today
+  has every row under Late, Before lunch, After lunch and Any time today
   (`day.rs`, on the phone `HomeDay.kt`, `shared/fixtures/home-day.json`). A task due at 00:00 or 09:00 has only its day. Home
   itself never scrolls. A row opens its task or meeting, the ring ticks a task, and Escape goes back a page
 - An event on both calendars shows once. One that lasts all day does not show
-- **Morning brief** (desktop, for the phone see [Thread](#thread)): a card on All of today while today's brief is unread, with a live headline ("Now: 2 meetings left,
-  3 tasks open"). It leaves out meetings that ended, free hours that passed and tasks closed since, and an opened one goes at midnight; nothing is written back
-  (`shared/fixtures/morning-live.json`). Read briefs are kept per device
+- **Morning brief** (`home/brief.rs`, `home/rules.rs`, for the phone see [Thread](#thread), `shared/fixtures/morning-brief.json`):
+  Home shows it in place of the rest until you press Start or one of its things. It has at most three things, each with why it matters
+  today, and leaves out what was handled since. What could not be read stands over them with the button that mends it.
+  After Start its things come first, in its order. On a quiet day it says so with the first meeting, until noon
+- **Cards of the brief**: a task due today has Later, Open and Keep 14:00 for it, when the hub found time for it. Several
+  chats that wait are one card with Later and Open the first
 - **Plan your day** (desktop, on All of today) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
@@ -119,8 +122,7 @@ The phone's Mordin tab is one thread (`codex/thread/`), the oldest message at th
 messages come 50 at a time as you scroll up. Each day starts with its date and time. The hub's side is in
 [assistant.md](../assistant.md#thread).
 
-- **A day with a morning brief** opens with Mordin's greeting: how many meetings and tasks the day had when the brief was
-  made, and the first meeting. The Morning brief row under it opens the sheet, which has the tasks Mordin closed
+- **A day with a morning brief** opens with "Good morning." The Morning brief row under today's opens the sheet
 - **One card at a time** (`CardLogic.kt`, `CardText.kt`): after the last message Mordin says one sentence and shows one card. The
   order is the one of [Home](#home), and its buttons stand under the card. No model runs for it. Over it is the time it
   first came up, kept on the phone
@@ -147,13 +149,11 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
     link, over the next card until something newer is said. The phone does the waiting: if the app closes during it, nothing is
     sent, the draft stays, and the app says so when it opens again
   - Later asks "Until when?" in a sheet, and the note says when it comes back, with Undo. A reply you are writing keeps its card in place
-  - Without a card it says "Nothing needs you now.", how many tasks are late and when the next meeting of today starts, with All of
-    today, whose pages are the same as on Home (`codex/overview/DayPages.kt`). While a question waits for its answer the card is away
-- **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`), for work and personal together when both show.
-  Needs you has `asks`, `said` and `maybe`; Today `meetings`, `plan` and tasks with a time; Can wait the other `tasks`,
-  `left` and `waiting`; Closed by Mordin `closed`. The `note` is a line under the title. A part without rows does not show, and
-  meetings that ended and tasks closed since are left out (`shared/fixtures/morning-live.json`). A row opens its task or meeting,
-  and Back from a meeting returns to the sheet
+  - Without a card it says "Nothing needs you now.", with three rows of today and All of today, as on Home
+    (`codex/overview/DayPages.kt`). While a question waits for its answer the card is away
+- **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`, `codex/overview/BriefRules.kt`), for work and
+  personal together when both show. It has what Home on the Mac has. Its notification opens it. Start closes it, and a row puts its
+  card on top until that is handled
 - **A question** gets its answer in the thread. Until then a spinner says what Mordin is doing, and Send is Stop, except
   while a task is typed. The phone syncs every 2 seconds while a question is open or a job runs, else every 30
 - **An answer** has up to three rows for what it rests on: a task, meeting or Library page opens in the app, a link in the

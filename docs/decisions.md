@@ -193,3 +193,5 @@ and each session reports its driver's capabilities, so another provider can be a
 **Quit in the menu bar keeps Mekk closed.** The launchd job starts Mekk again only after a crash or a kill, and opening the desktop app starts it too. Before, it came back after every exit, for a Mac nobody sits at, so Quit stopped the chats and then did not quit. The question before it says that the phone does not reach this Mac meanwhile (25 Dec 2026).
 
 **An answer waits 5 seconds on the device you gave it on.** An agent acts on an answer at once, so nothing can be taken back once the server has it. The app keeps it until its Undo is over, as it does with a reply, and the server needs no change. Another device shows the card during those seconds (25 Dec 2026).
+
+**The morning has one notification, at 08:00.** It names who waits first, and what the scans, the reminders and the runs had to say in the night is in it and in the brief it opens. The brief does not wait for the done check, so its time is always the same (26 Dec 2026).

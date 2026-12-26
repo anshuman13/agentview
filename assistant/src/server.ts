@@ -8,10 +8,10 @@ import { ACCOUNT_OF, startCalendar } from './calendar/calendar.js';
 import { startJobs } from './jobs/jobs.js';
 import { startReminders } from './jobs/remind.js';
 import { startDoneCheck } from './jobs/doneCheck.js';
-import { startBrief } from './jobs/brief.js';
 import { dropTwinActions, startTranscripts } from './meetings/transcripts.js';
 import { HUB_URL, slackScan, startSlack } from './slack/slack.js';
 import { gmailScan, startGmail } from './calendar/gmail.js';
+import { startMorning } from './morning/morning.js';
 import { startFocus } from './focus/judge.js';
 import { startThread } from './thread/thread.js';
 import { startStallWatch } from './core/scan.js';
@@ -110,7 +110,7 @@ async function start() {
 
   dropTwinActions(getDb());
   startReminders(getDb);
-  startBrief(getDb);
+  startMorning(getDb);
   // biome-ignore lint/style/noProcessEnv: a switch read at start
   if (process.env.ASSISTANT_CALENDAR !== '0') {
     startCalendar(getDb);

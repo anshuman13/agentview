@@ -1,5 +1,4 @@
 {
- "complexity/noExcessiveCognitiveComplexity assistant/src/jobs/brief.ts": 1,
  "complexity/noExcessiveCognitiveComplexity server/src/agent/claude/sessions/history.ts": 1,
  "complexity/noExcessiveCognitiveComplexity server/src/agent/claude/sessions/savedChat.ts": 1,
  "complexity/noExcessiveCognitiveComplexity server/src/agent/claude/sessions/search.ts": 2,

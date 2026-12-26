@@ -205,7 +205,7 @@ fn menus() -> [Menu; 2] {
 }
 
 // Opens the window and wires the raise requests, the quick entry key and the bridge to it.
-pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &mut App) {
+pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<link::Target>>, cx: &mut App) {
     init(cx);
     wake::init(cx);
     sidebar::init(cx);
@@ -319,13 +319,19 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         // Links that arrive before the window is open wait in the channel.
         let linked = root.clone();
         cx.spawn(async move |cx| {
-            while let Ok(chat) = raises.recv().await {
+            while let Ok(asked) = raises.recv().await {
                 cx.update(|cx| {
                     raise(false, cx);
-                    if let Some(id) = chat {
-                        let sidebar = linked.read(cx).shell.read(cx).sidebar.clone();
-                        sidebar.update(cx, |b, cx| b.open_chat(&id, cx));
-                    }
+                    let sidebar = linked.read(cx).shell.read(cx).sidebar.clone();
+                    sidebar.update(cx, |b, cx| match asked {
+                        Some(link::Target::Chat(id)) => b.open_chat(&id, cx),
+                        Some(link::Target::Home) => {
+                            // One of Home's pages may be open.
+                            cx.emit(ClickedAgain);
+                            b.open_page(Page::Home, cx);
+                        }
+                        None => {}
+                    });
                 });
             }
         })

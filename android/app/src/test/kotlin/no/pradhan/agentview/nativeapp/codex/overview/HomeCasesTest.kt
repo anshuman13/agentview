@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -19,7 +20,7 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-// shared/fixtures/home-first.json and home-day.json, which the desktop app runs too.
+// shared/fixtures/home-first.json, home-day.json and morning-brief.json, which the desktop app runs too.
 class HomeCasesTest {
     private lateinit var zone: ZoneId
 
@@ -54,7 +55,7 @@ class HomeCasesTest {
         c.rows("needs").map { n ->
             val kind = NeedKind.entries.first { it.name.lowercase() == n.getValue("kind").text }
             val at = n.getValue("at").jsonPrimitive.long
-            Waiter(n.getValue("key").text, kind, at, n["by"]?.time, n["follows"]?.text)
+            Waiter(n.getValue("key").text, kind, at, n["by"]?.time, n["follows"]?.text, n["brief"]?.jsonPrimitive?.int)
         },
         c["away"]?.jsonObject.orEmpty().mapValues { it.value.time }
     )
@@ -102,6 +103,29 @@ class HomeCasesTest {
         }
     }
 
+    @Test fun theMorningBrief() {
+        val f = fixture("morning-brief")
+        val now = f.getValue("now").time
+        for (c in f.rows("cases")) {
+            val chats = c.list("chats").associate { it.jsonArray[0].text to it.jsonArray[1].text }
+            val lines = briefLines(c.list("rows").map { it.toString() }).orEmpty()
+            val left = briefLeft(lines, c.list("open").map { it.text }.toSet(), chats)
+            val got = left.map { listOf(it.key, it.title, it.why) }
+            assertEquals(c.getValue("name").text, c.list("out").map { l -> l.jsonArray.map { it.text } }, got)
+        }
+        for (c in f.rows("quiet")) {
+            val meetings = c.list("meetings").map { it.jsonArray[0].text to it.jsonArray[1].time }
+            assertEquals(c.getValue("out").text, nothingWaits(meetings, now))
+        }
+        for (c in f.rows("read")) {
+            assertEquals(c.getValue("out").text, lastRead(c.getValue("profile").text, c.getValue("at").time, now))
+        }
+        for (c in f.rows("together")) {
+            val said = together(c.list("titles").map { it.text }, c.on("question"), c.list("at").map { it.time }, now)
+            assertEquals(c.list("out").map { it.text }, said.toList())
+        }
+    }
+
     @Test fun theRowsOfToday() {
         val f = fixture("home-day")
         val now = f.getValue("now").time
@@ -110,6 +134,7 @@ class HomeCasesTest {
                 .map { it[0].text to it[1].time }
             val meetings = c.list("meetings").map { it.jsonArray }.map { Triple(it[0].text, it[1].time, it[2].time) }
             val day = homeDay(tasks, meetings, now)
+            assertEquals(c.list("rows").map { it.text }, day.rows(c["first"]?.text).map { it.key })
             val got = listOf(day.late, day.before, day.after, day.any).map { part -> part.map { it.key } }
             val all = c.getValue("all").jsonObject
             assertEquals(

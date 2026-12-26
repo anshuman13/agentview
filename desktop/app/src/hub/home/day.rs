@@ -3,7 +3,7 @@
 use super::rules::has_time;
 use crate::time::{at_hour, day_end, day_start};
 
-const SHOWN: usize = 4;
+const SHOWN: usize = 3;
 // Late tasks leave room for the day itself.
 const LATE_FIRST: usize = 2;
 const NOON: i8 = 12;
@@ -77,13 +77,10 @@ impl Day {
         parts.chain(self.any.iter().take(any)).collect()
     }
 
-    // Nothing of today has a time.
-    pub fn is_only_any(&self) -> bool {
-        self.late.is_empty() && self.before.is_empty() && self.after.is_empty()
-    }
-
     pub fn is_empty(&self) -> bool {
-        self.is_only_any() && self.any.is_empty()
+        [&self.late, &self.before, &self.after, &self.any]
+            .iter()
+            .all(|p| p.is_empty())
     }
 }
 

@@ -70,7 +70,7 @@ class ThreadDoes(
     val open: (Opens) -> Unit,
     val onTaskDone: (HubRow) -> Unit,
     val onChat: (HubRow) -> Unit,
-    val onBrief: (Message) -> Unit,
+    val onBrief: () -> Unit,
     val cards: RowCardDoes
 )
 
@@ -95,7 +95,7 @@ internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, do
 ) {
     if (m.opensDay) WhenLine(dayLine(m.at, now))
     when {
-        m.briefs.isNotEmpty() -> Greeting(m, does.onBrief)
+        m.briefs.isNotEmpty() -> Greeting(does.onBrief.takeIf { sameDay(m.at, now) })
         m.row.str("kind") == TELL -> {
             Asked(m.row.text.orEmpty())
             ToldView(m.row, does)
@@ -113,16 +113,17 @@ internal fun MessageView(m: Message, st: CodexState, now: Long, all: Boolean, do
     }
 }
 
-// How a day with a morning brief opens.
+// How a day with a morning brief opens. Only today's can be read again.
 @Composable
-private fun ColumnScope.Greeting(m: Message, onBrief: (Message) -> Unit) {
-    SayText(remember(m.briefs) { greeting(m.briefs) })
-    val line = remember(m.briefs) { briefLine(m.briefs) }
-    RowBox { ItemRow("Morning brief", { onBrief(m) }, RowLead.Icon("book"), line = line, trailing = { Leads() }) }
+private fun ColumnScope.Greeting(onBrief: (() -> Unit)?) {
+    SayText("Good morning.")
+    if (onBrief != null) {
+        RowBox { ItemRow("Morning brief", onBrief, RowLead.Icon("book"), trailing = { Leads() }) }
+    }
 }
 
 @Composable
-private fun Leads() = AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+internal fun Leads() = AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
 
 @Composable
 private fun Asked(text: String) =
@@ -205,7 +206,7 @@ private fun NoAnswer(why: String, failed: Boolean, onAgain: (() -> Unit)?) = Row
 }
 
 @Composable
-private fun RowBox(content: @Composable ColumnScope.() -> Unit) {
+internal fun RowBox(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     CompositionLocalProvider(LocalRowFill provides av.groupCard) {
         Column(

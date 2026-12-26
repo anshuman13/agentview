@@ -6,11 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -22,7 +18,6 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
-import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -35,20 +30,15 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 
-// The pages behind what Mordin says: All of today, its tasks without a time, and what waits for an account.
+// The pages behind what Mordin says: All of today, and what waits for an account.
 
 const val TODAY_ROUTE = "today"
-const val ANY_ROUTE = "today:any"
 const val WAITS_ROUTE = "waits"
-val DAY_ROUTES = setOf(TODAY_ROUTE, ANY_ROUTE, WAITS_ROUTE)
-
-// How many tasks without a time show at first and with each tap on Show the next.
-private const val ANY_ROWS = 8
+val DAY_ROUTES = setOf(TODAY_ROUTE, WAITS_ROUTE)
 
 class DayLinks(
     val onTask: (Row) -> Unit,
     val onMeeting: (Row) -> Unit,
-    val push: (String) -> Unit,
     val pop: () -> Unit
 )
 
@@ -64,19 +54,17 @@ internal fun DayPages(
     val full = st.full?.takeIf { it.until > now }
     PageHeader(titleOf(route, full), links.pop)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
-        if (route == WAITS_ROUTE) WaitRows(full) else DayRows(route, st, profile, now, actions, links)
+        if (route == WAITS_ROUTE) WaitRows(full) else DayRows(st, profile, now, actions, links)
     }
 }
 
 private fun titleOf(route: String?, full: FullAccounts?) = when (route) {
     TODAY_ROUTE -> "All of today"
-    ANY_ROUTE -> "Any time today"
     else -> full?.let { "What waits until ${clock(it.until)}" } ?: "What waits"
 }
 
 @Composable
 private fun DayRows(
-    route: String?,
     st: CodexState,
     profile: String?,
     now: Long,
@@ -86,53 +74,40 @@ private fun DayRows(
     val day = remember(st.items, st.meetings, profile, now / MINUTE_MS) {
         homeDayOf(st.items, st.meetings, profile, now)
     }
-    val rows = remember(st.items, st.meetings) { (st.items + st.meetings).associateBy { it.table to it.key } }
-    val draw: @Composable (DayEntry) -> Unit = { e ->
-        rows[(if (e.meeting) "meetings" else "items") to e.key]?.let { DayRow(e, it, now, actions, links) }
-    }
-    if (route == ANY_ROUTE) AnyRows(day.any, draw) else TodayRows(day, links, draw)
-}
-
-@Composable
-private fun TodayRows(day: HomeDay, links: DayLinks, row: @Composable (DayEntry) -> Unit) {
-    val parts = listOf("Late" to day.late, "Before lunch" to day.before, "After lunch" to day.after)
+    val parts = listOf(
+        "Late" to day.late,
+        "Before lunch" to day.before,
+        "After lunch" to day.after,
+        "Any time today" to day.any
+    )
+    val does = DayRowDoes({ if (it.table == "meetings") links.onMeeting(it) else links.onTask(it) }, actions)
     parts.filter { it.second.isNotEmpty() }.forEach { (label, entries) ->
         GroupHeading(label)
-        entries.forEach { row(it) }
+        DayEntries(entries, st, now, does)
     }
-    if (day.any.isEmpty()) return
-    GroupHeading("Any time today")
-    val more = if (day.onlyAny) "" else " more"
-    ItemRow("${day.any.size}$more without a time", { links.push(ANY_ROUTE) }, RowLead.Blank)
 }
 
+// What a tap on a row of the day opens, and what ticks a task off.
+class DayRowDoes(val open: (Row) -> Unit, val tasks: TaskActions)
+
 @Composable
-private fun AnyRows(any: List<DayEntry>, row: @Composable (DayEntry) -> Unit) {
-    var shown by rememberSaveable { mutableIntStateOf(ANY_ROWS) }
-    any.take(shown).forEach { row(it) }
-    val left = minOf(any.size - shown, ANY_ROWS)
-    if (left > 0) {
-        Button("Show the next $left", { shown += ANY_ROWS }, Modifier.padding(Tokens.listPad))
-    }
+internal fun DayEntries(entries: List<DayEntry>, st: CodexState, now: Long, does: DayRowDoes) {
+    val rows = remember(st.items, st.meetings) { (st.items + st.meetings).associateBy { it.table to it.key } }
+    entries.forEach { e -> rows[(if (e.meeting) "meetings" else "items") to e.key]?.let { DayRow(e, it, now, does) } }
 }
 
 // A meeting has its time, a task a ring that ticks it off and how late it is or its time.
 @Composable
-private fun DayRow(e: DayEntry, row: Row, now: Long, actions: TaskActions, links: DayLinks) {
-    if (e.meeting) return ItemRow(meetingTitle(row), { links.onMeeting(row) }, RowLead.Blank, time = clock(e.at))
+private fun DayRow(e: DayEntry, row: Row, now: Long, does: DayRowDoes) {
+    val open = { does.open(row) }
+    if (e.meeting) return ItemRow(meetingTitle(row), open, RowLead.Blank, time = clock(e.at))
     val time: CharSequence? = when {
         e.at < dayStart(now) -> AnnotatedString(lateFor(e.at, now), SpanStyle(color = av.err))
         hasTime(e.at) -> clock(e.at)
         else -> null
     }
-    ItemRow(
-        taskTitle(row),
-        { links.onTask(row) },
-        RowLead.Ring(RingState.Task),
-        time = time,
-        onRing = { actions.done(row) },
-        start = doneSwipe { actions.done(row) }
-    )
+    val done = { does.tasks.done(row, "${taskTitle(row)} is done") }
+    ItemRow(taskTitle(row), open, RowLead.Ring(RingState.Task), time = time, onRing = done, start = doneSwipe(done))
 }
 
 @Composable

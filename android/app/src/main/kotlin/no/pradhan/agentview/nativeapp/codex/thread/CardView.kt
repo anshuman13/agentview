@@ -32,10 +32,12 @@ import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.ReplyEdit
 import no.pradhan.agentview.nativeapp.codex.ReplyWords
+import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.SendingText
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.meetingTitle
+import no.pradhan.agentview.nativeapp.codex.overview.DayEntries
+import no.pradhan.agentview.nativeapp.codex.overview.DayRowDoes
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.TODAY_ROUTE
 import no.pradhan.agentview.nativeapp.codex.overview.focusOf
@@ -51,11 +53,13 @@ import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalRests
 import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.Rests
+import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -81,7 +85,6 @@ internal fun MordinSays(
     does: CardDoes,
     trouble: Trouble
 ) {
-    val live by hub.store.state.select { it.live }
     val connected by hub.connected.collectAsStateWithLifecycle()
     WhileStarted(connected) { if (connected) hub.setup.look() }
     var writing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -89,14 +92,10 @@ internal fun MordinSays(
     val said = does.log.said
     val desk = hub.replies
     val kept = writing ?: (desk.wait.held + desk.change.held).firstOrNull()?.let(::taskKey)
-    // A reply that went out is done before the sync says so.
-    val leaving = desk.wait.leaving
-    val items = st.items.filterNot { it.key in leaving || desk.wait.of(it.key) is Sending.Sent }
-    // One you answered goes on once its Undo is over.
-    val chats = live.filter { c -> c.asked?.id?.let(hub.answers::of) == null }
-    val around = aroundOf(hub, st, now, does.log.away, trouble)
-    val front = remember(chats, items, st.meetings, st.briefs, profile, now / MINUTE_MS, joined, kept, said, around) {
-        frontOf(CardRows(chats, items, st.meetings, st.briefs), profile, now, joined, kept, said, around)
+    val rows = rowsNow(hub, st)
+    val around = aroundOf(hub, st, now, does.log, trouble)
+    val front = remember(rows, profile, now / MINUTE_MS, joined, kept, said, around) {
+        frontOf(rows, profile, now, joined, kept, said, around)
     }
     val waits = isAnswering(last, st, now)
     val card = front.takeIf { !waits || it is Card.Offline }
@@ -119,6 +118,27 @@ internal fun MordinSays(
     }
 }
 
+@Composable
+internal fun rowsNow(hub: Hub, st: CodexState): CardRows {
+    val live by hub.store.state.select { it.live }
+    val sends = hub.replies.wait
+    // A reply that went out is done before the sync says so.
+    val items = st.items.filterNot { it.key in sends.leaving || sends.of(it.key) is Sending.Sent }
+    // One you answered goes on once its Undo is over.
+    val chats = live.filter { c -> c.asked?.id?.let(hub.answers::of) == null }
+    return CardRows(chats, items, st.meetings, st.briefs)
+}
+
+// What fails or needs a new sign-in, with when it last worked.
+@Composable
+internal fun brokenNow(hub: Hub, st: CodexState): List<Card.Broken> {
+    val rows = hub.setup.rows
+    return remember(rows, st.scans) {
+        val worked = st.scans.associate { "scan:${it.scan}" to it.ok }
+        rows.filter(::isFault).map { Card.Broken(it, worked[it.id]) }
+    }
+}
+
 private fun isAnswering(last: Message?, st: CodexState, now: Long) =
     last != null && !isSettled(last.row) && replyOf(last.row, st.reached, now) != Reply.NotSent
 
@@ -130,15 +150,12 @@ private fun Sentence(card: Card, now: Long, does: CardDoes) {
 
 // What is in the way now; trouble remembers it, to say when it is over.
 @Composable
-private fun aroundOf(hub: Hub, st: CodexState, now: Long, away: Map<String, Long>, trouble: Trouble): Around {
+private fun aroundOf(hub: Hub, st: CodexState, now: Long, log: CardLog, trouble: Trouble): Around {
     val rows = hub.setup.rows
     val origin by hub.origin.collectAsStateWithLifecycle()
     val mac = remember(origin, st.error) { hub.knownMacs().firstOrNull { it.url == origin }?.name ?: "The Mac" }
     val full = st.full?.takeIf { it.until > now }
-    val broken = remember(rows, st.scans) {
-        val worked = st.scans.associate { "scan:${it.scan}" to it.ok }
-        rows.filter(::isFault).map { Card.Broken(it, worked[it.id]) }
-    }
+    val broken = brokenNow(hub, st)
     val refused = st.error != null && st.error != CANT_REACH
     val offline = if (st.error == null) null else Card.Offline(mac, st.lastSync, refused)
     val calendar = rows.any { isCalendar(it.id) }
@@ -146,7 +163,8 @@ private fun aroundOf(hub: Hub, st: CodexState, now: Long, away: Map<String, Long
         // Nothing is known before the first sync.
         if (st.loaded) trouble.see(offline != null, full?.accounts, calendar, mac, System.currentTimeMillis())
     }
-    return remember(offline, full, broken, away) { Around(offline, full, broken, away) }
+    val (away, chosen) = log.away to log.chosen
+    return remember(offline, full, broken, away, chosen) { Around(offline, full, broken, away, chosen) }
 }
 
 @Composable
@@ -154,8 +172,13 @@ private fun Quiet(st: CodexState, profile: String?, now: Long, back: String?, do
     val day = remember(st.items, st.meetings, profile, now / MINUTE_MS) {
         homeDayOf(st.items, st.meetings, profile, now)
     }
-    SayText(quietLine(day, now, back) { key -> st.meetings.firstOrNull { it.key == key }?.let(::meetingTitle) })
-    if (!day.empty) CardButtons(listOf(Press.Today), null) { does.opens.page(TODAY_ROUTE) }
+    SayText(quietLine(day, back))
+    if (day.empty) return
+    val open = { r: Row -> does.opens.open(if (r.table == "meetings") Opens.Meeting(r) else Opens.Task(r)) }
+    RowBox {
+        DayEntries(day.rows(), st, now, DayRowDoes(open, does.tasks))
+        ItemRow(Press.Today.label, { does.opens.page(TODAY_ROUTE) }, RowLead.Blank, trailing = { Leads() })
+    }
 }
 
 // What you did last, over the next card.

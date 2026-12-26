@@ -31,6 +31,8 @@ pub enum Kind {
     Ask,
     Confirm,
     Unsure,
+    // A task of today, which only the brief makes a card.
+    Due,
     Setup,
 }
 
@@ -41,6 +43,8 @@ pub struct Need {
     pub at: i64,
     // When a person needs the answer.
     pub by: Option<i64>,
+    // Its place in the brief of the morning, which goes before the kind.
+    pub brief: Option<usize>,
     // The one it comes right after.
     pub follows: Option<String>,
 }
@@ -81,8 +85,10 @@ pub fn order(w: &Waiting, now: i64) -> Vec<String> {
     let here = |key: &String| w.away.get(key).is_none_or(|until| *until <= now);
     let mut needs: Vec<&Need> = w.needs.iter().filter(|n| here(&n.key)).collect();
     needs.sort_by(|a, b| {
-        a.kind
-            .cmp(&b.kind)
+        a.brief
+            .unwrap_or(usize::MAX)
+            .cmp(&b.brief.unwrap_or(usize::MAX))
+            .then(a.kind.cmp(&b.kind))
             .then(a.by.unwrap_or(i64::MAX).cmp(&b.by.unwrap_or(i64::MAX)))
             .then(b.at.cmp(&a.at))
             .then_with(|| a.key.cmp(&b.key))

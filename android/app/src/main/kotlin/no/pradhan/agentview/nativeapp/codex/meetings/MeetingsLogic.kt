@@ -651,8 +651,7 @@ fun unanswered(
 class WaitingRow(val key: String, val title: String, val days: Int, val late: Boolean, val url: String? = null)
 class Waiting(val name: String, val rows: List<WaitingRow>)
 
-// Mirrors shared/chat/waiting.ts, checked by shared/fixtures/late-promise.json: waiting over 3 workdays (Monday to
-// Friday) is late.
+// Waiting over 3 workdays (Monday to Friday) is late, checked by shared/fixtures/late-promise.json.
 fun isLate(since: Long, now: Long): Boolean {
     var d = Instant.ofEpochMilli(since).atZone(codexZone)
     var n = 0

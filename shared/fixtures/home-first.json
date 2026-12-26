@@ -1,5 +1,5 @@
 {
-  "about": "What stands first on Home. A meeting has its start and end and whether it can be joined; joined is after a press on Join. A need has its kind and when it came. by is when a person needs the answer, follows the card it comes right after. away holds what was put off and until when. up is when a thing comes up: put off by me, held by Mordin, or an hour after it came in. Missing parts are none.",
+  "about": "What stands first on Home. A meeting has its start and end and whether it can be joined; joined is after a press on Join. A need has its kind and when it came. by is when a person needs the answer, follows the card it comes right after. away holds what was put off and until when. up is when a thing comes up: put off by me, held by Mordin, or an hour after it came in. brief is its place in the brief of the morning, which goes before the kind. Missing parts are none.",
   "now": "2027-01-13T10:00:00",
   "cases": [
     { "name": "nothing", "out": null },
@@ -122,6 +122,18 @@
       ],
       "out": "ada",
       "order": ["ada", "same", "grace", "lin"]
+    },
+    {
+      "name": "the things of the brief come first, in its order, after what is in the way",
+      "connections": ["work"],
+      "needs": [
+        { "key": "new", "kind": "chat", "at": 9 },
+        { "key": "chats", "kind": "chat", "at": 5, "brief": 2 },
+        { "key": "plan", "kind": "due", "at": 1, "brief": 1 },
+        { "key": "ada", "kind": "drafted", "at": 2, "brief": 0 }
+      ],
+      "out": "work",
+      "order": ["work", "ada", "plan", "chats", "new"]
     },
     {
       "name": "full accounts are not put off",

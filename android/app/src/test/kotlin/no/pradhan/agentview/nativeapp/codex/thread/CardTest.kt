@@ -244,18 +244,23 @@ class CardTest {
         assertEquals("chat:login", front(chats = listOf(HomeFixture.login), writing = "task:work:rollout")?.key)
     }
 
-    @Test fun nothingLeftSaysWhatIsLateAndTheNextMeeting() {
-        fun line(items: List<Row>, meetings: List<Row> = emptyList(), back: String? = null) =
-            quietLine(homeDayOf(items, meetings, null, now), now, back) { "Rollout review" }
+    @Test fun nothingLeftSaysSoOnce() {
+        fun line(items: List<Row>, back: String? = null) = quietLine(homeDayOf(items, emptyList(), null, now), back)
         val planned = "Nothing is planned for today. What do you want to get done?"
         assertEquals(planned, line(emptyList()))
         assertEquals("Studio is back. $planned", line(emptyList(), back = "Studio is back."))
-        val late = listOf(1, 2).map { HomeFixture.item("l$it", "a", "at" to at("10:00", 20)) }
-        assertEquals("Nothing needs you now. One task is late.", line(late.take(1)))
-        assertEquals(
-            "Nothing needs you now. Two tasks are late. Rollout review starts at 16:17.",
-            line(late, listOf(review))
-        )
+        assertEquals("Nothing needs you now.", line(listOf(HomeFixture.item("l", "a", "at" to at("10:00", 20)))))
+    }
+
+    // Under the brief a task is put off everywhere, its chats one by one on this phone.
+    @Test fun theCardsOfTheBriefAreKeptOrPutOffWithUndo() = runTest {
+        val d = Desk(this)
+        val chats = Card.Chats(listOf(HomeFixture.login, checkout))
+        d.does.putOff(chats, at("17:00"))
+        assertEquals("The chats come back at 17:00", d.notes.single().first)
+        assertEquals(setOf("chat:login", "chat:checkout"), d.log.away.keys)
+        d.notes.single().second!!()
+        assertEquals(emptySet<String>(), d.log.away.keys)
     }
 
     @Test fun whatIsBackIsSaidForAWhile() {

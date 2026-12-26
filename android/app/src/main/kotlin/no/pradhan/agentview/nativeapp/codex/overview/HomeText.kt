@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.codex.overview
 
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.checkItems
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
@@ -39,12 +38,6 @@ private const val TO_CONFIRM = "To confirm"
 
 internal fun joined(vararg parts: String?) = parts.filterNot { it.isNullOrEmpty() }.joinToString(" · ")
 
-fun needLine(n: Need.Home, titles: (String) -> String?): String = when (n) {
-    is Need.Chat -> chatAsk(n.chat)
-    is Need.Ask -> joined(shortPerson(n.row), if (n.drafted) "reply is drafted" else null)
-    is Need.Confirm -> joined(TO_CONFIRM, originOf(n.row, titles))
-}
-
 // Under Go through's title: "Ada Lovelace · #rollout · 2h ago", without the person when the title names them.
 fun needWhere(n: Need, now: Long, titles: (String) -> String?): String = when (n) {
     is Need.Chat -> joined("Needs you", folderName(n.chat.cwd), agoShort(n.at, now, " ago"))
@@ -61,12 +54,6 @@ fun soonLine(m: Row, now: Long): String {
     val left = (m.startsAt ?: now) - now
     val start = if (left <= 0) "Now" else "In ${(left + MINUTE_MS - 1) / MINUTE_MS} min"
     return start + m.endsAt?.let { ", until ${clock(it)}" }.orEmpty()
-}
-
-// "1 of 3 steps done"; null for a task without steps.
-fun stepsLine(r: Row): String? {
-    val checks = checkItems(r.text)
-    return if (checks.isEmpty()) null else "${checks.count { it.done }} of ${checks.size} steps done"
 }
 
 private const val CALENDAR = "calendar:"

@@ -27,9 +27,8 @@ import { sketchDraws } from './cardSketches.js';
 import { buildOp, flow, stopBuild } from './builds.js';
 import { resumeEngineBuilds } from './engine.js';
 import { busyList, cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
-import { startMorningDigest } from '../integrations/morningDigest.js';
 import { tellHeld } from './night/morning.js';
-import { isQuiet, night } from './night/night.js';
+import { night } from './night/night.js';
 import { refreshMarks, sendMark } from './seen.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
@@ -73,8 +72,6 @@ if (await served()) process.exit(0);
 
 applyAccountLabels();
 sweepIdle();
-// A night build tells of itself at its stop time.
-startMorningDigest(() => runs.list().filter((r) => !isQuiet(r)));
 process.on('SIGTERM', saveAndExit);
 process.on('SIGINT', saveAndExit);
 

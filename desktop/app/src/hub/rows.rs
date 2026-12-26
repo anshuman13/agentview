@@ -86,7 +86,7 @@ fn words(t: &str) -> HashSet<String> {
         .collect()
 }
 
-// `shared/tasks/sameEvent.ts`: one event on both calendars, or a copy with another id and a reworded title.
+// One event on both calendars, or a copy with another id and a reworded title. The phone has the same in SameEvent.kt.
 pub fn same_event(a: &Row, b: &Row) -> bool {
     if text(a, "id") == text(b, "id") {
         return true;

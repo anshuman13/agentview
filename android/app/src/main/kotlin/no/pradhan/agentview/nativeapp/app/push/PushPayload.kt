@@ -117,7 +117,7 @@ private fun mordinNotice(p: PushPayload, hub: String): Notice {
 }
 
 private val ROWS = setOf("task", "meeting", "routine")
-private val VIEWS = mapOf("tasks" to "tasks", "sessions" to "sessions", "mordin" to "assistant")
+private val VIEWS = mapOf("tasks" to "tasks", "sessions" to "sessions", "mordin" to "assistant", "brief" to "brief")
 
 private fun targetLink(t: PushTarget?, mordin: Boolean) = when {
     t != null && t.type in ROWS && t.profile != null -> rowLink(t.type, "${t.profile}:${t.id}")

@@ -11,6 +11,7 @@ use super::after::{After, after};
 use super::first::{
     FULL, Kind, Meet, Need, OFFLINE, Waiting, asks, focus_of, later, made_at, order, row_comes_up, sentence,
 };
+use super::rules::CHATS;
 use super::same::{SameRows, same_rows};
 use super::send::{Stage, can_reply, draft_of, you_decide};
 use super::today::{Today, span_of};
@@ -95,16 +96,18 @@ fn need_of(r: &Row) -> Option<Need> {
         kind,
         at: made_at(r),
         by: focus_of(r).and_then(|f| f.by),
+        brief: None,
         follows: None,
     })
 }
 
-fn plain(key: String, kind: Kind, at: i64) -> Need {
+pub fn plain(key: String, kind: Kind, at: i64) -> Need {
     Need {
         key,
         kind,
         at,
         by: None,
+        brief: None,
         follows: None,
     }
 }
@@ -144,7 +147,7 @@ fn web_link(m: &Row) -> Option<String> {
 }
 
 // A part that broke, or the sign-in no chat starts without. One that was never set up can wait.
-fn is_fault(r: &SetupRow) -> bool {
+pub fn is_fault(r: &SetupRow) -> bool {
     r.state != "missing" || r.action.as_ref().is_some_and(|a| a.kind == Does::SignIn)
 }
 
@@ -182,7 +185,7 @@ fn full_head(f: &Full) -> String {
 }
 
 // "The work calendar does not sync: no answer" is what is wrong and why.
-fn fault_words(r: &SetupRow, checked: Option<i64>) -> (String, String) {
+pub fn fault_words(r: &SetupRow, checked: Option<i64>) -> (String, String) {
     let (head, why) = r.text.split_once(": ").unwrap_or((&r.text, ""));
     let at = checked.filter(|_| r.id.starts_with(CALENDAR));
     let line = at.map(|at| {
@@ -218,7 +221,7 @@ impl Home {
             if need_of(r).is_some() {
                 row_comes_up(r, now)
             } else {
-                at_time(r.get("snoozed_until")).filter(|t| unsure(r).is_some() && *t > now)
+                at_time(r.get("snoozed_until")).filter(|t| *t > now)
             }
         };
         away.extend(
@@ -234,6 +237,7 @@ impl Home {
         let calls = self.needs.read(cx).calls().into_iter().flatten();
         needs.extend(calls.map(|c| plain(format!("chat:{}", c.row), Kind::Chat, c.at)));
         needs.extend(missing.iter().map(|r| plain(r.id.clone(), Kind::Setup, 0)));
+        self.by_brief(&mut needs, t, now, cx);
         let meetings = t.all.iter().map(|m| {
             let (starts, ends) = span_of(m);
             Meet {
@@ -255,8 +259,9 @@ impl Home {
             },
             now,
         );
-        // What you write or send now keeps its place.
-        if let Some(busy) = self.busy_with().map(|r| format!("task:{}", key(r)))
+        // What you write or send now keeps its place, and so does what you clicked in the brief.
+        let busy = self.busy_with().map(|r| format!("task:{}", key(r)));
+        if let Some(busy) = busy.or_else(|| self.chosen.clone())
             && let Some(i) = out.iter().position(|k| *k == busy)
         {
             out[..=i].rotate_right(1);
@@ -279,6 +284,9 @@ impl Home {
         let Some(order) = self.order(t, cx) else {
             return column;
         };
+        if let Some(page) = self.brief_page(t, &order, now, cx) {
+            return page;
+        }
         let first = order.first().cloned();
         let top = first
             .as_deref()
@@ -329,6 +337,10 @@ impl Home {
         if let Some(r) = self.setup.read(cx).rows().iter().find(|r| r.id == k).cloned() {
             return Some(self.fault(&r, c, cx));
         }
+        if k == CHATS {
+            let waits = self.brief_chats(&Self::brief_lines(t), now, cx);
+            return Some(self.chats_top(&waits, now, rests, c, cx));
+        }
         if k.starts_with("same:") {
             let g = self.same(now, cx).into_iter().find(|g| g.group.key() == k)?;
             return Some(self.same_top(&g, rests, c, cx));
@@ -344,6 +356,10 @@ impl Home {
         let busy = self.busy_with().is_some_and(|r| key(r) == task);
         if let Some(why) = unsure(&row).filter(|_| !busy) {
             return Some(self.unsure_top(&row, &why, rests, c, cx));
+        }
+        if need_of(&row).is_none() && !busy {
+            let line = Self::brief_lines(t).into_iter().find(|l| l.key == k)?;
+            return Some(self.due_top(&row, &line, now, rests, c, cx));
         }
         Some(if is_ask(&row) {
             self.ask(&row, rests, c, window, cx)
@@ -416,18 +432,22 @@ impl Home {
     }
 
     fn fault(&self, r: &SetupRow, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let scan = r.id.strip_prefix("scan:").unwrap_or_default();
-        let scans = &self.hub.read(cx).scans;
-        let checked = scans.iter().find(|s| s["scan"] == scan).and_then(|s| s["ok"].as_i64());
-        let (head, line) = fault_words(r, checked);
+        let (head, line) = fault_words(r, self.checked(r, cx));
         let name = if r.id.starts_with(CALENDAR) {
             "The calendar".to_owned()
         } else {
             head.clone()
         };
-        let later = self.later("home-later", r.id.clone(), name, Vec::new(), None, cx);
+        let later = self.later("home-later", vec![r.id.clone()], name, Vec::new(), None, cx);
         let act = self.setup.update(cx, |s, cx| s.act_el(r, later, c, cx));
         words(head, line, c).child(act.pt(tokens::SPACE_12))
+    }
+
+    // When a calendar or another source was last read.
+    pub(super) fn checked(&self, r: &SetupRow, cx: &App) -> Option<i64> {
+        let scan = r.id.strip_prefix("scan:")?;
+        let scans = &self.hub.read(cx).scans;
+        scans.iter().find(|s| s["scan"] == scan)?["ok"].as_i64()
     }
 
     fn chat(&self, k: &str, call: &Call, rests: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -436,7 +456,14 @@ impl Home {
         } else {
             format!("{} waits for you", call.title)
         };
-        let later = self.later("home-later", k.to_owned(), call.title.clone(), Vec::new(), None, cx);
+        let later = self.later(
+            "home-later",
+            vec![k.to_owned()],
+            call.title.clone(),
+            Vec::new(),
+            None,
+            cx,
+        );
         let answer = |id: &'static str, label: &str, look, line: String, msg: ClientMessage, cx: &mut Context<Self>| {
             let call = call.clone();
             press(id, label.to_owned(), look, rests, c, cx, move |h, _, cx| {
@@ -534,7 +561,7 @@ impl Home {
             return self.writing_el(top, c, window, cx);
         }
         let by = focus_of(r).and_then(|f| f.by);
-        let later = self.later("home-later", String::new(), who(r).to_owned(), vec![r.clone()], by, cx);
+        let later = self.later("home-later", Vec::new(), who(r).to_owned(), vec![r.clone()], by, cx);
         let row = r.clone();
         let write = |label: &'static str, look, cx: &mut Context<Self>| {
             let row = row.clone();
@@ -644,7 +671,7 @@ impl Home {
         } else {
             format!("Mordin found this task in {}.", from.replace(" · ", " from "))
         };
-        let later = self.later("home-later", String::new(), title.clone(), vec![r.clone()], None, cx);
+        let later = self.later("home-later", Vec::new(), title.clone(), vec![r.clone()], None, cx);
         let (no, yes) = (r.clone(), r.clone());
         let no = press(
             "home-not-mine",
@@ -663,12 +690,12 @@ impl Home {
         words(title, line, c).child(foot([Some(no), later, Some(yes)].into_iter().flatten()))
     }
 
-    // Later with its times. `rows` are put off on every device; the rest, by its key, only here. None too close to
+    // Later with its times. `rows` are put off on every device; the rest, by the keys `ours`, only here. None too close to
     // `by`, when the answer is needed.
     pub(super) fn later(
         &self,
         id: &'static str,
-        k: String,
+        ours: Vec<String>,
         name: String,
         rows: Vec<Row>,
         by: Option<i64>,
@@ -678,9 +705,9 @@ impl Home {
         let times = later(now_ms(), by);
         let some = !times.is_empty();
         let entries = times.into_iter().map(|(label, at)| {
-            let (home, k, name, rows) = (home.clone(), k.clone(), name.clone(), rows.clone());
+            let (home, ours, name, rows) = (home.clone(), ours.clone(), name.clone(), rows.clone());
             Entry::new(label, "", move |_, cx| {
-                let _ = home.update(cx, |h, cx| h.put_off(&k, &name, &rows, (at, by), cx));
+                let _ = home.update(cx, |h, cx| h.put_off(&ours, &name, &rows, (at, by), cx));
             })
             .note(clock(at))
         });

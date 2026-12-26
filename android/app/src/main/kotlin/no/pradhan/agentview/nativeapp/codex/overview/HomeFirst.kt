@@ -25,16 +25,19 @@ private const val LATE_JOIN_MS = 10 * MINUTE_MS
 const val OFFLINE = "offline"
 const val FULL = "full"
 
-// In the order of what waits. After is a meeting that is over, Drafted an ask with a reply that can be sent.
-enum class NeedKind { Chat, After, Drafted, Ask, Confirm, Unsure, Setup }
+// In the order of what waits. After is a meeting that is over, Drafted an ask with a reply that can be sent, Due a task
+// of today that only the brief makes a card.
+enum class NeedKind { Chat, After, Drafted, Ask, Confirm, Unsure, Due, Setup }
 
-// by is when a person needs the answer, follows the card it comes right after.
+// by is when a person needs the answer, follows the card it comes right after, brief its place in the
+// brief of the morning, which goes before the kind.
 data class Waiter(
     val key: String,
     val kind: NeedKind,
     val at: Long,
     val by: Long? = null,
-    val follows: String? = null
+    val follows: String? = null,
+    val brief: Int? = null
 )
 
 data class Meet(val key: String, val starts: Long, val ends: Long, val link: Boolean, val joined: Boolean)
@@ -59,7 +62,8 @@ private fun Meet.isOn(now: Long) = joined && starts <= now + SOON_MS && ends > n
 
 private fun inOrder(needs: List<Waiter>): List<Waiter> {
     val sorted = needs.sortedWith(
-        compareBy<Waiter> { it.kind }.thenBy { it.by ?: Long.MAX_VALUE }.thenByDescending { it.at }.thenBy { it.key }
+        compareBy<Waiter> { it.brief ?: Int.MAX_VALUE }.thenBy { it.kind }.thenBy { it.by ?: Long.MAX_VALUE }
+            .thenByDescending { it.at }.thenBy { it.key }
     )
     val keys = sorted.map { it.key }.toSet()
     val (after, own) = sorted.partition { it.follows in keys }

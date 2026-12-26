@@ -32,3 +32,7 @@ export type ScanHealth = {
 // then, in that order: since is when it began to wait, due when it should have run or will.
 export type FullWait = { what: string; since?: number; due?: number };
 export type FullAccounts = { until: number; accounts: number; waits: FullWait[] };
+
+// What the server tells the hub for the morning (GET /api/morning): the chats that wait for you, longest first, and the
+// builds that were built since the evening before. ask changes when a chat asks something else.
+export type MorningChats = { chats: { id: string; title: string; ask: string; question: boolean }[]; built: string[] };

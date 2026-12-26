@@ -3,9 +3,9 @@ import { isBlock } from '../../../shared/util.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
 import { heldNow, NEVER } from '../focus/rules.js';
+import { HELD as KEY } from '../morning/told.js';
 import { PROFILE } from './slackSave.js';
 
-const KEY = 'held:pushes';
 const ALL_DAY = 20 * 3600_000;
 // While ntfy fails the list is never cleared, so it keeps only the newest.
 const MAX_HELD = 20;

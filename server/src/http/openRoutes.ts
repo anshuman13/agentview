@@ -29,6 +29,7 @@ import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
 import { macLabel, otherMacs, peerMacs, peerPhone, validMacLabel, whoIsAt } from './macs.js';
 import { loginOf, readClaudeAccounts, readSetup } from './setup.js';
+import { morningChats } from './morning.js';
 import { phoneSeen } from '../presence.js';
 import { desktopApp, selfUpdate, tellPeers } from '../integrations/appUpdate/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
@@ -478,6 +479,9 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
     // The menu bar watchdog's probe: answers without touching the host or the disk.
     'GET /api/health': entry(() => ({ ok: true })),
+    'GET /api/morning': entry(({ url }) =>
+      morningChats([...d.chats().values()], d.runs(), Number(url.searchParams.get('since')) || 0),
+    ),
     'GET /api/setup': entry(() => readSetup(() => peerPhone(String(d.PORT)))),
     'GET /api/setup/accounts': entry(() => readClaudeAccounts()),
     'GET /api/signin': entry(({ url }) => signInView(url.searchParams.get('id') ?? '') ?? failed(404, 'No sign-in')),

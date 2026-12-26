@@ -49,7 +49,7 @@ fun placeFor(link: DeepLink, chat: Place): Place? = when {
 fun taskOf(link: DeepLink) = link.row?.takeIf { it.startsWith("task:") }?.substringAfter(':')
 
 private fun viewPlace(view: String?, chat: Place): Place? = when (view) {
-    "assistant" -> HOME
+    "assistant", "brief" -> HOME
     "agents" -> chat
     "chats", "sessions" -> Place(Tab.Sessions.route)
     "tasks" -> Place(Tab.Tasks.route)
