@@ -12,6 +12,9 @@ class CopyText internal constructor(private val clip: ClipboardManager, private 
         clip.setText(AnnotatedString(text))
         notice?.invoke(if (hint.isEmpty()) "$what copied" else "$what copied. $hint")
     }
+
+    // For a page that says it in its own place.
+    fun quietly(text: String) = clip.setText(AnnotatedString(text))
 }
 
 @Composable

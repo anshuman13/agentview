@@ -9,6 +9,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
+import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.codexZone
+import no.pradhan.agentview.nativeapp.codex.dayLabel
+import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
@@ -20,6 +24,7 @@ import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.isoMillis
 import no.pradhan.agentview.nativeapp.ui.plural
+import java.time.Instant
 
 // shared/protocol.ts Deploy types.
 @Serializable data class DeployRecord(
@@ -36,11 +41,23 @@ import no.pradhan.agentview.nativeapp.ui.plural
 @Serializable data class DeployEnv(
     val name: String,
     val label: String = name,
+    val production: Boolean = false,
     val defaultBranchOnly: Boolean = false,
     val deployed: DeployRecord? = null,
     val latest: DeployRecord? = null,
     val rollbackTo: DeployRecord? = null,
-    val history: List<DeployRecord> = emptyList()
+    val skipped: List<String> = emptyList(),
+    val history: List<DeployRecord> = emptyList(),
+    val changes: List<DeployChange> = emptyList()
+)
+
+@Serializable data class DeployChange(val title: String = "", val by: String = "", val at: String = "")
+
+@Serializable data class DeployVersion(
+    val ref: String,
+    val sha: String,
+    val question: String,
+    val detail: String = ""
 )
 
 @Serializable data class DeployHead(val sha: String = "", val branch: String = "")
@@ -63,6 +80,8 @@ import no.pradhan.agentview.nativeapp.ui.plural
 )
 
 fun parseDeploy(body: String): DeployStatus = protocolJson.decodeFromString(DeployStatus.serializer(), body)
+fun parseDeployVersion(body: String): DeployVersion =
+    protocolJson.decodeFromString(DeployVersion.serializer(), body)
 fun parseDeployJob(body: String): DeployJob = protocolJson.decodeFromString(DeployJob.serializer(), body)
 
 private const val SHORT_SHA_LENGTH = 7
@@ -72,7 +91,7 @@ fun shortSha(sha: String) = sha.take(SHORT_SHA_LENGTH)
 fun envMeta(env: DeployEnv, s: DeployStatus, now: Long): String {
     val d = env.deployed ?: return "Nothing deployed"
     return "${d.ref.ifEmpty { s.head.branch }} · ${agoShort(isoMillis(d.at), now, " ago")}" +
-        (if (d.by.isNotEmpty()) " by ${d.by}" else "") + (if (d.sha == s.head.sha) " · HEAD" else "")
+        (if (d.by.isNotEmpty()) " by ${d.by}" else "") + (if (d.sha == s.head.sha) " · up to date" else "")
 }
 
 fun envBadge(env: DeployEnv): Pair<String, BadgeTone>? {
@@ -86,19 +105,37 @@ fun envBadge(env: DeployEnv): Pair<String, BadgeTone>? {
     }
 }
 
+private fun versionDay(at: Long, now: Long): String {
+    val year = { t: Long -> Instant.ofEpochMilli(t).atZone(codexZone).year }
+    return dayLabel(at) + if (year(at) == year(now)) "" else " ${year(at)}"
+}
+
+// "Put back 6 Jan", with the time where the version that runs now is of the same day.
+fun putBack(to: Long, runs: Long, now: Long) =
+    "Put back ${versionDay(to, now)}" + if (dayStart(to) == dayStart(runs)) " ${clock(to)}" else ""
+
+// Which versions are left out because they were taken back, for the question.
+fun leftOut(skipped: List<Long>, now: Long) = when (skipped.size) {
+    0 -> ""
+    1 -> "The version of ${versionDay(skipped[0], now)} was taken back once, so it is left out."
+    else -> "${skipped.size} versions were taken back once, so they are left out."
+}
+
 fun deployWarning(env: DeployEnv) = when {
-    "prod" in env.name -> "This is a production environment."
+    env.production -> "This is a production environment."
     env.defaultBranchOnly -> "Only the default branch deploys here."
     else -> null
 }
 
-fun deployBody(app: String, env: String, ref: String) = buildJsonObject {
+// `sha` is the commit the question showed: the server sends no other.
+fun deployBody(app: String, env: String, v: DeployVersion) = buildJsonObject {
     put(
         "app",
         app
     )
     put("env", env)
-    put("ref", ref)
+    put("ref", v.ref)
+    put("sha", v.sha)
 }.toString()
 fun rollbackBody(app: String, env: String, sha: String) = buildJsonObject {
     put(
@@ -373,13 +410,12 @@ fun mcpToggleCmd(name: String, enabled: Boolean) = buildJsonObject {
 }.toString()
 fun mcpStatusCmd() = buildJsonObject { put("type", "mcp_status") }.toString()
 
+const val CONNECTORS_URL = "https://claude.ai/customize/connectors"
+
 // web openConnectors: the work accounts are signed in to claude.ai in Chrome on the Mac, the personal one in Firefox.
 fun connectorsBrowser(account: String?) = if (account != null && account != "main") "Chrome" else "Firefox"
 fun openConnectorsBody(account: String?) = buildJsonObject {
-    put(
-        "url",
-        "https://claude.ai/customize/connectors"
-    )
+    put("url", CONNECTORS_URL)
     put("browser", connectorsBrowser(account).lowercase())
 }.toString()
 fun mcpAuthUrl(body: String): String? = runCatching {

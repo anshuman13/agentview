@@ -99,25 +99,5 @@
       ],
       "expected": { "total": 0, "done": 0, "review": 1, "unassigned": 0, "dismissed": 0 }
     }
-  ],
-  "filter": {
-    "meetings": [
-      { "id": "cal:a", "title": "Sync", "startsInHours": -50, "endsInHours": -49, "people": "[\"Sam\"]", "transcript": "done", "organizerMe": 1 },
-      { "id": "cal:b", "title": "Review", "startsInHours": -40, "endsInHours": -39, "people": "[\"Sam\"]", "transcript": "done", "organizerMe": 0 },
-      { "id": "cal:c", "title": "Demo", "startsInHours": -30, "endsInHours": -29, "people": "[\"Kim\"]", "transcript": "missing" },
-      { "id": "cal:d", "title": "Sync", "startsInHours": -20, "endsInHours": -19, "people": "[\"Sam\"]", "transcript": "done" }
-    ],
-    "items": [
-      { "meeting": "cal:a", "status": "open" },
-      { "meeting": "cal:b", "status": "suggested" },
-      { "meeting": "cal:c", "status": "done" },
-      { "meeting": "cal:d", "status": "done" }
-    ],
-    "cases": [
-      { "name": "no chips keeps every meeting", "chips": [], "expected": ["cal:a", "cal:b", "cal:c", "cal:d"] },
-      { "name": "With actions: open or waiting for review, not all done", "chips": ["With actions"], "expected": ["cal:a", "cal:b"] },
-      { "name": "Series", "chips": ["Series"], "expected": ["cal:a", "cal:d"] },
-      { "name": "Mine and With actions", "chips": ["Mine", "With actions"], "expected": ["cal:a"] }
-    ]
-  }
+  ]
 }

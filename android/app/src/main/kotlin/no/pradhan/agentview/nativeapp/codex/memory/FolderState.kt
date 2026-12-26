@@ -24,6 +24,9 @@ internal class FolderState(
     var saving by mutableStateOf(false)
         private set
 
+    // The last save of a file did not go through.
+    var failed by mutableStateOf(false)
+
     private fun changed(path: String, text: String) {
         open?.takeIf { it.path == path }?.let { open = it.copy(text = text) }
         reload()
@@ -33,10 +36,11 @@ internal class FolderState(
         saving = true
         hub.saveMemory(folder, f.path, text, EDIT_FAILED) { previous ->
             saving = false
+            failed = previous == null
             if (previous != null) {
                 changed(f.path, text.trim())
                 done()
-                offerUndo("${f.name} updated", f.path, previous, "Could not undo the edit")
+                offerUndo("Saved", f.path, previous, "Could not undo the edit")
             }
         }
     }

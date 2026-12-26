@@ -8,6 +8,7 @@ use gpui_kit::component::{Icon, Selectable, Side, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::{Anchor, AnyElement, App, Context, Div, ElementId, Entity, Hsla, Pixels, SharedString, Window, div, px};
 
+use crate::theme::tokens::Colors;
 use crate::theme::{Theme, icons, kit, tokens};
 
 // What a tick at an item's end takes with its gap.
@@ -25,11 +26,11 @@ pub struct Entry {
     icon: &'static str,
     danger: bool,
     // Starts a new part of the menu, with a line above.
-    apart: bool,
-    on: bool,
+    pub apart: bool,
+    pub on: bool,
     lead: Option<Lead>,
     // Muted text at the end.
-    note: SharedString,
+    pub note: SharedString,
     act: Act,
 }
 
@@ -77,6 +78,10 @@ impl Entry {
     pub fn apart(mut self) -> Self {
         self.apart = true;
         self
+    }
+
+    pub fn run(&self, window: &mut Window, cx: &mut App) {
+        (self.act)(window, cx);
     }
 }
 
@@ -156,13 +161,34 @@ pub fn button_on(key: &str, on: bool, entries: Rc<Vec<Entry>>) -> impl IntoEleme
         )
 }
 
-// A button that says what is chosen and opens the choices.
-pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -> impl IntoElement {
+// A button with the edge of `kit::button` that says what is chosen and opens the choices.
+pub fn select(
+    id: &'static str,
+    chosen: impl Into<SharedString>,
+    entries: Rc<Vec<Entry>>,
+    c: &Colors,
+) -> impl IntoElement {
+    let chosen: SharedString = chosen.into();
     Button::new(id)
         .label(chosen)
         .outline()
+        .border_color(c.border_card)
         .dropdown_caret(true)
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+}
+
+// A button like `kit::button` that opens choices.
+pub fn choices(id: &'static str, label: &'static str, entries: Vec<Entry>, c: &Colors) -> impl IntoElement {
+    Button::new(id)
+        .outline()
+        .rounded(ButtonRounded::Size(tokens::R_CONTROL))
+        .h(tokens::H_CONTROL)
+        .px(tokens::SPACE_12)
+        .border_color(c.border_card)
+        .bg(c.surf_bg)
+        .text_color(c.fg_strong)
+        .child(div().text_size(tokens::TEXT_SMALL).child(label))
+        .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| fill(m.min_w(px(220.)), &entries))
 }
 
 // A capsule in a page's header that says what the page is narrowed to and opens the choices, of which one has the tick.
@@ -331,6 +357,16 @@ pub fn more(id: impl Into<ElementId>, entries: Vec<Entry>) -> impl IntoElement {
         .ghost()
         .tooltip("More")
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+}
+
+// The same in a line of text.
+pub fn small(id: impl Into<ElementId>, entries: Vec<Entry>) -> impl IntoElement {
+    Button::new(id)
+        .icon(icon("ellipsis"))
+        .ghost()
+        .xsmall()
+        .tooltip("More")
+        .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| fill(m, &entries))
 }
 
 // The filters of a page, at the right of its search field. It stays lit while one is on.

@@ -620,6 +620,16 @@ fun Loading(text: String, small: Boolean = true) {
     }
 }
 
+// The line alone, for a chat and the pages of today.
+@Composable
+fun LoadingText(modifier: Modifier = Modifier) = Text(
+    "Loading…",
+    modifier.fillMaxWidth().padding(top = Tokens.loadingTop),
+    style = Type.body,
+    color = av.fgMuted,
+    textAlign = TextAlign.Center
+)
+
 // Empty state (web EmptyState): optional grey icon, one grey line, a fainter hint and at most one action.
 @Composable
 fun EmptyState(

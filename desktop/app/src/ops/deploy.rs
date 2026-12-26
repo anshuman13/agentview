@@ -1,9 +1,8 @@
 // The Deploy page: the open chat's repo's deploy app, a row per environment with what runs there and what waits for it,
-// Deploy after a question, a typed branch and Roll back in the row's menu, and the running deploy's log.
+// Deploy and a typed branch after the same question, Put back in the row's menu, and the running deploy's log.
 use crate::format::plural;
 use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -12,11 +11,11 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use super::data::{DeployEnv, DeployJob, DeployRecord, DeployStatus};
+use super::data::{DeployChange, DeployEnv, DeployJob, DeployRecord, DeployStatus, DeployVersion};
 use super::{chat_id, mono, short};
 use crate::finance::view::group;
 use crate::hub::wiki::index::small;
-use crate::net::{Api, ComparedCommit, NO_ANSWER, NO_SERVER};
+use crate::net::{Api, NO_ANSWER, NO_SERVER};
 use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
@@ -25,7 +24,7 @@ use crate::theme::dialog::Dialog;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
-use crate::time::{now_ms, parse, stamp};
+use crate::time::{clock, day, day_start, now_ms, parse, stamp};
 use crate::workspace::editor::gutter::age;
 
 actions!(deploy, [Cancel]);
@@ -39,8 +38,6 @@ pub fn init(cx: &mut App) {
 const POLL: Duration = Duration::from_secs(3);
 // How often the environments are read while one of them is being deployed.
 const FOLLOW: Duration = Duration::from_secs(10);
-// The server lists no more commits between two refs.
-const MOST_COMMITS: usize = 50;
 const FINAL: [&str; 4] = ["success", "failure", "error", "inactive"];
 
 // The deploy on its way to an environment.
@@ -56,7 +53,7 @@ fn failed(env: &DeployEnv) -> Option<&DeployRecord> {
         .filter(|l| matches!(l.state.as_str(), "failure" | "error"))
 }
 
-// What a deploy of HEAD would change in an environment.
+// What a deploy of main would change in an environment.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Waiting {
     Running,
@@ -64,7 +61,7 @@ pub enum Waiting {
     // Nothing was deployed there yet.
     First,
     Commits(usize),
-    // Another commit runs there, and how far it is from HEAD is not known.
+    // Another commit runs there, and how far it is from main is not known.
     Unknown,
 }
 
@@ -74,25 +71,17 @@ impl Waiting {
     }
 }
 
-// `behind` is how many commits HEAD has that the deployed one has not; none for one that is ahead of HEAD.
-pub fn waiting(env: &DeployEnv, head: &str, behind: Option<usize>) -> Waiting {
+// `head` is the newest commit of main on GitHub.
+pub fn waiting(env: &DeployEnv, head: &str) -> Waiting {
     if running(env).is_some() {
         return Waiting::Running;
     }
-    match (&env.deployed, behind) {
+    match (&env.deployed, env.behind) {
         (None, _) => Waiting::First,
         (Some(d), _) if d.sha == head => Waiting::Nothing,
         (_, Some(0)) => Waiting::Nothing,
         (_, Some(n)) => Waiting::Commits(n),
         (_, None) => Waiting::Unknown,
-    }
-}
-
-fn commits_text(n: usize) -> String {
-    if n >= MOST_COMMITS {
-        format!("{MOST_COMMITS} or more commits")
-    } else {
-        plural(n, "commit")
     }
 }
 
@@ -135,8 +124,37 @@ fn failed_text(l: &DeployRecord) -> String {
     )
 }
 
+// "6 Jan", with the time where the version that runs now is of the same day.
+fn version_day(to: i64, runs: Option<i64>, now: i64) -> String {
+    let same = runs.is_some_and(|r| day_start(r) == day_start(to));
+    let day = day(to, now);
+    if same { format!("{day} {}", clock(to)) } else { day }
+}
+
+// "Put back 6 Jan"; none when no earlier version is left.
+pub fn put_back(env: &DeployEnv, now: i64) -> Option<String> {
+    let runs = parse(&env.deployed.as_ref()?.at);
+    let to = parse(&env.rollback_to.as_ref()?.at)?;
+    Some(format!("Put back {}", version_day(to, runs, now)))
+}
+
+// Which versions are left out, for the question.
+pub fn left_out(env: &DeployEnv, now: i64) -> Option<String> {
+    match env.skipped.as_slice() {
+        [] => None,
+        [one] => Some(format!(
+            "The version of {} was taken back once, so it is left out.",
+            day(parse(one)?, now)
+        )),
+        more => Some(format!(
+            "{} versions were taken back once, so they are left out.",
+            more.len()
+        )),
+    }
+}
+
 pub fn warning(env: &DeployEnv) -> Option<&'static str> {
-    if env.name.contains("prod") {
+    if env.production {
         Some("This is a production environment.")
     } else if env.default_branch_only {
         Some("Only the default branch deploys here.")
@@ -147,8 +165,8 @@ pub fn warning(env: &DeployEnv) -> Option<&'static str> {
 
 #[derive(Clone)]
 pub enum Ask {
-    // Of HEAD.
-    Deploy(DeployEnv),
+    // What the server says would go out.
+    Deploy(DeployEnv, DeployVersion),
     Rollback(DeployEnv),
 }
 
@@ -161,13 +179,12 @@ pub struct Deploy {
     pub status: Option<DeployStatus>,
     pub error: Option<String>,
     pub loading: bool,
-    // The commits HEAD has and a deployed one has not, by the deployed one, for the HEAD in `head`.
-    behind: HashMap<String, Vec<ComparedCommit>>,
-    head: String,
-    // The environment whose waiting commits show, and whether all of them do.
+    // The environment whose waiting changes show, and whether all of them do.
     open: Option<String>,
     all: bool,
     follow: Option<Task<()>>,
+    // Reads what would go out, before the question. Dropping it ends that.
+    look: Option<Task<()>>,
     // A deploy or rollback is on its way to the server, and why the last one was refused.
     sending: bool,
     refused: Option<String>,
@@ -189,7 +206,7 @@ impl Deploy {
         let reference = cx.new(|cx| InputState::new(window, cx).placeholder("Branch or commit"));
         let subs = vec![cx.subscribe(&reference, |d, _, ev: &InputEvent, cx| match ev {
             InputEvent::Change => cx.notify(),
-            InputEvent::PressEnter { .. } => d.send_typed(cx),
+            InputEvent::PressEnter { .. } => d.look_typed(cx),
             _ => {}
         })];
         Self {
@@ -201,11 +218,10 @@ impl Deploy {
             status: None,
             error: None,
             loading: false,
-            behind: HashMap::new(),
-            head: String::new(),
             open: None,
             all: false,
             follow: None,
+            look: None,
             job: None,
             job_env: String::new(),
             ask: None,
@@ -227,6 +243,7 @@ impl Deploy {
             self.status = None;
             self.error = None;
             self.ask = None;
+            self.look = None;
             self.typing = None;
             self.open = None;
             self.job = None;
@@ -252,7 +269,6 @@ impl Deploy {
                     Ok(s) => {
                         d.status = Some(s);
                         d.error = None;
-                        d.read_behind(cx);
                     }
                     Err(e) => {
                         // The environments shown stay, unless the folder has none.
@@ -267,40 +283,6 @@ impl Deploy {
             });
         })
         .detach();
-    }
-
-    // Asks which commits each environment misses.
-    fn read_behind(&mut self, cx: &mut Context<Self>) {
-        let Some(s) = &self.status else { return };
-        let head = s.head.sha.clone();
-        if self.head != head {
-            self.behind.clear();
-            self.head = head.clone();
-        }
-        let mut shas: Vec<String> = s
-            .envs
-            .iter()
-            .filter_map(|e| Some(e.deployed.as_ref()?.sha.clone()))
-            .filter(|sha| *sha != head && !self.behind.contains_key(sha))
-            .collect();
-        shas.sort();
-        shas.dedup();
-        for sha in shas {
-            let (api, chat, head, from) = (self.api.clone(), self.chat.clone(), head.clone(), sha.clone());
-            cx.spawn(async move |this, cx| {
-                let to = head.clone();
-                let got = cx
-                    .background_spawn(async move { api.compare(&chat, &from, &to, false).ok() })
-                    .await;
-                let _ = this.update(cx, |d, cx| {
-                    if let Some(found) = got.filter(|_| d.head == head) {
-                        d.behind.insert(sha, found.commits);
-                        cx.notify();
-                    }
-                });
-            })
-            .detach();
-        }
     }
 
     // While an environment is being deployed its step changes, so the page reads again.
@@ -320,17 +302,14 @@ impl Deploy {
     fn pick_app(&mut self, app: String, cx: &mut Context<Self>) {
         self.app = app;
         self.ask = None;
+        self.look = None;
         self.typing = None;
         self.open = None;
         self.load(cx);
     }
 
-    fn commits(&self, env: &DeployEnv) -> Option<&Vec<ComparedCommit>> {
-        self.behind.get(&env.deployed.as_ref()?.sha)
-    }
-
     fn waiting(&self, env: &DeployEnv) -> Waiting {
-        waiting(env, &self.head, self.commits(env).map(Vec::len))
+        waiting(env, self.status.as_ref().map_or("", |s| &s.head.sha))
     }
 
     fn type_branch(&mut self, env: DeployEnv, window: &mut Window, cx: &mut Context<Self>) {
@@ -338,6 +317,7 @@ impl Deploy {
         self.reference.update(cx, |i, cx| i.set_value(branch, window, cx));
         self.reference.read(cx).focus_handle(cx).focus(window, cx);
         self.typing = Some(env);
+        self.look = None;
         self.refused = None;
         cx.notify();
     }
@@ -347,6 +327,7 @@ impl Deploy {
             cx.propagate();
             return;
         }
+        self.look = None;
         self.focus.focus(window, cx);
         cx.notify();
     }
@@ -355,35 +336,61 @@ impl Deploy {
         self.reference.read(cx).value().trim().to_string()
     }
 
-    fn send_typed(&mut self, cx: &mut Context<Self>) {
+    fn look_typed(&mut self, cx: &mut Context<Self>) {
         let typed = self.typed(cx);
         if let Some(env) = self.typing.clone().filter(|_| !typed.is_empty()) {
-            self.send(Ask::Deploy(env), typed, cx);
+            self.look(env, typed, cx);
         }
+    }
+
+    // Asks the server what would go out, main when `reference` is empty, and then the user.
+    fn look(&mut self, env: DeployEnv, reference: String, cx: &mut Context<Self>) {
+        let Some(app) = self.status.as_ref().map(|s| s.app.clone()) else {
+            return;
+        };
+        if self.sending || self.look.is_some() || self.ask.is_some() {
+            return;
+        }
+        self.refused = None;
+        let (api, chat, name) = (self.api.clone(), self.chat.clone(), env.name.clone());
+        self.look = Some(cx.spawn(async move |this, cx| {
+            let got = cx
+                .background_spawn(async move { api.deploy_version(&chat, &app, &name, &reference) })
+                .await;
+            let _ = this.update(cx, |d, cx| {
+                d.look = None;
+                match got {
+                    Ok(v) => d.ask = Some(Ask::Deploy(env, v)),
+                    Err(e) => d.refused = Some(e),
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
     }
 
     // The question was answered with yes.
     fn send_asked(&mut self, cx: &mut Context<Self>) {
         if let Some(ask) = self.ask.take() {
-            self.send(ask, self.head.clone(), cx);
+            self.send(ask, cx);
         }
         cx.notify();
     }
 
-    fn send(&mut self, ask: Ask, reference: String, cx: &mut Context<Self>) {
+    fn send(&mut self, ask: Ask, cx: &mut Context<Self>) {
         let Some(app) = self.status.as_ref().map(|s| s.app.clone()).filter(|_| !self.sending) else {
             return;
         };
         self.sending = true;
         self.refused = None;
         let (api, chat) = (self.api.clone(), self.chat.clone());
-        let (Ask::Deploy(env) | Ask::Rollback(env)) = &ask;
-        let label = env.label.clone();
+        let (Ask::Deploy(env, _) | Ask::Rollback(env)) = &ask;
+        let (name, label) = (env.name.clone(), env.label.clone());
         cx.spawn(async move |this, cx| {
             let got = cx
                 .background_spawn(async move {
                     match ask {
-                        Ask::Deploy(env) => api.deploy_run(&chat, &app, &env.name, &reference),
+                        Ask::Deploy(env, v) => api.deploy_run(&chat, &app, &env.name, &v),
                         Ask::Rollback(env) => {
                             let sha = env.rollback_to.map(|r| r.sha).unwrap_or_default();
                             api.deploy_rollback(&chat, &app, &env.name, &sha)
@@ -400,8 +407,12 @@ impl Deploy {
                         d.read(cx);
                         d.track(job, cx);
                     }
-                    // The typed branch stays, to send again.
-                    Err(e) => d.refused = Some(format!("Not started: {e}")),
+                    // The typed branch stays, to send again. The page shows what is new since the question.
+                    Err(e) => {
+                        d.refused = Some(e);
+                        d.open = Some(name);
+                        d.read(cx);
+                    }
                 }
                 cx.notify();
             });
@@ -500,18 +511,14 @@ impl Deploy {
                 let _ = me.update(cx, |d, cx| d.type_branch(typed.clone(), window, cx));
             },
         )];
-        if let (Some(to), Some(_)) = (&env.rollback_to, &env.deployed) {
+        if let Some(label) = put_back(env, now_ms()) {
             let (me, back) = (cx.entity().downgrade(), env.clone());
-            entries.push(Entry::new(
-                format!("Roll back to {}", short(&to.sha)),
-                "history",
-                move |_, cx| {
-                    let _ = me.update(cx, |d, cx| {
-                        d.ask = Some(Ask::Rollback(back.clone()));
-                        cx.notify();
-                    });
-                },
-            ));
+            entries.push(Entry::new(label, "history", move |_, cx| {
+                let _ = me.update(cx, |d, cx| {
+                    d.ask = Some(Ask::Rollback(back.clone()));
+                    cx.notify();
+                });
+            }));
         }
         Rc::new(entries)
     }
@@ -521,7 +528,7 @@ impl Deploy {
     fn env_el(&self, env: &DeployEnv, ends: (bool, bool), c: &Colors, cx: &mut Context<Self>) -> Div {
         let name = &env.name;
         let waits = self.waiting(env);
-        let commits = self.commits(env).filter(|_| matches!(waits, Waiting::Commits(_)));
+        let commits = matches!(waits, Waiting::Commits(_)).then_some(&env.changes);
         let open = commits.is_some() && self.open.as_ref() == Some(name);
         let news = match (running(env), failed(env)) {
             (Some(l), _) => Some((step_text(l), c.agent)),
@@ -543,7 +550,7 @@ impl Deploy {
                     .gap(tokens::SPACE_4)
                     .text_size(tokens::TEXT_SMALL)
                     .text_color(c.fg)
-                    .child(format!("{} behind", commits_text(n)))
+                    .child(format!("{} behind", plural(n, "change")))
                     .child(kit::icon(
                         if open { "chevron-down" } else { "chevron-right" },
                         px(12.),
@@ -556,14 +563,11 @@ impl Deploy {
         let deploy = waits.can_deploy().then(|| {
             let env = env.clone();
             kit::button(SharedString::from(format!("dp-deploy-{name}")), "Deploy", c)
-                .when(self.sending, |b| b.opacity(0.4))
+                .when(self.sending || self.look.is_some(), |b| b.opacity(0.4))
                 .on_click(cx.listener(move |d, _, _, cx| {
                     // The row under it shows the commits.
                     cx.stop_propagation();
-                    if !d.sending {
-                        d.ask = Some(Ask::Deploy(env.clone()));
-                        cx.notify();
-                    }
+                    d.look(env.clone(), String::new(), cx);
                 }))
         });
         let id = SharedString::from(format!("dp-env-{name}"));
@@ -601,7 +605,7 @@ impl Deploy {
             .children(typing.then(|| self.branch_el(env, c, cx)))
     }
 
-    fn commits_el(&self, commits: &[ComparedCommit], c: &Colors, cx: &mut Context<Self>) -> Div {
+    fn commits_el(&self, commits: &[DeployChange], c: &Colors, cx: &mut Context<Self>) -> Div {
         let now = now_ms();
         let shown = if self.all { commits.len() } else { kit::FOLD };
         let rows = commits.iter().take(shown).enumerate().map(|(i, k)| {
@@ -615,8 +619,8 @@ impl Deploy {
                 .pr(kit::ROW_PAD)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg)
-                .child(div().flex_1().min_w_0().child(kit::cut(k.subject.clone())))
-                .child(kit::end(stamp(k.at, now), c.fg_muted))
+                .child(div().flex_1().min_w_0().child(kit::cut(k.title.clone())))
+                .children(parse(&k.at).map(|at| kit::end(stamp(at, now), c.fg_muted)))
         });
         let more = (shown < commits.len()).then(|| {
             kit::show_all("dp-all-commits", commits.len(), c)
@@ -634,17 +638,19 @@ impl Deploy {
             .children(more)
     }
 
-    // The field for another branch or commit. Its button names the environment, so nothing asks again.
+    // The field for another branch or commit. Enter and its button open the question.
     fn branch_el(&self, env: &DeployEnv, c: &Colors, cx: &mut Context<Self>) -> Div {
         let label = if self.sending {
             "Sending".to_string()
+        } else if self.look.is_some() {
+            "Reading".to_string()
         } else {
             format!("Deploy to {}", env.label)
         };
-        let send = if self.sending || self.typed(cx).is_empty() {
+        let send = if self.sending || self.look.is_some() || self.typed(cx).is_empty() {
             kit::primary_off("dp-send", label, "rocket", c)
         } else {
-            kit::primary("dp-send", label, "rocket", c).on_click(cx.listener(|d, _, _, cx| d.send_typed(cx)))
+            kit::primary("dp-send", label, "rocket", c).on_click(cx.listener(|d, _, _, cx| d.look_typed(cx)))
         };
         div()
             .flex()
@@ -676,43 +682,34 @@ impl Deploy {
     }
 
     fn question(&self, cx: &mut Context<Self>) -> Option<Dialog> {
-        let s = self.status.as_ref()?;
         let (title, text, act) = match self.ask.as_ref()? {
-            Ask::Deploy(env) => {
-                let what = match self.waiting(env) {
-                    Waiting::Commits(n) => commits_text(n),
-                    _ => short(&s.head.sha).to_owned(),
-                };
-                let text = format!("This puts {what} of {} on {}.", s.head.branch, env.label);
-                let text = match warning(env) {
-                    Some(w) => format!("{text} {w}"),
-                    None => text,
-                };
-                let act = format!("Deploy to {}", env.label);
-                (format!("{act}?"), text, act)
-            }
+            Ask::Deploy(env, v) => (v.question.clone(), v.detail.clone(), format!("Deploy to {}", env.label)),
             Ask::Rollback(env) => {
-                let sha = |r: &Option<DeployRecord>| r.as_ref().map(|r| short(&r.sha).to_owned()).unwrap_or_default();
-                let text = format!(
-                    "{} runs there again in place of {}.",
-                    sha(&env.rollback_to),
-                    sha(&env.deployed)
-                );
-                let act = format!("Roll back {}", env.label);
-                (format!("{act}?"), text, act)
+                let now = now_ms();
+                let text = [
+                    Some("It replaces the version that runs there now.".to_owned()),
+                    left_out(env, now),
+                    warning(env).map(str::to_owned),
+                ];
+                let title = format!("{} on {}?", put_back(env, now)?, env.label);
+                let text = text.into_iter().flatten().collect::<Vec<_>>().join(" ");
+                (title, text, "Put it back".to_owned())
             }
         };
-        Some(kit::dialog(
-            "dp-ask",
-            title,
-            text,
-            act,
-            cx.listener(|d, _, _, cx| d.send_asked(cx)),
-            cx.listener(|d, _, _, cx| {
-                d.ask = None;
-                cx.notify();
-            }),
-        ))
+        Some(
+            kit::dialog(
+                "dp-ask",
+                title,
+                text,
+                act,
+                cx.listener(|d, _, _, cx| d.send_asked(cx)),
+                cx.listener(|d, _, _, cx| {
+                    d.ask = None;
+                    cx.notify();
+                }),
+            )
+            .without_enter(),
+        )
     }
 
     fn job_el(&self, job: &DeployJob, cx: &mut Context<Self>) -> Div {
@@ -856,6 +853,10 @@ impl Render for Deploy {
 }
 
 #[cfg(test)]
+#[path = "deploy_tests.rs"]
+mod ask_tests;
+
+#[cfg(test)]
 mod tests {
     use super::{DeployEnv, DeployJob, DeployRecord, NO_SERVER, Waiting, polled, waiting};
 
@@ -878,14 +879,14 @@ mod tests {
             (env(None, None), None, Waiting::First),
             (env(record("head", "success"), None), None, Waiting::Nothing),
             (env(old(), old()), Some(4), Waiting::Commits(4)),
-            // The deployed commit has all of HEAD.
+            // The deployed commit has all of main.
             (env(old(), old()), Some(0), Waiting::Nothing),
             (env(old(), old()), None, Waiting::Unknown),
             (env(old(), record("head", "in_progress")), Some(4), Waiting::Running),
             (env(old(), record("head", "failure")), Some(4), Waiting::Commits(4)),
         ];
         for (env, behind, want) in cases {
-            assert_eq!(waiting(&env, "head", behind), want);
+            assert_eq!(waiting(&DeployEnv { behind, ..env }, "head"), want);
             let shown = !matches!(want, Waiting::Running | Waiting::Nothing);
             assert_eq!(want.can_deploy(), shown);
         }

@@ -174,7 +174,7 @@ internal fun PlanBar(page: BuildPage, plan: BuildPlan) {
     Column {
         AboveBuild(page, plan)
         PageBar(page) {
-            val free = plan.waits == null && !page.hub.readOnly
+            val free = page.notes.waits(plan) == null && !page.hub.readOnly
             Button("Build overnight", { page.night(true) }, Modifier.weight(1f), enabled = free, fill = true)
             BuildAll(page, plan, Modifier.weight(1f), fill = true)
         }
@@ -189,8 +189,7 @@ internal fun PlanPartBar(page: BuildPage, plan: BuildPlan, part: PlanPart) =
 // What you have to know before you press Build all.
 @Composable
 internal fun AboveBuild(page: BuildPage, plan: BuildPlan) {
-    val unsent = plan.parts.any { page.notes.unsent(it) > 0 }
-    val why = plan.waits ?: if (unsent) "Your notes on the drawings are not sent yet" else null
+    val why = page.notes.waits(plan)
     if (plan.newCheck && plan.check != null) {
         val shape = RoundedCornerShape(Tokens.radiusLg)
         PageText("New check command", Type.footnote, av.fgMuted)
@@ -220,7 +219,7 @@ internal fun BuildAll(page: BuildPage, plan: BuildPlan, modifier: Modifier = Mod
         },
         modifier,
         variant = ButtonVariant.Filled,
-        enabled = plan.waits == null && !sending && !page.hub.readOnly,
+        enabled = page.notes.waits(plan) == null && !sending && !page.hub.readOnly,
         fill = fill
     )
 }

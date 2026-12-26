@@ -1,5 +1,5 @@
 // A question over the whole window: what is asked, one sentence, Cancel and one filled button named for the act. What nothing brings back has Cancel filled. Enter
-// answers it unless it deletes something, Escape or a click beside it cancels, Tab goes between the two buttons, and the
+// answers it unless it deletes something or reaches other people, Escape or a click beside it cancels, Tab goes between the two buttons, and the
 // focus returns to where it was. With a field it asks for a text in place of the sentence. A view draws it with `children` for as long as it asks.
 use std::rc::Rc;
 
@@ -7,7 +7,8 @@ use gpui_kit::component::input::{Escape, Input, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::{Colors, Theme, kit, tokens};
+use super::tokens::Colors;
+use super::{Theme, kit, tokens};
 
 actions!(dialog, [Answer, Dismiss, NextButton]);
 
@@ -36,7 +37,10 @@ pub struct Dialog {
     text: SharedString,
     act: SharedString,
     deletes: bool,
+    // Cancel is the filled button.
     for_good: bool,
+    // Enter presses the filled button without the focus on it.
+    enter: bool,
     field: Option<Entity<InputState>>,
     // Files the act changes, and what is said under them.
     files: Vec<String>,
@@ -51,10 +55,16 @@ impl Dialog {
     // Deletes or drops what cannot be had back at once: the button is red and Enter alone does not press it.
     pub fn deletes(mut self) -> Self {
         self.deletes = true;
+        self.without_enter()
+    }
+
+    // The Enter that opened the question, held or pressed twice, does not answer it.
+    pub fn without_enter(mut self) -> Self {
+        self.enter = false;
         self
     }
 
-    // Nothing brings it back: Cancel is the filled button, and the act a red outline.
+    // Nothing brings it back: Cancel is the filled button, which Enter presses, and the act has red words.
     pub fn for_good(mut self) -> Self {
         self.for_good = true;
         self.deletes()
@@ -94,6 +104,7 @@ pub fn dialog(
         act: act.into(),
         deletes: false,
         for_good: false,
+        enter: true,
         field: None,
         files: vec![],
         note: None,
@@ -109,6 +120,58 @@ struct Held {
     act: FocusHandle,
     // What had the focus when the question came.
     back: Option<FocusHandle>,
+}
+
+// The button that stands out.
+fn filled(id: &'static str, label: SharedString, fill: Hsla, c: &Colors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .debug_selector(|| id.into())
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(tokens::H_CONTROL)
+        .px(tokens::SPACE_12)
+        .rounded(tokens::R_CONTROL)
+        .border_1()
+        .border_color(fill)
+        .bg(fill)
+        .text_size(tokens::TEXT_SMALL)
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(c.on_primary)
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .hover(|d| d.opacity(0.9))
+        .child(label)
+}
+
+pub fn card(c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .p(tokens::SPACE_16)
+        .rounded(tokens::R_DIALOG)
+        .border_1()
+        .border_color(c.border_strong)
+        .bg(c.surf_overlay)
+        .shadow_lg()
+}
+
+// Puts a card in the middle of the window over everything else. `layer` hears its keys.
+pub fn over(layer: Stateful<Div>, card: impl IntoElement, window: &Window, c: &Colors) -> Deferred {
+    let size = window.viewport_size();
+    let layer = layer
+        .occlude()
+        .flex()
+        .items_center()
+        .justify_center()
+        .w(size.width)
+        .h(size.height)
+        .font_weight(FontWeight::NORMAL)
+        .whitespace_normal()
+        .bg(c.scrim)
+        .child(card);
+    deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
 }
 
 impl RenderOnce for Dialog {
@@ -142,18 +205,18 @@ impl RenderOnce for Dialog {
             })
         };
         let (yes, no) = (then(self.yes), then(self.no));
-        let deletes = self.deletes;
+        let (deletes, for_good, enter) = (self.deletes, self.for_good, self.enter);
         let focus = c.focus;
-        let fill = if deletes { c.err } else { c.primary };
-        let for_good = self.for_good;
         let acts = !self.act.is_empty();
-        // One or the other: gpui stops on a second hover style.
-        let cancel_button = if for_good {
-            kit::primary("dialog-cancel", "Cancel", "", &c)
-                .border_1()
-                .border_color(c.primary)
+        let (cancel_el, act_el) = if for_good {
+            let act = kit::button("dialog-act", self.act, &c)
+                .text_color(c.err)
+                .debug_selector(|| "dialog-act".into());
+            (filled("dialog-cancel", "Cancel".into(), c.primary, &c), act)
         } else {
-            kit::button("dialog-cancel", "Cancel", &c)
+            let fill = if deletes { c.err } else { c.primary };
+            let cancel = kit::button("dialog-cancel", "Cancel", &c).debug_selector(|| "dialog-cancel".into());
+            (cancel, filled("dialog-act", self.act, fill, &c))
         };
         let buttons = div()
             .flex()
@@ -161,8 +224,7 @@ impl RenderOnce for Dialog {
             .gap(tokens::SPACE_8)
             .pt(tokens::SPACE_12)
             .child(
-                cancel_button
-                    .debug_selector(|| "dialog-cancel".into())
+                cancel_el
                     .track_focus(&cancel)
                     .focus_visible(move |d| d.border_color(focus))
                     .on_click({
@@ -185,27 +247,9 @@ impl RenderOnce for Dialog {
                     .child(label)
             }))
             .children(acts.then(|| {
-                div()
-                    .id("dialog-act")
-                    .debug_selector(|| "dialog-act".into())
+                act_el
                     .track_focus(&act)
-                    .flex()
-                    .flex_none()
-                    .items_center()
-                    .h(tokens::H_CONTROL)
-                    .px(tokens::SPACE_12)
-                    .rounded(tokens::R_CONTROL)
-                    .border_1()
-                    .border_color(if for_good { c.border_card } else { fill })
-                    .bg(if for_good { c.surf_bg } else { fill })
-                    .text_size(tokens::TEXT_SMALL)
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(if for_good { c.err } else { c.on_primary })
-                    .whitespace_nowrap()
-                    .cursor_pointer()
-                    .hover(|d| d.opacity(0.9))
                     .focus_visible(move |d| d.border_color(focus))
-                    .child(self.act)
                     .on_click({
                         let yes = yes.clone();
                         move |_, window, cx| yes(window, cx)
@@ -216,12 +260,6 @@ impl RenderOnce for Dialog {
             .flex_col()
             .gap(tokens::SPACE_6)
             .w(WIDTH)
-            .p(tokens::SPACE_16)
-            .rounded(tokens::R_DIALOG)
-            .border_1()
-            .border_color(c.border_strong)
-            .bg(c.surf_overlay)
-            .shadow_lg()
             .on_mouse_down_out({
                 let no = no.clone();
                 move |_, window, cx| no(window, cx)
@@ -256,15 +294,14 @@ impl RenderOnce for Dialog {
             .child(buttons);
         let (on_cancel, on_act) = (cancel.clone(), act.clone());
         let escape = no.clone();
-        let size = window.viewport_size();
         let layer = div()
             .id(self.id)
             .key_context(CONTEXT)
             .track_focus(&dialog)
             .on_action(move |_: &Answer, window, cx| {
-                if on_cancel.is_focused(window) {
+                if on_cancel.is_focused(window) || (for_good && !on_act.is_focused(window)) {
                     no(window, cx);
-                } else if acts && (!deletes || on_act.is_focused(window)) {
+                } else if acts && (enter || on_act.is_focused(window)) {
                     yes(window, cx);
                 }
             })
@@ -276,18 +313,8 @@ impl RenderOnce for Dialog {
                     &cancel
                 };
                 next.focus(window, cx);
-            })
-            .occlude()
-            .flex()
-            .items_center()
-            .justify_center()
-            .w(size.width)
-            .h(size.height)
-            .font_weight(FontWeight::NORMAL)
-            .whitespace_normal()
-            .bg(c.scrim)
-            .child(card);
-        deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
+            });
+        over(layer, card, window, &c)
     }
 }
 
@@ -363,17 +390,20 @@ mod tests {
             Theme::follow(WindowAppearance::Dark, cx);
             init(cx);
         });
-        let cases: [(bool, &str, &[&str]); 6] = [
-            (false, "enter", &["yes"]),
-            (false, "escape", &["no"]),
-            (true, "enter", &[]),
-            (true, "enter escape", &["no"]),
+        let cases: [(bool, bool, &str, &[&str]); 9] = [
+            (false, false, "enter", &["yes"]),
+            (false, false, "escape", &["no"]),
+            (true, false, "enter", &[]),
+            (true, false, "enter escape", &["no"]),
             // Cancel is the first button Tab goes to.
-            (true, "tab enter", &["no"]),
-            (true, "tab tab enter", &["yes"]),
+            (true, false, "tab enter", &["no"]),
+            (true, false, "tab tab enter", &["yes"]),
+            // Cancel is the main button.
+            (true, true, "enter", &["no"]),
+            (true, true, "tab enter", &["no"]),
+            (true, true, "tab tab enter", &["yes"]),
         ];
-        let for_good = cases.iter().filter(|c| c.0).map(|c| (true, c));
-        for (for_good, &(deletes, keys, said)) in cases.iter().map(|c| (false, c)).chain(for_good) {
+        for (deletes, for_good, keys, said) in cases {
             let (page, cx) = cx.add_window_view(|window, cx| {
                 let field = cx.focus_handle();
                 field.focus(window, cx);

@@ -14,7 +14,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use crate::held::Field;
+use crate::held::{Field, Pick};
 use crate::hub::home::Go;
 use crate::hub::setup::{Setup, SignedIn};
 use crate::net::Api;
@@ -279,9 +279,9 @@ impl Settings {
         self.public.as_ref().map(|p| p.mac_label.clone().unwrap_or_default())
     }
 
-    pub fn settle_label(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn settle_label(&mut self, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(saved) = self.saved_label() {
-            self.mac_label.settle(&saved, mine, window, cx);
+            self.mac_label.settle(&saved, pick, window, cx);
             self.save_label(window, cx);
             cx.notify();
         }

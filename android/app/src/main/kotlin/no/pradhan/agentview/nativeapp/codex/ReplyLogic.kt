@@ -2,7 +2,11 @@ package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
+import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
+import no.pradhan.agentview.nativeapp.codex.same.missedLine
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
+import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
+import no.pradhan.agentview.nativeapp.codex.thread.LastDone
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -11,6 +15,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 
 internal const val NOT_SENT = "Reply not sent"
+private const val NOT_ASKED = "Question not sent"
 
 fun isSaid(r: Row) = r.id.startsWith("said:")
 
@@ -64,59 +69,101 @@ fun errorLine(e: Throwable, fallback: String, now: Long) =
 fun sentMessage(status: String) = when (status) {
     "answered" -> "Not sent: the thread already has an answer"
     "changed" -> "Not sent: the thread changed since the draft"
-    else -> "Reply sent"
+    "sent" -> "Reply sent"
+    else -> NOT_SENT
 }
 
 // The hub calls Mordin needs; Api implements them and tests fake them.
 interface AssistantRemote {
     suspend fun autopilot(patch: String?): String
+
+    // Leave it out: the reply that could not be sent is not tried again.
+    suspend fun leaveReply(id: String): String
     suspend fun replyHistory(who: String): String
     suspend fun sendReply(id: String, edited: Boolean, text: String?): String
+
+    // Sends the question of the row's ask_first; text is the reply that then says so.
+    suspend fun askFirst(id: String, text: String): String
     suspend fun sendMail(profile: String, id: String, text: String): String
-    suspend fun skipAsk(id: String)
 }
 
 // Sending goes through Writes, so a read-only run refuses it with a notice.
-class ReplyOps(
+// thread says over its next card what became of a reply, while it is on screen.
+class ReplyOps internal constructor(
     private val remote: AssistantRemote,
     private val writes: Writes,
     private val store: CodexStore,
     private val snack: (String, (() -> Unit)?) -> Unit,
+    private val thread: LastDone? = null
 ) {
     fun allowed() = writes.allowed()
 
     // Posts at once, so only ReplyEdit.send calls it, after a tap on Send and the wait for Undo. A mail is answered
     // from the account of its profile. done gets the hub's answer, or why it failed, before the sync closes the task.
     // The text goes with the request, so an edit made a moment ago is what gets posted before it has synced.
-    fun send(row: Row, text: String, edited: Boolean, done: (SentReply?, String?) -> Unit = { _, _ -> }) {
-        var answer: SentReply? = null
-        var failure: String? = null
-        writes.run(NOT_SENT, {
-            try {
-                check(canReply(store.current(row))) { "Not sent, this was closed meanwhile" }
-                val body = if (row.source == GMAIL) {
-                    remote.sendMail(row.profile, row.id, text.trim())
-                } else {
-                    remote.sendReply(row.id, edited, text.trim())
-                }
-                val r = protocolJson.decodeFromString(SentReply.serializer(), body)
-                answer = r
-                done(r, null)
-                store.sync()
-                snack(sentMessage(r.status), null)
-            } catch (e: Exception) {
-                failure = errorLine(e, NOT_SENT, System.currentTimeMillis())
-                throw e
-            }
-        }) { if (answer == null) done(null, failure) }
+    // quiet: one of a group, whose page says who got it and missed() who did not.
+    fun send(
+        row: Row,
+        text: String,
+        edited: Boolean,
+        quiet: Boolean = false,
+        done: (SentReply?, String?) -> Unit = { _, _ -> }
+    ) = post(row, NOT_SENT, { r ->
+        done(r, null)
+        store.sync()
+        if (quiet) return@post
+        // The thread shows a reply that went out over the next card.
+        val shown = thread?.open == true && (r.status == "sent" || thread.wrong(sentMessage(r.status), row))
+        if (!shown) snack(sentMessage(r.status), null)
+    }, { done(null, it) }, quiet) {
+        if (row.source == GMAIL) {
+            remote.sendMail(row.profile, row.id, text.trim())
+        } else {
+            remote.sendReply(row.id, edited, text.trim())
+        }
     }
 
-    fun skip(row: Row, done: (Boolean) -> Unit = {}) {
-        writes.run("Skip failed", {
-            remote.skipAsk(row.id)
+    // Those of a group who did not get its reply, said once for all of them.
+    internal fun missed(rows: List<Row>) {
+        if (thread?.missed(rows) != true) snack(missedLine(rows.map(::shortPerson)), null)
+    }
+
+    internal fun forgetWrong() = thread?.forgetWrong()
+
+    // The changed reply is here before the card shows its buttons again.
+    fun askFirst(row: Row, text: String, done: (SentReply?, String?) -> Unit) =
+        post(row, NOT_ASKED, { r ->
             store.sync()
-            snack("Skipped, no reply sent", null)
-        }, done)
+            done(r, null)
+        }, { done(null, it) }) {
+            remote.askFirst(row.id, text.trim())
+        }
+
+    private fun post(
+        row: Row,
+        fallback: String,
+        went: suspend (SentReply) -> Unit,
+        failed: (String?) -> Unit,
+        quiet: Boolean = false,
+        call: suspend () -> String
+    ) {
+        var answer: SentReply? = null
+        var failure: String? = null
+        writes.run(fallback, {
+            try {
+                check(canReply(store.current(row))) { "Not sent, this was closed meanwhile" }
+                val r = protocolJson.decodeFromString(SentReply.serializer(), call())
+                answer = r
+                went(r)
+            } catch (e: Exception) {
+                val why = errorLine(e, fallback, System.currentTimeMillis())
+                failure = why
+                // The page may be of another task by now.
+                if (!quiet && thread?.wrong(why, row) != true) {
+                    snack("${why.trimEnd('.')}. Your answer in “${taskTitle(row)}” is still here.", null)
+                }
+            }
+        }) { if (answer == null) failed(failure) }
     }
 }
 

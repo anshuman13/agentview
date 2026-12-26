@@ -115,15 +115,6 @@ pub(super) fn open_row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
         .focus_visible(move |d| d.border_color(focus))
 }
 
-fn title(text: &str, c: &Colors) -> Div {
-    div()
-        .text_size(px(24.))
-        .line_height(px(32.))
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(c.fg_strong)
-        .child(text.to_owned())
-}
-
 // A heading with what stands at its end, over what is added to it.
 pub(super) fn section(label: &'static str, end: Option<Div>, c: &Colors) -> Div {
     let head = div()
@@ -293,7 +284,7 @@ impl BuildPage {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_12)
-            .child(title(name, c))
+            .child(kit::title(name, c))
             .children((!text.is_empty()).then(|| div().text_color(c.fg).child(text)))
     }
 

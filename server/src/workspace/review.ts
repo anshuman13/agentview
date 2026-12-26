@@ -2,7 +2,7 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import type { ChatRun } from '../../../shared/protocol.js';
 import { openPr, prForBranch } from '../integrations/github.js';
-import { defaultBase, safeGit } from './git.js';
+import { defaultBase, reviewDiff, safeGit } from './git.js';
 
 export class ReviewError extends Error {
   constructor(
@@ -54,6 +54,15 @@ async function refuseNested(git: (args: string[]) => Promise<string>, cwd: strin
   if (nested.includes(true)) throw new ReviewError(409, 'The worktree holds a nested repository');
 }
 
+const NAMED = 3;
+
+async function refuseUnread(cwd: string, env: Record<string, string>) {
+  const { hidden } = await reviewDiff(cwd, env);
+  if (!hidden.length) return;
+  const more = hidden.length > NAMED ? ` and ${hidden.length - NAMED} more` : '';
+  throw new ReviewError(409, `Nothing was pushed. These can't be shown: ${hidden.slice(0, NAMED).join(', ')}${more}`);
+}
+
 const subjectOf = (run: ChatRun) => (run.rounds.at(-1)?.line || run.title).replace(/\s+/g, ' ').trim().slice(0, 72);
 
 export async function approveRun(run: ChatRun) {
@@ -64,6 +73,7 @@ export async function approveRun(run: ChatRun) {
   if (!branch || !repo) throw new ReviewError(409, 'The worktree was changed');
   const subject = subjectOf(run);
   await refuseNested(git, cwd);
+  await refuseUnread(cwd, env);
   if ((await git(['status', '--porcelain', '--ignore-submodules=all'])).trim()) {
     await git(['add', '-A']);
     await git(['commit', '--no-verify', '-q', '-m', subject]);

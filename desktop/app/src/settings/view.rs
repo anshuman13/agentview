@@ -368,8 +368,10 @@ impl Settings {
         let c = Theme::of(cx).c;
         let version = option_env!("AGENTVIEW_VERSION").unwrap_or("Development build");
         let saved = self.saved_label().unwrap_or_default();
-        let pick = cx.listener(|s, mine, window, cx| s.settle_label(*mine, window, cx));
-        let line = self.mac_label.line("mac-name-line", &saved, pick, &c, cx);
+        let pick = cx.listener(|s, pick, window, cx| s.settle_label(*pick, window, cx));
+        let line = self
+            .mac_label
+            .line("mac-name-line", &saved, crate::held::ELSEWHERE, pick, &c, cx);
         let mut rows = vec![
             setting("version", "App version", version, div().into_any_element(), &c),
             setting(
@@ -454,6 +456,7 @@ impl Settings {
 
     // The same groups as a menu, where the list has no room.
     fn groups_menu(&self, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
         let entries = GROUPS.map(|g| {
             let me = cx.entity().downgrade();
             Entry::toggle(g, g == self.group, move |window, cx| {
@@ -462,7 +465,7 @@ impl Settings {
         });
         div()
             .flex_none()
-            .child(menu::select("st-groups", self.group, Rc::new(entries.into())))
+            .child(menu::select("st-groups", self.group, Rc::new(entries.into()), &c))
     }
 
     // What the search found; a click opens the setting's group.

@@ -5,6 +5,7 @@ import { stmt, textList, type Profile } from '../core/db.js';
 import { hm } from '../core/time.js';
 import { searchTranscripts, transcriptText } from '../meetings/transcripts.js';
 import { searchWiki } from '../wiki/wikiSearch.js';
+import { comesUp, focusOf, NEVER, openItems } from '../focus/rules.js';
 import { STOP } from '../../../shared/wiki/claimMatch.js';
 import { shownTitle, ymd } from '../../../shared/util.js';
 
@@ -90,6 +91,18 @@ export function search(db: Database, profile: Profile, query: string) {
   ].join('\n');
 }
 
+// Everything open with when it comes up, what is up already first.
+function waiting(db: Database, profile: Profile, now: number) {
+  return openItems(db, profile)
+    .map((r) => ({ r, at: comesUp(r, now) ?? 0 }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ r, at }) => {
+      const when = at === NEVER ? 'you leave it out, as I told you' : at ? `comes up ${time(at)}` : 'is up now';
+      const parts = [when, r.at && `for ${time(r.at)}`, r.people, focusOf(r)?.why].filter(Boolean);
+      return `task ${r.id}: ${shownTitle(r)} (${parts.join(', ')})`;
+    });
+}
+
 type Range = { from?: string; to?: string };
 const inRange = (t: number | null, { from, to }: Range) =>
   (!from && !to) || (!!t && (!from || ymd(t) >= from) && (!to || ymd(t) <= to));
@@ -97,23 +110,26 @@ const inRange = (t: number | null, { from, to }: Range) =>
 export function list(
   db: Database,
   profile: Profile,
-  what: 'open_tasks' | 'done_tasks' | 'meetings',
+  what: 'open_tasks' | 'done_tasks' | 'what_waits' | 'meetings',
   range: Range = {},
+  now = Date.now(),
 ) {
   const lines =
-    what === 'meetings'
-      ? meetingsOf(db, profile)
-          .filter((m) => inRange(m.starts_at, range))
-          .map(meetingLine)
-      : what === 'done_tasks'
-        ? tasksOf(db, profile)
-            .filter((t) => t.status === 'done' && inRange(t.done_at, range))
-            .sort((a, b) => b.done_at - a.done_at)
-            .map(taskLine)
-        : tasksOf(db, profile)
-            .filter((t) => OPEN.includes(t.status ?? '') && inRange(t.at, range))
-            .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity))
-            .map(taskLine);
+    what === 'what_waits'
+      ? waiting(db, profile, now)
+      : what === 'meetings'
+        ? meetingsOf(db, profile)
+            .filter((m) => inRange(m.starts_at, range))
+            .map(meetingLine)
+        : what === 'done_tasks'
+          ? tasksOf(db, profile)
+              .filter((t) => t.status === 'done' && inRange(t.done_at, range))
+              .sort((a, b) => b.done_at - a.done_at)
+              .map(taskLine)
+          : tasksOf(db, profile)
+              .filter((t) => OPEN.includes(t.status ?? '') && inRange(t.at, range))
+              .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity))
+              .map(taskLine);
   const more = lines.length - LISTED;
   return [...lines.slice(0, LISTED), ...(more > 0 ? [`${more} more, ask for fewer days`] : [])].join('\n');
 }
@@ -190,7 +206,9 @@ export const lookupTools = (db: Database, profile: Profile) => [
     'list',
     'List my open tasks, done tasks or meetings, for some days or for all.',
     {
-      what: z.enum(['open_tasks', 'done_tasks', 'meetings']),
+      what: z
+        .enum(['open_tasks', 'done_tasks', 'what_waits', 'meetings'])
+        .describe('what_waits: everything open and when you bring it up'),
       from: DATE.describe('First day, as 2026-11-02'),
       to: DATE.describe('Last day, included'),
     },

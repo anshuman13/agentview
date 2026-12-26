@@ -41,10 +41,13 @@ fun DraftedReply(
     val sending = s.sending
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
         Box(Modifier.padding(horizontal = if (LocalSheetPadded.current) 0.dp else Tokens.listPad)) {
-            Panel { if (sending == null) DraftText(s, row) else SendingText(sending, row) }
+            Panel { if (sending == null) DraftText(s, row) else SendingText(sending, row, s.asking) }
         }
         when (sending) {
-            null -> ReplyButtons(s, row, enabled && !s.busy) { s.send(replies, row) }
+            null -> {
+                AskButton(s, row, enabled && !s.busy) { s.ask(replies, row) }
+                ReplyButtons(s, row, enabled && !s.busy) { s.send(replies, row) }
+            }
             is Sending.Waits -> ButtonRow { Button("Undo", s::undo, Modifier.weight(1f)) }
             else -> Unit
         }
@@ -58,9 +61,11 @@ private fun ColumnScope.DraftText(s: ReplyEdit, row: Row) {
 }
 
 @Composable
-private fun SendingText(sending: Sending, row: Row) = Column {
-    Text(sendingTitle(sending, row), style = Type.headline, color = av.fg)
+internal fun SendingText(sending: Sending, row: Row, asking: AskFirst?) = Column {
+    Text(asking?.sending ?: sendingTitle(sending, row), style = Type.headline, color = av.fg)
     Text(sendingLine(sending), style = Type.meta, color = av.fgMuted)
+    // It was not on the card before, so it can be read while Undo still stops it.
+    if (asking != null) Text(asking.question, style = Type.body, color = av.fg)
 }
 
 @Composable
@@ -73,6 +78,12 @@ private fun WriteReply(row: Row, enabled: Boolean, onWrite: () -> Unit, modifier
             if (place == ReplyPlace.Here) onWrite() else safeHref(row.sourceUrl)?.let(uri::openUri)
         }, Modifier.weight(1f), ButtonVariant.Filled, enabled = enabled)
     }
+}
+
+@Composable
+private fun AskButton(s: ReplyEdit, row: Row, enabled: Boolean, onAsk: () -> Unit) {
+    val first = s.toAsk(row) ?: return
+    ButtonRow { Button(first.label, onAsk, Modifier.weight(1f), enabled = enabled) }
 }
 
 @Composable

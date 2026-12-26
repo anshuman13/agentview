@@ -2,6 +2,7 @@
 use std::time::Duration;
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use super::api::{read, reply_text, wrote};
@@ -50,6 +51,21 @@ pub struct SearchReply {
     pub hits: Vec<SearchHit>,
     #[serde(default)]
     pub more: bool,
+    pub error: Option<String>,
+}
+
+// A file's matches: the lines that hold one, how many there are, and the file's mtime as it was searched.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Places {
+    pub path: String,
+    pub mtime: f64,
+    pub lines: Vec<usize>,
+    pub places: usize,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct PlacesReply {
+    pub files: Vec<Places>,
     pub error: Option<String>,
 }
 
@@ -149,14 +165,18 @@ impl Api {
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 
-    // PUT /api/file with the mtime of its read: a file changed on disk since answers 409, unless `force`.
-    pub fn write_file(&self, chat: &str, path: &str, text: &str, mtime: Option<f64>, force: bool) -> NetResult<Saved> {
+    // The title of the open chat whose tool wrote the file at `mtime`; none when a command or another program did.
+    pub fn writer(&self, chat: &str, path: &str, mtime: f64) -> NetResult<Option<String>> {
+        let mtime = mtime.to_string();
+        let url = self.url("/api/file/writer", &[("chat", chat), ("path", path), ("mtime", &mtime)]);
+        let r: Value = serde_json::from_str(&self.get_text(&url)?)?;
+        Ok(r["title"].as_str().map(str::to_owned))
+    }
+
+    // PUT /api/file with the mtime of its read: a file changed on disk since answers 409.
+    pub fn write_file(&self, chat: &str, path: &str, text: &str, mtime: Option<f64>) -> NetResult<Saved> {
         let mtime = mtime.map(|m| m.to_string()).unwrap_or_default();
-        let force = if force { "1" } else { "" };
-        let url = self.url(
-            "/api/file",
-            &[("chat", chat), ("path", path), ("mtime", &mtime), ("force", force)],
-        );
+        let url = self.url("/api/file", &[("chat", chat), ("path", path), ("mtime", &mtime)]);
         let r = self
             .agent
             .put(&url)
@@ -173,9 +193,18 @@ impl Api {
     }
 
     pub fn search(&self, chat: &str, s: &SearchQuery) -> NetResult<SearchReply> {
+        self.searched("/api/search", chat, s)
+    }
+
+    // Every place of a search by file, for a replace.
+    pub fn search_places(&self, chat: &str, s: &SearchQuery) -> NetResult<PlacesReply> {
+        self.searched("/api/search/places", chat, s)
+    }
+
+    fn searched<T: DeserializeOwned>(&self, route: &str, chat: &str, s: &SearchQuery) -> NetResult<T> {
         let on = |b: bool| if b { "1" } else { "" };
         let url = self.url(
-            "/api/search",
+            route,
             &[
                 ("chat", chat),
                 ("q", &s.q),

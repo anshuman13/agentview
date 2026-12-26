@@ -22,6 +22,9 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.goOnFrom
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.work.useInMain
+import no.pradhan.agentview.nativeapp.codex.memory.UsedItem
+import no.pradhan.agentview.nativeapp.codex.memory.UsedMemories
+import no.pradhan.agentview.nativeapp.codex.memory.rememberUsed
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -44,15 +47,16 @@ internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @C
     val mainOf by hub.shell.mainOf.collectAsStateWithLifecycle()
     val main = mainOf?.takeIf { r.answer }?.let { { text: String -> hub.useInMain(it, text) } }
     val open = { menu = true }
+    val used = rememberUsed(hub, r.item.id)
     Column(if (last) Modifier else Modifier.opensOnHold(open)) {
         if (last) text() else DisableSelection(text)
-        if (last) ReplyButtons(r, main, open.takeIf { r.fork || rewind != null })
+        if (last) ReplyButtons(r, main, open.takeIf { r.fork || rewind != null || used.knew })
     }
     if (menu) {
         val close = { menu = false }
         Sheet(close, title = null, padded = false) {
             DisableSelection {
-                ReplyMenuItems(hub, chat, r, close, rewind)
+                ReplyMenuItems(hub, chat, r, close, rewind) { UsedItem(used, close) }
                 if (!last) OlderReplyItems(r, main, close) { select = true }
             }
         }
@@ -62,6 +66,7 @@ internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @C
         Sheet({ select = false }, "Select text", full = false) { Text(r.text, style = Type.reading, color = av.fg) }
     }
     asking?.let { GoBackSheet(hub, chat, it) { asking = null } }
+    UsedMemories(hub, used)
 }
 
 @Composable
@@ -118,7 +123,14 @@ private fun OlderReplyItems(r: ReplyInfo, main: ((String) -> Unit)?, close: () -
 
 // Copy, Go on and Go back in the order of the desktop's menu, each where the chat can do it.
 @Composable
-private fun ReplyMenuItems(hub: Hub, chat: String, r: ReplyInfo, close: () -> Unit, onRewind: (() -> Unit)?) {
+private fun ReplyMenuItems(
+    hub: Hub,
+    chat: String,
+    r: ReplyInfo,
+    close: () -> Unit,
+    onRewind: (() -> Unit)?,
+    used: @Composable () -> Unit
+) {
     val copyText = rememberCopyText()
     if (r.answer) {
         MenuItem("Copy", "copy", {
@@ -126,6 +138,7 @@ private fun ReplyMenuItems(hub: Hub, chat: String, r: ReplyInfo, close: () -> Un
             copyText(r.text, "Reply")
         })
     }
+    used()
     if (r.fork) {
         MenuItem("Go on in a new chat", "git-branch", {
             close()

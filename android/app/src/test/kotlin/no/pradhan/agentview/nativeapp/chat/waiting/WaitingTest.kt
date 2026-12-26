@@ -129,7 +129,7 @@ class WaitingTest {
         try {
             fx.show(events)
             fx.hub._connected.value = unsent.isEmpty()
-            unsent.forEach(fx.hub.outbox::add)
+            unsent.forEach { fx.hub.outbox.add(it.copy(mac = fx.hub.origin.value)) }
             rule.setContent { AgentViewTheme("light") { WaitingPage(fx.hub, CHAT) {} } }
             test(fx)
         } finally {
@@ -162,7 +162,7 @@ class WaitingTest {
             rule.onNodeWithText("Nothing waits.").assertExists()
             said?.undo?.invoke()
             waitFor { fx.sent.any { "requeue" in it && "\"m19\"" in it && "\"m0\"" !in it } }
-            assertEquals(listOf(late), fx.hub.outbox.items.value)
+            assertEquals(listOf(late.id), fx.hub.outbox.items.value.map { it.id })
             scope.cancel()
         }
     }

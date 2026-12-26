@@ -146,7 +146,7 @@ private fun ColumnScope.ConnectionRows(hub: Hub, onOrigin: () -> Unit) {
 
 // The name of the Mac in use.
 @Composable
-private fun usedMac(hub: Hub): String {
+internal fun usedMac(hub: Hub): String {
     val origin by hub.origin.collectAsStateWithLifecycle()
     val said = hub.setup.accounts?.mac.orEmpty()
     return remember(origin, said) { said.ifEmpty { macName(hub.knownMacs(), origin) } }

@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex
 import no.pradhan.agentview.nativeapp.codex.meetings.othersOf
 import no.pradhan.agentview.nativeapp.codex.meetings.peopleOf
 import no.pradhan.agentview.nativeapp.codex.meetings.sameName
-import no.pradhan.agentview.nativeapp.codex.tasks.split
 
 // A pin's title is cut to this many characters.
 private const val PIN_TITLE_MAX = 120

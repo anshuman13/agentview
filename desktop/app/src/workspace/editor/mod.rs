@@ -8,6 +8,9 @@ mod drafts;
 pub(crate) mod gutter;
 mod language;
 mod marks;
+mod meanwhile;
+#[cfg(test)]
+mod meanwhile_tests;
 mod nav;
 mod peek;
 mod rules;
@@ -39,10 +42,11 @@ use gpui_kit::*;
 
 use super::files::{fetch, moved_path};
 use crate::diff::{DiffMode, DiffPane, block_starts, inline_changed, inline_rows, split_changed, split_rows};
-use crate::net::{Api, GitBlame, Saved, has_language};
+use crate::net::{Api, GitBlame, has_language};
 use crate::shell::FindInFiles;
 use crate::theme::Theme;
 use drafts::{ChatEditor, Draft, HotExit};
+use meanwhile::{Meanwhile, Pick};
 
 actions!(
     editor,
@@ -59,8 +63,9 @@ actions!(
         PreviousEdit,
         GoBack,
         GoForward,
-        Reload,
-        Overwrite,
+        TakeNew,
+        KeepMine,
+        BackToText,
         SaveAndClose,
         DropAndClose,
         KeepOpen
@@ -70,6 +75,8 @@ actions!(
 const CONTEXT: &str = "CodeEditor";
 // The question on closing a file with unsaved text, which has the keys while it asks.
 const CLOSING: &str = "SaveQuestion";
+// While the page What differs shows.
+const DIFFERS: &str = "WhatDiffers";
 
 // SF Mono ships with macOS under the hidden family .SF NS Mono, which only resolves once its files are added.
 fn load_code_font(cx: &mut App) {
@@ -102,8 +109,9 @@ pub fn init(cx: &mut App) {
         // Shift makes the key "_" on the layouts that have it there.
         KeyBinding::new("ctrl-shift--", GoForward, Some(CONTEXT)),
         KeyBinding::new("ctrl-_", GoForward, Some(CONTEXT)),
-        KeyBinding::new("cmd-alt-r", Reload, Some(CONTEXT)),
-        KeyBinding::new("cmd-alt-s", Overwrite, Some(CONTEXT)),
+        KeyBinding::new("cmd-alt-r", TakeNew, Some(DIFFERS)),
+        KeyBinding::new("cmd-alt-s", KeepMine, Some(DIFFERS)),
+        KeyBinding::new("escape", BackToText, Some(DIFFERS)),
         KeyBinding::new("enter", SaveAndClose, Some(CLOSING)),
         KeyBinding::new("cmd-d", DropAndClose, Some(CLOSING)),
         KeyBinding::new("escape", KeepOpen, Some(CLOSING)),
@@ -126,7 +134,13 @@ struct Doc {
     // An image file, shown once `image` holds its bytes.
     picture: bool,
     image: Option<Arc<Image>>,
-    conflict: bool,
+    // Set when the file changed on disk under unsaved text, until one of the two is picked.
+    meanwhile: Option<Meanwhile>,
+    // The last pick, for its Undo.
+    pick: Option<Pick>,
+    // How many saves still run, and how many started or ended: a read from around one may have the text from before it.
+    saving: usize,
+    saves: usize,
     dirty: bool,
     // Unsaved text from hot exit, used until a view holds the text.
     draft: Option<Draft>,
@@ -373,10 +387,15 @@ impl Editor {
                             e.groups.iter_mut().for_each(|t| t.show_source(&key));
                         }
                         doc.dirty = doc.draft.as_ref().is_some_and(|d| d.text != f.content);
-                        doc.mtime = doc.draft.as_ref().map_or(f.mtime, |d| d.mtime);
-                        doc.disk = f.content;
-                        doc.head = f.original;
+                        let from = doc.draft.as_ref().and_then(|d| d.mtime).filter(|_| doc.dirty);
+                        doc.mtime = from.or(f.mtime);
+                        doc.disk = f.content.clone();
+                        doc.head = f.original.clone();
                         e.load_blame(&key, cx);
+                        // Changed on disk while the app was closed or showed another chat.
+                        if from.is_some() && from != f.mtime && !f.gone() {
+                            e.met(&key, f, cx);
+                        }
                     }
                     Err(err) => doc.error = Some(err.to_string()),
                 }
@@ -411,6 +430,14 @@ impl Editor {
         );
     }
 
+    // Whether the chat's file has text only this app has, also while another chat is shown.
+    pub fn has_unsaved(&self, chat: &str, path: &str) -> bool {
+        if chat == self.chat {
+            return self.docs.get(path).is_some_and(Doc::unsaved);
+        }
+        self.hot.chats.get(chat).is_some_and(|c| c.drafts.contains_key(path))
+    }
+
     // Reads the files without unsaved text again, after a replace across files wrote them.
     pub fn reload_clean(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let clean: Vec<String> = self
@@ -420,7 +447,7 @@ impl Editor {
             .map(|(p, _)| p.clone())
             .collect();
         for p in clean {
-            self.reload(&p, false, window, cx);
+            self.reload(&p, window, cx);
         }
     }
 
@@ -430,7 +457,7 @@ impl Editor {
         cx.notify();
     }
 
-    // Reads the open files again and shows those another program changed; one with unsaved text only takes a new HEAD.
+    // Reads the open files again and shows those another program changed; one with unsaved text gets a line instead.
     pub fn reload_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let open: Vec<String> = self
             .docs
@@ -439,22 +466,24 @@ impl Editor {
             .map(|(p, _)| p.clone())
             .collect();
         for p in open {
-            self.reload(&p, true, window, cx);
+            self.reload(&p, window, cx);
         }
     }
 
-    // Drops the unsaved text and shows the file as it is on disk; with `changed`, only when the disk text differs.
-    fn reload(&mut self, path: &str, changed: bool, window: &mut Window, cx: &mut Context<Self>) {
+    // Shows the file as it is on disk. Unsaved text stays, and the one on disk waits beside it for a pick.
+    fn reload(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
         if self.docs.get(path).is_some_and(|d| d.error.is_some()) {
             return self.load_again(path, cx);
         }
         let (api, chat, p) = (self.api.clone(), self.chat.clone(), path.to_owned());
         let key = path.to_owned();
+        let saves = self.docs.get(path).map_or(0, |d| d.saves);
         let task = cx.background_spawn(async move { api.read_file(&chat, &p) });
         cx.spawn_in(window, async move |this, cx| {
             let r = task.await;
             let _ = this.update_in(cx, |e, window, cx| {
-                let Some(doc) = e.docs.get_mut(&key) else {
+                // A save that ends reads the file again.
+                let Some(doc) = e.docs.get_mut(&key).filter(|d| d.saving == 0 && d.saves == saves) else {
                     return;
                 };
                 if r.is_ok() && matches!(doc.problem, Some(Problem::Read(_))) {
@@ -462,23 +491,19 @@ impl Editor {
                     cx.notify();
                 }
                 match r {
-                    Ok(f) if changed && f.content == doc.disk => {
-                        doc.mtime = f.mtime;
+                    Ok(f) if f.content == doc.disk => {
+                        doc.same_as_before(&f);
                         // A commit or checkout moved HEAD under the same text.
                         if f.original == doc.head {
                             return;
                         }
                         doc.head = f.original;
                     }
-                    Ok(_) if changed && doc.dirty => return,
+                    // The file is gone, or no text any more: a save says so.
+                    Ok(f) if doc.dirty && (f.gone() || f.binary || f.image) => return,
+                    Ok(f) if doc.dirty && f.content != doc.text(cx) => return e.met(&key, f, cx),
                     Ok(f) => {
-                        doc.disk = f.content;
-                        doc.head = f.original;
-                        doc.mtime = f.mtime;
-                        doc.draft = None;
-                        doc.dirty = false;
-                        doc.conflict = false;
-                        doc.problem = None;
+                        doc.adopt(f);
                         e.closing.retain(|p| *p != key);
                         for v in doc.views.iter().flatten() {
                             v.update(cx, |s, cx| replace_text(s, &doc.disk, window, cx));
@@ -590,7 +615,7 @@ impl Editor {
                 }
             } else if std::mem::take(&mut self.take_focus) {
                 // The code view is not drawn behind a diff, so it would lose the keys.
-                if self.groups[g].diff.is_none() && self.groups[g].shows_source(&path) {
+                if !doc.differs() && self.groups[g].diff.is_none() && self.groups[g].shows_source(&path) {
                     view.update(cx, |s, cx| s.focus(window, cx));
                 } else {
                     window.focus(&self.focus, cx);
@@ -845,6 +870,8 @@ impl Editor {
             let Some(mut doc) = self.docs.remove(&old).filter(|d| d.loaded) else {
                 continue;
             };
+            // The answer to a save comes for the old path.
+            doc.saving = 0;
             // The views answer to the old path, so new ones are made from the text.
             if doc.dirty {
                 let text = doc.text(cx);
@@ -879,53 +906,9 @@ impl Editor {
         self.take_focus = false;
     }
 
-    fn save(&mut self, path: &str, force: bool, close: bool, cx: &mut Context<Self>) {
-        let Some(doc) = self.docs.get(path) else {
-            return;
-        };
-        let text = doc.text(cx);
-        let (api, chat, p, mtime) = (self.api.clone(), self.chat.clone(), path.to_owned(), doc.mtime);
-        let key = path.to_owned();
-        fetch(
-            cx,
-            {
-                let text = text.clone();
-                move || api.write_file(&chat, &p, &text, mtime, force)
-            },
-            move |e, r, cx| {
-                let Some(doc) = e.docs.get_mut(&key) else {
-                    return;
-                };
-                match r {
-                    Ok(Saved::Done(m)) => {
-                        doc.mtime = m;
-                        doc.disk = text;
-                        doc.conflict = false;
-                        doc.problem = None;
-                        doc.dirty = doc.text(cx) != doc.disk;
-                        e.load_blame(&key, cx);
-                        e.mark(&key, cx);
-                        cx.emit(GitChanged);
-                        // An Overwrite answers the close that met the conflict.
-                        if (close || e.closing.contains(&key)) && !e.docs[&key].dirty {
-                            e.drop_tab(&key, cx);
-                        }
-                    }
-                    Ok(Saved::Conflict) => {
-                        doc.conflict = true;
-                        doc.problem = None;
-                    }
-                    Err(err) => doc.problem = Some(Problem::Save(err.to_string())),
-                }
-                e.schedule_keep(cx);
-                cx.notify();
-            },
-        );
-    }
-
     fn on_save(&mut self, _: &Save, _: &mut Window, cx: &mut Context<Self>) {
         if let Some(p) = self.shown().map(str::to_owned) {
-            self.save(&p, false, false, cx);
+            self.save(&p, false, cx);
         }
     }
 
@@ -937,27 +920,9 @@ impl Editor {
         self.close(&path, cx);
     }
 
-    // The shown file, when its save found it changed on disk.
-    fn conflicted(&self) -> Option<String> {
-        let path = self.shown()?;
-        self.docs.get(path)?.conflict.then(|| path.to_owned())
-    }
-
-    fn on_reload(&mut self, _: &Reload, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(path) = self.conflicted() {
-            self.reload(&path, false, window, cx);
-        }
-    }
-
-    fn on_overwrite(&mut self, _: &Overwrite, _: &mut Window, cx: &mut Context<Self>) {
-        if let Some(path) = self.conflicted() {
-            self.save(&path, true, false, cx);
-        }
-    }
-
     fn save_and_close(&mut self, cx: &mut Context<Self>) {
         if let Some(path) = self.closing.first().cloned() {
-            self.save(&path, false, true, cx);
+            self.save(&path, true, cx);
         }
     }
 
@@ -1217,7 +1182,12 @@ impl Editor {
     // For the test bridge: each group's tabs, the shown files, the dirty ones and the caret's 1-based line.
     pub fn bridge_state(&self, cx: &App) -> serde_json::Value {
         let dirty: Vec<&String> = self.docs.iter().filter(|(_, d)| d.dirty).map(|(p, _)| p).collect();
-        let conflicts: Vec<&String> = self.docs.iter().filter(|(_, d)| d.conflict).map(|(p, _)| p).collect();
+        let conflicts: Vec<&String> = self
+            .docs
+            .iter()
+            .filter(|(_, d)| d.meanwhile.is_some())
+            .map(|(p, _)| p)
+            .collect();
         serde_json::json!({
             "tabs": self.groups.iter().map(|t| &t.files).collect::<Vec<_>>(),
             "openFiles": self.groups.iter().filter_map(|t| t.shown()).collect::<Vec<_>>(),
@@ -1225,6 +1195,7 @@ impl Editor {
             "openLine": self.focused_view().map(|v| v.read(cx).cursor_position().line + 1),
             "dirty": dirty,
             "conflicts": conflicts,
+            "differs": self.shown().and_then(|p| self.docs.get(p)).map(Doc::meanwhile_state),
             "problem": self.shown().and_then(|p| self.docs.get(p)).and_then(|d| match (&d.error, &d.problem) {
                 (Some(e), _) | (None, Some(Problem::Save(e) | Problem::Read(e))) => Some(e),
                 _ => None,
@@ -1247,10 +1218,32 @@ impl Editor {
 
 // Shows a text read again from disk, with the caret and the scroll at the lines they were on. Takes no focus.
 fn replace_text(s: &mut EditorState, text: &str, window: &mut Window, cx: &mut Context<EditorState>) {
+    keeping_place(s, text, window, cx, |s, window, cx| {
+        s.set_value(text.to_owned(), window, cx)
+    });
+}
+
+// The same as one edit, which ⌘Z takes back.
+fn replace_text_undoable(s: &mut EditorState, text: &str, window: &mut Window, cx: &mut Context<EditorState>) {
+    keeping_place(s, text, window, cx, |s, window, cx| {
+        let old = s.text().to_string();
+        let (range, new) = changed_span(&old, text);
+        let range = s.text().offset_to_offset_utf16(range.start)..s.text().offset_to_offset_utf16(range.end);
+        EntityInputHandler::replace_text_in_range(s, Some(range), new, window, cx);
+    });
+}
+
+fn keeping_place(
+    s: &mut EditorState,
+    text: &str,
+    window: &mut Window,
+    cx: &mut Context<EditorState>,
+    replace: impl FnOnce(&mut EditorState, &mut Window, &mut Context<EditorState>),
+) {
     let (at, y) = (s.cursor_position(), s.scroll_y_f64());
     let from = at.line as usize;
     let (line, col) = moved_caret(&s.text().to_string(), text, (from, at.character as usize));
-    s.set_value(text.to_owned(), window, cx);
+    replace(s, window, cx);
     let caret = s.text().position_to_offset(&Position::new(line as u32, col as u32));
     s.set_selected_range(caret..caret, cx);
     let lh = s.line_height().map_or(0., |h| f64::from(f32::from(h)));

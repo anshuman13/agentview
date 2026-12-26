@@ -6,6 +6,7 @@ pub mod frames;
 pub mod history;
 pub mod instance;
 pub mod link;
+pub mod menubar;
 mod quick;
 mod repeat;
 mod root;
@@ -34,7 +35,7 @@ use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board, BuildProject};
-use crate::hub::home::{self, Go, Home, OpenMeeting, OpenTask, Ticked};
+use crate::hub::home::{self, Go, GoThrough, Home, OpenMeeting, OpenTask, Said, Ticked};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::memory::{self, Memory, OpenSession};
@@ -63,7 +64,7 @@ use crate::sidebar::{
     self, AllChats, ClickedAgain, ListClicked, ListPage, OpenSelected, PAGES, Page, RowState, Sidebar, Started,
 };
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
-use crate::store::{Changed, Drafts, LookAtPage, ShowFile, ShowRange, Store};
+use crate::store::{Changed, Drafts, LookAtPage, ShowFile, ShowRange, Store, UNDO};
 use crate::theme::{Colors, Theme, keys, kit, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::editor::Placed;
@@ -148,6 +149,7 @@ pub struct Shell {
     palette: Entity<Palette>,
     // What the palette added, until another page shows.
     note: Note,
+    note_leaves: Task<()>,
     page: Page,
     // The transcript is drawn, as `wake` was told.
     chat_shows: bool,
@@ -210,7 +212,7 @@ fn menus() -> [Menu; 2] {
 }
 
 // Opens the window and wires the raise requests, the quick entry key and the bridge to it.
-pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &mut App) {
+pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<link::Target>>, cx: &mut App) {
     init(cx);
     wake::init(cx);
     sidebar::init(cx);
@@ -242,6 +244,9 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
     cx.set_global(Unsaved::open(&dir));
     let back = restart::take(&dir);
     let show = !system::hidden() && !back.as_ref().is_some_and(|b| b.quiet);
+    if back.is_none() {
+        menubar::start();
+    }
     if let Some(back) = &back {
         cx.set_global(back.clone());
     }
@@ -292,8 +297,15 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         cx.update(|cx| {
             cx.on_app_quit(move |cx| {
                 let shell = typed.read(cx).shell.clone();
-                shell.update(cx, |s, cx| s.save_typed(cx));
-                async {}
+                let held = shell.update(cx, |s, cx| {
+                    s.save_typed(cx);
+                    s.send_held(cx)
+                });
+                async move {
+                    for answer in held {
+                        answer.await;
+                    }
+                }
             })
             .detach();
         });
@@ -314,13 +326,19 @@ pub fn run(dir: PathBuf, raises: async_channel::Receiver<Option<String>>, cx: &m
         // Links that arrive before the window is open wait in the channel.
         let linked = root.clone();
         cx.spawn(async move |cx| {
-            while let Ok(chat) = raises.recv().await {
+            while let Ok(asked) = raises.recv().await {
                 cx.update(|cx| {
                     raise(false, cx);
-                    if let Some(id) = chat {
-                        let sidebar = linked.read(cx).shell.read(cx).sidebar.clone();
-                        sidebar.update(cx, |b, cx| b.open_chat(&id, cx));
-                    }
+                    let sidebar = linked.read(cx).shell.read(cx).sidebar.clone();
+                    sidebar.update(cx, |b, cx| match asked {
+                        Some(link::Target::Chat(id)) => b.open_chat(&id, cx),
+                        Some(link::Target::Home) => {
+                            // One of Home's pages may be open.
+                            cx.emit(ClickedAgain);
+                            b.open_page(Page::Home, cx);
+                        }
+                        None => {}
+                    });
                 });
             }
         })
@@ -372,14 +390,14 @@ impl Shell {
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let setup = transcript.read(cx).setup.clone();
         let summary = cx.new(|cx| Summary::new(hub.clone(), cx));
-        let lists = (needs.clone(), setup.clone(), summary.clone());
-        let home = cx.new(|cx| Home::new(hub.clone(), lists, dir.clone(), cx));
+        let (from, lists) = ((hub.clone(), store.clone()), (needs.clone(), setup.clone()));
+        let home = cx.new(|cx| Home::new(from, lists, &dir, window, cx));
         transcript.update(cx, |t, cx| t.follow_memory(hub.clone(), cx));
         let recent = cx.new(|_| Recents::open(&dir));
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
         let meetings = cx.new(|cx| Meetings::new(hub.clone(), &dir, window, cx));
         let wiki = cx.new(|cx| Wiki::new(hub.clone(), window, cx));
-        let memory = cx.new(|cx| Memory::new(hub.clone(), window, cx));
+        let memory = cx.new(|cx| Memory::new(hub.clone(), home.clone(), window, cx));
         let board = cx.new(|cx| Board::new(hub.clone(), &store, &dir, window, cx));
         let jobs = cx.new(|cx| Jobs::new(hub.clone(), window, cx));
         let hub_search = cx.new(|cx| HubSearch::new(hub.clone(), recent, window, cx));
@@ -387,13 +405,9 @@ impl Shell {
         let travel = cx.new(|cx| Travel::new(store.read(cx).api(), window, cx));
         let deploy = cx.new(|cx| Deploy::new(store.read(cx).api(), store.clone(), window, cx));
         let pulls = cx.new(|cx| Pulls::new(store.read(cx).api(), store.clone(), cx));
-        let memory_nav = cx.new(|cx| memory::Nav::new(memory.clone(), cx));
         let board_nav = cx.new(|cx| board::Nav::new(board.clone(), cx));
         let pulls_nav = cx.new(|cx| pulls::Nav::new(pulls.clone(), cx));
-        sidebar.update(cx, |s, _| {
-            s.pulls = Some(pulls_nav.into());
-            s.memory = Some(memory_nav.into());
-        });
+        sidebar.update(cx, |s, _| s.pulls = Some(pulls_nav.into()));
         let mcp = cx.new(|cx| McpPage::new(store.read(cx).api(), store.clone(), window, cx));
         let usage = cx.new(|cx| UsagePage::new(store.read(cx).api(), cx));
         let settings = cx.new(|cx| Settings::new(store.read(cx).api(), setup.clone(), dir.clone(), window, cx));
@@ -493,12 +507,24 @@ impl Shell {
             }),
             cx.subscribe(&update, |s, _, ask: &Restart, cx| s.restart(ask.quiet, cx)),
             cx.subscribe_in(&home, window, |s, _, open: &OpenMeeting, window, cx| {
-                s.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
-                let view = meetings::View::Meeting(open.0.clone());
-                s.meetings.update(cx, |m, cx| {
-                    m.visiting = true;
-                    m.go(view, window, cx);
-                });
+                s.visit_meeting(open, window, cx)
+            }),
+            cx.subscribe_in(&tasks, window, |s, _, open: &OpenMeeting, window, cx| {
+                s.visit_meeting(open, window, cx)
+            }),
+            cx.subscribe(&tasks, |s, _, open: &OpenSession, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_saved(&open.0, cx));
+            }),
+            // The task stays, with the chat that works on it beside it.
+            cx.subscribe_in(&tasks, window, |s, _, ask: &AskChat, window, cx| {
+                let sent = s
+                    .store
+                    .update(cx, |s, cx| s.ask(ask.text.clone(), &ask.profile, None, cx));
+                cx.spawn_in(window, async move |this, cx| {
+                    let sent = sent.await;
+                    let _ = this.update(cx, |s, cx| s.tasks.update(cx, |t, cx| t.asked(sent, cx)));
+                })
+                .detach();
             }),
             cx.subscribe_in(&meetings, window, |s, _, _: &meetings::StepBack, window, cx| {
                 if s.trail.has(true) {
@@ -517,12 +543,35 @@ impl Shell {
                 if s.page.has_board() {
                     s.board.update(cx, |b, cx| b.to_top(window, cx));
                 }
+                if s.page == Page::Home {
+                    s.home.update(cx, |h, cx| h.to_top(window, cx));
+                }
+                if s.page == Page::Tasks {
+                    s.tasks.update(cx, |t, cx| t.to_top(window, cx));
+                }
                 if s.page == Page::Sketches {
                     s.sketches.update(cx, |k, cx| k.close(window, cx));
                 }
             }),
+            cx.observe(&home, |s, home, cx| {
+                let on = home.read(cx).from_tasks;
+                s.sidebar.update(cx, |b, cx| b.mark_tasks(on, cx));
+            }),
+            cx.subscribe_in(&home, window, |s, _, _: &GoThrough, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
+                s.tasks.update(cx, |t, cx| t.show_old(window, cx));
+            }),
+            cx.subscribe_in(&tasks, window, |s, _, _: &tasks::AllOfToday, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Home, cx));
+                s.home.update(cx, |h, cx| h.show_today(window, cx));
+            }),
             cx.subscribe(&home, |s, _, ticked: &Ticked, cx| {
                 s.note.say(ticked.0.said.clone(), ticked.0.changes.clone());
+                cx.notify();
+            }),
+            cx.subscribe(&home, |s, _, said: &Said, cx| {
+                s.note.say_back(said.text.clone(), said.back.clone());
+                s.close_note_later(cx);
                 cx.notify();
             }),
             cx.subscribe_in(&home, window, |s, _, open: &OpenTask, window, cx| {
@@ -539,6 +588,9 @@ impl Shell {
                 });
             }),
             cx.subscribe_in(&wiki, window, |s, _, open: &OpenMemory, window, cx| {
+                s.open_memory(&open.0, window, cx);
+            }),
+            cx.subscribe_in(&transcript, window, |s, _, open: &OpenMemory, window, cx| {
                 s.open_memory(&open.0, window, cx);
             }),
             cx.subscribe(&wiki, |s, _, open: &OpenSession, cx| {
@@ -560,6 +612,10 @@ impl Shell {
                 s.ask_chat(ask, window, cx, |s, sent, window, cx| {
                     s.ask.update(cx, |p, cx| p.asked(sent, window, cx));
                 });
+            }),
+            cx.subscribe_in(&ask, window, |s, _, open: &OpenTask, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Tasks, cx));
+                s.tasks.update(cx, |t, cx| t.open(&open.0, window, cx));
             }),
             cx.subscribe_in(&finance, window, |s, _, ask: &AskChat, window, cx| {
                 s.ask_chat(ask, window, cx, |s, sent, window, cx| {
@@ -682,6 +738,7 @@ impl Shell {
             all_chats,
             palette,
             note: Note::default(),
+            note_leaves: Task::ready(()),
             page: Page::Chat,
             chat_shows: false,
             design_shows: (false, false),
@@ -698,6 +755,11 @@ impl Shell {
             edge: None,
             _subs: subs,
         }
+    }
+
+    // The answers that still wait for their Undo go out now.
+    fn send_held(&mut self, cx: &mut Context<Self>) -> Vec<Task<()>> {
+        self.store.update(cx, |s, cx| s.deliver_all(None, cx))
     }
 
     // Fields save when they lose the focus, which a quit or another Mac does not wait for.
@@ -756,10 +818,17 @@ impl Shell {
             (s.page, s.panel())
         };
         wake::showing(page, panel, cx);
-        if std::mem::replace(&mut self.page, page) == page {
+        let left = std::mem::replace(&mut self.page, page);
+        if left == page {
             return;
         }
+        if left == Page::Home {
+            self.home.update(cx, |h, cx| h.left(cx));
+        }
         self.note.clear();
+        if left == Page::Tasks && self.tasks.update(cx, |t, cx| t.leave_add(cx)) {
+            self.note.say_kept();
+        }
         // The mic button goes off the screen with the chat, so the microphone closes.
         if !self.chat_in_view(window, cx) {
             let composer = self.transcript.read(cx).composer.clone();
@@ -799,7 +868,7 @@ impl Shell {
             self.tasks.read(cx).takes_keys(cx).focus(window, cx);
         }
         if page == Page::Meetings {
-            self.meetings.read(cx).focus.clone().focus(window, cx);
+            self.meetings.read(cx).takes_keys(cx).focus(window, cx);
         }
         if page == Page::Wiki {
             self.wiki.read(cx).focus.clone().focus(window, cx);
@@ -885,6 +954,16 @@ impl Shell {
         cx.notify();
     }
 
+    // A meeting opened from another page, which Back returns to.
+    fn visit_meeting(&mut self, open: &OpenMeeting, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |b, cx| b.open_page(Page::Meetings, cx));
+        let view = meetings::View::Meeting(open.0.clone());
+        self.meetings.update(cx, |m, cx| {
+            m.visiting = true;
+            m.go(view, window, cx);
+        });
+    }
+
     // Starts an Ask chat and shows it once the server has the question. `done` tells the page it came from, which stays
     // when that failed.
     fn ask_chat(
@@ -914,7 +993,7 @@ impl Shell {
         self.memory.update(cx, |m, cx| m.open(k, window, cx));
     }
 
-    // A Search hit opens its page: a task's sheet, a meeting, a Library page or a routine.
+    // A Search hit opens its page: a task, a meeting, a Library page or a routine.
     fn open_hit(&mut self, open: &search::Open, window: &mut Window, cx: &mut Context<Self>) {
         let k = format!("{}:{}", open.profile, open.id);
         let find = |table: &str, cx: &App| {
@@ -1054,12 +1133,10 @@ impl Shell {
                 "settings" => self.open_settings(&OpenSettings, window, cx),
                 "newChat" => self.new_chat(&NewChat, window, cx),
                 "nextChat" => self.next_chat(&NextChat, window, cx),
-                "addTask" => {
-                    self.sidebar.update(cx, |s, cx| s.open_page(Page::Tasks, cx));
-                    // After the page took the focus.
-                    cx.defer_in(window, |s, window, cx| {
-                        s.tasks.update(cx, |t, cx| t.open_add(window, cx))
-                    });
+                "addTask" => self.open_add(window, cx),
+                "told" => {
+                    self.sidebar.update(cx, |s, cx| s.open_page(Page::Home, cx));
+                    self.home.update(cx, |h, cx| h.show_told(window, cx));
                 }
                 "back" => _ = self.travel(true, window, cx),
                 "forward" => _ = self.travel(false, window, cx),
@@ -1068,9 +1145,17 @@ impl Shell {
         }
     }
 
+    fn open_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Tasks, cx));
+        // After the page took the focus.
+        cx.defer_in(window, |s, window, cx| {
+            s.tasks.update(cx, |t, cx| t.open_add(window, cx))
+        });
+    }
+
     // Adds a task and stays on the page, which gets the line with its Undo.
     fn add_task(&mut self, typed: &str, cx: &mut Context<Self>) {
-        let deed = self.tasks.read(cx).new_task(typed);
+        let deed = self.tasks.read(cx).new_task(typed, cx);
         if self.page == Page::Tasks {
             return self.tasks.update(cx, |t, cx| t.run(deed, cx));
         }
@@ -1079,15 +1164,32 @@ impl Shell {
         cx.notify();
     }
 
-    fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
-        self.note.close(undo, &self.hub, cx);
+    // `yes` is a press on Undo or Go on.
+    fn close_note(&mut self, yes: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.note.close(yes, &self.hub, cx) {
+            self.open_add(window, cx);
+        }
         cx.notify();
     }
 
+    // An answer or a reply that went out has nothing to undo any more.
+    fn close_note_later(&mut self, cx: &mut Context<Self>) {
+        let text = self.note.text.clone();
+        self.note_leaves = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(UNDO).await;
+            let _ = this.update(cx, |s, cx| {
+                if s.note.text == text {
+                    s.note.clear();
+                    cx.notify();
+                }
+            });
+        });
+    }
+
     // Does what the Undo on screen does, the window's own before the page's.
-    fn undo_last(&mut self, _: &UndoLast, _: &mut Window, cx: &mut Context<Self>) {
+    fn undo_last(&mut self, _: &UndoLast, window: &mut Window, cx: &mut Context<Self>) {
         if self.note.can_undo() {
-            return self.close_note(true, cx);
+            return self.close_note(true, window, cx);
         }
         match self.page {
             Page::Tasks => self.tasks.update(cx, |p, cx| p.undo_last(cx)),
@@ -1177,9 +1279,12 @@ impl Shell {
             window.defer(cx, move |window, cx| page.dispatch_action(find.as_ref(), window, cx));
             return true;
         }
+        if self.page == Page::Memory {
+            self.memory.update(cx, |m, cx| m.find(window, cx));
+            return true;
+        }
         let field = match self.page {
             Page::Wiki => self.wiki.read(cx).search.clone(),
-            Page::Memory => self.memory.read(cx).search.clone(),
             Page::HubSearch => self.hub_search.read(cx).field.clone(),
             Page::Finance => self.finance.read(cx).search_field(),
             Page::Mcp => self.mcp.read(cx).query.clone(),
@@ -1197,7 +1302,7 @@ impl Shell {
         let focus = match self.page {
             Page::Home => &self.home.read(cx).focus,
             Page::Tasks => return Some(self.tasks.read(cx).takes_keys(cx)),
-            Page::Meetings => &self.meetings.read(cx).focus,
+            Page::Meetings => return Some(self.meetings.read(cx).takes_keys(cx)),
             Page::Wiki => &self.wiki.read(cx).focus,
             Page::Memory => return Some(self.memory.read(cx).takes_keys(cx)),
             Page::Board | Page::Projects => &self.board.read(cx).focus,
@@ -1531,6 +1636,7 @@ impl Shell {
         state["setup"] = self.transcript.read(cx).setup.read(cx).bridge_state();
         state["above"] = self.transcript.read(cx).above_state(cx);
         state["learned"] = self.transcript.read(cx).learned_state(cx);
+        state["used"] = self.transcript.read(cx).used_state(cx);
         state["design"] = self.design.read(cx).bridge_state(cx);
         state["summary"] = self.summary.read(cx).bridge_state(cx);
         state["sketches"] = self.sketches.read(cx).bridge_state(cx);
@@ -1904,11 +2010,13 @@ impl Shell {
     fn unsynced_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
         let why = self.unsynced.as_ref()?;
         let what = match self.page {
-            Page::Home => "your day",
+            // These say it themselves.
+            Page::Home | Page::Memory => return None,
+            // The line under a task that was added meanwhile says it.
+            Page::Tasks if self.hub.read(cx).holds_new() => return None,
             Page::Tasks => "the tasks",
             Page::Meetings => "the meetings",
             Page::Wiki => "the Library",
-            Page::Memory => "the memories",
             Page::Board => "the board",
             Page::Projects => "the projects",
             Page::Jobs => "the routines",
@@ -2048,7 +2156,7 @@ impl Render for Shell {
         } else {
             switcher.read(cx).open.then(|| switcher.into_any_element())
         };
-        let close = cx.listener(|s, undo: &bool, _, cx| s.close_note(*undo, cx));
+        let close = cx.listener(|s, yes: &bool, window, cx| s.close_note(*yes, window, cx));
         let note = self.note.el("shell-note", close, &c);
         let overlay = shown.map(|over| {
             div()

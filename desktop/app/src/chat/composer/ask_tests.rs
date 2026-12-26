@@ -3,7 +3,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use gpui_kit::{
-    AppContext, Bounds, Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance, point, px, size,
+    AppContext, Bounds, Entity, Modifiers, Pixels, Point, TestAppContext, VisualTestContext, WindowAppearance, point,
+    px, size,
 };
 use serde_json::{Value, json};
 
@@ -12,7 +13,7 @@ use crate::chat::Transcript;
 use crate::net::{Api, StreamEvent};
 use crate::protocol::{ClientMessage, parse_message};
 use crate::shell::wake;
-use crate::store::{Drafts, Store};
+use crate::store::{Drafts, Go, Store};
 use crate::theme::{Theme, tokens};
 
 // A port nothing listens on.
@@ -65,17 +66,37 @@ impl Page<'_> {
     }
 
     pub fn say(&mut self, msg: &Value) {
-        let msg = parse_message(&msg.to_string()).expect("message");
-        self.store
-            .update(self.cx, |s, cx| s.take(StreamEvent::Message(Box::new(msg)), cx));
+        self.hear(msg);
         self.cx.executor().advance_clock(Duration::from_secs(1));
         self.cx.run_until_parked();
     }
 
+    // The same without the time that passes after it.
+    fn hear(&mut self, msg: &Value) {
+        let msg = parse_message(&msg.to_string()).expect("message");
+        self.store
+            .update(self.cx, |s, cx| s.take(StreamEvent::Message(Box::new(msg)), cx));
+        self.cx.run_until_parked();
+    }
+
     pub fn show(&mut self, id: &str, pending: &Value) {
+        self.say(&Self::state(id, pending));
+    }
+
+    fn state(id: &str, pending: &Value) -> Value {
         let session = json!({ "id": id, "sessionId": format!("s-{id}"), "cwd": "/w" });
         let state = json!({ "session": session, "status": "", "events": [], "pending": pending });
-        self.say(&json!({ "type": "init", "state": state }));
+        json!({ "type": "init", "state": state })
+    }
+
+    fn click_at(&mut self, at: Point<Pixels>) {
+        self.cx.simulate_click(at, Modifiers::default());
+        self.cx.run_until_parked();
+    }
+
+    fn wait(&mut self, ms: u64) {
+        self.cx.executor().advance_clock(Duration::from_millis(ms));
+        self.cx.run_until_parked();
     }
 
     fn card(&mut self) -> Entity<AskCard> {
@@ -95,17 +116,21 @@ impl Page<'_> {
 
     fn click(&mut self, button: &'static str) {
         // A card takes no click at first.
-        std::thread::sleep(Duration::from_millis(550));
+        self.wait(550);
         let at = self.cx.debug_bounds(button).expect(button).center();
-        self.cx.simulate_click(at, Modifiers::default());
-        self.cx.run_until_parked();
+        self.click_at(at);
     }
 
     // A click on a link of the card, which it takes at once.
     pub fn follow(&mut self, link: &'static str) {
         let at = self.cx.debug_bounds(link).expect(link).center();
-        self.cx.simulate_click(at, Modifiers::default());
-        self.cx.run_until_parked();
+        self.click_at(at);
+    }
+
+    // What went out once every Undo is over.
+    fn went(&mut self) -> Vec<ClientMessage> {
+        self.wait(6000);
+        self.sent()
     }
 
     pub fn sent(&mut self) -> Vec<ClientMessage> {
@@ -168,7 +193,7 @@ fn the_second_question_is_answered_after_the_app_was_closed(cx: &mut TestAppCont
     page.click("ask-B");
     page.click("ask-go");
     assert_eq!(page.card().read_with(page.cx, |c, _| c.filled().0), 1);
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
     // As the shell does on a quit.
     page.drafts.update(page.cx, |d, _| d.write());
     drop(page);
@@ -182,7 +207,7 @@ fn the_second_question_is_answered_after_the_app_was_closed(cx: &mut TestAppCont
     page.click("ask-go");
     page.click("ask-A");
     page.click("ask-go");
-    let sent = page.sent();
+    let sent = page.went();
     assert_eq!(
         serde_json::to_value(&sent[0]).unwrap(),
         json!({ "type": "answer", "id": "q1", "answers": { "One?": "B", "Two?": "A" } })
@@ -201,20 +226,21 @@ fn a_double_click_answers_one_of_six_requests(cx: &mut TestAppContext) {
         let at = page.cx.debug_bounds("ask-Allow").expect("Allow").center();
         page.cx.simulate_click(at, Modifiers::default());
     };
+    // What was answered stands over the one that asks.
     let behind = |page: &mut Page| {
         let cards = page.chat.read_with(page.cx, |t, _| t.cards());
-        assert_eq!(cards.len(), 1);
-        cards[0].read_with(page.cx, |c, _| c.behind())
+        let open = page.chat.read_with(page.cx, |t, cx| t.asks.open(cx)).expect("a card");
+        (cards.len(), open.read_with(page.cx, |c, _| c.behind()))
     };
     page.show("c1", &(1..=6).map(command).collect());
-    assert_eq!(behind(&mut page), 5);
-    std::thread::sleep(Duration::from_millis(550));
+    assert_eq!(behind(&mut page), (1, 5));
+    page.wait(550);
     click(&mut page);
-    page.show("c1", &(2..=6).map(command).collect());
-    assert_eq!(behind(&mut page), 4);
+    page.cx.run_until_parked();
+    assert_eq!(behind(&mut page), (2, 4));
     click(&mut page);
     let ids: Vec<_> = page
-        .sent()
+        .went()
         .into_iter()
         .map(|m| serde_json::to_value(m).unwrap()["id"].clone())
         .collect();
@@ -225,16 +251,18 @@ fn a_double_click_answers_one_of_six_requests(cx: &mut TestAppContext) {
 fn one_click_denies_and_the_box_asks_why(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     page.show("c1", &json!([plan("p1"), plan("p2")]));
-    std::thread::sleep(Duration::from_millis(550));
+    page.wait(550);
     page.chat.update(page.cx, |t, cx| t.refuse(cx));
-    let msg = |m: &ClientMessage| serde_json::to_value(m).unwrap();
-    assert_eq!(
-        page.sent().iter().map(msg).collect::<Vec<_>>(),
-        [json!({ "type": "permission", "id": "p1", "allow": false })]
-    );
     let denied = |page: &mut Page| page.store.read_with(page.cx, |s, _| s.denied().map(<[String]>::to_vec));
     assert_eq!(denied(&mut page), Some(vec!["p1".to_owned(), "p2".to_owned()]));
-    // The next message is the reason, so the box asks no more.
+    // An Undo takes the question back too.
+    page.chat.update(page.cx, |t, cx| t.undo_last(cx));
+    page.cx.run_until_parked();
+    assert_eq!(denied(&mut page), None);
+    page.wait(550);
+    page.chat.update(page.cx, |t, cx| t.refuse(cx));
+    assert_eq!(denied(&mut page), Some(vec!["p1".to_owned(), "p2".to_owned()]));
+    // The next message is the reason, so the box asks no more. The answer goes before it.
     let text = "Use the package we have";
     page.store.update(page.cx, |s, cx| {
         let msg = ClientMessage::Queue {
@@ -244,6 +272,10 @@ fn one_click_denies_and_the_box_asks_why(cx: &mut TestAppContext) {
         s.say("m1", text, msg, cx).detach();
     });
     assert_eq!(denied(&mut page), None);
+    assert_eq!(
+        serde_json::to_value(&page.sent()[0]).unwrap(),
+        json!({ "type": "permission", "id": "p1", "allow": false })
+    );
 }
 
 #[gpui_kit::test]
@@ -283,9 +315,10 @@ fn the_last_answer_leads_to_the_next_chat_that_waits(cx: &mut TestAppContext) {
     };
     page.show("c1", &json!([plan("p1")]));
     page.say(&live(1, 1));
-    std::thread::sleep(Duration::from_millis(550));
+    page.wait(550);
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
     assert_eq!(next(&mut page), Value::Null);
+    assert_eq!(page.went().len(), 1);
     page.show("c1", &json!([]));
     page.say(&live(0, 1));
     assert_eq!(next(&mut page), "Gift cards");
@@ -302,9 +335,9 @@ fn a_permission_of_another_chat_takes_no_keys(cx: &mut TestAppContext) {
     let gone = card.downgrade();
     drop(card);
     page.show("c2", &json!([]));
-    std::thread::sleep(Duration::from_millis(550));
+    page.wait(550);
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
     assert!(gone.upgrade().is_none());
 }
 
@@ -321,9 +354,9 @@ fn a_childs_delete_is_opened_and_not_allowed(cx: &mut TestAppContext) {
     assert!(page.cx.debug_bounds("ask-Allow").is_none());
     assert!(page.cx.debug_bounds("ask-Open").is_some());
     let card = page.child().unwrap();
-    std::thread::sleep(Duration::from_millis(550));
+    page.wait(550);
     card.update(page.cx, |c, cx| c.allow(false, cx));
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
 }
 
 #[gpui_kit::test]
@@ -379,7 +412,7 @@ fn a_request_you_put_off_keeps_its_half_answer_and_asks_again_here(cx: &mut Test
     page.say(&json!({ "type": "pending", "request": questions("q1") }));
     let (_, replies) = page.card().read_with(page.cx, |c, _| c.filled());
     assert_eq!(replies[0].picked, ["B"]);
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
 }
 
 // A command of 80 lines, which is more than the card has room for.
@@ -400,11 +433,11 @@ fn a_command_that_deletes_is_allowed_after_its_end(cx: &mut TestAppContext) {
     page.click("ask-Allow");
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
     page.chat.update(page.cx, |t, cx| t.allow(true, cx));
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
     // The first click shows all of it, but not yet its end.
     page.follow("ask-all");
     page.click("ask-Allow");
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
     for _ in 0..20 {
         if page.cx.debug_bounds("ask-all").is_none() {
             break;
@@ -412,11 +445,11 @@ fn a_command_that_deletes_is_allowed_after_its_end(cx: &mut TestAppContext) {
         page.follow("ask-all");
     }
     // There is no key for it, also not at the end.
-    std::thread::sleep(Duration::from_millis(550));
+    page.wait(550);
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
     page.click("ask-Allow");
-    let sent = serde_json::to_value(&page.sent()[0]).unwrap();
+    let sent = serde_json::to_value(&page.went()[0]).unwrap();
     assert_eq!(
         sent,
         json!({ "type": "permission", "id": "p1", "allow": true, "read": true })
@@ -449,7 +482,7 @@ fn one_click_allows_a_folded_command_that_can_be_undone(cx: &mut TestAppContext)
     page.show("c1", &json!([long_command("echo done")]));
     assert!(page.cx.debug_bounds("ask-all").is_some());
     page.click("ask-Allow");
-    assert_eq!(page.sent().len(), 1);
+    assert_eq!(page.went().len(), 1);
 }
 
 #[gpui_kit::test]
@@ -465,12 +498,12 @@ fn a_long_change_is_read_to_its_end_on_its_page(cx: &mut TestAppContext) {
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
     page.click("read-back");
     assert!(page.cx.debug_bounds("ask-Read").is_some());
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
 
     page.click("ask-Read");
     page.click("read-end");
     page.click("read-allow");
-    let sent = serde_json::to_value(&page.sent()[0]).unwrap();
+    let sent = serde_json::to_value(&page.went()[0]).unwrap();
     assert_eq!(sent, json!({ "type": "permission", "id": "p1", "allow": true }));
 }
 
@@ -483,9 +516,9 @@ fn a_change_that_cant_be_read_has_no_allow(cx: &mut TestAppContext) {
     page.click("ask-Read");
     assert!(page.cx.debug_bounds("read-retry").is_some());
     page.chat.update(page.cx, |t, cx| t.allow(false, cx));
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
     page.click("read-deny");
-    assert_eq!(page.sent().len(), 1);
+    assert_eq!(page.went().len(), 1);
 }
 
 #[gpui_kit::test]
@@ -506,10 +539,10 @@ fn comments_on_a_plan_that_were_not_sent_are_kept(cx: &mut TestAppContext) {
     page.show("c1", &json!([long]));
     let (_, replies) = page.card().read_with(page.cx, |c, _| c.filled());
     assert_eq!(replies[1].typed, "Only on the site");
-    assert_eq!(page.sent(), []);
+    assert_eq!(page.went(), []);
     page.click("ask-Read");
     page.click("read-send");
-    let sent = serde_json::to_value(&page.sent()[0]).unwrap();
+    let sent = serde_json::to_value(&page.went()[0]).unwrap();
     let note = "Comments on the plan:\n\n> 2. Step 2\nOnly on the site";
     assert_eq!(
         sent,
@@ -525,7 +558,7 @@ fn a_click_on_the_words_of_a_plan_gives_its_comment_the_keys(cx: &mut TestAppCon
     long["input"]["plan"] = json!(steps.join("\n\n"));
     page.show("c1", &json!([long]));
     page.click("ask-Read");
-    std::thread::sleep(Duration::from_millis(550));
+    page.wait(550);
     // On the words, which can be selected, and not beside them.
     let part = page.cx.debug_bounds("read-part-1").unwrap();
     let words = point(part.left() + px(30.), part.center().y);
@@ -568,7 +601,7 @@ fn a_plan_starts_the_way_that_is_chosen(cx: &mut TestAppContext) {
             page.click(pick);
         }
         page.click("ask-Start");
-        serde_json::to_value(page.sent().last().unwrap()).unwrap()["changes"].clone()
+        serde_json::to_value(page.went().last().unwrap()).unwrap()["changes"].clone()
     };
     assert_eq!(start("p1", false, &[], &mut page), json!(false));
     assert_eq!(start("p2", true, &[], &mut page), json!(true));
@@ -601,4 +634,83 @@ fn the_row_under_the_message_fits_beside_a_page(cx: &mut TestAppContext) {
     // The short name, as wide as where there is room for it.
     assert!(whole < long / 2., "{whole:?} {long:?}");
     assert_eq!(mode, whole);
+}
+
+#[gpui_kit::test]
+fn a_second_press_does_not_answer_the_next_request(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let both = json!([plan("p1"), plan("p2"), plan("p3")]);
+    page.show("c1", &both);
+    let allowed = |page: &mut Page| -> Vec<&str> {
+        let held = |id: &&str| page.store.read_with(page.cx, |s, _| s.held(id).is_some());
+        ["p1", "p2", "p3"].into_iter().filter(held).collect()
+    };
+    // The next one comes up where it stood.
+    let at = page.cx.debug_bounds("ask-Start").expect("button").center();
+    page.click_at(at);
+    assert_eq!(allowed(&mut page), ["p1"]);
+    page.hear(&Page::state("c1", &json!([plan("p2"), plan("p3")])));
+    // The store tells it a moment later.
+    page.cx.executor().advance_clock(Duration::from_millis(100));
+    page.cx.run_until_parked();
+    // By a click and by the key.
+    let at = page.cx.debug_bounds("ask-Start").expect("button").center();
+    page.click_at(at);
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    assert_eq!(allowed(&mut page), ["p1"]);
+    page.cx.executor().advance_clock(Duration::from_secs(1));
+    page.cx.run_until_parked();
+    page.click_at(at);
+    assert_eq!(allowed(&mut page), ["p1", "p2"]);
+}
+
+#[gpui_kit::test]
+fn an_answer_goes_out_once_its_undo_is_over(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let wait = |page: &mut Page, secs: u64| {
+        page.cx.executor().advance_clock(Duration::from_secs(secs));
+        page.cx.run_until_parked();
+    };
+    page.show("c1", &json!([plan("p1")]));
+    wait(&mut page, 1);
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    page.cx.run_until_parked();
+    wait(&mut page, 1);
+    // The keys do nothing on what is answered, and Undo brings the card back.
+    page.chat.update(page.cx, |t, cx| t.allow(false, cx));
+    let undo = page.cx.debug_bounds("answer-undo").expect("undo").center();
+    page.click_at(undo);
+    wait(&mut page, 10);
+    assert_eq!(page.sent(), []);
+    let at = page.cx.debug_bounds("ask-Start").expect("button").center();
+    page.click_at(at);
+    wait(&mut page, 4);
+    assert_eq!(page.sent(), []);
+    wait(&mut page, 1);
+    let sent = page.sent();
+    assert!(
+        matches!(&sent[..], [ClientMessage::Permission { allow: true, .. }]),
+        "{sent:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn what_follows_an_answer_waits_for_it(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let tell = |page: &mut Page, id: &str, then: ClientMessage| {
+        page.store.update(page.cx, |s, cx| {
+            let go = Go::Chat(ClientMessage::Answer {
+                id: id.into(),
+                answers: [].into(),
+            });
+            s.hold(id, "c1".into(), String::new(), go, cx);
+            s.tell_chat("c1".into(), then, cx).detach();
+        });
+        page.cx.executor().advance_clock(Duration::from_secs(10));
+        page.sent().len()
+    };
+    assert_eq!(tell(&mut page, "p1", ClientMessage::SendNow { id: "m".into() }), 2);
+    assert!(matches!(page.sent()[0], ClientMessage::Answer { .. }));
+    // A chat you stop gets no answer.
+    assert_eq!(tell(&mut page, "p2", ClientMessage::Interrupt), 3);
 }

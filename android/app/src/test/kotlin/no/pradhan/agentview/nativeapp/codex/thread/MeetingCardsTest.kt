@@ -75,9 +75,9 @@ class MeetingCardsTest {
         frontOf(CardRows(emptyList(), items, meetings), profile, now, said = said)
 
     private fun before(items: List<Row>, meetings: List<Row>) =
-        (front(items, meetings).card as Card.Meeting).before.map { it.text }
+        (front(items, meetings) as Card.Meeting).before.map { it.text }
 
-    private fun after(vararg items: Row, m: Row = over) = front(items.toList(), listOf(m)).card as? Card.After
+    private fun after(vararg items: Row, m: Row = over) = front(items.toList(), listOf(m)) as? Card.After
     private fun labels(card: Card) = buttonsOf(card, false).map { it.label }
 
     @Test fun theMeetingCardHasTheLastDecisionAndWhatYouOwe() {
@@ -94,8 +94,8 @@ class MeetingCardsTest {
     @Test fun nothingIsSaidWhileTheMeetingIsOn() {
         val times = mapOf("starts_at" to toJson(now - MINUTE_MS), "ends_at" to toJson(now + HOUR_MS))
         val on = over.copy(f = over.f + times)
-        assertNull(front(emptyList(), listOf(on)).card)
-        assertNull(front(emptyList(), listOf(on, last)).card)
+        assertNull(front(emptyList(), listOf(on)))
+        assertNull(front(emptyList(), listOf(on, last)))
     }
 
     @Test fun aMeetingIsSaidWhenItsSummaryIsReady() {
@@ -107,14 +107,14 @@ class MeetingCardsTest {
         assertNull(after(book, m = over.copy(f = over.f - "summary")))
         assertNull(after(m = over.copy(f = over.f - "decisions")))
         assertNull(after(m = over.copy(times = mapOf("summary" to now - DAY_MS))))
-        assertNull(front(listOf(book), listOf(over), profile = PERSONAL).card)
+        assertNull(front(listOf(book), listOf(over), profile = PERSONAL))
     }
 
     @Test fun theButtonsFollowHowManyThereAreToAdd() {
         val taken = action("taken", "Order badges", "status" to "open")
         assertEquals(listOf("Choose", "Add all"), labels(after(book, tell, action("third", "Call Ada"))!!))
         assertEquals(listOf("Not mine", "Add"), labels(after(book, taken)!!))
-        assertEquals("2 actions for you", cardWords(after(book, taken)!!, now, false) { null }.title)
+        assertEquals("2 actions for you", cardWords(after(book, taken)!!, now, false) { null }?.title)
         assertEquals("Already in your tasks", actionStep(taken, now).line)
         assertEquals(listOf("OK"), labels(after()!!))
         assertEquals(listOf(Press.Cancel, Press.AddNone), afterButtons(2, emptySet()))
@@ -123,11 +123,10 @@ class MeetingCardsTest {
         assertEquals(emptyList<Row>(), after(action("hers", "Call the shops", "assignee" to "Ada"))!!.actions)
     }
 
-    @Test fun theActionsOnTheCardAreNotCountedAgainBehindIt() {
+    @Test fun theActionsOnTheCardAreNoCardsOfTheirOwn() {
         val all = front(listOf(book, tell, HomeFixture.badges), listOf(over))
-        assertEquals("after:${over.key}", all.card?.key)
-        assertEquals(1, all.more)
-        assertEquals("task:work:badges", front(listOf(HomeFixture.badges), listOf(over), setOf(over.key)).card?.key)
+        assertEquals("after:${over.key}", all?.key)
+        assertEquals("task:work:badges", front(listOf(HomeFixture.badges), listOf(over), setOf(over.key))?.key)
     }
 
     private inner class Desk(scope: CoroutineScope, vararg rows: Row) {
@@ -138,8 +137,8 @@ class MeetingCardsTest {
         private val opens = object : CardOpens {
             override fun open(to: Opens) = Unit
             override fun chat(id: String) = Unit
-            override fun goThrough() = Unit
-            override fun status() = Unit
+            override fun page(route: String) = Unit
+            override fun retry() = Unit
         }
         private val say = { text: String, undo: (() -> Unit)? -> snacks += text to undo }
         val does = CardDoes(
@@ -147,6 +146,7 @@ class MeetingCardsTest {
             opens,
             TaskActions(store, say, { now }),
             ReplyOps(FakeRemote(), Writes(scope, { false }, {}), store, { _, _ -> }),
+            { _, _ -> },
             { _, _ -> },
             { now }
         )
@@ -157,7 +157,7 @@ class MeetingCardsTest {
         }
 
         val items get() = store.state.value.items
-        fun card() = front(items, listOf(over), log.said).card
+        fun card() = front(items, listOf(over), log.said)
         fun status(r: Row) = items.single { it.key == r.key }.status
     }
 
@@ -212,60 +212,6 @@ class MeetingCardsTest {
         assertNull(d.card())
     }
 
-    private fun closed(id: String, title: String, reason: String, vararg f: Pair<String, Any?>) = item(
-        id,
-        title,
-        "status" to "done",
-        "tags" to "auto-done",
-        "text" to "Closed by the done check: $reason",
-        *f
-    ).copy(times = mapOf("status" to at("07:10")))
-
-    private fun brief(day: Int, vararg ids: String) = Row(
-        "briefs",
-        "morning-$day",
-        WORK,
-        f = mapOf(
-            "kind" to "morning",
-            "from_at" to at("00:00", day),
-            "to_at" to at("08:30", day),
-            "rows" to ids.joinToString(",", "[", "]") { """{"section":"closed","title":"$it","item":"$it"}""" }
-        ).mapValues { toJson(it.value) }
-    )
-
-    private val venue = closed("venue", "Reply to the venue", "You answered by mail $PROOF")
-    private val login = closed("login", "Fix the login page", "Pull request merged")
-
-    @Test fun closedTasksAreSaidOnceInTheFirstMessageOfTheDay() {
-        val briefs = listOf(brief(21), brief(22, "venue", "login", "gone"), brief(23))
-        val said = threadOf(emptyList(), listOf(venue, login), null, briefs)
-            .map { closedTasks(it.briefs, listOf(venue, login)) }
-        assertEquals(listOf(0, 2, 0), said.map { it.size })
-        assertEquals(
-            listOf(ClosedTask(venue, "You answered by mail", PROOF), ClosedTask(login, "Pull request merged", null)),
-            said[1]
-        )
-        assertEquals("I closed 2 tasks that were already done.", closedSentence(2))
-        assertEquals("I closed 1 task that was already done.", closedSentence(1))
-        assertNull(front(listOf(venue, login), emptyList()).card)
-        // Opened again and closed once more after the brief: the next one says it.
-        val again = venue.copy(times = mapOf("status" to at("12:00")))
-        assertEquals(emptyList<ClosedTask>(), closedTasks(listOf(brief(22, "venue")), listOf(again)))
-    }
-
-    @Test fun undoOpensAClosedTaskAgainAndTakesItOffTheCard() = runTest {
-        val found = closed("found", "Order badges", "Done in Slack", "status" to "dismissed")
-        val d = desk(this, venue, found)
-        val today = listOf(brief(22, "venue", "found"))
-        d.cards.reopen(venue)
-        d.cards.reopen(found)
-        assertEquals(listOf("open", "suggested"), listOf(venue, found).map(d::status))
-        assertEquals(emptyList<ClosedTask>(), closedTasks(today, d.items))
-        d.snacks.first().second!!()
-        val back = d.items.map { it.copy(times = venue.times) }
-        assertEquals(listOf(venue.key), closedTasks(today, back).map { it.row.key })
-    }
-
     private val receipts = item(
         "receipts",
         "Send the travel receipts",
@@ -274,11 +220,11 @@ class MeetingCardsTest {
     )
 
     @Test fun aTaskItIsUnsureAboutIsItsOwnCard() = runTest {
-        val card = front(listOf(receipts), emptyList()).card!!
+        val card = front(listOf(receipts), emptyList())!!
         assertEquals(Card.Unsure(receipts), card)
-        assertNull(sentenceOf(card, now) { null })
+        assertEquals("You sent a mail with 3 receipts on Monday.", sentenceOf(card, now) { null })
         assertEquals(
-            CardWords("Is this done?", "Send the travel receipts · You sent a mail with 3 receipts on Monday"),
+            CardWords("Is this done?", "Your task Send the travel receipts"),
             cardWords(card, now, false) { null }
         )
         assertEquals(listOf("Not done", "Done"), labels(card))
@@ -297,10 +243,9 @@ class MeetingCardsTest {
         val ask = HomeFixture.rollout.copy(f = HomeFixture.rollout.f + receipts.f.filterKeys { it == "tags" })
         val items = listOf(receipts, ask, HomeFixture.badges)
         val front = front(items, emptyList())
-        assertEquals(Card.Unsure(ask), front.card)
-        assertEquals(1, front.more)
+        assertEquals(Card.Unsure(ask), front)
         // A reply that is being written stays.
         val writing = frontOf(CardRows(emptyList(), items, emptyList()), null, now, writing = "task:${ask.key}")
-        assertNotNull(writing.card as? Card.Waits)
+        assertNotNull(writing as? Card.Waits)
     }
 }

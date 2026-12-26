@@ -8,6 +8,7 @@ pub(super) mod file_rules;
 mod files;
 #[cfg(test)]
 mod files_tests;
+pub(super) mod held;
 mod history;
 pub(super) mod pending;
 mod suggest;
@@ -789,19 +790,22 @@ impl Composer {
         self.submit(false, window, cx);
     }
 
-    // Denies what is read beside it, with the text as the reason. The text stays when it was not sent.
+    // Denies what is read beside it, with the text as the reason. The text comes back with an Undo, or when it was not sent.
     fn ask_change(&mut self, card: &Entity<AskCard>, text: String, window: &mut Window, cx: &mut Context<Self>) {
         if text.is_empty() {
             return;
         }
         let sent = card.update(cx, |a, cx| a.say(&text, cx));
+        let key = self.key.clone();
+        self.clear(window, cx);
         cx.spawn_in(window, async move |this, cx| {
-            if !sent.await {
-                return;
-            }
+            let sent = sent.await;
             let _ = this.update_in(cx, |c, window, cx| {
-                if c.text(cx).trim() == text {
-                    c.clear(window, cx);
+                if !sent {
+                    if c.key == key && c.text(cx).trim().is_empty() {
+                        c.put(text, window, cx);
+                    }
+                    return;
                 }
                 c.drafts.update(cx, |d, cx| {
                     d.remember(&text);
@@ -1076,7 +1080,9 @@ impl Render for Composer {
         // Its words are not on their way yet.
         let new = self.store.read(cx).fresh();
         let page = new.filter(|_| !running);
-        let open: Vec<&str> = chats.pending.iter().map(PendingRequest::id).collect();
+        let store = self.store.read(cx);
+        let open = chats.pending.iter().map(PendingRequest::id);
+        let open: Vec<&str> = open.filter(|id| store.held(id).is_none()).collect();
         let hint = if page.is_some() {
             "Write what you want".to_owned()
         } else if new.is_some() {
@@ -1086,7 +1092,7 @@ impl Render for Composer {
         } else if asks_why(self.store.read(cx).denied(), &open) {
             "Say why, or what it should do instead".to_owned()
         } else {
-            let asked = (!chats.pending.is_empty()).then_some(self.aside);
+            let asked = (!open.is_empty()).then_some(self.aside);
             let stopped = !running && stopped_last(&chats.events);
             let starts = !running && starts_here(&chats.events);
             match placeholder(asked, session.compacting == Some(true), stopped, starts) {

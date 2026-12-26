@@ -317,6 +317,8 @@ data class SpawnedBuild(
     val done: Int = 0,
     val total: Int = 0,
     val round: String? = null,
+    // Why Build all has to wait.
+    val waits: String? = null,
     // The full path of the build's spec, for Open spec.
     val spec: String? = null,
     val provider: String? = null,
@@ -364,7 +366,13 @@ data class ChatRun(
     val design: RunDesign? = null,
     // It runs on the build engine, so Hub.engineBuild has all of it.
     val engine: Boolean = false,
+    // Your comments on the spec that are not sent, and why Build all waits for them.
+    val comments: List<SpecComment> = emptyList(),
+    val waits: String? = null
 )
+
+@Serializable
+data class SpecComment(val about: String = "", val text: String = "")
 
 @Serializable
 data class Edits(val add: Int = 0, val del: Int = 0)
@@ -416,6 +424,10 @@ data class ConnectorGroup(
 @Serializable
 data class CommandInfo(val name: String, val description: String = "")
 
+// The memories a chat was told, and since when.
+@Serializable
+data class ToldAt(val at: Long, val ids: List<String>)
+
 // shared/protocol.ts SessionInfo, the fields the chat screen reads.
 @Serializable
 data class SessionInfo(
@@ -435,6 +447,7 @@ data class SessionInfo(
     val stopping: Boolean = false,
     val pr: Int? = null,
     val mcp: List<McpServer> = emptyList(),
+    val told: List<ToldAt> = emptyList(),
     val account: String? = null,
     val accounts: List<String> = emptyList(),
     val usage: PlanUsage? = null,
@@ -599,7 +612,8 @@ sealed interface ServerMessage {
         val pending: List<Pending> = emptyList(),
     ) : ServerMessage
 
-    // A merge: `commands` and `mcp` are absent from the payload while unchanged, so `keeps` names the fields to keep.
+    // A merge: `commands`, `mcp` and `told` are absent from the payload while unchanged, so `keeps` names the fields
+    // to keep.
     data class SessionUpdate(val session: SessionInfo, val keeps: Set<String> = emptySet()) : ServerMessage
     data class PendingAdded(val request: Pending) : ServerMessage
     data class Resolved(val id: String) : ServerMessage
@@ -663,7 +677,7 @@ fun parseMessage(data: String): ServerMessage {
         "session" -> o["session"]!!.jsonObject.let { s ->
             ServerMessage.SessionUpdate(
                 protocolJson.decodeFromJsonElement(SessionInfo.serializer(), s),
-                setOf("commands", "mcp").filter { it !in s }.toSet()
+                setOf("commands", "mcp", "told").filter { it !in s }.toSet()
             )
         }
         "pending" -> parsePending(o["request"]!!)?.let { ServerMessage.PendingAdded(it) } ?: ServerMessage.Other(type)
@@ -791,6 +805,23 @@ fun retryCmd() = cmd("retry")
 fun runCmd(run: String, op: String) = cmd("run") {
     put("run", run)
     put("op", op)
+}
+
+// Your unsent comments on a build's spec, by paragraph. The server keeps them, or sends them to the build's chat.
+fun commentsCmd(run: String, comments: Map<String, String>, send: Boolean = false) = cmd("comments") {
+    put("run", run)
+    put(
+        "comments",
+        JsonArray(
+            comments.map { (about, text) ->
+                buildJsonObject {
+                    put("about", about)
+                    put("text", text)
+                }
+            }
+        )
+    )
+    if (send) put("send", true)
 }
 
 // note is the reason that goes with a refusal.

@@ -18,6 +18,10 @@ what slows the server. "Open Mekk" and notification clicks open the installed de
 (`openPlan` in `app/menubar/Open.swift`). `app/menubar/check.sh` tests both with a small `swiftc` main and checks that the bar app still builds; run
 it when `app/menubar` changes.
 
+Quit in its menu asks `GET /api/busy` which chats are at work (`busyList()`), names them and offers "Keep Mekk open" first (`app/menubar/Quit.swift`).
+With none at work it closes at once. When the server does not answer while an agent host runs, it asks too. Signing out never asks. The app
+then exits with 0, which launchd does not start again; opening the desktop app does (`desktop/app/src/shell/menubar.rs`).
+
 The API server starts the agent host in its own process group. The host owns every chat and its agent process and listens on `~/.mekk/host-<port>.sock` (a stale socket file is
 only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves). The serving
 host writes its pid to `host-<port>.sock.pid` and removes it on a clean exit; Quit in the menu bar app sends that pid
@@ -70,7 +74,7 @@ SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of
   ([features/runs.md](features/runs.md#how-a-build-runs)).
 - Only the check command approved at the start runs (`check` in the state). When the spec's line changes, the merge waits for a `check_answer`.
 - A single task at a time works in the build's folder itself, so there is nothing to merge. Another task
-  gets a worktree while that one waits for you. A worktree goes once its commits are on the branch and it has no uncommitted files (`tidy.ts`).
+  gets a worktree while that one waits for you. A worktree goes once its commits are on the branch and it has no uncommitted files or changed `.env` (`tidy.ts`).
 - A task's session is resumed by its id, with one line on what cut it off. A session that cannot be resumed gives a new try with the brief:
   Claude ends with `startup_failure_reason: resume_target_not_found`, Codex answers `no rollout found for thread id`, and OpenRouter has no
   journal. An OpenRouter task goes on after a tool that was cut off, where a chat asks for a review first.
@@ -188,13 +192,13 @@ logged once and skipped), `net/` (the `/api/events` stream with `Last-Event-ID` 
 entity, with Rust ports of the append rule, `mergeTail`, held order and session order; it never notifies but emits `Changed` with the parts that changed, 100 ms apart, once a second behind another window and nothing while hidden, and each view redraws only for the parts it shows), `shell/` (single instance,
 saved frame, ⇧⌘Space, test bridge, and `wake.rs`, which owns every repeating timer: a poll runs only while its page or
 panel shows in the visible, active window, running clocks share one tick a second while the window is visible, and all
-catch up once when it shows again; a test fails on a repeating timer or animation elsewhere), `sidebar/`, `needs/` (what needs you, for Home and an empty chat), `chat/` (the open chat with its header, Find, voice and what runs or waits; `chat/transcript/` its rows, folds and place, `chat/changes/` the changes of a turn one at a time, `chat/findings/` what a review found, `chat/composer/` the message box with its suggestions, sent prompts and the question and permission cards, `chat/build/` the list of a build on the old loop, `chat/build/page/` the page of a plan or a build on the engine, a file for each body), `diff/` (Rust ports of
+catch up once when it shows again; a test fails on a repeating timer or animation elsewhere), `sidebar/`, `needs/` (the chats that wait for you, for Home), `chat/` (the open chat with its header, Find, voice and what runs or waits; `chat/transcript/` its rows, folds and place, `chat/changes/` the changes of a turn one at a time, `chat/findings/` what a review found, `chat/composer/` the message box with its suggestions, sent prompts and the question and permission cards, `chat/build/` the list of a build on the old loop, `chat/build/page/` the page of a plan or a build on the engine, a file for each body), `diff/` (Rust ports of
 `fileDiff`, `revertBlock`, `splitDiff`, `diffKinds`, `statChange` and the stage block rules with their fixtures; the
 inline and split diff views), `workspace/files/`
 (the Files and Search pages: explorer tree with create, rename or move and delete, ⌘P switcher with fuzzy match,
 ⇧⌘F search with replace using JS replacement rules), `workspace/editor/` (gpui-component's code editor with
 tree-sitter grammars per language, tabs, ⌘\ split sharing one buffer, ⌘S save with the read's mtime
-and a Changed on disk banner, ⌘F and ⌥⌘F find and replace, ⌃G go to line, hot exit of tabs and unsaved text in
+and What differs when a chat wrote in the same file, ⌘F and ⌥⌘F find and replace, ⌃G go to line, hot exit of tabs and unsaved text in
 `gpui-editor.json`, TypeScript and Python language features over `/api/ts` attached as gpui-component providers in
 `language.rs`, change markers and caret-line blame in `gutter.rs` and `marks.rs`, and the diff modes with block Stage,
 Unstage and Revert in `blocks.rs`), `workspace/changes/` (the Source Control page and the history graph with compare,

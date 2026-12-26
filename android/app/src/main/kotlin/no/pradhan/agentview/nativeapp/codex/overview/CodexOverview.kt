@@ -5,6 +5,7 @@ import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.dayLabel
+import no.pradhan.agentview.nativeapp.codex.isFinished
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.jobsOf
 import no.pradhan.agentview.nativeapp.codex.liveRows
@@ -14,17 +15,13 @@ import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.search.attends
 import no.pradhan.agentview.nativeapp.codex.search.hitSnippet
 import no.pradhan.agentview.nativeapp.codex.search.hitState
-import no.pradhan.agentview.nativeapp.codex.search.overdue
 import no.pradhan.agentview.nativeapp.codex.search.parseQuery
 import no.pradhan.agentview.nativeapp.codex.search.searchMarks
 import no.pradhan.agentview.nativeapp.codex.search.searchMeetings
 import no.pradhan.agentview.nativeapp.codex.search.searchWikiJobs
 import no.pradhan.agentview.nativeapp.codex.search.taskSearchRows
 import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.tasks.Split
-import no.pradhan.agentview.nativeapp.codex.tasks.dueToday
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 
 // The pieces of the Mordin Overview.
@@ -42,6 +39,14 @@ import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 // The hub's scans and jobs held at a Claude usage limit from a sync reply (web Paused).
 @Serializable class SyncPaused(val scan: String = "", val until: Long = 0, val reason: String = "")
 
+// Something that waits for an account: since when, or when it is due.
+@Serializable
+data class FullWait(val what: String = "", val since: Long? = null, val due: Long? = null)
+
+// Every Claude account is at its limit until then, with what waits in the order it will run (shared/hub/types.ts).
+@Serializable
+data class FullAccounts(val until: Long = 0, val accounts: Int = 0, val waits: List<FullWait> = emptyList())
+
 // A scan that failed at least as recently as it succeeded, or has stalled since its
 // last success.
 val SyncScan.bad get() = !missing && ((error != null && (failed ?: 0) >= (ok ?: 0)) || ((stalled ?: 0) > (ok ?: 0)))
@@ -54,16 +59,6 @@ fun calendarAccount(scan: SyncScan) = if (scan.scan == "calendar:personal") "mai
 fun actionsOf(items: List<Row>, m: Row) = items.filter {
     !it.deleted && it.meetingId == m.id && it.profile == m.profile
 }
-
-fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} done" else null
-
-// web todayDone: the "N of M done" badge Overview Today and the Tasks Today header share; undated tasks do not count.
-fun todayDone(s: Split, now: Long) = doneCount(
-    s.doneToday.count {
-        it.status == "done"
-    },
-    (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size
-)
 
 // A weekly goal is an item with status goal; the planning board replaced the goal pages, the rows stay and search
 // leaves them out of tasks.
@@ -94,7 +89,12 @@ fun saidOf(route: String): String? = route.substringAfter('#', "").takeIf {
 }?.removePrefix("said=")
 
 // A meeting whose stored transcript matches the query, as the hub's transcripts/search answers it.
-class TranscriptHit(val profile: String, val id: String, val snippet: String)
+class TranscriptHit(val profile: String, val id: String, val snippet: String, val spot: Spot? = null)
+
+// Where a transcript has the words: who said the sentence, and the lines around it, of which at has it.
+class Spot(val who: String, val sentence: String, val lines: List<SpotLine>, val at: Int)
+
+class SpotLine(val who: String, val text: String)
 
 // The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile that have every
 // @person.
@@ -154,7 +154,7 @@ fun searchAll(st: CodexState, query: String, profile: String?, now: Long = Syste
             shownTitle(it),
             searchMarks(it, query).snip?.text ?: "",
             state = hitState(it, now),
-            done = it.status == "done"
+            done = isFinished(it)
         )
     }
     val meetings = metRows

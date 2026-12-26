@@ -94,6 +94,7 @@ internal class FakeRemote : AssistantRemote {
     var fail: String? = null
     var code = 0
     override suspend fun autopilot(patch: String?): String = "{}"
+    override suspend fun leaveReply(id: String): String = "{}"
     override suspend fun replyHistory(who: String): String {
         calls.add(
             "history:$who"
@@ -112,7 +113,12 @@ internal class FakeRemote : AssistantRemote {
         fail?.let { throw ApiError(it, code) }
         return reply
     }
-    override suspend fun skipAsk(id: String) { calls.add("skip:$id") }
+    var asks: () -> String = { """{"status":"asked"}""" }
+    override suspend fun askFirst(id: String, text: String): String {
+        val answer = asks()
+        calls.add("ask:$id:$text")
+        return answer
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

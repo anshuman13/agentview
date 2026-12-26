@@ -136,6 +136,16 @@ impl Transcript {
         let mut menu = vec![Entry::new("Copy", "", move |_, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()));
         })];
+        let at = match events.get(ix) {
+            Some(ChatEvent::Assistant { at, .. }) => *at,
+            _ => 0,
+        };
+        if Self::knew(session, at) {
+            let (this, id) = (this.clone(), id.to_owned());
+            menu.push(Entry::new("What it remembered", "", move |window, cx| {
+                this.update(cx, |t, cx| t.show_used(&id, window, cx));
+            }));
+        }
         if can_go_on(session) {
             let (this, id) = (this.clone(), id.to_owned());
             menu.push(Entry::new("Go on in a new chat", "", move |_, cx| {

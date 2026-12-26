@@ -1,5 +1,5 @@
 import { isProfile } from '../core/db.js';
-import { once } from '../core/once.js';
+import { logError, once } from '../core/once.js';
 import { finishTask, snoozeTask } from '../jobs/remind.js';
 import { parseTask } from '../meetings/parse.js';
 import { HUB_URL, summarizeSlack } from '../slack/slack.js';
@@ -13,13 +13,16 @@ import { acceptAsk, skipAsk } from '../slack/slackSave.js';
 import {
   autopilotConfig,
   autopilotState,
+  leaveOut,
   replyHistory,
   replyExtra,
   replyNow,
   saveAutopilot,
 } from '../slack/autopilot.js';
+import { askFirst, NotAsked } from '../slack/askFirst.js';
 import { errText } from '../../../shared/util.js';
-import { body, readJson, send, type HubCtx, type Routes } from './http.js';
+import { keepPhoto } from '../thread/photos.js';
+import { body, fail, readJson, send, type HubCtx, type Routes } from './http.js';
 
 function taskAction(act: typeof finishTask) {
   return ({ res, url, getDb }: HubCtx) => {
@@ -48,6 +51,17 @@ export const taskRoutes: Routes = {
       send(c.res, 200, await parseTask(data.text.trim()));
     } catch (err) {
       send(c.res, 502, { error: errText(err) });
+    }
+  },
+
+  // A photo for an answer to a job. The answer then names it as [Image: <name>].
+  'POST /photo': async (c) => {
+    const data = await body<{ mime?: unknown; data?: unknown }>(c, 5_000_000);
+    if (!data) return;
+    try {
+      send(c.res, 200, { name: await keepPhoto(data.data, data.mime) });
+    } catch (err) {
+      fail(c.res, err);
     }
   },
 
@@ -147,12 +161,32 @@ export const taskRoutes: Routes = {
     send(c.res, 200, autopilotState(db));
   },
 
+  'POST /autopilot/leave': ({ res, url, getDb }) => {
+    const db = getDb();
+    const ok = leaveOut(db, url.searchParams.get('id') ?? '');
+    send(res, ok ? 200 : 404, ok ? autopilotState(db) : { error: 'This reply is not waiting any more' });
+  },
+
   'POST /slack/accept': accept('slack', 'Slack'),
   'POST /slack/skip': ({ res, url, getDb }) => {
     const id = url.searchParams.get('id') ?? '';
     const ok = skipAsk(getDb(), id, url.searchParams.get('reason') ?? '');
     console.log(`slack skip ${id}: ${ok ? 'skipped' : 'no such ask'}`);
     send(res, ok ? 200 : 404, ok ? { ok } : { error: 'No such Slack task' });
+  },
+  // My tap on "Ask Alan first" on an open reply, with the reply as I see it.
+  'POST /slack/ask': async (c) => {
+    const data = await body<{ text?: unknown }>(c, 20_000);
+    if (!data) return;
+    const id = c.url.searchParams.get('id') ?? '';
+    const text = typeof data.text === 'string' ? data.text : undefined;
+    try {
+      const r = await once(`ask:${id}`, () => askFirst(c.getDb(), id, text));
+      send(c.res, r ? 200 : 404, r ?? { error: 'No question to ask for this reply' });
+    } catch (err) {
+      logError(`slack ask ${id}`, err);
+      send(c.res, err instanceof NotAsked ? 409 : 502, { error: errText(err) });
+    }
   },
   'POST /slack/reply': async ({ req, res, url, getDb }) => {
     const id = url.searchParams.get('id') ?? '';

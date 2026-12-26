@@ -1,0 +1,58 @@
+{
+  "now": "2027-01-13T09:42:00",
+  "cases": [
+    {"name": "never moved", "title": "Call Ada", "row": {"at": "2027-01-13T14:00:00"}, "first": null, "page": null},
+    {"name": "moved by Mekk one night, then by you", "title": "Write the rollout plan", "row": {"at": "2027-01-13T14:00:00", "moves": [
+      {"at": "2027-01-05T00:05:00", "from": "2027-01-04T09:00:00", "to": "2027-01-05T09:00:00", "by": "mekk"},
+      {"at": "2027-01-08T10:00:00", "from": "2027-01-05T09:00:00", "to": "2027-01-13T14:00:00", "by": "you"}
+    ]}, "first": "4 January", "page": {
+      "heading": "Since 4 January",
+      "says": "Write the rollout plan was first due nine days ago.",
+      "rows": [["4 Jan", "First due"], ["5 Jan", "Moved to the next day by Mekk, because it was not done"], ["8 Jan", "Moved to 13 January by you"]]
+    }},
+    {"name": "several moves later keep the first day", "title": "Call Ada", "row": {"at": "2027-01-20T09:00:00", "moves": [
+      {"at": "2027-01-05T00:05:00", "from": "2027-01-04T09:00:00", "to": "2027-01-08T09:00:00", "by": "mekk", "times": 4},
+      {"at": "2027-01-08T10:00:00", "from": "2027-01-08T09:00:00", "to": "2027-01-12T09:00:00", "by": "you"},
+      {"at": "2027-01-12T10:00:00", "from": "2027-01-12T09:00:00", "to": "2027-01-20T09:00:00", "by": "you"}
+    ]}, "first": "4 January", "page": {
+      "heading": "Since 4 January",
+      "says": "Call Ada was first due nine days ago.",
+      "rows": [["4 Jan", "First due"], ["5 Jan", "Moved day by day to 8 January by Mekk, because it was not done"], ["8 Jan", "Moved to 12 January by you"], ["12 Jan", "Moved to 20 January by you"]]
+    }},
+    {"name": "rolled before the hub kept the moves", "title": "Call Ada", "row": {"at": "2027-01-13T09:00:00", "rolled_from": "2027-01-12T09:00:00"}, "first": "12 January", "page": {
+      "heading": "Since 12 January",
+      "says": "Call Ada was first due yesterday.",
+      "rows": [["12 Jan", "First due"], ["12 Jan", "Moved to the next day by Mekk, because it was not done"]]
+    }},
+    {"name": "no date any more", "title": "Call Ada", "row": {"at": null, "moves": [
+      {"at": "2027-01-13T09:00:00", "from": "2026-12-30T09:00:00", "to": null, "by": "you"}
+    ]}, "first": "30 December 2026", "page": {
+      "heading": "Since 30 December 2026",
+      "says": "Call Ada was first due 14 days ago.",
+      "rows": [["30 Dec 2026", "First due"], ["13 Jan", "Date taken away by you"]]
+    }},
+    {"name": "moved forward has no first due day", "title": "Call Ada", "row": {"at": "2027-01-14T09:00:00", "moves": [
+      {"at": "2027-01-13T09:00:00", "from": "2027-01-18T09:00:00", "to": "2027-01-14T09:00:00", "by": "you"}
+    ]}, "first": null, "page": null},
+    {"name": "first due today and moved on", "title": "Call Ada", "row": {"at": "2027-01-14T09:00:00", "moves": [
+      {"at": "2027-01-13T09:00:00", "from": "2027-01-13T09:00:00", "to": "2027-01-14T09:00:00", "by": "you"}
+    ]}, "first": "13 January", "page": {
+      "heading": "Since 13 January",
+      "says": "Call Ada was first due today.",
+      "rows": [["13 Jan", "First due"], ["13 Jan", "Moved to 14 January by you"]]
+    }}
+  ],
+  "when": [
+    {"at": null, "when": "No date", "said": "Has no date now"},
+    {"at": "2027-01-13T14:00:00", "when": "Today 14:00", "said": "Moved to today 14:00"},
+    {"at": "2027-01-13T09:00:00", "when": "Today", "said": "Moved to today"},
+    {"at": "2027-01-13T19:00:00", "when": "Today 19:00", "said": "Moved to tonight"},
+    {"at": "2027-01-14T09:00:00", "when": "Tomorrow", "said": "Moved to tomorrow"},
+    {"at": "2027-01-14T15:00:00", "when": "Tomorrow 15:00", "said": "Moved to tomorrow 15:00"},
+    {"at": "2027-01-18T15:00:00", "when": "18 January 15:00", "said": "Moved to Monday 15:00"},
+    {"at": "2027-01-18T00:00:00", "when": "Monday 18 January", "said": "Moved to Monday"},
+    {"at": "2027-01-20T15:00:00", "when": "20 January 15:00", "said": "Moved to 20 January 15:00"},
+    {"at": "2027-01-12T09:00:00", "when": "Yesterday", "said": "Moved to yesterday"},
+    {"at": "2026-12-30T09:00:00", "when": "Wednesday 30 December 2026", "said": "Moved to 30 December 2026"}
+  ]
+}

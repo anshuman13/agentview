@@ -5,6 +5,7 @@ import { parseBuild, parsePause } from '../../../shared/build/build.js';
 import { buildApart, subtask } from './chats.js';
 import { wholeChat } from './find.js';
 import { controlRun, onEngine, toTask, typedBuild, typedPause } from './builds.js';
+import { specComments } from '../session/build/specComments.js';
 import { parseSubtask } from '../session/commands.js';
 import { randomUUID } from 'node:crypto';
 
@@ -180,6 +181,8 @@ function chatCommand(chat: AgentSession, msg: ClientMessage): Promise<unknown> |
       return controlRun(chat, String(msg.run), msg.op).then((done) => {
         if (!done) chat.runControl(String(msg.run), msg.op);
       });
+    case 'comments':
+      return specComments(chat, msg);
     case 'interrupt':
       console.log(`stop from a client: chat ${chat.id}`);
       return void chat.stop();

@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
 import no.pradhan.agentview.nativeapp.codex.checkItems
+import no.pradhan.agentview.nativeapp.ui.plural
 
 // What a task's title and text say, taken apart for the page and the row: the estimate at the end of the title, and
 // the repeat rule, the note and the steps in the text.
@@ -25,6 +26,18 @@ fun minutesText(n: Int) = when {
     n < HOUR_MIN -> "${n}m"
     n % HOUR_MIN == 0 -> "${n / HOUR_MIN}h"
     else -> "${n / HOUR_MIN}h${(n % HOUR_MIN).toString().padStart(2, '0')}"
+}
+
+// The lengths to choose from.
+val LENGTHS = listOf("~15m", "~30m", "~1h", "~2h", "~4h").mapNotNull(::estimateOf)
+private const val HALF_DAY = 240
+
+// "1 hour" or "Half a day", as the page says how long a task takes.
+fun lengthWords(minutes: Int): String {
+    if (minutes == HALF_DAY) return "Half a day"
+    val hours = plural(minutes / HOUR_MIN, "hour").takeIf { minutes >= HOUR_MIN }
+    val rest = plural(minutes % HOUR_MIN, "minute").takeIf { minutes % HOUR_MIN > 0 }
+    return listOfNotNull(hours, rest).joinToString(" ")
 }
 
 private fun bare(title: String) = title.replace(ESTIMATE, " ").replace(SPACES, " ").trim()

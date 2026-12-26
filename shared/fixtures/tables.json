@@ -10,6 +10,7 @@
     "meeting_id",
     "rolls",
     "rolled_from",
+    "moves",
     "rank",
     "draft",
     "spent",
@@ -27,8 +28,11 @@
     "spec",
     "chats",
     "solutions",
+    "ask_first",
     "group_name",
-    "parent"
+    "parent",
+    "focus",
+    "same_ask"
   ],
   "facts": [
     "text",
@@ -47,7 +51,8 @@
     "why",
     "decided_at",
     "reject_reason",
-    "pinned"
+    "pinned",
+    "doubt"
   ],
   "pages": [
     "title",

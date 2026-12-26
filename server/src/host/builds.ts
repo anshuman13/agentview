@@ -33,6 +33,7 @@ import { flowOf, isOver, linesOf, viewOf } from '../session/build/engine/view.js
 import { closeSpec, joinPlan } from '../session/build/plan/joinPlan.js';
 import { takeApproved } from '../session/build/plan/planActs.js';
 import { readPlan, type SavedPlan } from '../session/build/plan/planFiles.js';
+import { unsentOn } from '../session/build/specComments.js';
 import type { AgentSession } from '../session/session.js';
 import { shareRequests, showBuild } from './buildChats.js';
 import {
@@ -85,6 +86,8 @@ async function start(chat: AgentSession, { spec, title = specSlug(spec), until, 
   checkWeek(chat);
   const file = specFile({ cwd: chat.cwd, spec });
   if (!existsSync(file)) throw new Error(`No spec at ${spec}`);
+  const unsent = unsentOn(runs, chat.cwd, spec);
+  if (unsent) throw new Error(unsent);
   const cwd = await folderOf(chat);
   const { model, effort, runtime = 'claude-sdk', sessionId } = chat.state.session;
   const { check, refusedCheck, auto, features, ...rest } = o;

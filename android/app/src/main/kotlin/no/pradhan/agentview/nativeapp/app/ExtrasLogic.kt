@@ -28,6 +28,7 @@ fun kindsOf(channelsOn: Set<String>): Set<NoticeKind> {
 
 enum class NoticeAsk { None, Permission, Question }
 
+@Serializable
 data class Notice(
     val kind: NoticeKind,
     val chatId: String,
@@ -50,8 +51,11 @@ data class Notice(
     val at: Long = 0,
     // Where a tap goes, the chat when empty.
     val link: String = "",
-    // The Mac the buttons talk to, the one in use when empty.
+    // The Mac it came from, by address and by name. The buttons talk only to that one.
     val origin: String = "",
+    val mac: String = "",
+    // The chat's title.
+    val chat: String = "",
     // From Mordin and not about a chat, so opening the app does not clear it.
     val mordin: Boolean = false,
     val calls: List<NoticeCall> = emptyList(),
@@ -60,7 +64,22 @@ data class Notice(
 )
 
 // A button Mordin gave a push: `opens` shows the address, else it is called.
+@Serializable
 data class NoticeCall(val label: String, val url: String, val opens: Boolean)
+
+// Android cuts the end of a long line, where the Mac stands.
+private const val ABOUT_MAX = 28
+
+// Which chat on which Mac.
+fun Notice.about(): String {
+    val name = chat.ifEmpty { sub }
+    val short = if (name.length > ABOUT_MAX) name.take(ABOUT_MAX - 1).trimEnd() + "…" else name
+    return when {
+        mac.isEmpty() -> sub
+        name.isEmpty() -> mac
+        else -> "$short, on $mac"
+    }
+}
 
 // Two questions of one chat are two notifications, also from two tasks of its build.
 fun noticeId(n: Notice): Int {
@@ -203,8 +222,6 @@ fun pushedChatLink(id: String, session: String, mac: String) = chatLink(id) +
 fun rowLink(type: String, key: String) = "agentview://open?$type=${part(key)}"
 
 fun viewLink(view: String) = "agentview://open?view=$view"
-
-data class SharedItem(val text: String?, val subject: String?, val images: List<String>)
 
 data class ShareTask(val title: String, val body: String, val url: String?)
 

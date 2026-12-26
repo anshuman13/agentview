@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { buildOrder, decisionsOf, morePrompt, planScreens, type Plan } from '../../../../../shared/build/plan/plan.js';
 import { planSpecPath, unticked } from '../../../../../shared/build/plan/spec.js';
+import { unsentWait } from '../../../../../shared/build/comments.js';
 import { DESIGN_DIR, designDir, MAX_DESIGN_BYTES } from '../../../../../shared/build/design.js';
 import type { BuildPlan, BuildPlanScreen, ChatEvent } from '../../../../../shared/protocol.js';
 import { beforeNight } from './before.js';
@@ -125,10 +126,16 @@ export function outside(cwd: string, { plan, spec, drawn }: SavedPlan) {
   return changed ? `The drawing of ${changed.name} is being changed` : null;
 }
 
+// Your notes on the drawings of the plan that are not sent.
+export function unsentNotes(cwd: string, { plan, drawn }: SavedPlan) {
+  const notes = readState(cwd, plan.slug)?.notes.filter((n) => drawn[n.screen]?.version === n.version) ?? [];
+  return unsentWait(notes.flatMap((n) => n.notes).length, 'note');
+}
+
 export function waitsFor(cwd: string, saved: SavedPlan) {
   const open = saved.plan.choices.find((c) => saved.picked[c.id]);
   if (open) return `"${saved.picked[open.id]}" is not in the plan yet`;
-  return outside(cwd, saved);
+  return unsentNotes(cwd, saved) ?? outside(cwd, saved);
 }
 
 export const isApproved = (cwd: string, saved: SavedPlan) =>

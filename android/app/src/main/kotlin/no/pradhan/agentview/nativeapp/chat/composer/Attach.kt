@@ -39,6 +39,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.attach
+import no.pradhan.agentview.nativeapp.app.hub.attachUri
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import java.io.ByteArrayOutputStream
@@ -47,6 +48,7 @@ import java.io.File
 private const val PHOTO_MAX_PX = 2048
 private const val JPEG_QUALITY = 85
 private const val COPY_BUFFER_BYTES = 8192
+private const val MAX_IN_MEMORY = 50_000_000L
 
 // A camera shot scaled to at most 2048 px on its long side and turned upright, so it uploads quickly over the VPN.
 private fun shrunkJpeg(file: File): ByteArray? {
@@ -94,17 +96,19 @@ private fun shrunkOnce(file: File) = try {
     file.delete()
 }
 
-private const val TOO_BIG = "Files over 50 MB cannot be attached"
+private const val MB = 1_000_000L
 
-internal class FileTooBig : Exception()
+private fun tooBig(max: Long) = "Files over ${max / MB} MB cannot be attached"
 
-// Reads at most MAX_FILE_BYTES + 1 bytes, so a provider that reports no size cannot fill the memory; over the limit it
+private class FileTooBig : Exception()
+
+// Reads at most MAX_IN_MEMORY + 1 bytes, so a provider that reports no size cannot fill the memory; over the limit it
 // throws FileTooBig.
 private fun readUri(ctx: Context, uri: Uri) = ctx.contentResolver.openInputStream(uri)?.use { s ->
     val out = ByteArrayOutputStream()
     val buf = ByteArray(COPY_BUFFER_BYTES)
-    while (out.size() <= MAX_FILE_BYTES) {
-        val n = s.read(buf, 0, minOf(buf.size.toLong(), MAX_FILE_BYTES + 1 - out.size()).toInt())
+    while (out.size() <= MAX_IN_MEMORY) {
+        val n = s.read(buf, 0, minOf(buf.size.toLong(), MAX_IN_MEMORY + 1 - out.size()).toInt())
         if (n < 0) return@use out.toByteArray()
         out.write(buf, 0, n)
     }
@@ -112,8 +116,12 @@ private fun readUri(ctx: Context, uri: Uri) = ctx.contentResolver.openInputStrea
 }
 
 @Composable
-fun PhotoButton(hub: Hub, onUploading: (Int) -> Unit, onPath: (String) -> Unit) =
-    IconBtn("device-camera", "Take photo", rememberAttach(hub, onUploading, onPath = onPath).takePhoto)
+fun PhotoButton(hub: Hub, onUploading: (Int) -> Unit, keep: suspend (ByteArray) -> String?, onMark: (String) -> Unit) =
+    IconBtn(
+        "device-camera",
+        "Take photo",
+        rememberAttach(hub, onUploading, { _, _, bytes -> keep(bytes) }, onPath = onMark).takePhoto
+    )
 
 class Attach(
     val takePhoto: () -> Unit,
@@ -156,19 +164,51 @@ private fun imagesToo(onImage: (Uri, String) -> Unit) =
 private tailrec fun Context.activity(): Activity? =
     this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
 
-// A picked file, read when it is its turn. A size of 0 is not known.
-internal class Picked(val name: String, val mime: String, val size: Long, val read: () -> ByteArray?)
+// A picked file, read when it is its turn. A size of 0 is not known. One with a uri can be sent without reading all of
+// it into the memory.
+internal class Picked(
+    val name: String,
+    val mime: String,
+    val size: Long,
+    val uri: Uri? = null,
+    val read: () -> ByteArray?
+)
+
+// Sends it as a file of a chat.
+internal suspend fun Hub.attachPicked(p: Picked): Attached {
+    if (p.uri != null) return attachUri(p.uri, p.name)
+    val bytes = withContext(Dispatchers.IO) { runCatching(p.read) }.getOrNull()
+    if (bytes == null) notify("Could not read the file")
+    return Attached(bytes?.let { attach(p.name, p.mime, it) }?.let { attachMark(p.mime, it) })
+}
+
+// Of a page with its own place for files, which takes them as bytes.
+private typealias SendBytes = suspend (name: String, mime: String, bytes: ByteArray) -> String?
+
+// The mark of a picked file, null when it did not go, which is then said.
+private suspend fun Hub.markOf(p: Picked, send: SendBytes?): String? {
+    if (send != null) return sendPicked(p, send)
+    val got = attachPicked(p)
+    if (got.large) notify(tooBig(MAX_FILE_BYTES))
+    return got.mark
+}
+
+private suspend fun Hub.sendPicked(p: Picked, send: SendBytes): String? {
+    val got = withContext(Dispatchers.IO) { runCatching(p.read) }
+    val bytes = got.getOrNull()
+    if (bytes == null) {
+        notify(if (got.exceptionOrNull() is FileTooBig) tooBig(MAX_IN_MEMORY) else "Could not read the file")
+        return null
+    }
+    return send(p.name, p.mime, bytes)
+}
 
 // Uploads each picked file with send, for a page that shows only how many are on their way.
 @Composable
 fun rememberAttach(
     hub: Hub,
     onUploading: (Int) -> Unit,
-    send: suspend (name: String, mime: String, bytes: ByteArray) -> String? = { n, m, b ->
-        hub.attach(n, m, b)?.let {
-            attachMark(m, it)
-        }
-    },
+    send: (suspend (name: String, mime: String, bytes: ByteArray) -> String?)? = null,
     scan: Boolean = false,
     onPath: (String) -> Unit,
 ): Attach {
@@ -177,20 +217,12 @@ fun rememberAttach(
 
     // In the Hub's scope, so leaving the screen mid-upload neither cancels it nor leaves the count stuck.
     return rememberPicker(hub, scan) { p ->
-        if (p.size > MAX_FILE_BYTES) return@rememberPicker hub.notify(TOO_BIG)
+        val max = if (send == null) MAX_FILE_BYTES else MAX_IN_MEMORY
+        if (p.size > max) return@rememberPicker hub.notify(tooBig(max))
         onUploading(1)
         hub.viewModelScope.launch {
             try {
-                turn.withLock {
-                    val got = withContext(Dispatchers.IO) { runCatching(p.read) }
-                    val bytes = got.getOrNull()
-                    val out = bytes?.let { send(p.name, p.mime, it) }
-                    if (out != null) {
-                        onPath(out)
-                    } else if (bytes == null) {
-                        hub.notify(if (got.exceptionOrNull() is FileTooBig) TOO_BIG else "Could not read the file")
-                    }
-                }
+                turn.withLock { hub.markOf(p, send)?.let(onPath) }
             } finally {
                 onUploading(-1)
             }
@@ -209,13 +241,13 @@ private fun nameAndSize(ctx: Context, uri: Uri): Pair<String?, Long> =
 private fun pickedImage(ctx: Context, uri: Uri, mime: String): Picked {
     val (name, size) = nameAndSize(ctx, uri)
     val plain = "photo.${mime.substringAfter('/', "jpg").substringBefore('+')}"
-    return Picked(name ?: plain, mime, size) { readUri(ctx, uri) }
+    return Picked(name ?: plain, mime, size, uri) { readUri(ctx, uri) }
 }
 
 private fun pickedFile(ctx: Context, uri: Uri): Picked {
     val (name, size) = nameAndSize(ctx, uri)
     val mime = ctx.contentResolver.getType(uri) ?: "application/octet-stream"
-    return Picked(name ?: uri.lastPathSegment ?: "file", mime, size) { readUri(ctx, uri) }
+    return Picked(name ?: uri.lastPathSegment ?: "file", mime, size, uri) { readUri(ctx, uri) }
 }
 
 @Composable
@@ -251,7 +283,7 @@ internal fun rememberPicker(hub: Hub, scan: Boolean = false, onPick: (Picked) ->
             ctx.contentResolver.openInputStream(uri)?.use { i -> page.outputStream().use { i.copyTo(it) } }
             shrunkOnce(page)
         }
-        onPick(Picked("scan.jpg", "image/jpeg", 0, read))
+        onPick(Picked("scan.jpg", "image/jpeg", 0, read = read))
     }
     val takePhoto = {
         val act = ctx.activity()

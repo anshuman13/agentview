@@ -8,4 +8,3 @@ mod tests;
 
 pub use db::Db;
 pub use local::{Dirty, LocalStore, Rejected, Reply, Synced};
-pub use rows::done_cutoff;

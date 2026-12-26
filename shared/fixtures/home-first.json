@@ -1,0 +1,263 @@
+{
+  "about": "What stands first on Home. A meeting has its start and end and whether it can be joined; joined is after a press on Join. A need has its kind and when it came. by is when a person needs the answer, follows the card it comes right after. away holds what was put off and until when. up is when a thing comes up: put off by me, held by Mordin, or an hour after it came in. brief is its place in the brief of the morning, which goes before the kind. Missing parts are none.",
+  "now": "2027-01-13T10:00:00",
+  "cases": [
+    { "name": "nothing", "out": null },
+    {
+      "name": "chats, drafted replies, other asks, tasks to confirm, then what was never set up",
+      "needs": [
+        { "key": "s", "kind": "setup", "at": 9 },
+        { "key": "t", "kind": "confirm", "at": 8 },
+        { "key": "a", "kind": "ask", "at": 7 },
+        { "key": "d", "kind": "drafted", "at": 6 },
+        { "key": "c", "kind": "chat", "at": 5 }
+      ],
+      "out": "c",
+      "order": ["c", "d", "a", "t", "s"]
+    },
+    {
+      "name": "the newest first in one kind",
+      "needs": [
+        { "key": "old", "kind": "drafted", "at": 1 },
+        { "key": "new", "kind": "drafted", "at": 2 }
+      ],
+      "out": "new",
+      "order": ["new", "old"]
+    },
+    {
+      "name": "a finished meeting comes after a chat and before a reply, a task that may be done last of the tasks",
+      "needs": [
+        { "key": "u", "kind": "unsure", "at": 9 },
+        { "key": "d", "kind": "drafted", "at": 9 },
+        { "key": "m", "kind": "after", "at": 1 },
+        { "key": "c", "kind": "chat", "at": 1 }
+      ],
+      "out": "c",
+      "order": ["c", "m", "d", "u"]
+    },
+    {
+      "name": "the question about a task that kept sliding comes after all that somebody waits for",
+      "needs": [
+        { "key": "s", "kind": "setup", "at": 9 },
+        { "key": "o", "kind": "old", "at": 0 },
+        { "key": "u", "kind": "unsure", "at": 1 }
+      ],
+      "out": "u",
+      "order": ["u", "o", "s"]
+    },
+    {
+      "name": "a meeting that starts comes before everything that waits",
+      "meetings": [{ "key": "m", "starts": "2027-01-13T10:30:00", "ends": "2027-01-13T11:00:00", "link": true }],
+      "full": true,
+      "connections": ["work"],
+      "needs": [{ "key": "c", "kind": "chat", "at": 1 }],
+      "out": "m",
+      "order": ["m", "full", "work", "c"]
+    },
+    {
+      "name": "a meeting more than half an hour away waits",
+      "meetings": [{ "key": "m", "starts": "2027-01-13T10:31:00", "ends": "2027-01-13T11:00:00", "link": true }],
+      "out": null
+    },
+    {
+      "name": "ten minutes in it can still be joined",
+      "meetings": [{ "key": "m", "starts": "2027-01-13T09:50:00", "ends": "2027-01-13T10:30:00", "link": true }],
+      "out": "m"
+    },
+    {
+      "name": "later it no longer asks",
+      "meetings": [{ "key": "m", "starts": "2027-01-13T09:49:00", "ends": "2027-01-13T10:30:00", "link": true }],
+      "out": null
+    },
+    {
+      "name": "a meeting without a link goes when it starts",
+      "meetings": [{ "key": "m", "starts": "2027-01-13T10:00:00", "ends": "2027-01-13T10:30:00", "link": false }],
+      "out": null
+    },
+    {
+      "name": "the meeting you joined comes after everything that waits",
+      "meetings": [
+        { "key": "m", "starts": "2027-01-13T09:58:00", "ends": "2027-01-13T10:30:00", "link": true, "joined": true }
+      ],
+      "needs": [{ "key": "t", "kind": "confirm", "at": 1 }],
+      "out": "t",
+      "order": ["t", "m"]
+    },
+    {
+      "name": "of two meetings the one that starts first",
+      "meetings": [
+        { "key": "b", "starts": "2027-01-13T10:20:00", "ends": "2027-01-13T10:30:00", "link": true },
+        { "key": "a", "starts": "2027-01-13T10:10:00", "ends": "2027-01-13T10:30:00", "link": true }
+      ],
+      "out": "a",
+      "order": ["a", "b"]
+    },
+    {
+      "name": "without a connection only that",
+      "offline": true,
+      "full": true,
+      "needs": [{ "key": "c", "kind": "chat", "at": 1 }],
+      "out": "offline",
+      "order": ["offline"]
+    },
+    {
+      "name": "what was put off stays away until its time",
+      "connections": ["work"],
+      "needs": [
+        { "key": "c", "kind": "chat", "at": 1 },
+        { "key": "d", "kind": "drafted", "at": 1 }
+      ],
+      "away": { "work": "2027-01-13T11:00:00", "c": "2027-01-13T10:00:01", "d": "2027-01-13T10:00:00" },
+      "out": "d",
+      "order": ["d"]
+    },
+    {
+      "name": "the answer that is needed first comes first in its kind, then the newest",
+      "needs": [
+        { "key": "new", "kind": "drafted", "at": 9 },
+        { "key": "friday", "kind": "drafted", "at": 8, "by": "2027-01-15T12:00:00" },
+        { "key": "noon", "kind": "drafted", "at": 1, "by": "2027-01-13T12:00:00" },
+        { "key": "chat", "kind": "chat", "at": 1 }
+      ],
+      "out": "chat",
+      "order": ["chat", "noon", "friday", "new"]
+    },
+    {
+      "name": "who also asks for more comes right after the reply to all",
+      "needs": [
+        { "key": "grace", "kind": "drafted", "at": 9, "follows": "same" },
+        { "key": "ada", "kind": "drafted", "at": 8 },
+        { "key": "same", "kind": "drafted", "at": 7 },
+        { "key": "lin", "kind": "ask", "at": 7, "follows": "gone" }
+      ],
+      "out": "ada",
+      "order": ["ada", "same", "grace", "lin"]
+    },
+    {
+      "name": "the things of the brief come first, in its order, after what is in the way",
+      "connections": ["work"],
+      "needs": [
+        { "key": "new", "kind": "chat", "at": 9 },
+        { "key": "chats", "kind": "chat", "at": 5, "brief": 2 },
+        { "key": "plan", "kind": "due", "at": 1, "brief": 1 },
+        { "key": "ada", "kind": "drafted", "at": 2, "brief": 0 }
+      ],
+      "out": "work",
+      "order": ["work", "ada", "plan", "chats", "new"]
+    },
+    {
+      "name": "full accounts are not put off",
+      "full": true,
+      "away": { "full": "2027-01-13T11:00:00" },
+      "out": "full"
+    }
+  ],
+  "later": [
+    {
+      "now": "2027-01-13T09:42:00",
+      "out": [
+        ["In an hour", "2027-01-13T10:42:00"],
+        ["This afternoon", "2027-01-13T13:00:00"],
+        ["Tomorrow", "2027-01-14T08:00:00"]
+      ]
+    },
+    {
+      "now": "2027-01-13T12:00:00",
+      "out": [
+        ["In an hour", "2027-01-13T13:00:00"],
+        ["This evening", "2027-01-13T18:00:00"],
+        ["Tomorrow", "2027-01-14T08:00:00"]
+      ]
+    },
+    {
+      "now": "2027-01-13T17:00:00",
+      "out": [
+        ["In an hour", "2027-01-13T18:00:00"],
+        ["Tomorrow", "2027-01-14T08:00:00"]
+      ]
+    },
+    {
+      "now": "2027-01-13T09:42:00",
+      "by": "2027-01-13T12:00:00",
+      "out": [
+        ["In half an hour", "2027-01-13T10:12:00"],
+        ["In an hour", "2027-01-13T10:42:00"],
+        ["Just before noon", "2027-01-13T11:30:00"]
+      ]
+    },
+    {
+      "now": "2027-01-13T13:30:00",
+      "by": "2027-01-13T14:15:00",
+      "out": [["In half an hour", "2027-01-13T14:00:00"]]
+    },
+    {
+      "now": "2027-01-13T11:20:00",
+      "by": "2027-01-13T14:30:00",
+      "out": [
+        ["In half an hour", "2027-01-13T11:50:00"],
+        ["In an hour", "2027-01-13T12:20:00"],
+        ["Just before 14:30", "2027-01-13T14:00:00"]
+      ]
+    },
+    { "now": "2027-01-13T11:40:00", "by": "2027-01-13T12:00:00", "out": [] },
+    {
+      "now": "2027-01-13T17:00:00",
+      "by": "2027-01-14T08:00:00",
+      "out": [["In an hour", "2027-01-13T18:00:00"]]
+    },
+    {
+      "now": "2027-01-13T17:00:00",
+      "by": "2027-01-13T12:00:00",
+      "out": [
+        ["In an hour", "2027-01-13T18:00:00"],
+        ["Tomorrow", "2027-01-14T08:00:00"]
+      ]
+    }
+  ],
+  "up": [
+    { "name": "judged for now", "made": "2027-01-13T09:59:00", "focus": "2027-01-13T09:59:30", "out": null },
+    { "name": "held", "made": "2027-01-10T09:00:00", "focus": "2027-01-15T10:00:00", "out": "2027-01-15T10:00:00" },
+    { "name": "just in and not judged", "made": "2027-01-13T09:30:00", "out": "2027-01-13T10:30:00" },
+    { "name": "not judged within an hour", "made": "2027-01-13T09:00:00", "out": null },
+    { "name": "put off, but judged for now", "made": "2027-01-13T09:00:00", "focus": "2027-01-13T09:10:00", "off": "2027-01-13T13:00:00", "out": "2027-01-13T13:00:00" },
+    { "name": "put off for less than it is held", "made": "2027-01-13T09:00:00", "focus": "2027-01-13T15:00:00", "off": "2027-01-13T13:00:00", "out": "2027-01-13T15:00:00" },
+    { "name": "a task of a meeting is not held", "made": "2027-01-13T09:59:00", "meeting": true, "out": null }
+  ],
+  "asks": [
+    {
+      "who": "Lin",
+      "people": "Lin Berg",
+      "title": "Reply to Lin about Friday",
+      "text": "Can the bikes be ready by three?",
+      "out": ["Lin asks about Friday", "Can the bikes be ready by three?"]
+    },
+    {
+      "who": "Ada",
+      "people": "Ada Lovelace",
+      "title": "Reply to Ada Lovelace: can we wait",
+      "text": "Hi, can we wait with the vans?\nThey come at noon.",
+      "out": ["Ada asks", "Hi, can we wait with the vans?\nThey come at noon."]
+    },
+    {
+      "who": "Ada",
+      "people": "Ada Lovelace",
+      "title": "Reply to Ada, the login fails",
+      "text": "",
+      "out": ["Ada asks", "The login fails."]
+    },
+    {
+      "who": "Ada",
+      "people": "Ada, Kim",
+      "title": "Reply to Ada, Kim",
+      "text": "",
+      "out": ["Ada waits for a reply", ""]
+    },
+    {
+      "who": "Barbara",
+      "people": "Barbara Liskov",
+      "title": "Book a room for the design review",
+      "text": "Book a room for the design review",
+      "out": ["Barbara asks", "Book a room for the design review."]
+    }
+  ]
+}

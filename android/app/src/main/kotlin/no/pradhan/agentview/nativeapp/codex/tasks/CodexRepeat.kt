@@ -36,7 +36,7 @@ private const val DAY_GROUP = 3
 private class Rule(val kind: String, val dow: Int, val dom: Int, val h: Int, val m: Int)
 
 private fun pad(n: Int) = n.toString().padStart(2, '0')
-private fun ord(n: Int) = "$n${if (n % ORD_HUNDREDS in 11..13) {
+fun ordinal(n: Int) = "$n${if (n % ORD_HUNDREDS in 11..13) {
     "th"
 } else {
     listOf(
@@ -51,7 +51,7 @@ private fun ruleLine(r: Rule): String {
     val t = "${pad(r.h)}:${pad(r.m)}"
     return when (r.kind) {
         "dow" -> "Repeats: every ${WEEKDAYS[r.dow]} $t"
-        "month" -> "Repeats: every month on the ${ord(r.dom)} $t"
+        "month" -> "Repeats: every month on the ${ordinal(r.dom)} $t"
         else -> "Repeats: every ${r.kind} $t"
     }
 }
@@ -142,7 +142,12 @@ fun moveRule(text: String?, from: Long?, to: Long?, now: Long): String? {
     return if (next == text) null else next
 }
 
-class Repeat(val title: String, val text: String, val at: Long)
+// words is what was typed for the rule.
+class Repeat(val title: String, val text: String, val at: Long, val words: String = "")
+
+// "every Monday 09:00", for a rule line.
+fun ruleWords(rule: String) = rule.removePrefix("Repeats:").trim().split(' ')
+    .joinToString(" ") { w -> if (w in WEEKDAYS) w.replaceFirstChar { it.uppercase() } else w }
 
 fun parseRepeat(typed: String, now: Long): Repeat? {
     val m = RULE_RE.find(typed) ?: return null
@@ -152,7 +157,7 @@ fun parseRepeat(typed: String, now: Long): Repeat? {
         " "
     ).trim()
     val at = nextAfter(r, now)
-    return if (title.isNotEmpty() && at != null) Repeat(title, ruleLine(r), at) else null
+    return if (title.isNotEmpty() && at != null) Repeat(title, ruleLine(r), at, m.value) else null
 }
 
 fun skipTarget(row: Row, now: Long): Long? {

@@ -5,12 +5,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.app.editPreview
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.deny
-import no.pradhan.agentview.nativeapp.app.hub.permission
+import no.pradhan.agentview.nativeapp.app.hub.denyHeld
+import no.pradhan.agentview.nativeapp.app.hub.holdAnswer
+import no.pradhan.agentview.nativeapp.chat.composer.decidedLine
 import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.asked
+import no.pradhan.agentview.nativeapp.net.permissionCmd
 
 // The permission a row or a card asks for: one request of one chat, with what it would run or change. allow: it can be
 // allowed there. Else it has Open instead, and `subject` may be cut.
@@ -56,7 +58,8 @@ fun stillAsks(live: List<LiveChat>, ask: RowAsk) = live.any { it.id == ask.chat 
 
 fun Hub.answerAsk(ask: RowAsk, allow: Boolean) {
     if (stillAsks(store.state.value.live, ask)) {
-        if (allow) permission(ask.id, true, chat = ask.chat) else deny(ask.id, ask.chat)
+        val line = decidedLine("", ask.title, allow)
+        if (allow) holdAnswer(ask.id, ask.chat, line, permissionCmd(ask.id, true)) else denyHeld(ask.id, ask.chat, line)
     } else {
         notify("Already answered")
     }

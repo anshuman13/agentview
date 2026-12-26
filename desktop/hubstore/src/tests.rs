@@ -53,7 +53,7 @@ fn tables_fixture_gives_the_synced_tables_only() {
     for t in TABLES {
         assert_eq!(json!(fields(t)), all[t], "{t}");
     }
-    for t in ["people", "links", "embeddings", "thread"] {
+    for t in ["people", "links", "embeddings"] {
         assert!(all.get(t).is_some() && table_fields(t).is_none(), "{t}");
     }
 }
@@ -211,6 +211,30 @@ fn sync_pushes_edits_and_applies_known_tables_only() {
     assert_eq!(s.since().unwrap(), 7);
     assert!(s.dirty_rows().unwrap().is_empty());
     assert_eq!(s.read("pages", 0).unwrap()[0]["title"], "p1");
+}
+
+#[test]
+fn the_time_of_the_last_sync_outlives_a_restart() {
+    let path = std::env::temp_dir().join(format!("hubstore-synced-{}.db", std::process::id()));
+    let s = LocalStore::new();
+    s.open(&path, "1").unwrap();
+    assert_eq!(s.synced_at(), Ok(None));
+    s.set_synced_at(1234).unwrap();
+    s.close();
+    let s = LocalStore::new();
+    s.open(&path, "2").unwrap();
+    assert_eq!(s.synced_at(), Ok(Some(1234)));
+    s.close();
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_task_finished_long_ago_is_still_read() {
+    let s = store("finished");
+    let row = new_capture("c1".into(), "Buy milk", "task", "work", 1000, None, None);
+    s.capture(&row).unwrap();
+    s.update(&row, &obj(json!({"status": "done"})), 2000).unwrap();
+    assert_eq!(s.read("items", 400 * 86_400_000).unwrap().len(), 1);
 }
 
 #[test]

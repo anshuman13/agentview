@@ -111,9 +111,9 @@ class NotifierTest {
 
     @Test fun aRunningChatHasStopAndNothingWhileItWaits() {
         val note = RunningNote("c1", "Fix tests", "Working", 5L, 0)
-        Notifier(app).running(listOf(note))
+        Notifier(app).running(listOf(note), "")
         assertEquals(listOf("Stop"), buttons())
-        Notifier(app).running(listOf(note.copy(pending = 1)))
+        Notifier(app).running(listOf(note.copy(pending = 1)), "")
         assertEquals(emptyList<String>(), buttons())
     }
 }

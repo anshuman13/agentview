@@ -35,7 +35,8 @@
       { "name": "unassigned dated", "row": { "status": "unassigned", "at": 1796198400000, "updated_at": 1 }, "state": "Unassigned" },
       { "name": "unassigned undated", "row": { "status": "unassigned", "at": null, "updated_at": 1 }, "state": "Unassigned" },
       { "name": "note", "row": { "status": "note", "at": 1796371200000, "updated_at": 1 }, "state": "Note" },
-      { "name": "done", "row": { "status": "done", "at": 1796198400000, "updated_at": 900 }, "state": "Done 900" }
+      { "name": "done", "row": { "status": "done", "at": 1796198400000, "updated_at": 900 }, "state": "Done 900" },
+      { "name": "closed by Mordin before it was confirmed", "row": { "status": "dismissed", "tags": "auto-done", "at": null, "updated_at": 900 }, "state": "Done 900" }
     ]
   },
   "filters": {
@@ -85,7 +86,7 @@
       { "token": "is:review", "label": "Review" },
       { "token": "is:unassigned", "label": "Unassigned" },
       { "token": "is:note", "label": "Notes" },
-      { "token": "is:done", "label": "Done" }
+      { "token": "is:done", "label": "Finished" }
     ],
     "cases": [
       { "name": "add to a blank query", "query": "", "token": "is:open", "out": "is:open", "on": ["is:open"] },

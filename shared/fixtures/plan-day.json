@@ -1,0 +1,190 @@
+{
+  "about": "Plan your day: which task gets which time between the meetings, what is asked about and what is too long. The working day is 08:00 to 17:00. A task is its key, the time it has today (null for none) and its length in minutes (null when it is not known). busy are the meetings of the day. slots are the key, the time and the length; asks is the task whose length is asked for; long are the tasks that find no room; free is the longest time left, in minutes. No task starts at 09:00 sharp, which means a day without a time. gone is the button when every task was taken out.",
+  "now": "2027-01-13T09:42:00",
+  "plans": [
+    {
+      "name": "a full day: each task has a time, is asked about or is too long",
+      "tasks": [
+        ["call", null, 15],
+        ["rollout", null, 60],
+        ["tablet", null, 30],
+        ["garage", null, null],
+        ["notes", null, null],
+        ["count", null, 240]
+      ],
+      "busy": [["10:30", "11:15"], ["13:00", "14:00"], ["15:30", "16:15"]],
+      "slots": [["call", "09:45", 15], ["tablet", "10:00", 30], ["rollout", "11:15", 60]],
+      "asks": "garage",
+      "long": ["count"],
+      "free": 90
+    },
+    {
+      "name": "what is taken out keeps no time and moves nobody",
+      "tasks": [["call", null, 15], ["rollout", null, 60], ["tablet", null, 30]],
+      "out": ["call"],
+      "busy": [["10:30", "11:15"]],
+      "slots": [["tablet", "10:00", 30], ["rollout", "11:15", 60]],
+      "asks": null,
+      "long": [],
+      "free": 285
+    },
+    {
+      "name": "the time of one that is taken out goes to one that was too long",
+      "tasks": [["a", null, 45], ["b", null, 40]],
+      "out": ["a"],
+      "busy": [["10:30", "17:00"]],
+      "slots": [["b", "09:45", 40]],
+      "asks": null,
+      "long": [],
+      "free": 0
+    },
+    {
+      "name": "a task that is not asked about any more once it is taken out",
+      "tasks": [["a", null, null], ["b", null, null]],
+      "out": ["a"],
+      "busy": [],
+      "slots": [],
+      "asks": "b",
+      "long": [],
+      "free": 435
+    },
+    {
+      "name": "an hour of a long one, after the others",
+      "tasks": [["count", null, 240], ["call", null, 15]],
+      "hours": ["count"],
+      "busy": [["10:30", "16:00"]],
+      "slots": [["call", "09:45", 15], ["count", "16:00", 60]],
+      "asks": null,
+      "long": [],
+      "free": 30
+    },
+    {
+      "name": "a time that was set stays, also without a length, and one that has passed is planned again",
+      "tasks": [["set", "11:00", null], ["passed", "08:15", 30], ["runs", "09:30", 30]],
+      "busy": [],
+      "slots": [["runs", "09:30", 30], ["passed", "10:00", 30], ["set", "11:00", null]],
+      "asks": null,
+      "long": [],
+      "free": 330
+    },
+    {
+      "name": "meetings until the evening",
+      "tasks": [["a", null, null], ["b", null, 30]],
+      "busy": [["09:00", "12:00"], ["12:00", "17:30"]],
+      "slots": [],
+      "asks": null,
+      "long": [],
+      "free": 0,
+      "full": "Your meetings fill the day until 17:00. Nothing fits between them."
+    },
+    {
+      "name": "the working day is over",
+      "at": "2027-01-13T16:50:00",
+      "tasks": [["a", null, 30]],
+      "busy": [["09:00", "12:00"]],
+      "slots": [],
+      "asks": null,
+      "long": [],
+      "free": 0,
+      "full": "The working day ends at 17:00, so nothing fits today any more."
+    },
+    {
+      "name": "a set time in a full day still shows, and the rest is too long",
+      "tasks": [["set", "16:00", 60], ["b", null, 30]],
+      "busy": [["09:00", "16:00"]],
+      "slots": [["set", "16:00", 60]],
+      "asks": null,
+      "long": ["b"],
+      "free": 0
+    },
+    {
+      "name": "tomorrow starts at eight, and nothing starts at nine sharp",
+      "tomorrow": true,
+      "tasks": [["a", null, 60], ["b", null, 60], ["c", null, 240]],
+      "busy": [["11:00", "13:00"]],
+      "slots": [["a", "08:00", 60], ["b", "09:05", 60], ["c", "13:00", 240]],
+      "asks": null,
+      "long": [],
+      "free": 55
+    }
+  ],
+  "fits": [
+    {
+      "name": "tomorrow after the meetings",
+      "min": 240,
+      "busy": [["2027-01-14T08:00:00", "2027-01-14T13:00:00"]],
+      "out": ["2027-01-14T13:00:00", "tomorrow 13:00 to 17:00", "Move it to tomorrow"]
+    },
+    {
+      "name": "work skips the weekend",
+      "min": 480,
+      "work": true,
+      "busy": [["2027-01-14T10:00:00", "2027-01-14T11:00:00"], ["2027-01-15T10:00:00", "2027-01-15T11:00:00"]],
+      "out": ["2027-01-18T08:00:00", "Monday 08:00 to 17:00", "Move it to Monday"]
+    },
+    {
+      "name": "your own time does not",
+      "min": 480,
+      "busy": [["2027-01-14T10:00:00", "2027-01-14T11:00:00"], ["2027-01-15T10:00:00", "2027-01-15T11:00:00"]],
+      "out": ["2027-01-16T08:00:00", "Saturday 08:00 to 17:00", "Move it to Saturday"]
+    },
+    {"name": "longer than a day", "min": 600, "busy": [], "out": null}
+  ],
+  "lengths": [[15, "15 min"], [60, "1 hour"], [90, "1 hour 30 min"], [240, "4 hours"]],
+  "long": [
+    {
+      "min": 240,
+      "free": 60,
+      "row": "Takes 4 hours, and the longest free time is 1 hour",
+      "today": "It takes 4 hours, and the longest free time today is 1 hour.",
+      "tomorrow": "It takes 4 hours, and the longest free time tomorrow is 1 hour."
+    },
+    {
+      "min": 30,
+      "free": 0,
+      "row": "Takes 30 min, and no time is free",
+      "today": "It takes 30 min, and no time is free today.",
+      "tomorrow": "It takes 30 min, and no time is free tomorrow."
+    }
+  ],
+  "words": [
+    {
+      "n": 1,
+      "moved": 0,
+      "put": "Put 1 task in my day",
+      "done": "1 task has a time now", 
+      "put_tomorrow": "Put 1 task in tomorrow",
+      "done_tomorrow": "1 task is in tomorrow"
+    },
+    {
+      "n": 4,
+      "moved": 1,
+      "put": "Put 4 tasks in my day",
+      "done": "4 tasks have a time now, and 1 is for tomorrow",
+      "put_tomorrow": "Put 4 tasks in tomorrow",
+      "done_tomorrow": "4 tasks are in tomorrow"
+    },
+    {
+      "n": 4,
+      "moved": 2,
+      "put": "Put 4 tasks in my day",
+      "done": "4 tasks have a time now, and 2 are for tomorrow",
+      "put_tomorrow": "Put 4 tasks in tomorrow",
+      "done_tomorrow": "4 tasks are in tomorrow"
+    }
+  ],
+  "gone": [[1, "Put 1 task in tomorrow"], [2, "Put 2 tasks in tomorrow"]],
+  "failed": [[["Pay the garage"], "Pay the garage could not be saved."], [["a", "b"], "2 tasks could not be saved."]],
+  "none": [
+    {"meetings": [], "out": "No tasks for today."},
+    {
+      "meetings": ["2027-01-13T10:30:00", "2027-01-13T13:00:00"],
+      "out": "No tasks for today. The first meeting is at 10:30."
+    },
+    {
+      "meetings": ["2027-01-13T09:00:00", "2027-01-13T13:00:00"],
+      "out": "No tasks for today. The next meeting is at 13:00."
+    },
+    {"meetings": ["2027-01-14T09:00:00"], "out": "No tasks for today."}
+  ]
+}

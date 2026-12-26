@@ -71,7 +71,7 @@ internal fun ChangeAsk(p: Pending.Permission, hub: Hub) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         files.map { it.title }.distinct().forEach { FileRow(it, counts[it], open) }
         Primary(if (card == null) "Read the change" else "Open", open)
-        Secondary("Deny") { hub.deny(p.id, card?.id) }
+        Secondary("Deny") { hub.deny(p, card?.id) }
     }
     if (reading) {
         val close = { reading = false }
@@ -82,11 +82,11 @@ internal fun ChangeAsk(p: Pending.Permission, hub: Hub) {
             onBack = close,
             yes = Answer("Allow") {
                 close()
-                hub.permission(p.id, true, read = p.readFirst)
+                hub.permission(p, true, read = p.readFirst)
             },
             no = Answer("Deny") {
                 close()
-                hub.deny(p.id)
+                hub.deny(p)
             }
         )
     }

@@ -57,6 +57,10 @@
                 <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
             </intent-filter>
         </service>
+        <service
+            android:name=".app.share.ShareJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".NoticeReceiver" android:exported="false" />
         <receiver android:name=".app.update.InstallReceiver" android:exported="false" />
         <receiver android:name=".app.hub.PausedAlarmReceiver" android:exported="false" />

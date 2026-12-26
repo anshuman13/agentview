@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
+import no.pradhan.agentview.nativeapp.codex.UNDO_SECONDS
 import no.pradhan.agentview.nativeapp.net.Ask
 import no.pradhan.agentview.nativeapp.net.AskOption
 import no.pradhan.agentview.nativeapp.net.CantUndo
@@ -32,6 +34,7 @@ import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.answerCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
+import no.pradhan.agentview.nativeapp.ui.REST_MS
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -39,7 +42,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 
 // The requests that wait in a chat show one at a time.
 @RunWith(RobolectricTestRunner::class)
@@ -62,29 +67,42 @@ class PendingScreenTest {
 
     private fun sent(n: Int) = fx.sent.count { "\"p$n\"" in it }
 
+    // A new card or question takes no press at first.
+    private fun rested() {
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(REST_MS * 2)
+    }
+
+    // An answer goes out once its Undo is over.
+    private fun afterUndo(done: () -> Boolean) {
+        rule.waitForIdle()
+        shadowOf(Looper.getMainLooper()).idleFor(UNDO_SECONDS.toLong(), TimeUnit.SECONDS)
+        rule.waitUntil(WAIT_MS) { done() }
+    }
+
     @Test fun aDoubleClickAnswersOneOfSixRequests() {
         var pending by mutableStateOf((1..6).map(::command))
         rule.setContent { AgentViewTheme("light") { PendingList(pending, "default", fx.hub, "claude") } }
         rule.onAllNodesWithText("Allow").assertCountEquals(1)
         rule.onNodeWithText("5 more after this").assertExists()
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
 
         rule.onNodeWithText("Allow").performClick()
         pending = pending.drop(1)
         rule.onNodeWithText("4 more after this").assertExists()
         rule.onNodeWithText("Allow").performClick()
-        rule.mainClock.advanceTimeBy(GUARD_MS)
-        rule.waitUntil(WAIT_MS) { sent(1) == 1 }
+        rested()
+        afterUndo { sent(1) == 1 }
         rule.onNodeWithText("Allow").performClick()
-        rule.waitUntil(WAIT_MS) { sent(2) > 0 }
+        afterUndo { sent(2) > 0 }
         assertTrue("${fx.sent}", sent(2) == 1 && fx.sent.size == 2)
     }
 
     @Test fun oneTapDeniesAndTheBoxCanAskWhy() {
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(command(1)), "default", fx.hub, "claude") } }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("Deny").performClick()
-        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        afterUndo { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", false)), fx.sent.toList())
         assertEquals(setOf(fx.hub.store.wanted), fx.hub.denied.value.keys)
     }
@@ -99,14 +117,14 @@ class PendingScreenTest {
             it.copy(cantUndo = CantUndo(listOf(DangerPart(at, "rm -r old")), "This deletes files."))
         }
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(p), "default", fx.hub, "claude") } }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("Deny").assertIsDisplayed()
         rule.onNodeWithText("Allow").assertIsDisplayed().assertIsNotEnabled()
         rule.onNodeWithText("Read to the end").performClick()
         rule.onNodeWithText("Allow").assertIsNotEnabled()
         rule.onNodeWithText("This deletes files.").performScrollTo()
         rule.onNodeWithText("Allow").assertIsDisplayed().performClick()
-        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        afterUndo { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", true, read = true)), fx.sent.toList())
     }
 
@@ -114,11 +132,11 @@ class PendingScreenTest {
         rule.setContent {
             AgentViewTheme("light") { PendingList(listOf(long("echo done")), "default", fx.hub, "claude") }
         }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("Show all").performClick()
         rule.onNodeWithText("Deny").assertIsDisplayed()
         rule.onNodeWithText("Allow").assertIsDisplayed().performClick()
-        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        afterUndo { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", true)), fx.sent.toList())
     }
 
@@ -141,7 +159,7 @@ class PendingScreenTest {
     @Test fun aChangeOfAThousandLinesIsReadToItsLastLineBeforeAllow() {
         val p = write((1..1000).joinToString("\n") { "line $it" })
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(p), "default", fx.hub, "claude") } }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onAllNodesWithText("Allow").assertCountEquals(0)
         rule.onNodeWithText("Read the change").performClick()
         waitFor("line 1")
@@ -154,15 +172,15 @@ class PendingScreenTest {
         waitFor("Allow")
         rule.onNodeWithText("line 1000").assertIsDisplayed()
         assertTrue(fx.sent.isEmpty())
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("Allow").performClick()
-        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        afterUndo { fx.sent.isNotEmpty() }
         assertEquals(listOf(permissionCmd("p1", true)), fx.sent.toList())
     }
 
     @Test fun aChangeThatCantBeReadHasRetryAndNoAllow() {
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(write(null)), "default", fx.hub, "claude") } }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("Read the change").performClick()
         waitFor("Retry")
         rule.onAllNodesWithText("Allow").assertCountEquals(0)
@@ -178,7 +196,7 @@ class PendingScreenTest {
         rule.setContent {
             AgentViewTheme("light") { hub?.let { key(it) { PendingList(listOf(p), "plan", it, "claude") } } }
         }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onAllNodesWithText("Start").assertCountEquals(0)
         rule.onNodeWithText("Read the plan").performClick()
         rule.onNodeWithText("Comment").performClick()
@@ -190,12 +208,12 @@ class PendingScreenTest {
         val restarted = ChatFixture(readOnly = false)
         hub = restarted.hub
         rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
 
         rule.onNodeWithText("Read the plan").performClick()
         rule.onNodeWithText("Only on the site").assertExists()
         rule.onNodeWithText("Send and keep planning").performClick()
-        rule.waitUntil(WAIT_MS) { restarted.sent.isNotEmpty() }
+        afterUndo { restarted.sent.isNotEmpty() }
         val note = "Comments on the plan:\n\n> 1. Step 1\nOnly on the site"
         assertEquals(listOf(permissionCmd("p4", false, note = note)), restarted.sent.toList())
         restarted.close()
@@ -207,7 +225,7 @@ class PendingScreenTest {
         val input = JsonObject(mapOf("plan" to JsonPrimitive(plan)))
         val p = Pending.Permission("p7", "ExitPlanMode", "Start with this plan?", "", input, false, false)
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(p), "plan", fx.hub, "claude") } }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("Read the plan").performClick()
         rule.waitUntil(WAIT_MS) {
             rule.onAllNodesWithText("Part 1. ", substring = true).fetchSemanticsNodes().isNotEmpty()
@@ -223,18 +241,18 @@ class PendingScreenTest {
         val p = Pending.Permission("p5", "ExitPlanMode", "Start with this plan?", "", input, false, false)
         var shown by mutableStateOf(p.copy(changes = false))
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(shown), "plan", fx.hub, "claude") } }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("Ask me").assertIsSelected()
         rule.onNodeWithText("Allow changes").performClick()
         rule.onNodeWithText("Start").performClick()
-        rule.waitUntil(WAIT_MS) { fx.sent.size == 1 }
+        afterUndo { fx.sent.size == 1 }
 
         shown = p.copy(id = "p6", changes = true)
         rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("Allow changes").assertIsSelected()
         rule.onNodeWithText("Start").performClick()
-        rule.waitUntil(WAIT_MS) { fx.sent.size == 2 }
+        afterUndo { fx.sent.size == 2 }
         assertEquals(
             listOf(permissionCmd("p5", true, changes = true), permissionCmd("p6", true, changes = true)),
             fx.sent.toList()
@@ -247,7 +265,7 @@ class PendingScreenTest {
         val asks = listOf(Ask("Several?", "", true, eight), Ask("One?", "", false, eight))
         val q = Pending.Question("q1", asks)
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(q), "default", fx.hub, "claude") } }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         fun tap(text: String) = rule.onNodeWithText(text, substring = true).performScrollTo().performClick()
 
         rule.onNodeWithText("Next").assertIsNotEnabled()
@@ -255,16 +273,19 @@ class PendingScreenTest {
         tap("Choice 3")
         tap("Choice 2")
         tap("Next")
+        rested()
         tap("Choice 8")
         tap("Something else")
         rule.onNodeWithText("Send").assertIsNotEnabled()
         rule.onNode(hasSetTextAction()).performTextInput(" by post ")
         tap("Back")
+        rested()
         rule.onNodeWithText("Choice 2").assertIsOn()
         tap("Next")
+        rested()
         assertTrue(fx.sent.isEmpty())
         tap("Send")
-        rule.waitUntil(WAIT_MS) { fx.sent.isNotEmpty() }
+        afterUndo { fx.sent.isNotEmpty() }
         val answers = mapOf("Several?" to "Choice 2, Choice 3", "One?" to "by post")
         assertEquals(listOf(answerCmd("q1", answers)), fx.sent.toList())
     }
@@ -279,43 +300,46 @@ class PendingScreenTest {
         rule.setContent {
             AgentViewTheme("light") { hub?.let { key(it) { PendingList(listOf(two("q2")), "default", it, "claude") } } }
         }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("B").performClick()
         rule.onNodeWithText("Next").performClick()
+        rested()
         rule.onNodeWithText("Two?").assertExists()
         hub = null
         rule.waitForIdle()
         val restarted = ChatFixture(readOnly = false)
         hub = restarted.hub
         rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
 
         rule.onNodeWithText("Two?").assertExists()
         rule.onNodeWithText("Back").performClick()
+        rested()
         rule.onNodeWithText("B").assertIsSelected()
         rule.onNodeWithText("Next").performClick()
+        rested()
         rule.onNodeWithText("A").performClick()
         rule.onNodeWithText("Send").performClick()
-        rule.waitUntil(WAIT_MS) { restarted.sent.isNotEmpty() }
+        afterUndo { restarted.sent.isNotEmpty() }
         assertEquals(listOf(answerCmd("q2", mapOf("One?" to "B", "Two?" to "A"))), restarted.sent.toList())
         restarted.close()
     }
 
     @Test fun anAnswerThatIsNotSentStaysWithRetry() {
         rule.setContent { AgentViewTheme("light") { PendingList(listOf(two("q3")), "default", fx.hub, "claude") } }
-        rule.mainClock.advanceTimeBy(GUARD_MS)
+        rested()
         rule.onNodeWithText("B").performClick()
         rule.onNodeWithText("Next").performClick()
+        rested()
         rule.onNodeWithText("A").performClick()
         fx.cutOff()
         rule.onNodeWithText("Send").performClick()
-        rule.waitUntil(WAIT_MS) { rule.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
+        afterUndo { rule.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Your answer is kept, but not sent. There is no connection.").assertExists()
         rule.onNodeWithText("A").assertIsSelected()
     }
 
     private companion object {
-        const val GUARD_MS = 600L
         const val WAIT_MS = 5_000L
     }
 }

@@ -17,6 +17,7 @@ pub(super) const FRAMES: usize = 40;
 
 pub fn init(cx: &mut App) {
     crate::chat::composer::ask::init(cx);
+    super::used::init(cx);
     super::marked::init(cx);
     crate::chat::find::init(cx);
     cx.bind_keys([

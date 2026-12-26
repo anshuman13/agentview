@@ -1,38 +1,45 @@
-// The Memory page: what every chat is told and the folders with rule or memory files, with a list of its own in the
-// side column (`nav.rs`). Overview has what waits for an answer and one search over everything, Work and Personal have
-// their memories, and a folder opens in `folder.rs`. ↑ and ↓ go through the rows, A and R decide on the
-// proposal in focus. The last edit can be undone.
+// The Memory page: the one memory that waits for an answer (`ask.rs`, `page.rs`), and behind it All memories, with a
+// search and a filter. A row opens its memory (`one.rs`), where you correct or retire it, or a folder with rule or
+// memory files (`folder.rs`). In the list ↑ and ↓ go through the rows and Enter opens one. A and R decide on the
+// suggestion that shows or has the cursor; in the list A opens one that replaces a memory, as its page shows the old
+// words. The last edit can be undone.
+pub mod ask;
 mod folder;
 pub mod groups;
 pub mod marks;
-mod nav;
+mod one;
+mod page;
 pub mod rules;
 #[cfg(test)]
 mod tests;
 mod view;
+mod write;
+
+use std::rc::Rc;
 
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::{Row, num, text};
+use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::Hub;
+use super::home::Home;
 use super::long::LongList;
 use super::memo::Memo;
 use super::rows::key;
-use super::undo::Change;
-use super::wiki::desk::{Desk, Word};
-use super::wiki::never_store::never_store;
-use super::wiki::rules::{memory_claim, next_claim, restated_claim, step_claim};
+use super::undo::{Change, Note};
+use super::wiki::rules::{next_claim, reject_changes, replaced_claim, step_claim};
 use crate::held::Field;
 use crate::page_text::{self, PageText};
-use crate::shell::history::{Spot, Top};
+use crate::shell::history::{PageScroll, Spot, Top};
+use crate::theme::rest::Rest;
 use crate::theme::{Theme, kit};
 use crate::time::now_ms;
+use ask::{Ask, approved, ask};
 use folder::{Done, FolderPage};
 use groups::{Folder, Groups, memory_groups};
-pub use nav::Nav;
+use write::Failed;
 
 actions!(memory, [Back, NextRow, PrevRow, OpenRow, Approve, Reject]);
 
@@ -67,95 +74,169 @@ struct Folders {
 // What the page shows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Place {
-    Overview,
-    // The memories of `work` or `personal`.
-    Profile(&'static str),
+    // The one that waits.
+    Ask,
+    // Other words for it, by its key.
+    Words(String),
+    // One memory in place of two, by their keys.
+    Again(String, String),
+    New,
+    All,
+    // A memory of the list, by its key, and other words for it.
+    One(String),
+    Edit(String),
     Folder(String),
 }
+
+// What All memories shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Filter {
+    #[default]
+    All,
+    Work,
+    Personal,
+    Waiting,
+    Folders,
+    Retired,
+}
+
+impl Filter {
+    fn profile(self) -> Option<&'static str> {
+        match self {
+            Self::Work => Some("work"),
+            Self::Personal => Some("personal"),
+            _ => None,
+        }
+    }
+}
+
+// How many rows the list starts with, and gets more of at once.
+const ROWS: usize = 20;
 
 type Shown = ((u64, i64), u64, Option<&'static str>, String);
 
 pub struct Memory {
     hub: Entity<Hub>,
+    // Knows the name of Mordin's Mac.
+    home: Entity<Home>,
     pub focus: FocusHandle,
     pub search: Entity<InputState>,
-    draft: Field<TextareaState>,
-    drafting: bool,
-    desk: Desk,
-    // The row the keys act on, by its key; a search or a link sets it too.
+    // The words of a new memory, or other words for one.
+    words: Field<TextareaState>,
+    // Why they were not saved.
+    failed: Option<Failed>,
+    // Save asked the hub whether it answers, and writes them once it does.
+    saving: bool,
+    note: Note,
+    // The suggestion that shows before the others: a link asked for it, or Undo brought it back.
+    first: Option<String>,
+    asked: Memo<((u64, i64), Option<String>), Ask>,
+    // The row of the list the keys act on, by its key; a search or a link sets it too.
     cursor: Option<String>,
-    // The proposal decided on last by the cursor, which Undo goes back to.
+    // The suggestion decided on last, which Undo goes back to.
     decided: Option<String>,
-    // A profile shows what was retired in place of what chats are told.
-    retired: bool,
+    // The one after it came up just now.
+    rest: Rest,
+    filter: Filter,
     place: Place,
+    scroll: PageScroll,
     list: LongList,
-    // Where Overview was scrolled to, its search and its cursor, when something opened from it.
-    left: (Top, String, Option<String>),
+    // How many rows it shows.
+    rows: usize,
+    // How it was when a row of it opened.
+    left: Left,
+    // New was pressed on the list, not on the page before it.
+    from_list: bool,
     groups: Memo<Shown, Groups>,
-    // Everything, for the counts in the side list.
-    all: Memo<Shown, Groups>,
     folders: Folders,
     folder: Entity<FolderPage>,
     _subs: Vec<Subscription>,
 }
 
+#[derive(Clone)]
+struct Left {
+    top: Top,
+    query: String,
+    cursor: Option<String>,
+    rows: usize,
+}
+
+impl Default for Left {
+    fn default() -> Self {
+        Self {
+            top: Top::default(),
+            query: String::new(),
+            cursor: None,
+            rows: ROWS,
+        }
+    }
+}
+
 impl EventEmitter<OpenSession> for Memory {}
 
 impl Memory {
-    pub fn new(hub: Entity<Hub>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search all memories and files"));
-        let draft = cx.new(|cx| {
+    pub fn new(hub: Entity<Hub>, home: Entity<Home>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
+        let words = cx.new(|cx| {
             TextareaState::new(window, cx)
-                .auto_grow(3, 8)
-                .placeholder("For example: Keep commits small, one change each")
+                .auto_grow(4, 10)
+                .placeholder("What should chats remember?")
         });
-        let desk = Desk::new(hub.clone(), Word::Memory, "What should every chat know?", window, cx);
         let folder = cx.new(|cx| FolderPage::new(hub.clone(), window, cx));
         let subs = vec![
             cx.observe_in(&hub, window, |m, _, window, cx| {
-                m.desk.follow(window, cx);
+                m.follow_words(window, cx);
+                m.save_answered(window, cx);
                 cx.notify();
             }),
             cx.subscribe(&search, |m, _, ev: &InputEvent, cx| {
                 if let InputEvent::Change = ev {
                     m.list.top();
+                    m.rows = ROWS;
                     cx.notify();
                 }
             }),
-            cx.subscribe_in(&draft, window, |m, _, ev: &InputEvent, window, cx| match ev {
-                InputEvent::PressEnter { secondary: true, .. } => m.save_draft(window, cx),
-                InputEvent::Blur => m.draft.stash(cx),
-                // Save shows whether there is something to save.
-                InputEvent::Change => cx.notify(),
-                _ => {}
-            }),
-            cx.subscribe_in(&desk.edit.input, window, |m, _, ev: &InputEvent, window, cx| match ev {
-                InputEvent::PressEnter { .. } => m.save_edit(window, cx),
-                InputEvent::Blur => m.desk.edit.stash(cx),
+            cx.subscribe_in(&words, window, |m, _, ev: &InputEvent, window, cx| match ev {
+                InputEvent::PressEnter { secondary: true, .. } => m.save_words(window, cx),
+                InputEvent::Blur => m.words.stash(cx),
+                InputEvent::Change => {
+                    // The failure was about the words before.
+                    m.failed = m.failed.take().filter(|f| *f == Failed::Away);
+                    if m.failed.is_some() {
+                        m.words.stash(cx);
+                    }
+                    cx.notify();
+                }
                 _ => {}
             }),
             cx.observe(&folder, |_, _, cx| cx.notify()),
             cx.subscribe_in(&folder, window, |m, _, done: &Done, window, cx| match done {
-                Done::Left => m.overview(window, cx),
+                Done::Left => m.back_to_all(window, cx),
                 Done::Wrote => m.load(cx),
             }),
         ];
         Self {
             hub,
+            home,
             focus: cx.focus_handle(),
             search,
-            draft: Field::new(draft),
-            drafting: false,
-            desk,
+            words: Field::new(words),
+            failed: None,
+            saving: false,
+            note: Note::default(),
+            first: None,
+            asked: Memo::default(),
             cursor: None,
             decided: None,
-            retired: false,
-            place: Place::Overview,
+            rest: Rest::default(),
+            filter: Filter::All,
+            place: Place::Ask,
+            scroll: PageScroll::default(),
             list: LongList::default(),
-            left: Default::default(),
+            rows: ROWS,
+            left: Left::default(),
+            from_list: false,
             groups: Memo::default(),
-            all: Memo::default(),
             folders: Folders::default(),
             folder,
             _subs: subs,
@@ -195,6 +276,9 @@ impl Memory {
     // The page takes the keys, or the folder open on it.
     pub fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.load(cx);
+        if self.words.key().is_empty() {
+            self.fill_words(window, cx);
+        }
         self.takes_keys(cx).focus(window, cx);
     }
 
@@ -207,47 +291,62 @@ impl Memory {
         }
     }
 
-    // Shows one memory: found by a search, or linked from elsewhere.
+    // Shows one memory: found by a search, or linked from elsewhere. One that waits comes first on the page.
     pub fn open(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let all = self.all(cx);
-        let has = |rows: &[Row]| rows.iter().find(|f| key(f) == k).map(profile_of);
-        let retired = has(&all.retired);
-        let place = has(&all.yours).or_else(|| has(&all.stale)).or(retired);
-        self.go(place.map_or(Place::Overview, Place::Profile), window, cx);
-        self.retired = retired.is_some();
-        self.cursor = Some(k.to_string());
-        self.list.ask();
+        let state = self.fact(k, cx).map(|f| text(&f, "state").to_owned());
+        match state.as_deref() {
+            Some("proposed") => {
+                self.first = Some(k.to_owned());
+                self.go(Place::Ask, window, cx);
+            }
+            Some(_) => self.go(Place::One(k.to_owned()), window, cx),
+            None => self.go(Place::Ask, window, cx),
+        }
         self.focus.focus(window, cx);
         cx.notify();
     }
 
-    // Back on Overview as it was left.
-    fn overview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.go(Place::Overview, window, cx);
-        let (top, query, cursor) = self.left.clone();
-        self.search.update(cx, |i, cx| i.set_value(query, window, cx));
-        self.cursor = cursor;
-        self.list.put(top);
+    // Out of a memory or a folder, with the list as it was left.
+    fn back_to_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.go(Place::All, window, cx);
+        let left = self.left.clone();
+        self.search.update(cx, |i, cx| i.set_value(left.query, window, cx));
+        self.cursor = left.cursor;
+        self.rows = left.rows;
+        self.list.put(left.top);
+    }
+
+    // After an answer on a memory's own page, to the rows that chats are told now.
+    fn show_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !matches!(self.filter, Filter::Work | Filter::Personal) {
+            self.filter = Filter::All;
+        }
+        self.go(Place::All, window, cx);
+    }
+
+    fn done(&mut self, changes: Vec<Change>, said: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_list(window, cx);
+        self.answer(changes, said, cx);
     }
 
     pub fn go(&mut self, to: Place, window: &mut Window, cx: &mut Context<Self>) {
-        if self.place == Place::Overview && to != Place::Overview {
-            self.left = (self.list.at(), self.query(cx), self.cursor.clone());
+        if self.place == Place::All {
+            self.left = Left {
+                top: self.list.at(),
+                query: self.query(cx),
+                cursor: self.cursor.clone(),
+                rows: self.rows,
+            };
+        }
+        if to == Place::New {
+            self.from_list = self.place == Place::All;
         }
         self.stash(cx);
-        self.desk.close();
-        self.drafting = false;
-        self.retired = false;
+        self.rows = ROWS;
+        self.failed = None;
+        self.saving = false;
         self.cursor = None;
-        let hint = if to == Place::Overview {
-            "Search all memories and files"
-        } else {
-            "Filter memories"
-        };
-        self.search.update(cx, |i, cx| {
-            i.set_value("", window, cx);
-            i.set_placeholder(hint, window, cx);
-        });
+        self.search.update(cx, |i, cx| i.set_value("", window, cx));
         self.list.top();
         if let Place::Folder(path) = &to {
             self.folder.update(cx, |f, cx| f.open(path, window, cx));
@@ -256,26 +355,13 @@ impl Memory {
             self.focus.focus(window, cx);
         }
         self.place = to;
+        self.fill_words(window, cx);
         cx.notify();
-    }
-
-    fn profile(&self) -> Option<&'static str> {
-        match self.place {
-            Place::Profile(p) => Some(p),
-            _ => None,
-        }
-    }
-
-    fn all(&self, cx: &App) -> std::rc::Rc<Groups> {
-        let k = (self.hub.read(cx).stamp(), self.folders.rev, None, String::new());
-        self.all
-            .get(k, || memory_groups(self.facts(cx), &self.folders.list, "", now_ms()))
     }
 
     // Keeps what is typed in the open fields, for when they are left and when the app quits.
     pub fn stash(&self, cx: &mut App) {
-        self.draft.stash(cx);
-        self.desk.edit.stash(cx);
+        self.words.stash(cx);
         self.folder.update(cx, |f, cx| f.stash(cx));
     }
 
@@ -283,66 +369,99 @@ impl Memory {
         self.hub.read(cx).rows("facts")
     }
 
+    fn fact(&self, k: &str, cx: &App) -> Option<Row> {
+        self.facts(cx).iter().find(|f| key(f) == k).cloned()
+    }
+
     fn query(&self, cx: &App) -> String {
         self.search.read(cx).value().trim().to_string()
     }
 
-    fn shown(&self, cx: &App) -> std::rc::Rc<Groups> {
+    fn ask(&self, cx: &App) -> Rc<Ask> {
+        let k = (self.hub.read(cx).stamp(), self.first.clone());
+        self.asked
+            .get(k, || ask(self.facts(cx), self.first.as_deref(), now_ms()))
+    }
+
+    fn shown(&self, cx: &App) -> Rc<Groups> {
         let q = self.query(cx);
-        let only = self.profile();
+        let only = self.filter.profile();
         let k = (self.hub.read(cx).stamp(), self.folders.rev, only, q.clone());
         self.groups.get(k, || {
             let mine = |f: &&Row| only.is_none_or(|p| text(f, "profile") == p);
             let facts: Vec<Row> = self.facts(cx).iter().filter(mine).cloned().collect();
-            memory_groups(&facts, &self.folders.list, &q, now_ms())
+            memory_groups(&facts, &self.folders.list, &q)
         })
     }
 
-    // Does something to a memory and shows what the note says of it.
-    fn act(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut Desk, &mut App)) {
-        f(&mut self.desk, cx);
+    // Changes a memory and says so in the note, whose Undo takes the changes back.
+    fn answer(&mut self, changes: Vec<Change>, said: &str, cx: &mut Context<Self>) {
+        self.hub.update(cx, |h, cx| h.apply(&changes, cx));
+        self.note.say(said, changes);
         self.decided = None;
         cx.notify();
     }
 
-    // Approves or rejects a proposal. The cursor goes on from it to the next one left.
+    // Approves or rejects a suggestion. The cursor of the list goes on from it to the next one left.
     fn decide(&mut self, f: &Row, approve: bool, cx: &mut Context<Self>) {
+        if self.rest.now(cx) {
+            return;
+        }
+        self.rest.start(cx);
         let k = key(f);
         let order: Vec<String> = self.shown(cx).waiting.iter().map(key).collect();
-        self.act(cx, |d, cx| {
+        let (facts, now) = (self.facts(cx), now_ms());
+        let (changes, said) = if approve {
+            (approved(f, None, facts, now), "Saved")
+        } else {
             let one = std::slice::from_ref(f);
-            if approve {
-                d.approve(one, cx);
-            } else {
-                d.reject(one, None, cx);
-            }
-        });
+            (
+                reject_changes(one, &[], facts, None, now),
+                "Rejected. It is not suggested again.",
+            )
+        };
+        self.answer(changes, said, cx);
         if self.cursor.as_ref() == Some(&k) {
             self.cursor = next_claim(&order, &k, std::slice::from_ref(&k));
-            self.decided = Some(k);
             self.list.ask();
         }
+        self.decided = Some(k);
     }
 
-    fn decide_key(&mut self, approve: bool, cx: &mut Context<Self>) {
-        let shown = self.shown(cx);
-        let at = self.cursor.as_ref().filter(|k| self.desk.editing.as_ref() != Some(*k));
-        // A profile does not show what waits.
-        let at = at.filter(|_| self.profile().is_none());
-        match at.and_then(|k| shown.waiting.iter().find(|f| key(f) == *k)) {
-            Some(f) => self.decide(f, approve, cx),
+    fn decide_key(&mut self, approve: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let fact = match &self.place {
+            Place::One(k) if self.waits(k, cx) => return self.decide_one(&k.clone(), approve, window, cx),
+            Place::Ask if self.hub.read(cx).unsynced.is_none() => match &*self.ask(cx) {
+                Ask::Suggested { fact, .. } => Some(fact.clone()),
+                _ => None,
+            },
+            Place::All => {
+                let at = self.cursor.as_ref().filter(|k| self.order(cx).contains(k));
+                at.and_then(|k| self.shown(cx).waiting.iter().find(|f| key(f) == *k).cloned())
+            }
+            _ => None,
+        };
+        match fact {
+            // Its page shows the words it takes the place of, which the row does not.
+            Some(f) if approve && self.place == Place::All && replaced_claim(&f, self.facts(cx)).is_some() => {
+                self.go(Place::One(key(&f)), window, cx);
+            }
+            Some(f) => self.decide(&f, approve, cx),
             None => cx.propagate(),
         }
     }
 
     // From the search field ↓ leads to the first row. The other fields keep their arrows.
     fn step(&mut self, down: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let edit = self.desk.edit.input.focus_handle(cx);
-        if edit.is_focused(window) || self.draft.input.focus_handle(cx).is_focused(window) {
+        if self.place != Place::All {
             return cx.propagate();
         }
         let searching = self.search.focus_handle(cx).is_focused(window);
         let from = self.cursor.as_deref().filter(|_| !searching);
+        // Past the last row of a long list come the next ones, as with Show more.
+        if down && from.is_some() && self.order(cx).last().map(String::as_str) == from {
+            self.rows += ROWS;
+        }
         let Some(to) = step_claim(&self.order(cx), from, down) else {
             return cx.propagate();
         };
@@ -354,7 +473,7 @@ impl Memory {
 
     fn open_key(&mut self, _: &OpenRow, window: &mut Window, cx: &mut Context<Self>) {
         let at = self.cursor.as_ref().filter(|k| self.order(cx).contains(k));
-        match at.and_then(|k| view::place_of(k)) {
+        match at.filter(|_| self.place == Place::All).map(|k| view::place_of(k)) {
             Some(to) => self.go(to, window, cx),
             None => cx.propagate(),
         }
@@ -362,10 +481,14 @@ impl Memory {
 
     fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
         let back = self.decided.take().filter(|_| undo);
-        self.act(cx, |d, cx| d.close_note(undo, cx));
+        self.note.close(undo, &self.hub, cx);
+        cx.notify();
         if back.is_some() {
-            self.cursor = back;
-            self.list.ask();
+            if self.place == Place::All {
+                self.cursor.clone_from(&back);
+                self.list.ask();
+            }
+            self.first = back;
         }
     }
 
@@ -373,112 +496,21 @@ impl Memory {
     pub fn undo_last(&mut self, cx: &mut Context<Self>) {
         if self.folder.read(cx).is_open() {
             self.folder.update(cx, |f, cx| f.undo(cx));
-        } else if self.desk.note.can_undo() {
+        } else if self.note.can_undo() {
             self.close_note(true, cx);
         }
     }
 
-    fn start_edit(&mut self, f: &Row, window: &mut Window, cx: &mut Context<Self>) {
-        self.desk.edit.stash(cx);
-        self.act(cx, |d, cx| d.start_edit(f, false, window, cx));
-    }
-
-    fn save_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.desk.save_edit(window, cx) {
-            self.focus.focus(window, cx);
-        }
-        cx.notify();
-    }
-
-    fn pin(&mut self, f: &Row, cx: &mut Context<Self>) {
-        let (to, done) = if num(f, "pinned") > 0 {
-            (Value::Null, "Memory unpinned")
-        } else {
-            (json!(now_ms()), "Memory pinned")
-        };
-        let change = Change::new("facts", f, json!({ "pinned": to }));
-        self.act(cx, |d, cx| d.run(vec![change], done, cx));
-    }
-
-    fn take_back(&mut self, f: &Row, cx: &mut Context<Self>) {
-        let change = rules::undone(f, now_ms());
-        self.act(cx, |d, cx| d.run(vec![change], "Memory removed", cx));
-    }
-
-    fn start_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.drafting = true;
-        let k = format!("memory:claim:{}", self.profile().unwrap_or("work"));
-        self.draft.fill(k, "", window, cx);
-        self.draft.input.update(cx, |i, cx| i.focus(window, cx));
-        self.list.top();
-        cx.notify();
-    }
-
-    // Saves the draft at once, in place of a memory it restates.
-    fn save_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let typed = self.draft.text(cx);
-        // A memory is one line of what a chat is told.
-        let body = typed.split_whitespace().collect::<Vec<_>>().join(" ");
-        if body.is_empty() {
-            return;
-        }
-        if let Some(kind) = never_store(&body) {
-            self.desk.note.say(format!("Not saved: it contains {kind}"), Vec::new());
-            return cx.notify();
-        }
-        self.draft.clear(window, cx);
-        self.drafting = false;
-        self.focus.focus(window, cx);
-        cx.notify();
-        let profile = self.profile().unwrap_or("work");
-        let Some(fact) = memory_claim(uuid::Uuid::new_v4().to_string(), &body, profile, now_ms()) else {
-            return;
-        };
-        let old = restated_claim(&body, self.facts(cx), profile).cloned();
-        let Some(old) = old else {
-            let added = Change::added("facts", fact, json!({}));
-            return self.desk.run(vec![added], "Saved to Memory", cx);
-        };
-        let mut patch = json!({ "replaces": text(&old, "id") });
-        if num(&old, "pinned") > 0 {
-            patch["pinned"] = json!(now_ms());
-        }
-        let changes = vec![
-            Change::new("facts", &old, json!({ "superseded_by": text(&fact, "id") })),
-            Change::added("facts", fact, patch),
-        ];
-        self.desk.run(changes, "Saved to Memory, replacing a similar one", cx);
-    }
-
-    fn close_draft(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.draft.clear(window, cx);
-        self.drafting = false;
-        self.focus.focus(window, cx);
-        cx.notify();
-    }
-
-    fn close_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.desk.edit.clear(window, cx);
-        self.desk.close();
-        self.focus.focus(window, cx);
-        cx.notify();
-    }
-
-    // Escape closes an open field and gives up the text of the one it is pressed in, then clears the search.
-    fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        self.escape(window, cx);
-    }
-
+    // Escape gives up what is typed, clears the search, then leads back a page.
     fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.draft.escape(window, cx);
-        self.desk.edit.escape(window, cx);
-        if self.drafting || self.desk.is_open() {
-            self.drafting = false;
-            self.desk.close();
+        if self.types() {
+            return self.cancel_words(window, cx);
+        } else if matches!(self.place, Place::One(_)) {
+            return self.back_to_all(window, cx);
         } else if !self.query(cx).is_empty() {
             self.search.update(cx, |i, cx| i.set_value("", window, cx));
-        } else {
-            self.cursor = None;
+        } else if self.cursor.take().is_none() && self.place == Place::All {
+            return self.go(Place::Ask, window, cx);
         }
         self.focus.focus(window, cx);
         cx.notify();
@@ -486,33 +518,45 @@ impl Memory {
 
     // What shows, for Back and Forward.
     pub fn place(&self, cx: &App) -> Spot {
+        let at = |name: &str| Spot::new(&[name], self.scroll.at(name));
         match &self.place {
-            Place::Overview => Spot::new(&[], self.list.at()),
-            Place::Profile(p) => Spot::new(&["profile", p], self.list.at()),
+            Place::Ask => Spot::new(&[], self.scroll.at("ask")),
+            Place::Words(k) => Spot::new(&["words", k], self.scroll.at("words")),
+            Place::Again(new, old) => Spot::new(&["again", new, old], self.scroll.at("again")),
+            Place::New => at("new"),
+            Place::All => Spot::new(&["all"], self.list.at()),
+            Place::One(k) => Spot::new(&["one", k], self.scroll.at("one")),
+            Place::Edit(k) => Spot::new(&["edit", k], self.scroll.at("edit")),
             Place::Folder(path) => Spot::new(&["folder", path], self.folder.read(cx).scroll.at(path)),
         }
     }
 
     // Shows that again; false when it is gone.
     pub fn go_to(&mut self, spot: &Spot, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let folder = |path: &str| !self.folders.loaded || self.folders.list.iter().any(|f| f.path == path);
         let to = match spot.parts().as_slice() {
-            [] => Place::Overview,
-            ["profile", p] => Place::Profile(if *p == "personal" { "personal" } else { "work" }),
-            ["folder", path] if !self.folders.loaded || self.folders.list.iter().any(|f| f.path == *path) => {
-                Place::Folder((*path).to_owned())
-            }
+            [] => Place::Ask,
+            ["words", k] if self.asks_words(k, cx) => Place::Words((*k).to_owned()),
+            ["again", new, old] if self.asks_again(new, old, cx) => Place::Again((*new).to_owned(), (*old).to_owned()),
+            ["new"] => Place::New,
+            ["all"] => Place::All,
+            ["one", k] if self.fact(k, cx).is_some() => Place::One((*k).to_owned()),
+            ["edit", k] if self.fact(k, cx).is_some_and(|f| !page::is_closed(&f)) => Place::Edit((*k).to_owned()),
+            ["folder", path] if folder(path) => Place::Folder((*path).to_owned()),
             _ => return false,
         };
-        if to == Place::Overview {
-            if self.place != to {
-                self.overview(window, cx);
+        let name = page::name_of(&to);
+        if self.place != to {
+            if to == Place::All && matches!(self.place, Place::Folder(_) | Place::One(_) | Place::Edit(_)) {
+                self.back_to_all(window, cx);
+            } else {
+                self.go(to, window, cx);
             }
-        } else if self.place != to {
-            self.go(to, window, cx);
         }
         match &self.place {
             Place::Folder(path) => self.folder.read(cx).scroll.put(path, spot.top),
-            _ => self.list.put(spot.top),
+            Place::All => self.list.put(spot.top),
+            _ => self.scroll.put(name, spot.top),
         }
         cx.notify();
         true
@@ -531,11 +575,10 @@ impl Memory {
                 .collect::<Vec<_>>()
         };
         PageText::new("Memory")
-            .on(self.profile().unwrap_or_default())
+            .on(self.filter.profile().unwrap_or_default())
             .fact("Search", self.query(cx))
-            .list("Needs your OK", rows(&g.waiting))
+            .list("Waits for you", rows(&g.waiting))
             .list("You", rows(&g.yours))
-            .list("Still true?", rows(&g.stale))
             .list(
                 "Projects",
                 g.projects
@@ -544,58 +587,52 @@ impl Memory {
             )
     }
 
+    #[cfg(test)]
+    pub fn list_waiting(&mut self, k: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.filter = Filter::Waiting;
+        self.go(Place::All, window, cx);
+        self.cursor = Some(k.to_owned());
+    }
+
     pub fn bridge_state(&self, cx: &App) -> Value {
         let g = self.shown(cx);
         let texts = |rows: &[Row]| rows.iter().map(|f| text(f, "text").to_string()).collect::<Vec<_>>();
         json!({
+            "asks": self.ask(cx).id(),
             "waiting": texts(&g.waiting),
             "yours": texts(&g.yours),
-            "stale": texts(&g.stale),
             "retired": texts(&g.retired),
-            "retiredOpen": self.retired,
-            "place": match &self.place {
-                Place::Overview => "overview",
-                Place::Profile(p) => p,
-                Place::Folder(path) => path,
-            },
+            "place": page::name_of(&self.place),
             "projects": g.projects.iter().map(|f| json!({ "path": f.path, "files": f.files.len() })).collect::<Vec<_>>(),
-            "reach": self.reach(cx),
             "query": self.query(cx),
-            "filter": self.profile(),
+            "filter": self.filter.name(),
             "cursor": self.cursor,
-            "editing": self.desk.editing,
-            "drafting": self.drafting,
-            "note": self.desk.note.text,
-            "undo": self.desk.note.can_undo(),
+            "one": self.one_state(cx),
+            "words": self.words.text(cx),
+            "failed": self.failed_line(cx),
+            "note": self.note.text,
+            "undo": self.note.can_undo(),
             "error": self.folders.error,
             "folder": self.folder.read(cx).bridge_state(cx),
         })
     }
 }
 
-fn profile_of(f: &Row) -> &'static str {
-    if text(f, "profile") == "personal" {
-        "personal"
-    } else {
-        "work"
-    }
-}
-
 impl Render for Memory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if self.folder.read(cx).is_open() {
-            return div().size_full().child(self.folder.clone()).into_any_element();
-        }
         let c = Theme::of(cx).c;
-        let head = self.head_el(cx);
-        let list = self.list_el(cx);
-        // The edge the rows go under, once they do.
-        let edge = if self.list.at() == Top::default() {
-            transparent_black()
-        } else {
-            c.border_strong
+        let bar = self.bar_el(&c, cx);
+        let body = match self.place {
+            Place::Folder(_) => self.folder.clone().into_any_element(),
+            Place::All => self.list_page(&c, cx),
+            _ => self.page_el(&c, cx),
         };
-        let list = div().size_full().border_t_1().border_color(edge).child(list);
+        let page = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(bar)
+            .child(div().flex_1().min_h_0().child(body));
         div()
             .id("memory")
             .role(Role::Group)
@@ -604,14 +641,13 @@ impl Render for Memory {
             .track_focus(&self.focus)
             .on_action(cx.listener(|m, _: &NextRow, window, cx| m.step(true, window, cx)))
             .on_action(cx.listener(|m, _: &PrevRow, window, cx| m.step(false, window, cx)))
-            .on_action(cx.listener(|m, _: &Approve, _, cx| m.decide_key(true, cx)))
-            .on_action(cx.listener(|m, _: &Reject, _, cx| m.decide_key(false, cx)))
+            .on_action(cx.listener(|m, _: &Approve, window, cx| m.decide_key(true, window, cx)))
+            .on_action(cx.listener(|m, _: &Reject, window, cx| m.decide_key(false, window, cx)))
             .on_action(cx.listener(Self::open_key))
-            .on_action(cx.listener(Self::back_key))
+            .on_action(cx.listener(|m, _: &Back, window, cx| m.escape(window, cx)))
             .on_action(cx.listener(|m, _: &gpui_kit::component::input::Escape, window, cx| m.escape(window, cx)))
             .relative()
             .size_full()
-            .child(kit::noted(kit::held(head, list), self.note_el(cx)))
-            .into_any_element()
+            .child(kit::noted(page, self.note_el(cx)))
     }
 }

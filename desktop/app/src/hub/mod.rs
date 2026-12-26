@@ -23,9 +23,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui_kit::{App, AppContext, Context, Div, Entity, Pixels, div, px};
-use hubstore::sync::{Row, TABLES};
+use gpui_kit::{App, AppContext, Context, Div, Entity, div};
+use hubstore::sync::{Row, TABLES, num, text};
 use hubstore::{LocalStore, Synced};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::net::Api;
@@ -33,14 +34,24 @@ use crate::shell::wake::{self, Every, Scope};
 use crate::theme::{Colors, kit};
 use crate::time::now_ms;
 
-// Whether a page's sheet takes the whole page, since the rest would be too narrow to read beside it.
-pub fn sheet_alone(room: Pixels, sheet: Pixels) -> bool {
-    room < sheet + px(360.)
-}
-
 const SYNC_EVERY: Duration = Duration::from_secs(60);
 // The message until the copy is open.
 const LOCKED: &str = "Locked";
+
+// `FullAccounts` in shared/hub/types.ts: every Claude account is at its limit until then, and what runs after it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Full {
+    pub until: i64,
+    pub accounts: usize,
+    pub waits: Vec<FullWait>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct FullWait {
+    pub what: String,
+    pub since: Option<i64>,
+    pub due: Option<i64>,
+}
 
 pub struct Hub {
     pub ready: bool,
@@ -48,6 +59,13 @@ pub struct Hub {
     pub message: String,
     // Why the last sync failed, until one succeeds.
     pub unsynced: Option<String>,
+    // When a sync last succeeded, also in an earlier run of the app.
+    pub synced_at: Option<i64>,
+    // One succeeded since the app started.
+    pub answered: bool,
+    // The rows of a sync that succeeded were read, so what is empty now is empty.
+    filled: bool,
+    full: Option<Full>,
     // The name an unreadable old copy was kept under when it opened.
     pub kept: Option<String>,
     pub tables: HashMap<&'static str, Vec<Row>>,
@@ -74,12 +92,16 @@ impl Hub {
             cx.spawn(async move |this, cx| {
                 let stamp = (now_ms() / 1000).to_string();
                 let opened = cx
-                    .background_spawn(async move { opening.open(&dir.join("assistant.db"), &stamp) })
+                    .background_spawn(async move {
+                        let kept = opening.open(&dir.join("assistant.db"), &stamp)?;
+                        Ok::<_, String>((kept, opening.synced_at()?))
+                    })
                     .await;
                 let _ = this.update(cx, |hub, cx| {
                     match opened {
-                        Ok(kept) => {
+                        Ok((kept, synced_at)) => {
                             hub.ready = true;
+                            hub.synced_at = synced_at;
                             hub.message.clear();
                             hub.kept = kept;
                             hub.refresh(&TABLES, cx);
@@ -96,6 +118,10 @@ impl Hub {
                 ready: false,
                 message: LOCKED.into(),
                 unsynced: None,
+                synced_at: None,
+                answered: false,
+                filled: false,
+                full: None,
                 kept: None,
                 tables: HashMap::new(),
                 rev: 0,
@@ -117,9 +143,27 @@ impl Hub {
         self.unsynced.is_some() && self.tables.values().all(Vec::is_empty)
     }
 
-    // Whether the copy on this Mac was not read yet. One that cannot be opened says why in the message.
+    // Whether the copy on this Mac was not read yet, or is empty until the first sync has filled it. One that cannot be
+    // opened says why in the message.
     pub fn reading(&self) -> bool {
-        self.rev == 0 && self.unsynced.is_none() && (self.ready || self.message == LOCKED)
+        let empty = !self.filled && self.tables.values().all(Vec::is_empty);
+        (self.rev == 0 || empty) && self.unsynced.is_none() && (self.ready || self.message == LOCKED)
+    }
+
+    // Whether a row was made here and waits for a hub that cannot be reached.
+    pub fn only_here(&self, row: &Row) -> bool {
+        self.unsynced.is_some() && num(row, "version") == 0 && num(row, "dirty") == 1
+    }
+
+    // Whether an open task that was made here waits like that.
+    pub fn holds_new(&self) -> bool {
+        let waits = |r: &Row| self.only_here(r) && !rows::deleted(r) && text(r, "status") == "open";
+        self.rows("items").iter().any(waits)
+    }
+
+    // The limit that holds every account back now.
+    pub fn full(&self, now: i64) -> Option<&Full> {
+        self.full.as_ref().filter(|f| f.until > now)
     }
 
     // A page without rows. While the sync fails it may only look empty, and the shell's line above it says so.
@@ -133,6 +177,11 @@ impl Hub {
     // What the Ask bar says under every hub page: why the copy is locked or a change was refused.
     pub fn status(&self) -> Option<String> {
         Some(self.message.clone()).filter(|m| !m.is_empty())
+    }
+
+    #[cfg(test)]
+    pub fn use_api(&mut self, api: Api) {
+        self.api = api;
     }
 
     pub fn api(&self) -> Api {
@@ -161,7 +210,7 @@ impl Hub {
                 (*t, *n)
             })
             .collect();
-        let store = self.store.clone();
+        let (store, filled) = (self.store.clone(), self.answered);
         cx.spawn(async move |this, cx| {
             let now = now_ms();
             let names: Vec<&'static str> = seqs.iter().map(|s| s.0).collect();
@@ -178,6 +227,7 @@ impl Hub {
                             hub.rev += 1;
                         }
                     }
+                    hub.filled |= filled;
                     cx.notify();
                 }
                 Err(e) => log::warn!("hub read failed: {e}"),
@@ -198,19 +248,30 @@ impl Hub {
         self.syncing = true;
         let (store, api) = (self.store.clone(), self.api.clone());
         cx.spawn(async move |this, cx| {
-            let done: Result<Synced, String> = cx
-                .background_spawn(async move { store.sync(|since, changes, full| api.hub_sync(since, changes, full)) })
+            let done: Result<(Synced, i64), String> = cx
+                .background_spawn(async move {
+                    let out = store.sync(|since, changes, full| api.hub_sync(since, changes, full))?;
+                    let now = now_ms();
+                    if let Err(e) = store.set_synced_at(now) {
+                        log::warn!("sync time not kept: {e}");
+                    }
+                    Ok((out, now))
+                })
                 .await;
             let _ = this.update(cx, |hub, cx| {
                 hub.syncing = false;
                 match done {
-                    Ok(out) => {
+                    Ok((out, now)) => {
                         hub.unsynced = None;
+                        hub.answered = true;
+                        hub.synced_at = Some(now);
+                        hub.full = out.full.and_then(|f| serde_json::from_value(f).ok());
                         hub.paused = out.paused.unwrap_or(std::mem::take(&mut hub.paused));
                         hub.scans = out.scans.unwrap_or(std::mem::take(&mut hub.scans));
                         hub.message = out.rejected.unwrap_or_default();
                         let touched: Vec<&'static str> =
                             TABLES.iter().copied().filter(|t| out.touched.contains(*t)).collect();
+                        hub.filled |= touched.is_empty();
                         hub.refresh(&touched, cx);
                     }
                     Err(e) => hub.unsynced = Some(e),
@@ -282,10 +343,6 @@ impl Hub {
 
     pub fn update(&mut self, row: Row, patch: Row, cx: &mut Context<Self>) {
         self.write(vec!["items"], move |s, now| s.update(&row, &patch, now), cx);
-    }
-
-    pub fn capture(&mut self, row: Row, cx: &mut Context<Self>) {
-        self.write(vec!["items"], move |s, _| s.capture(&row), cx);
     }
 
     // A new item and its first edit in one write, so the edit lands after the insert.

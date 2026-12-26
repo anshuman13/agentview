@@ -4,9 +4,17 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.chatOf
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 
+internal const val ASKS = "May every new chat remember this?"
+internal const val KEPT = "Remembered."
+internal const val KEPT_OVER = "Remembered. It replaces an older one."
+
 // A memory the chat's newest turn led to: `saved` at once, or waiting for your OK.
 data class Learned(val fact: Row, val saved: Boolean) {
-    val line get() = "${if (saved) "Remembered" else "Wants to remember"}: ${fact.str("text") ?: ""}"
+    val head get() = when {
+        !saved -> ASKS
+        fact.str("replaces").isNullOrEmpty() -> KEPT
+        else -> KEPT_OVER
+    }
 }
 
 // What a chat learned since its newest turn began, oldest first; `turn` is null while a turn runs. Checked by

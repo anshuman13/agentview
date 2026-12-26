@@ -23,15 +23,18 @@ import no.pradhan.agentview.nativeapp.app.Notice
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.RUNNING_TIMEOUT_MS
 import no.pradhan.agentview.nativeapp.app.buildAsk
+import no.pradhan.agentview.nativeapp.app.macName
 import no.pradhan.agentview.nativeapp.app.minuteOfDay
 import no.pradhan.agentview.nativeapp.app.noticeAsk
 import no.pradhan.agentview.nativeapp.app.notices
 import no.pradhan.agentview.nativeapp.app.push.Way
 import no.pradhan.agentview.nativeapp.app.push.noticeLogOf
+import no.pradhan.agentview.nativeapp.app.pushedChatLink
 import no.pradhan.agentview.nativeapp.app.quietWindow
 import no.pradhan.agentview.nativeapp.app.runNotices
 import no.pradhan.agentview.nativeapp.app.silentNotice
 import no.pradhan.agentview.nativeapp.chat.runningText
+import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.BuildApi
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
@@ -96,16 +99,30 @@ private fun Hub.postRunning(posts: RunningPosts, live: List<LiveChat>?) {
     posts.since = notes.associate { it.chatId to it.since }
     // Notes time out so a dead process cannot leave them up; re-posting re-arms the timeout.
     if (!repostRunning(notes, posts.shown, posts.postedAt, now)) return
-    notifier.running(notes)
+    notifier.running(notes, origin.value)
     posts.shown = notes
     posts.postedAt = now
 }
 
-internal fun Hub.notify(n: Notice) {
+// It keeps the Mac it came from, which is not always the one in use when a button is pressed.
+private fun Hub.fromHere(n: Notice): Notice {
+    val mac = origin.value
+    val chat = store.state.value.live.firstOrNull { it.id == n.chatId }
+    return n.copy(
+        origin = mac,
+        mac = macName(knownMacs(), mac),
+        chat = chat?.title.orEmpty().takeIf { !n.run }.orEmpty(),
+        link = pushedChatLink(n.chatId, chat?.sessionId.orEmpty(), mac)
+    )
+}
+
+internal fun Hub.notify(notice: Notice) {
+    val n = fromHere(notice)
+    val from = Api({ n.origin }, client)
     val engine = n.run && store.state.value.runs.any { it.id == n.runId && it.engine }
     if (n.kind != NoticeKind.Approval || (n.run && !engine)) return postOnce(n)
     viewModelScope.launch {
-        postOnce(withContext(Dispatchers.IO) { if (engine) buildAsk(BuildApi(api), n) else noticeAsk(api, n) })
+        postOnce(withContext(Dispatchers.IO) { if (engine) buildAsk(BuildApi(from), n) else noticeAsk(from, n) })
     }
 }
 

@@ -1,15 +1,12 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.attach
 
 // The box of the new chat page.
 internal const val NEW_BOX = "new"
@@ -88,17 +85,11 @@ internal class BoxFiles(private val hub: Hub) {
         turn.withLock {
             // Removed while it waited.
             val p = find(id)?.picked ?: return@withLock
-            val got = withContext(Dispatchers.IO) { runCatching(p.read) }
-            val bytes = got.getOrNull()
-            val path = bytes?.let { hub.attach(p.name, p.mime, it) }
-            val large = got.exceptionOrNull() is FileTooBig
-            when {
-                path != null -> arrived(id, attachMark(p.mime, path))
-                large -> change(id) { it.copy(state = FileState.Large) }
-                else -> {
-                    if (bytes == null) hub.notify("Could not read the file")
-                    change(id) { it.copy(state = FileState.Failed) }
-                }
+            val got = hub.attachPicked(p)
+            if (got.mark != null) {
+                arrived(id, got.mark)
+            } else {
+                change(id) { it.copy(state = if (got.large) FileState.Large else FileState.Failed) }
             }
         }
     }

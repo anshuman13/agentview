@@ -1,6 +1,7 @@
 // The hub pages' shared pieces: a centred page column, large titles, section labels, grouped cards with hairline
 // separators, pills and round checks. See .mekk/specs/gpui-codex-design.md.
 use std::cell::Cell;
+use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -15,6 +16,7 @@ pub use super::dialog::dialog;
 pub use super::keys::{at, picked, stop};
 use super::tokens::{self, Colors};
 use super::{Theme, icons};
+use crate::diff::word_marks;
 use crate::shell::swipe::Swipe;
 use crate::shell::{system, words};
 
@@ -116,6 +118,61 @@ pub fn held(head: impl IntoElement, body: impl IntoElement) -> Div {
         .size_full()
         .child(head)
         .child(div().flex_1().min_h_0().child(body))
+}
+
+// The bar over a page: where you are and the way back at the left, its actions at the right.
+pub fn bar(c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(52.))
+        .px(tokens::SPACE_16)
+        .border_b_1()
+        .border_color(c.border)
+}
+
+// One of the pages this one was opened from, in its `bar`.
+pub fn crumb_button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let (hover, strong, focus) = (c.card_hover, c.fg_strong, c.focus);
+    div()
+        .id(id)
+        .flex_none()
+        .px(tokens::SPACE_8)
+        .py(tokens::SPACE_4)
+        .rounded(tokens::R_CONTROL)
+        .tab_index(0)
+        .key_context(super::keys::CONTROL)
+        .focus_visible(move |d| d.bg(focus.opacity(0.1)))
+        .text_color(c.fg_muted)
+        .cursor_pointer()
+        .hover(move |d| d.bg(hover).text_color(strong))
+        .child(label.into())
+}
+
+// Where you are, at the left of a `bar`: the pages it was opened from, then its own name.
+pub fn crumbs(over: impl IntoIterator<Item = Stateful<Div>>, here: impl Into<SharedString>, c: &Colors) -> Div {
+    let arrow = || icon("chevron-right", px(12.), c.fg_muted).into_any_element();
+    let over = over.into_iter().flat_map(|back| [back.into_any_element(), arrow()]);
+    div()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .text_size(tokens::TEXT_SMALL)
+        .children(over)
+        .child(cut(here).min_w_0().px(tokens::SPACE_8).text_color(c.fg_strong))
+}
+
+// What a page under a `bar` is about, in its column.
+pub fn title(text: impl Into<SharedString>, c: &Colors) -> Div {
+    div()
+        .text_size(px(24.))
+        .line_height(px(32.))
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(c.fg_strong)
+        .child(text.into())
 }
 
 // The column of a page under a held header.
@@ -456,8 +513,15 @@ impl Render for Ghost {
 
 // A filter chip: muted outline, filled when chosen.
 pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c: &Colors) -> Stateful<Div> {
-    div()
+    chip_still(text, on, c)
         .id(id)
+        .cursor_pointer()
+        .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
+}
+
+// A chip that only says something.
+pub fn chip_still(text: impl Into<SharedString>, on: bool, c: &Colors) -> Div {
+    div()
         .flex()
         .flex_none()
         .items_center()
@@ -466,21 +530,14 @@ pub fn chip(id: impl Into<ElementId>, text: impl Into<SharedString>, on: bool, c
         .rounded_full()
         .border_1()
         .text_size(tokens::TEXT_SMALL)
-        .cursor_pointer()
         .when(on, |d| {
             d.bg(c.fg_strong).border_color(c.fg_strong).text_color(c.surf_bg)
         })
-        .when(!on, |d| {
-            d.border_color(c.border_card)
-                .bg(c.surf_bg)
-                .text_color(c.fg)
-                .hover(|d| d.bg(c.card_hover))
-        })
+        .when(!on, |d| d.border_color(c.border_card).bg(c.surf_bg).text_color(c.fg))
         .child(text.into())
 }
 
-// The round check of a task row; done fills it with the primary colour and a tick.
-pub fn check(done: bool, c: &Colors) -> Div {
+fn circle() -> Div {
     div()
         .flex()
         .flex_none()
@@ -489,12 +546,27 @@ pub fn check(done: bool, c: &Colors) -> Div {
         .size(px(18.))
         .rounded_full()
         .border(px(1.5))
-        .when(done, |d| {
+}
+
+// The ring of a task or a step; done is green with a tick.
+pub fn done_check(done: bool, c: &Colors) -> Div {
+    if !done {
+        return check(false, c);
+    }
+    circle().border_color(c.ok).child(icon("check", px(12.), c.ok))
+}
+
+// The round check of a row you pick; picked fills it with the primary colour and a tick.
+pub fn check(picked: bool, c: &Colors) -> Div {
+    circle()
+        .when(picked, |d| {
             d.bg(c.primary)
                 .border_color(c.primary)
                 .child(icon("check", px(12.), c.on_primary))
         })
-        .when(!done, |d| d.border_color(c.control).hover(|d| d.border_color(c.accent)))
+        .when(!picked, |d| {
+            d.border_color(c.control).hover(|d| d.border_color(c.accent))
+        })
 }
 
 // The circle, or with `several` the box, in front of an answer to pick.
@@ -676,8 +748,36 @@ pub fn failed(text: impl Into<SharedString>, retry: Option<Stateful<Div>>, c: &C
     card(c).child(Failed { line, raw, retry })
 }
 
+// The grey box of a line over the rows it is about, with its button at the end.
+pub fn notice(c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .px(tokens::SPACE_12)
+        .py(tokens::SPACE_8)
+        .rounded(px(10.))
+        .bg(c.field)
+}
+
 // How long a load may take before the page says so.
 const LOAD_WAIT: Duration = Duration::from_millis(300);
+
+fn is_late(id: ElementId, window: &mut Window, cx: &mut App) -> bool {
+    let late = window.use_keyed_state(id, cx, |_, cx| {
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(LOAD_WAIT).await;
+            let _ = this.update(cx, |late: &mut bool, cx| {
+                *late = true;
+                cx.notify();
+            });
+        })
+        .detach();
+        false
+    });
+    *late.read(cx)
+}
 
 #[derive(IntoElement)]
 struct Loading {
@@ -694,18 +794,7 @@ const TEXT_BARS: [f32; 6] = [0.62, 0.48, 0.71, 0.55, 0.4, 0.66];
 impl RenderOnce for Loading {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = Theme::of(cx).c;
-        let late = window.use_keyed_state(self.id, cx, |_, cx| {
-            cx.spawn(async move |this, cx| {
-                cx.background_executor().timer(LOAD_WAIT).await;
-                let _ = this.update(cx, |late: &mut bool, cx| {
-                    *late = true;
-                    cx.notify();
-                });
-            })
-            .detach();
-            false
-        });
-        if !*late.read(cx) {
+        if !is_late(self.id, window, cx) {
             return div();
         }
         let Some(rows) = self.rows else {
@@ -748,23 +837,99 @@ pub fn loading_bars(id: impl Into<ElementId>, gap: Pixels) -> Div {
     div().w_full().child(Loading { id, rows: None, gap })
 }
 
-// Under a field that was typed in while another device changed the same text: what the other wrote, and the choice.
-pub fn changed(other: &str, mine: Stateful<Div>, theirs: Stateful<Div>, c: &Colors) -> Div {
-    let line = other.lines().find(|l| !l.trim().is_empty()).map_or_else(
-        || "Cleared elsewhere".to_string(),
-        |l| format!("Changed elsewhere: {}", l.trim()),
-    );
+#[derive(IntoElement)]
+struct LoadingText {
+    id: ElementId,
+    widths: &'static [f32],
+}
+
+impl RenderOnce for LoadingText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = Theme::of(cx).c;
+        let late = is_late(self.id, window, cx);
+        let bar = |w: &f32| div().h(px(12.)).w(relative(*w)).rounded(px(6.)).bg(c.field);
+        let lines = self.widths.iter().map(|w| {
+            // The lines have their room from the start, so nothing under them moves.
+            div().flex().items_center().h(px(36.)).children(late.then(|| bar(w)))
+        });
+        div().flex().flex_col().children(lines)
+    }
+}
+
+// The bars of a whole page.
+pub const BARS: [f32; 6] = [0.62, 0.48, 0.71, 0.55, 0.4, 0.66];
+
+// The same for a page of text without a card: a bar for each of `widths`, which are parts of the page's width.
+pub fn loading_lines(id: impl Into<ElementId>, widths: &'static [f32]) -> Div {
+    div().w_full().child(LoadingText { id: id.into(), widths })
+}
+
+// Under a field that was typed in while another device changed the same text: both texts with their difference marked,
+// and the choice. `from` says where and when the other was written.
+pub fn changed(mine: &str, other: &str, from: &str, buttons: [Stateful<Div>; 2], c: &Colors) -> Div {
+    let (in_mine, in_other) = word_marks(mine, other);
+    let side = |head: &str, text: &str, marks: Vec<Range<usize>>| {
+        let mark = HighlightStyle {
+            background_color: Some(c.selection),
+            ..Default::default()
+        };
+        let body = if text.trim().is_empty() {
+            div().text_color(c.fg_muted).child("No text")
+        } else {
+            let marks = marks.into_iter().map(|r| (r, mark));
+            div().child(StyledText::new(text.to_owned()).with_highlights(marks))
+        };
+        div()
+            .flex_1()
+            .min_w(px(200.))
+            .p(tokens::SPACE_12)
+            .border_1()
+            .border_color(c.border)
+            .rounded(tokens::R_ROW)
+            .child(
+                div()
+                    .mb(tokens::SPACE_4)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .child(head.to_owned()),
+            )
+            .child(body)
+    };
     div()
         .flex()
-        .flex_wrap()
+        .flex_col()
+        .gap(tokens::SPACE_8)
+        .py(tokens::SPACE_8)
+        .text_size(tokens::TEXT_BODY)
+        .font_weight(FontWeight::NORMAL)
+        .child(
+            div()
+                .text_color(c.fg_muted)
+                .child("This text was changed in two places."),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(tokens::SPACE_12)
+                .child(side("Here, now", mine, in_mine))
+                .child(side(from, other, in_other)),
+        )
+        .child(div().flex().justify_end().gap(tokens::SPACE_8).children(buttons))
+}
+
+// After that choice, until the page is left: which text stayed, and Undo.
+pub fn chosen(said: &'static str, undo: Stateful<Div>, c: &Colors) -> Div {
+    div()
+        .flex()
         .items_center()
         .gap(tokens::SPACE_8)
-        .px(tokens::SPACE_8)
         .py(tokens::SPACE_4)
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::NORMAL)
-        .child(div().flex_1().min_w(px(240.)).text_color(c.warn).truncate().child(line))
-        .child(div().flex().flex_none().gap(tokens::SPACE_8).child(mine).child(theirs))
+        .text_color(c.fg_muted)
+        .child(said)
+        .child(undo)
 }
 
 // A muted line in a card or under a header. What an action did goes in `note`.
@@ -799,10 +964,13 @@ pub fn note(text: impl Into<SharedString>, tone: Hsla, end: Vec<Stateful<Div>>, 
         .justify_center()
         .child(
             div()
+                .debug_selector(|| "note".into())
                 .occlude()
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
+                // Its words wrap where the page is narrower.
+                .min_w_0()
                 .max_w(px(600.))
                 .min_h(px(36.))
                 .pl(ROW_PAD)
@@ -1016,12 +1184,20 @@ fn typed_in(input: &Entity<InputState>, color: Hsla) -> impl IntoElement {
 
 // A page's search field, outlined while it has the keys. Its filter button, if any, stands at the right of it in a flex row.
 pub fn search(input: &Entity<InputState>, c: &Colors) -> Div {
+    search_row(input, c).relative().child(typed_in(input, c.focus))
+}
+
+// The search over a long list of All memories, All meetings and All decisions. Its edge is as faint as a button's, also
+// while you type: the caret says that it has the keys.
+pub fn faint_search(input: &Entity<InputState>, c: &Colors) -> Div {
+    search_row(input, c).border_color(c.border_card)
+}
+
+fn search_row(input: &Entity<InputState>, c: &Colors) -> Div {
     field(c)
-        .relative()
         .w_full()
         .min_w_0()
         .gap(tokens::SPACE_4)
-        .child(typed_in(input, c.focus))
         .child(icon("search", px(14.), c.fg_muted))
         .child(div().flex_1().min_w_0().child(Input::new(input).appearance(false)))
 }
@@ -1147,6 +1323,12 @@ pub fn seg_item(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bo
 
 // A quiet bordered capsule for secondary actions in rows.
 pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let hover = c.list_hover;
+    capsule(id, label, c).hover(move |d| d.bg(hover))
+}
+
+// Without its hover, which an element may have only once.
+fn capsule(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
         .flex()
@@ -1162,8 +1344,17 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colo
         .text_color(c.fg_strong)
         .whitespace_nowrap()
         .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
         .child(label.into())
+}
+
+// A muted button without a border, for what you want least.
+pub fn quiet_button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let (strong, hover) = (c.fg_strong, c.list_hover);
+    capsule(id, label, c)
+        .border_color(transparent_black())
+        .bg(transparent_black())
+        .text_color(c.fg_muted)
+        .hover(move |d| d.bg(hover).text_color(strong))
 }
 
 // A menu entry with its key at the right. The menu's rows stand 28px apart.
@@ -1190,7 +1381,31 @@ pub fn menu_row(label: &'static str, key: &'static str, cx: &App) -> Div {
 
 #[cfg(test)]
 mod tests {
-    use super::plain;
+    use gpui_kit::prelude::*;
+    use gpui_kit::{Context, Render, TestAppContext, Window, div, px};
+
+    use super::{note, plain};
+    use crate::theme::colours;
+
+    struct Narrow;
+
+    impl Render for Narrow {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let c = colours::dark();
+            let words = "Order badges could not be saved, because this Mac could not write it down.";
+            let page = div().relative().w(px(300.)).h(px(200.)).ml(px(100.));
+            div().child(page.child(note(words, c.fg, Vec::new(), &c)))
+        }
+    }
+
+    #[gpui_kit::test]
+    fn a_long_note_stays_inside_a_narrow_page(cx: &mut TestAppContext) {
+        let (_, cx) = cx.add_window_view(|_, _| Narrow);
+        cx.run_until_parked();
+        let at = cx.debug_bounds("note").unwrap();
+        assert!(at.left() >= px(100.) && at.right() <= px(400.), "{at:?}");
+        assert!(at.size.height > px(40.), "{at:?}");
+    }
 
     #[test]
     fn a_raw_reason_stands_behind_details() {

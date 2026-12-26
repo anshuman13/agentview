@@ -1,213 +1,177 @@
-// How the Tasks page draws the week: a column per day, its meetings over its tasks. A task is dragged to another day. The
-// arrows move between the cards, and with alt they move the card.
+// How the Tasks page draws the week: seven days beside each other, each with its first tasks. A task is dragged to another
+// day. The arrows move between the cards, and with alt they move the card.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::Row;
 
-use super::groups::day_label;
+use super::pages::{Part, late, row_end};
 use super::parts::task_title;
-use super::rules::{BoardColumn, late_days};
-use super::view::{dragged, due_text};
+use super::view::dragged;
 use super::{TaskDrag, Tasks};
-use crate::hub::rows::{key, meeting_title};
+use crate::hub::rows::key;
 use crate::theme::menu;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
-use crate::time::{at_time, clock, now_ms};
+use crate::time::now_ms;
 
-// A narrower page scrolls sideways from Today.
-const DAY_MIN: Pixels = px(150.);
-
-// The time and the name run on over four lines, as a task does, so that a long name still says what it is.
-fn meeting_el(m: &Row, c: &Colors) -> Div {
-    let time = clock(at_time(m.get("starts_at")).unwrap_or(0));
-    let muted = HighlightStyle {
-        color: Some(c.fg_muted),
-        ..Default::default()
-    };
-    let text = StyledText::new(format!("{time} {}", meeting_title(m))).with_highlights([(0..time.len(), muted)]);
-    div()
-        .pl(tokens::SPACE_6)
-        .border_l_2()
-        .border_color(c.accent.opacity(0.6))
-        .text_size(tokens::TEXT_SMALL)
-        .child(div().line_clamp(4).text_ellipsis().child(text))
-}
-
-fn column_label(i: usize, day: i64, now: i64) -> String {
-    if i == 0 { "Today".into() } else { day_label(day, now) }
+fn place(p: &Part, k: &str) -> Option<usize> {
+    p.rows.iter().position(|r| key(r) == k)
 }
 
 impl Tasks {
-    // The column of the card the keys act on, and its place there.
+    // The day of the card the keys act on, and its place there.
     fn card_at(&self, cx: &App) -> Option<(usize, usize)> {
         let k = self.cursor.as_ref()?;
-        let week = self.days(cx);
-        let place = |c: &BoardColumn| c.tasks.iter().position(|t| t == k);
-        let mut columns = week.board.columns.iter().enumerate();
-        columns.find_map(|(i, c)| Some((i, place(c)?)))
+        let page = self.shows(cx);
+        let mut days = page.parts.iter().enumerate();
+        days.find_map(|(i, p)| Some((i, place(p, k)?)))
     }
 
     // Scrolls the week to that card, also when an open sheet takes or gives back room.
     pub(super) fn keep_card(&self) {
-        if self.week_shown() {
-            self.week.ask();
+        if self.columns_shown() {
             self.list.ask_part();
         }
     }
 
-    // The week opens at the picked day, else at the card the list was on.
+    // The week opens at the card the list was on.
     pub(super) fn week_opened(&mut self, cx: &App) {
-        let at = self.card_at(cx).map(|(i, _)| self.days(cx).board.columns[i].day);
-        let day = self.day_shown();
-        if day.is_some() && at != day {
+        if self.card_at(cx).is_none() {
             self.cursor = None;
-        }
-        if day.or(at).is_some() {
+        } else {
             self.keep_card();
         }
     }
 
-    // One card up or down in its day, or over to the next day that has tasks. The first key goes to the picked day.
+    // One card up or down in its day, or over to the next day that has tasks. The first key goes to the first card.
     pub(super) fn week_step(&mut self, days: isize, cards: isize, cx: &mut Context<Self>) {
-        if !self.week_shown() {
+        if !self.columns_shown() {
             return cx.propagate();
         }
-        let week = self.days(cx);
-        let columns = &week.board.columns;
+        let page = self.shows(cx);
+        let parts = &page.parts;
         let next = if let Some((i, j)) = self.card_at(cx) {
             let mut to = i;
             loop {
                 to = match to.checked_add_signed(days) {
-                    Some(t) if t < columns.len() => t,
+                    Some(t) if t < parts.len() => t,
                     _ => return,
                 };
-                if !columns[to].tasks.is_empty() {
+                if !parts[to].rows.is_empty() {
                     break;
                 }
             }
-            let last = columns[to].tasks.len() - 1;
-            columns[to].tasks.get(j.saturating_add_signed(cards).min(last))
+            let last = parts[to].rows.len() - 1;
+            parts[to].rows.get(j.saturating_add_signed(cards).min(last))
         } else {
-            let picked = columns.iter().filter(|c| self.day == Some(c.day));
-            picked.chain(columns).find_map(|c| c.tasks.first())
+            parts.iter().find_map(|p| p.rows.first())
         };
-        if let Some(k) = next {
-            self.cursor = Some(k.clone());
+        if let Some(r) = next {
+            self.cursor = Some(key(r));
             self.keep_card();
             cx.notify();
         }
     }
 
     // The card that takes the place of `k` in its day.
-    pub(super) fn day_beside(&self, k: &String, cx: &App) -> Option<String> {
-        let week = self.days(cx);
-        let day = week.board.columns.iter().find(|c| c.tasks.contains(k))?;
-        let i = day.tasks.iter().position(|t| t == k)?;
-        let before = i.checked_sub(1).and_then(|j| day.tasks.get(j));
-        day.tasks.get(i + 1).or(before).cloned()
+    pub(super) fn day_beside(&self, k: &str, cx: &App) -> Option<String> {
+        let page = self.shows(cx);
+        let (day, i) = page.parts.iter().find_map(|p| Some((p, place(p, k)?)))?;
+        let before = i.checked_sub(1).and_then(|j| day.rows.get(j));
+        day.rows.get(i + 1).or(before).map(key)
     }
 
     // Moves the card's task a day, as a drag does.
     pub(super) fn week_move(&mut self, days: isize, cx: &mut Context<Self>) {
-        if !self.week_shown() {
+        if !self.columns_shown() {
             return cx.propagate();
         }
         let Some(row) = self.cursor_row(cx) else { return };
+        let page = self.shows(cx);
         let to = self.card_at(cx).and_then(|(i, _)| i.checked_add_signed(days));
-        let day = to.and_then(|i| Some((i, self.days(cx).board.columns.get(i)?.day)));
-        if let Some((i, day)) = day {
-            self.drop_on_day(&row, day, &column_label(i, day, now_ms()), cx);
+        if let Some(p) = to.and_then(|i| page.parts.get(i))
+            && let Some(day) = p.day
+        {
+            self.drop_on_day(&row, day, &p.label, cx);
             self.keep_card();
         }
     }
 
-    pub(super) fn board_el(&self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn week_el(&self, days: &[Part], cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let now = now_ms();
-        let week = self.days(cx);
-        let (b, items, meetings) = (&week.board, &week.items, &week.meetings);
-        let at = self.card_at(cx);
-        let columns = b.columns.iter().enumerate().map(|(i, col)| {
-            let label = column_label(i, col.day, now);
-            let ms = col
-                .meetings
-                .iter()
-                .filter_map(|k| meetings.get(k))
-                .map(|m| meeting_el(m, &c));
-            let ts = col.tasks.iter().filter_map(|k| items.get(k)).map(|r| {
+        let columns = days.iter().enumerate().map(|(i, p)| {
+            let cards = p.rows.iter().map(|r| {
                 let open = r.clone();
-                let on = at.is_some() && self.cursor.as_deref() == Some(key(r).as_str());
-                let late = at_time(r.get("at")).is_some_and(|a| late_days(a, now) > 0);
-                let late = late.then(|| due_text(r, now, true)).flatten();
+                let on = self.cursor.as_deref() == Some(key(r).as_str());
+                let tone = if late(r, now).is_some() { c.err } else { c.fg_muted };
+                let end = row_end(r, p.end, now);
                 let card = div()
                     .id(SharedString::from(format!("board-{}", key(r))))
-                    .px(tokens::SPACE_8)
-                    .py(tokens::SPACE_6)
+                    .px(tokens::SPACE_6)
+                    .py(tokens::SPACE_4)
                     .rounded(tokens::R_DIALOG)
                     .border_1()
                     .border_color(c.border)
-                    .bg(c.surf_bg)
                     .text_size(tokens::TEXT_SMALL)
                     .cursor_pointer()
                     .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
-                    .when(on, |d| {
-                        self.list.mark(self.week.mark(kit::at(d, Some(&self.focus), &c)))
-                    })
-                    .child(div().line_clamp(4).text_ellipsis().child(task_title(r)))
-                    .children(late.map(|l| div().text_size(tokens::TEXT_META).text_color(c.err).child(l)))
+                    .when(on, |d| self.list.mark(kit::at(d, Some(&self.focus), &c)))
+                    .child(div().line_clamp(3).text_ellipsis().child(task_title(r)))
+                    .children(end.map(|text| div().text_size(tokens::TEXT_META).text_color(tone).child(text)))
                     .on_click(cx.listener(move |t, _, window, cx| t.open(&open, window, cx)));
                 menu::on_right_click(&key(r), dragged(card, r), self.menu(r, cx))
             });
-            let picked = self.day == Some(col.day);
-            let (day, name, over) = (col.day, label.clone(), c.accent);
-            let card = kit::card(&c)
-                .drag_over::<TaskDrag>(move |d, _, _, _| d.border_color(over))
-                .on_drop(cx.listener(move |t, d: &TaskDrag, _, cx| t.drop_on_day(&d.0, day, &name, cx)))
-                .when(picked, |d| d.border_color(c.accent))
-                .gap(tokens::SPACE_6)
-                .flex_1()
-                .min_w(DAY_MIN)
-                .flex_shrink_0()
-                .min_h(px(160.))
-                .p(tokens::SPACE_8)
-                .child(
-                    div()
-                        .pb(tokens::SPACE_4)
-                        .text_size(tokens::TEXT_SMALL)
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(if i == 0 { c.accent } else { c.fg_muted })
-                        .child(label),
-                )
-                .children(ms)
-                .children(ts);
-            if picked && at.is_none() {
-                self.week.mark(card)
-            } else {
-                card
-            }
-        });
-        let rest = [("later", "Later", b.later), ("nodate", "No date", b.nodate)]
-            .into_iter()
-            .filter(|r| r.2 > 0)
-            .map(|(id, label, n)| {
-                kit::chip(id, format!("{label} · {n}"), false, &c).on_click(cx.listener(|t, _, _, cx| {
-                    t.board = false;
-                    cx.notify();
-                }))
+            let all = p.leads.as_ref().map(|(label, lead)| {
+                let (lead, strong) = (*lead, c.fg_strong);
+                // A whole weekday would break in a narrow column.
+                let label = if i == 0 {
+                    label.clone()
+                } else {
+                    format!("All of {}", short(p))
+                };
+                div()
+                    .id(("week-all", i))
+                    .px(tokens::SPACE_6)
+                    .py(tokens::SPACE_4)
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .cursor_pointer()
+                    .hover(move |d| d.text_color(strong))
+                    .child(label)
+                    .on_click(cx.listener(move |t, _, window, cx| t.follow(lead, window, cx)))
             });
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_12)
-            .child(
-                kit::sideways(div().id("task-week"), &self.week.scroll)
-                    .flex()
-                    .gap(tokens::SPACE_6)
-                    .overflow_x_scroll()
-                    .restrict_scroll_to_axis()
-                    .children(columns),
-            )
-            .child(div().flex().gap(tokens::SPACE_8).children(rest))
+            // Seven names fit beside each other as "Thu".
+            let name = if i == 0 { &p.label } else { &short(p) };
+            let head = div()
+                .pb(tokens::SPACE_4)
+                .border_b_1()
+                .border_color(c.border)
+                .text_size(tokens::TEXT_SMALL)
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(if i == 0 { c.fg_strong } else { c.fg_muted })
+                .child(name.clone());
+            let (day, label, over) = (p.day, p.label.clone(), c.card_hover);
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .min_h(px(160.))
+                .gap(tokens::SPACE_6)
+                .drag_over::<TaskDrag>(move |d, _, _, _| d.bg(over))
+                .on_drop(cx.listener(move |t, d: &TaskDrag, _, cx| {
+                    if let Some(day) = day {
+                        t.drop_on_day(&d.0, day, &label, cx);
+                    }
+                }))
+                .child(head)
+                .children(cards)
+                .children(all)
+        });
+        div().flex().gap(tokens::SPACE_8).children(columns)
     }
+}
+
+fn short(p: &Part) -> String {
+    p.day
+        .map_or_else(String::new, |day| crate::time::local(day).strftime("%a").to_string())
 }

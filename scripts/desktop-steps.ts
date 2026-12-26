@@ -64,10 +64,10 @@ type View = {
 const TASKS: View = {
   page: 'tasks',
   table: 'items',
-  reset: ['"List"'],
-  is: ['tasks.layout', 'list'],
+  reset: ['key Escape', 'key Escape'],
+  is: ['tasks.view', 'first'],
   key: '/',
-  search: 'Search tasks (is:open, due:today, #tag, @person)',
+  search: 'Find a task',
   text: 'the price ',
 };
 const MEETINGS: View = {
@@ -116,7 +116,7 @@ const VIEWS: Record<string, View> = {
   // 1500 of its 3000 events are loaded.
   'chat+middle': { ...LONG_CHAT, reset: ['key cmd+f', 'text Tromso', 'key Enter', 'wait', 'key Escape'] },
   tasks: TASKS,
-  'tasks+week': { ...TASKS, steps: ['"Week"'], is: ['tasks.layout', 'board'] },
+  'tasks+week': { ...TASKS, steps: ['key w'], is: ['tasks.view', 'week'] },
   meetings: MEETINGS,
   'meetings+earlier': { ...MEETINGS, steps: ['scroll 900 560 4000'], search: undefined },
   'meetings+decisions': {

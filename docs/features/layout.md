@@ -17,7 +17,7 @@ bottom, and the terminal opens over it.
 - **Activity bar**: the sidebar toggle, then Mordin, Explorer, Source control, GitHub pull requests and
   Sessions, then Memory, Sketches, Travel, Finance and Usage, with Settings at the foot. In a low window the
   icons move closer, and in a very low one the part above Settings scrolls. No page is a web view; only the Sketches preview is
-- **Pages without a list** (Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
+- **Pages without a list** (Memory, Finance, Travel, Usage, Sketches, Settings, MCP servers, Design system) close the sidebar while
   they show, and it comes back on the next page
 - **One icon is selected**: the page's own, else the one of the open list. Sessions opens the chat with its
   list, but beside the editor it changes only the list; Mordin opens Home. A second click closes the list, and on
@@ -69,7 +69,7 @@ Mordin pages carry the Ask bar under them only where the chat has no room ([Mord
 A menu has its keys at the right and its destructive entry last, in red under a line (`kit::menu_item` is an entry with a
 key). A dialog (`desktop/app/src/theme/dialog.rs`, drawn with `kit::dialog`) has a question as its title, one sentence,
 Cancel and one filled button named for the act. Enter answers it, but not when it deletes: there Tab goes to the button
-first. Escape or a click beside it cancels, and the focus returns to where it was. Delete in the Explorer, Discard and
+first. Escape or a click beside it cancels, and the focus returns to where it was. Delete in the Explorer, Undo All and
 Stage All & Commit ask this way. Delete for good has Cancel as its filled button and Delete for good in a red outline (`for_good`). A chat is archived at once, with Undo.
 
 ### Back and Forward
@@ -136,11 +136,14 @@ On the way back to Home, the meetings list and Search Mordin, the row you opened
 - **Haptics**: a swipe action, a completed task, a long press, a pull refresh and a drop give a short tap
 - **Touch targets** are at least 48 dp high
 - **Offline**: an Offline and reconnecting badge shows after 2 s without the stream. Tools and Sessions have their own line
-  in its place, with Try again. A page that cannot load, and a
+  in its place, with Try again, Home says it in the thread, and Tasks under a new task that waits. A page that cannot load, and a
   write that fails, say "Can't reach the Mac" or "The Mac took too long to answer", with Retry where the page has it
   (`ui/Format.kt`). The interval sync runs only while the app is visible
 - **Share to the app**: text or a link shared into Mekk asks "Add as task" (with a time read from the text), "Send
-  to chat", or, when a meeting runs or starts within 15 minutes, "Add to meeting notes"
+  to chat", or, when a meeting runs or starts within 15 minutes, "Add to meeting notes". Shared files are copied to the phone at once.
+  One that cannot be read or is over 100 MB is named with Leave it out, and nothing goes before that. The words and
+  the files wait together until the Mac has them: the page says so when the Mac does not answer, Undo (or Remove in the chat) brings them back to
+  the page, and they go in order, also while the app is closed or after the phone was restarted (`app/share/`)
 - **Phone alarm**: `mcp__agentview__phone_alarm` (time HH:MM, optional day within the next 7 days and label; no
   approval) sets an alarm in the phone's clock app. The server sends it to the native app stream (`client=phone`, not
   read-only) that opened last; with none it answers "No phone connected". In the background the app posts a "Set alarm
@@ -168,7 +171,7 @@ The rules both clients or the server apply:
   running (by title). A chat whose plan waits for Build all needs you with "Build plan". A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
   `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`. The phone's thread, Chats sheet and row states
   run it (`sessions/NeedsYou.kt`), the desktop runs it in `desktop/app/src/sidebar/rules.rs`,
-  for Sessions and for the lists on Home (`desktop/app/src/needs/`)
+  for Sessions and for the chats that wait on Home (`desktop/app/src/needs/`)
 - **Title**: your own name for the chat, else its first prompt. A first prompt that starts with @mentions is titled by
   its next text, then "About store.ts" for a file or "Follow-up chat" for a chat, at most 80 characters
 - **Order** of the open chats in the Mac's palette is taken once and kept: a chat that changes state keeps its place and a
@@ -187,7 +190,7 @@ The rules both clients or the server apply:
   open chats that run or wait on you, and the latest row of each folder (`autoArchive.ts`). A chat you restore counts its week
   from that day (`~/.mekk/restored.json`), and stands in the lists as used then, so first in its project.
   Undo right after Archive (`undo=1`) puts it back in its place instead
-- **Worktrees**: archiving a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all; a helper's
+- **Worktrees**: archiving a chat removes [its own worktree](chats.md#a-worktree-per-chat) and the ones its helper subagents ran in, changes and all, but one with a changed `.env` stays; a helper's
   branch goes too unless it has commits the checkout lacks
 - **Pins and mutes** are kept in `~/.mekk/pins.json` and `mutes.json`, and a change goes to every device at once (the `pins`
   message). A binned chat keeps both until it is deleted for good
@@ -266,11 +269,20 @@ only raises the window.
 ## Deploy, Pull requests and MCP servers
 
 **Deploy** (only with `deployUrl` set in `~/.mekk/settings.json`) has a row per environment: what runs there, since
-when and by whom, and "4 commits behind" when HEAD has more, which opens the list of them. Only such a row has a Deploy
-button, and it asks once, with a warning for production. The row's menu has Deploy a branch or commit and Roll back. While
-a deploy runs the row shows its step and how long it has taken, read every 10 s, and the log of one started here stands
-below, polled every 3 s. An app switch shows when the repo has several. On the phone a tap on an
-environment opens a sheet with these actions and the link to its commit, and the log is behind Show the log. Desktop:
+when and by whom, and "4 changes behind" when main has more, which opens the list of them. Only such a row has a Deploy
+button. The row's menu has Deploy a branch or commit and Put back with the day of the version before ("Put back 6 Jan"). A
+version that was taken back is never offered, and the question says what was left out. With no earlier version left there
+is no Put back.
+
+Deploy and a typed branch ask the same question first: what goes, where to, what it replaces and how its checks went. On
+the Mac Enter opens the question and never answers it. The server reads main and the branch from GitHub, so the chat's
+folder and its branch do not matter, and it sends the commit the question showed. When main or the branch moved since,
+nothing is sent and the page shows why, with the new list. Production, and an environment with `default_branch_only`,
+takes only main, also from an older app. An environment is production when its name has `prod` in it, except `preprod`
+and `nonprod`. The rule is in `server/src/integrations/deployVersion.ts`.
+
+While a deploy runs the row shows its step and how long it has taken, read every 10 s, and the log of one started here
+stands below, polled every 3 s. An app switch shows when the repo has several. On the phone a tap on an environment opens a sheet with these actions and the link to its commit, and the log is behind Show the log. Desktop:
 `desktop/app/src/ops/deploy.rs`.
 
 **Pull requests** lists the open ones in the sidebar: waiting for my review, mine, and Other open with those in neither. A group with none is left out. A row shows checks and review state, and a button for the
@@ -278,19 +290,26 @@ chat that made the PR. The page beside the list opens on the first one waiting f
 check, else my first, else the first; the keys stay in the list, and what you choose stays when you come back. It shows its
 description, checks (failed first), reviews, files and commits, seven of each until Show all, and Open on GitHub. A `gh`
 setup error shows its fix there. An empty list and a failed load are told there too, once. Approve, request changes,
-comment, merge, check out and the review findings' Fix and Dismiss are on the phone only. Desktop:
+comment, merge and the review findings' Fix and Dismiss are on the phone only. Desktop:
 `desktop/app/src/ops/pulls.rs` (the list) and `pull_page.rs`.
 
 - A failed check has Fix in a chat: the server reads the check's log, and a new chat opens in the branch's checkout, or in
-  the repository without one, with the prompt in the box, not sent. Going to another pull request or page before it is
+  a new folder of its own without one, with the prompt in the box, not sent. Going to another pull request or page before it is
   ready cancels it
 - A review opens in place with its whole text, and a file with its diff, the first 200 lines. A check and a commit open in
   the browser, and so does a file without lines to show, such as a picture
 
+Open in a new chat, in the menu on the phone, puts the branch in a new worktree (`server/src/integrations/pullFolder.ts`) with a
+chat that offers to start the project. No other folder changes its branch.
+
+Approve and Merge send the commit you read (`sha`), and the server refuses both when there is a newer one. The page keeps
+the version you read, says how many commits were added and how many files are different, and its button is Read the new
+changes. After that the files that changed come first, marked Changed since you read it (`ops/PullReading.kt`).
+
 On the phone a pull request is in one group only, and a row says the one state that matters most (`prState` in
 `PullsLogic.kt`). At the bottom of its page are Comment, and Approve or, on my own, Merge; a comment that is written goes with
 the approval. Failed checks are first, and a long press or a swipe right on one asks the agent to fix it. Its menu has the
-agent's review, Fix in chat, Check out, Open on GitHub and, on another's, Merge.
+agent's review, Fix in chat, Open the branch in a new chat, Open on GitHub and, on another's, Merge.
 
 **MCP servers** lists the servers in two groups: Needs attention (a sign-in or a failure) and Working, seven until Show all.
 Servers that are turned off stand behind one line under them. The search and the filter for Show (all, connected, not
@@ -316,18 +335,22 @@ the only one.
 
 - **A file** shows its folder and the lines it gained and lost; a file with staged and unstaged changes shows the same total
   in both groups. A swipe right stages or unstages it and a swipe left marks it as viewed. A long press has both, Attach as
-  context, the copy items and Discard changes, which asks first. Viewed files are kept per folder by path and blob, so a
+  context, the copy items and Undo changes. Viewed files are kept per folder by path and blob, so a
   later edit clears the mark (`GitLogic.kt`, `shared/fixtures/viewed.json`)
-- **The page's menu** has Stage all, Write the message, Review the changes, Refresh, Unstage all and Discard all, which asks
+- **The page's menu** has Stage all, Write the message, Review the changes, Refresh, Unstage all and Undo all, which asks
   first
-- **The diff** opens with a tap and swipes between the changed files, with Keep and Discard below. Discard asks first and puts
-  the whole file back to the last commit. A long press on a line opens a comment for the composer, and Revert there puts back
-  only that change, after it asks
+- **The diff** opens with a tap and swipes between the changed files, with Keep and Undo below. Undo puts
+  the whole file back to the last commit. A long press on a line opens a comment for the composer, and Undo there puts back
+  only that change
+- **After an undo** a line offers to bring the changes back for 10 seconds, from the copy the server kept ([workspace.md](workspace.md#source-control)).
+  Without a copy nothing is undone, and a dialog says why with Retry (`app/hub/HubUndo.kt`).
+  Undo of one change is refused when the file changed since the page read it; a line says so and the page shows the new text
 - **Committed since** ("Not pushed" on the default branch) lists what the branch committed (`/api/git/branch`), per commit
   when there are several. A tap on a commit shows only its files. Its menu picks the base, opens all files, and shows
   uncommitted changes or hides whitespace changes
 
-A line under Commit says when it also takes files staged outside the chat's folder (`also-commits.json`).
+A line under Commit says when it also takes files staged outside the chat's folder (`also-commits.json`). A commit with a mark of a
+conflict is refused in a dialog with the file and line, Go to line and Commit anyway (`conflict-marks.json`).
 
 The desktop page is in [workspace.md](workspace.md).
 

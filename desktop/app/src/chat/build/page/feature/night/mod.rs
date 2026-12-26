@@ -15,6 +15,7 @@ use super::rules::{found_rows, look_row};
 use crate::protocol::{BuildPart, BuildView, NightEvent};
 use crate::theme::{Colors, kit, tokens};
 use crate::time::{clock, now_ms};
+pub use missing::{card_ids, problem_id};
 use rules::look_at;
 pub use rules::{Waiting, is_night, missing_feature, missing_task, night_line};
 

@@ -29,10 +29,11 @@ use super::undo::Change;
 use crate::held::{Field, Unsaved};
 use crate::page_text::{self, PageText};
 use crate::shell::history::{Spot, Top};
+use crate::theme::rest::Rest;
 use crate::theme::{keys, kit};
 use crate::time::now_ms;
 use claims::{is_old, state};
-use desk::{Desk, Word};
+use desk::Desk;
 use index::{Hits, Library};
 use never_store::never_store;
 use page::PageData;
@@ -79,6 +80,7 @@ pub enum Sheet {
 }
 
 // Asks a new chat the question with the wiki's claims; the shell sends it and shows the chat.
+#[derive(Clone)]
 pub struct AskChat {
     pub text: String,
     pub profile: String,
@@ -109,6 +111,8 @@ pub struct Wiki {
     review_at: Option<String>,
     // The claim decided on last in Review, which Undo goes back to.
     decided: Option<String>,
+    // The one after it came up just now.
+    rest: Rest,
     // The sections that show all their pages.
     open_sections: HashSet<String>,
     // A search shows every claim it found.
@@ -143,7 +147,7 @@ impl Wiki {
         let new_page = cx.new(|cx| InputState::new(window, cx).placeholder("Page title"));
         let ask = cx.new(|cx| InputState::new(window, cx).placeholder("Ask the Library"));
         let draft = cx.new(|cx| InputState::new(window, cx).placeholder("New claim (Enter to save)"));
-        let desk = Desk::new(hub.clone(), Word::Claim, "What is wrong or out of date?", window, cx);
+        let desk = Desk::new(hub.clone(), "What is wrong or out of date?", window, cx);
         let subs = vec![
             cx.observe_in(&hub, window, |w, _, window, cx| {
                 w.desk.follow(window, cx);
@@ -193,6 +197,7 @@ impl Wiki {
             cursor: None,
             review_at: None,
             decided: None,
+            rest: Rest::default(),
             open_sections: HashSet::new(),
             all_hits: false,
             older_open: false,

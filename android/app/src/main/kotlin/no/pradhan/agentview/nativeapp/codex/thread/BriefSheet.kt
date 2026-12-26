@@ -1,13 +1,16 @@
 package no.pradhan.agentview.nativeapp.codex.thread
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,140 +18,137 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
-import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.overview.briefsByDay
-import no.pradhan.agentview.nativeapp.codex.overview.homeNeeds
+import no.pradhan.agentview.nativeapp.codex.overview.BriefLine
+import no.pradhan.agentview.nativeapp.codex.setup.button
+import no.pradhan.agentview.nativeapp.codex.setup.fixLabel
+import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.LocalRowFill
-import no.pradhan.agentview.nativeapp.ui.PageSheet
 import no.pradhan.agentview.nativeapp.ui.RingState
-import no.pradhan.agentview.nativeapp.ui.RowLead
+import no.pradhan.agentview.nativeapp.ui.StateRing
+import no.pradhan.agentview.nativeapp.ui.TallSheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.scrollInSheet
-import no.pradhan.agentview.nativeapp.ui.select
 
-// The morning briefs of the day that starts at day, over the thread.
+// Today's morning brief over the thread: at most three things, each with why it matters today.
 @Composable
-internal fun BriefSheet(hub: Hub, st: CodexState, profile: String?, now: Long, day: Long, links: BriefLinks) {
-    val titles = LocalMeetingTitles.current
-    val live by hub.store.state.select { it.live }
+internal fun BriefSheet(hub: Hub, st: CodexState, profile: String?, now: Long, log: CardLog, links: BriefLinks) {
     val scope = rememberCoroutineScope()
-    var loading by remember { mutableStateOf(false) }
-    val minute = now / MINUTE_MS
-    val briefs = remember(st.briefs, profile, day) { briefsByDay(st.briefs, profile)[day].orEmpty() }
-    val view = remember(briefs, st.items, st.meetings, minute, loading) {
-        briefView(briefs, BriefItems(st, now, profile == null, titles), loading)
+    val rows = rowsNow(hub, st)
+    // A notification can come before the brief itself.
+    var loading by remember { mutableStateOf(true) }
+    val waits = remember(rows, profile, now / MINUTE_MS, log.away, log.said) {
+        cardsNow(rows, profile, now, log.said, log.away)
     }
-    val needs = remember(live, st.items, profile, minute) { homeNeeds(live, st.items, profile, now).isNotEmpty() }
-    val retry = {
-        scope.launch {
-            loading = true
-            hub.codex.sync()
-            loading = false
-        }
-        Unit
+    val view = briefView(rows, waits, profile, now, loading)
+    val sync = suspend {
+        loading = true
+        hub.codex.sync()
+        loading = false
     }
-    PageSheet(links.close, handle = true) {
-        Column(Modifier.fillMaxHeight()) {
-            BriefHead(briefWhen(briefs), briefNote(briefs), links.close)
-            Box(Modifier.weight(1f).fillMaxWidth()) { BriefBody(view, sameDay(day, now), links, retry) }
-            if (needs && view is BriefView.Parts) {
-                ButtonRow(Modifier.padding(vertical = Tokens.sp6)) {
-                    Button(
-                        "Go through what needs you",
-                        links.goThrough,
-                        Modifier.weight(1f),
-                        variant = ButtonVariant.Filled
-                    )
-                }
+    LaunchedEffect(Unit) { if (view == BriefView.Loading) sync() else loading = false }
+    TallSheet(links.close, "Good morning", { Foot(view, links) }) {
+        when (view) {
+            BriefView.Loading -> Loading("Loading the brief…")
+            BriefView.Failed -> EmptyState("Could not load the brief", "The thread behind it still works") {
+                Button("Try again", { scope.launch { sync() } }, variant = ButtonVariant.Filled)
+            }
+            is BriefView.Quiet ->
+                Text(view.line, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
+            is BriefView.Things -> {
+                brokenNow(hub, st).firstOrNull()?.let { NotRead(hub, it, now, links.close) }
+                Things(view.lines) { line -> links.start(cardOf(line, waits)) }
             }
         }
     }
 }
 
 @Composable
-private fun BriefHead(at: String?, note: String?, onClose: () -> Unit) = Column {
-    Row(Modifier.fillMaxWidth().padding(end = Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(start = Tokens.listPad)) {
-            Text("Morning brief", Modifier.semantics { heading() }, style = Type.title, color = av.fg)
-            if (at != null) Text(at, style = Type.meta, color = av.fgMuted)
+private fun Foot(view: BriefView, links: BriefLinks) {
+    val wide = Modifier.fillMaxWidth().padding(Tokens.listPad)
+    when (view) {
+        is BriefView.Things -> Button("Start", { links.start(null) }, wide, variant = ButtonVariant.Filled)
+        is BriefView.Quiet -> Button(Press.Today.label, links.today, wide, variant = ButtonVariant.Raised)
+        else -> Unit
+    }
+}
+
+@Composable
+private fun Things(lines: List<BriefLine>, onStart: (BriefLine) -> Unit) = lines.forEach { line ->
+    Thing(line) { onStart(line) }
+    Divider(Modifier.padding(horizontal = Tokens.listPad))
+}
+
+@Composable
+private fun Thing(line: BriefLine, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = Tokens.rowOne)
+        .padding(horizontal = Tokens.listPad, vertical = Tokens.sp8),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+        Text(line.title, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg)
+        if (line.why.isNotEmpty()) Text(line.why, style = Type.meta, color = av.fgMuted)
+    }
+    AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+}
+
+// What could not be read in the night, with the button that mends it. onLeave closes the sheet when that is on another
+// page.
+@Composable
+private fun NotRead(hub: Hub, broken: Card.Broken, now: Long, onLeave: () -> Unit) = Column(
+    Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp6),
+    verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) {
+    val row = broken.row
+    // How to go on at the Mac. A tap on it brings the button back.
+    var told by remember(row.id) { mutableStateOf<String?>(null) }
+    val next = told
+    if (next != null) {
+        NoteBox(Modifier.clickable(role = Role.Button) { told = null }) {
+            NoteLine(next) { StateRing(RingState.Working) }
         }
-        IconBtn("close", "Close", onClose)
+        return@Column
     }
-    if (note != null) {
-        Text(
-            note,
-            Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp2),
-            style = Type.meta,
-            color = av.fgMuted
-        )
-    }
-}
-
-@Composable
-private fun BriefBody(view: BriefView, today: Boolean, links: BriefLinks, onRetry: () -> Unit) = when (view) {
-    BriefView.Loading -> Loading("Loading the brief…")
-    BriefView.Failed -> EmptyState("Could not load the brief", "The thread behind it still works", small = false) {
-        Button("Try again", onRetry, variant = ButtonVariant.Filled)
-    }
-    BriefView.Empty -> NothingPlanned(today, links.addTask)
-    is BriefView.Parts -> CompositionLocalProvider(LocalRowFill provides av.containerLow) {
-        Column(Modifier.scrollInSheet().padding(bottom = Tokens.sp8)) {
-            view.parts.forEach { (part, items) ->
-                GroupHeading(part.title)
-                items.forEach { BriefRow(it, links.open) }
-            }
+    val (head, line) = notRead(broken, now)
+    NoteBox {
+        NoteLine(head) { AvIcon("error", null, Tokens.iconSm, tint = av.err) }
+        row.button?.takeIf { !hub.readOnly }?.let { action ->
+            val works = hub.setup.busy == row.id
+            val run = rememberFix(hub, row, action, onLeave) { told = it }
+            Button(if (works) "Working" else fixLabel(action), run, variant = ButtonVariant.Raised, enabled = !works)
         }
     }
+    val why = hub.setup.failed?.takeIf { it.first == row.id }?.second
+    if (why != null) Text(why, style = Type.meta, color = av.err)
+    if (line.isNotEmpty()) Text(line, style = Type.body, color = av.fgMuted)
 }
 
 @Composable
-private fun NothingPlanned(today: Boolean, onAdd: () -> Unit) {
-    if (!today) return EmptyState("Nothing left from this day", small = false)
-    EmptyState(
-        "Nothing planned today",
-        "Your meetings, tasks and the people who wait for you show here each morning",
-        small = false
-    ) { Button("Add a task", onAdd, variant = ButtonVariant.Filled) }
-}
+private fun NoteBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Column(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken).then(modifier)
+        .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
+    verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+) { content() }
 
 @Composable
-private fun BriefRow(item: BriefItem, onOpen: (Opens) -> Unit) {
-    val row = item.row
-    if (row == null) {
-        Text(
-            listOfNotNull(item.title, item.line).joinToString(": "),
-            Modifier.fillMaxWidth().padding(vertical = Tokens.sp4)
-                .padding(horizontal = Tokens.listPad),
-            style = Type.meta,
-            color = av.fgMuted
-        )
-        return
-    }
-    val opens = if (row.table == "meetings") Opens.Meeting(row) else Opens.Task(row)
-    ItemRow(item.title, { onOpen(opens) }, leadOf(item), line = item.line)
-}
-
-private fun leadOf(item: BriefItem): RowLead = when (item.part) {
-    BriefPart.Needs -> RowLead.Ring(RingState.NeedsYou)
-    BriefPart.Today -> RowLead.Time(item.at?.let(::clock).orEmpty())
-    BriefPart.Wait -> RowLead.Ring(RingState.Task)
-    BriefPart.Closed -> RowLead.Ring(RingState.Done)
+private fun NoteLine(text: String, icon: @Composable () -> Unit) = Row(
+    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    icon()
+    Text(text, Modifier.weight(1f), style = Type.body, color = av.fgMuted)
 }

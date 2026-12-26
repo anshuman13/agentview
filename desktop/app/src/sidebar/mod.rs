@@ -150,7 +150,14 @@ impl Page {
     fn stands_alone(self) -> bool {
         matches!(
             self,
-            Page::Finance | Page::Travel | Page::Usage | Page::Sketches | Page::Settings | Page::Mcp | Page::Design
+            Page::Memory
+                | Page::Finance
+                | Page::Travel
+                | Page::Usage
+                | Page::Sketches
+                | Page::Settings
+                | Page::Mcp
+                | Page::Design
         )
     }
 
@@ -246,13 +253,14 @@ pub struct Sidebar {
     pub shown: bool,
     // The Mordin list was closed. It has its own state, so an opened editor or chat list does not bring it back.
     pub mordin_closed: bool,
+    // Home shows a page that Tasks opened, so the row of Tasks is the marked one.
+    under_tasks: bool,
     // A list was opened beside a page that stands alone, until you go to another page.
     beside: bool,
     // The workspace pane (Explorer, Search or Source Control) the shell puts in the panel for workspace pages.
     pub pane: Option<AnyView>,
-    // The Pull requests page's own list, and Memory's, in place of the chats while the page shows.
+    // The Pull requests page's own list, in place of the chats while the page shows.
     pub pulls: Option<AnyView>,
-    pub memory: Option<AnyView>,
     // The Board's tasks, while one of them is open.
     pub board: Option<AnyView>,
     // The repos and worktrees, by which the chats stand in projects.
@@ -452,10 +460,10 @@ impl Sidebar {
             view: View::Sessions,
             shown: true,
             mordin_closed: Prefs::of(cx).mordin_closed,
+            under_tasks: false,
             beside: false,
             pane: None,
             pulls: None,
-            memory: None,
             board: None,
             places: Places::default(),
             _places: places,
@@ -739,11 +747,27 @@ impl Sidebar {
         if page.lists_chats() {
             (self.view, self.ws_panel) = (View::Sessions, false);
         }
-        if page.is_workspace() || matches!(page, Page::Memory | Page::GitHub) {
+        if page.is_workspace() || page == Page::GitHub {
             self.ws_panel = true;
             self.shown = true;
         }
         cx.notify();
+    }
+
+    pub fn mark_tasks(&mut self, on: bool, cx: &mut Context<Self>) {
+        if self.under_tasks != on {
+            self.under_tasks = on;
+            cx.notify();
+        }
+    }
+
+    // The page whose row is marked.
+    pub fn marked(&self) -> Page {
+        if self.page == Page::Home && self.under_tasks {
+            Page::Tasks
+        } else {
+            self.page
+        }
     }
 
     fn open(&self) -> bool {
@@ -792,10 +816,9 @@ impl Sidebar {
         cx.notify();
     }
 
-    // The page's own list: the workspace pane, Memory's, the pull requests or the Board's tasks.
+    // The page's own list: the workspace pane, the pull requests or the Board's tasks.
     fn own_pane(&self) -> Option<&AnyView> {
         match self.page {
-            Page::Memory => self.memory.as_ref(),
             Page::GitHub => self.pulls.as_ref(),
             Page::Board | Page::Projects => self.board.as_ref(),
             p if p.is_workspace() => self.pane.as_ref(),
@@ -889,8 +912,12 @@ impl Sidebar {
         if self.view == View::Codex {
             let pages: Vec<Page> = CODEX.iter().flat_map(|(_, rows)| rows.iter().map(|r| r.1)).collect();
             let names: Vec<&str> = pages.iter().map(|p| p.name()).collect();
-            let next = step(&names, Some(self.page.name()), delta);
+            let next = step(&names, Some(self.marked().name()), delta);
             if let Some(page) = pages.iter().find(|p| Some(p.name()) == next) {
+                // From a page of Tasks up to Home, which is open already.
+                if self.page == *page && self.marked() != *page {
+                    cx.emit(ClickedAgain);
+                }
                 self.open_page(*page, cx);
             }
             return;
@@ -1087,7 +1114,7 @@ impl Sidebar {
                 list = list.child(parts::section(head, head, None, &c).mt(tokens::SPACE_8));
             }
             for &(icon, page) in rows {
-                let on = self.page == page;
+                let on = self.marked() == page;
                 list = list.child(
                     parts::nav_row(format!("page-{}", page.name()), icon, title(page), (on, focused), &c)
                         .debug_selector(move || format!("page-{}", page.name()))

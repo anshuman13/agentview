@@ -63,7 +63,7 @@ class ThreadPageTest {
         val does = ThreadDoes(ops, false, {}, {}, {}, {}, RowCardDoes(ops, { _, _ -> }, {}, {}))
         rule.setContent {
             AgentViewTheme("light") {
-                ThreadPage(st, null, now, does, {}) {
+                ThreadPage(st, null, now, does) {
                     Box(Modifier.fillMaxWidth().height(card).testTag("card"))
                 }
             }

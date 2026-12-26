@@ -1,11 +1,12 @@
-// A task's title and notes as the page shows them: the title without its estimate, and the notes without the repeat rule
-// and the steps, which have their own rows. What is typed goes back into the full text with nothing else changed.
+// A task's title and notes as the page shows them: the title without its estimate, and the notes without the repeat rule,
+// the steps and what the done check wrote, which have their own rows. What is typed goes back into the full text with nothing else changed.
 use std::borrow::Cow;
 
 use hubstore::sync::{Row, text};
 
 use super::repeat::is_repeat;
-use super::rules::check_items;
+use super::rules::{check_items, is_done_check};
+use crate::format::plural;
 use crate::hub::plan::{estimate_min, minutes_text, split_estimate};
 use crate::hub::rows::shown_title;
 
@@ -33,6 +34,20 @@ pub fn with_minutes(title: &str, minutes: Option<i64>) -> String {
     match minutes {
         Some(m) => format!("{plain} ~{}", minutes_text(m)).trim().to_string(),
         None => plain,
+    }
+}
+
+// The lengths a task can get, in minutes.
+pub const LENGTHS: [i64; 5] = [15, 30, 60, 120, 240];
+
+// "1 hour" or "Half a day", as the page says how long a task takes.
+pub fn length_words(minutes: i64) -> String {
+    let (h, m) = (minutes / 60, minutes % 60);
+    match (h, m) {
+        (4, 0) => "Half a day".into(),
+        (0, _) => plural(m as usize, "minute"),
+        (_, 0) => plural(h as usize, "hour"),
+        _ => format!("{} {}", plural(h as usize, "hour"), plural(m as usize, "minute")),
     }
 }
 
@@ -69,7 +84,7 @@ fn lines(notes: &str) -> Vec<Line<'_>> {
         out.push(Line {
             body,
             end: &l[body.len()..],
-            shown: i >= rule && !blank(body) && !is_step(body),
+            shown: i >= rule && !blank(body) && !is_step(body) && !is_done_check(body),
         });
     }
     let texts: Vec<usize> = (0..out.len()).filter(|i| out[*i].shown).collect();

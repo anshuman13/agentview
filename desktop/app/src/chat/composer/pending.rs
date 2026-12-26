@@ -82,6 +82,22 @@ pub fn not_sent(why: &str) -> String {
     format!("Your answer is kept, but not sent. {why}.")
 }
 
+// What you answered to a permission or a plan, beside its Undo (`shared/fixtures/answer-line.json`, phone `decidedLine`).
+pub fn decided_line(tool: &str, title: &str, allow: bool, always: bool) -> String {
+    match (tool, allow) {
+        ("ExitPlanMode", true) => "Plan approved".into(),
+        ("ExitPlanMode", false) => "Plan sent back".into(),
+        (_, true) if always => format!("Always allowed: {title}"),
+        (_, true) => format!("Allowed: {title}"),
+        (_, false) => format!("Denied: {title}"),
+    }
+}
+
+pub fn answered_line<'a>(answers: impl IntoIterator<Item = &'a str>) -> String {
+    let all: Vec<&str> = answers.into_iter().collect();
+    format!("Answered: {}", all.join(", "))
+}
+
 // What a permission request asks to do: the whole command or plan, else each input with its name.
 pub fn asked(tool: &str, input: &Value) -> String {
     let main = match tool {
@@ -340,6 +356,21 @@ pub fn plan_room(window: f32, top: f32, height: f32, shown: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn answer_line_cases() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/answer-line.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in &cases {
+            let text = |key: &str| c[key].as_str().unwrap_or_default();
+            let on = |key: &str| c[key] == true;
+            let line = match c["answers"].as_object() {
+                Some(all) => answered_line(all.values().filter_map(Value::as_str)),
+                None => decided_line(text("tool"), text("title"), on("allow"), on("always")),
+            };
+            assert_eq!(line, text("expected"), "{}", text("name"));
+        }
+    }
 
     #[test]
     fn every_file_of_an_edit_has_its_path() {

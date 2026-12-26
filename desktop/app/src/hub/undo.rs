@@ -3,13 +3,14 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Div, Entity, Window};
+use gpui_kit::{App, Context, Div, Entity, Task, Window};
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::Hub;
 use crate::theme::kit;
 use crate::theme::tokens::Colors;
+use crate::time::now_ms;
 
 // One row's edit and the values its Undo writes. A row the hub copy does not have yet is added with the edit.
 #[derive(Clone, Debug)]
@@ -89,10 +90,16 @@ fn still_there<'a>(changes: Vec<Change>, rows: impl Fn(&str) -> &'a [Row]) -> Ve
         .collect()
 }
 
+// Takes back what is no edit of a row.
+pub type Back = Rc<dyn Fn(&mut App)>;
+
 #[derive(Default)]
 pub struct Note {
     pub text: Option<String>,
     changes: Vec<Change>,
+    back: Option<Back>,
+    // It offers Go on in place of Undo.
+    goes_on: bool,
 }
 
 impl Note {
@@ -100,6 +107,19 @@ impl Note {
     pub fn say(&mut self, text: impl Into<String>, changes: Vec<Change>) {
         self.text = Some(text.into());
         self.changes = changes;
+        self.back = None;
+        self.goes_on = false;
+    }
+
+    // What was typed is kept, and Go on opens it again.
+    pub fn say_kept(&mut self) {
+        self.say("Your words are kept", Vec::new());
+        self.goes_on = true;
+    }
+
+    pub fn say_back(&mut self, text: impl Into<String>, back: Option<Back>) {
+        self.say(text, Vec::new());
+        self.back = back;
     }
 
     pub fn clear(&mut self) {
@@ -107,21 +127,25 @@ impl Note {
     }
 
     pub fn can_undo(&self) -> bool {
-        !self.changes.is_empty()
+        !self.changes.is_empty() || self.back.is_some()
     }
 
-    // Closes the note, taking its changes back first when `undo`.
-    pub fn close(&mut self, undo: bool, hub: &Entity<Hub>, cx: &mut App) {
-        let changes = std::mem::take(self).changes;
-        if undo {
-            hub.update(cx, |h, cx| {
-                let back = still_there(changes, |t| h.rows(t));
-                h.edit_rows(back.into_iter().map(|c| (c.table, c.row, c.undo)).collect(), cx);
-            });
+    // Closes the note, after a press on its Undo or Go on when `yes`. True for Go on.
+    pub fn close(&mut self, yes: bool, hub: &Entity<Hub>, cx: &mut App) -> bool {
+        let Self {
+            changes, back, goes_on, ..
+        } = std::mem::take(self);
+        if !yes || goes_on {
+            return yes && goes_on;
         }
+        match back {
+            Some(back) => back(cx),
+            None => hub.update(cx, |h, cx| h.take_back(changes, cx)),
+        }
+        false
     }
 
-    // `on_close` gets whether Undo was clicked.
+    // `on_close` gets whether Undo or Go on was clicked.
     pub fn el(
         &self,
         page: &'static str,
@@ -130,22 +154,54 @@ impl Note {
     ) -> Option<Div> {
         let text = self.text.clone()?;
         let undone = Rc::new(on_close);
-        let close = undone.clone();
+        let (close, going) = (undone.clone(), undone.clone());
         let undo = self.can_undo().then(|| {
             kit::action((page, 0usize), "Undo", "history", c).on_click(move |_, window, cx| undone(&true, window, cx))
         });
+        let go_on = self
+            .goes_on
+            .then(|| kit::button((page, 0usize), "Go on", c).on_click(move |_, window, cx| going(&true, window, cx)));
         let close =
             kit::icon_button((page, 1usize), "close", c).on_click(move |_, window, cx| close(&false, window, cx));
         Some(kit::note(
             text,
             c.fg_strong,
-            undo.into_iter().chain([close]).collect(),
+            undo.into_iter().chain(go_on).chain([close]).collect(),
             c,
         ))
     }
 }
 
 impl Hub {
+    pub fn take_back(&mut self, changes: Vec<Change>, cx: &mut Context<Self>) {
+        let back = still_there(changes, |t| self.rows(t));
+        self.edit_rows(back.into_iter().map(|c| (c.table, c.row, c.undo)).collect(), cx);
+    }
+
+    // Writes each change by itself, and gives those that are saved and those that are not.
+    pub fn apply_each(&mut self, changes: Vec<Change>, cx: &mut Context<Self>) -> Task<(Vec<Change>, Vec<Change>)> {
+        if !self.ready {
+            return Task::ready((Vec::new(), changes));
+        }
+        let store = self.store.clone();
+        cx.spawn(async move |this, cx| {
+            let write = async move {
+                let now = now_ms();
+                let saved = |c: &Change| {
+                    let done = store.edit_row(c.table, &c.row, &c.patch, now);
+                    done.inspect_err(|e| log::error!("not saved: {e}")).is_ok()
+                };
+                changes.into_iter().partition(saved)
+            };
+            let done = cx.background_spawn(write).await;
+            let _ = this.update(cx, |hub, cx| {
+                hub.refresh(&["items"], cx);
+                hub.sync(cx);
+            });
+            done
+        })
+    }
+
     pub fn apply(&mut self, changes: &[Change], cx: &mut Context<Self>) {
         let edits = changes.iter().map(|c| (c.table, c.row.clone(), c.patch.clone()));
         self.edit_rows(edits.collect(), cx);

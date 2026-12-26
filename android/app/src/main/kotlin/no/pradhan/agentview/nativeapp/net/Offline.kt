@@ -79,6 +79,16 @@ fun draftSnippet(text: String, max: Int = 40): String? {
     return if (line.length > max) line.take(max - 1).trimEnd() + "…" else line
 }
 
+// A copy on the phone of a file that goes with its words. `saved` is where the Mac has it, since `savedAt`.
+@Serializable
+data class KeptFile(
+    val name: String,
+    val mime: String,
+    val path: String,
+    val saved: String = "",
+    val savedAt: Long = 0
+)
+
 @Serializable
 data class Queued(
     val id: String,
@@ -86,11 +96,18 @@ data class Queued(
     val text: String,
     val steer: Boolean = false,
     val at: Long = 0,
-    val voice: Boolean = false
+    val voice: Boolean = false,
+    // The address of the Mac it was written for, the only one it is sent to.
+    val mac: String = "",
+    val files: List<KeptFile> = emptyList(),
+    // From another app's Share: it also goes while this app is closed.
+    val shared: Boolean = false
 )
 
 // Why a queued prompt was not sent; refused means the server answered with an error that a retry will not change.
-data class SendFailure(val text: String, val refused: Boolean = false)
+data class SendFailure(val text: String, val refused: Boolean = false) {
+    val notice get() = if (refused) "Not sent: $text" else text
+}
 
 private const val FIRST_CLIENT_ERROR = 400
 private const val LAST_CLIENT_ERROR = 499
@@ -103,57 +120,71 @@ fun refusedStatus(code: Int) = code in FIRST_CLIENT_ERROR..LAST_CLIENT_ERROR && 
 
 // What a failed send tells the user: the server's own error, "Not connected" only when the request never reached it,
 // and any other error's text. A cancelled scope is not a failure, so it is thrown on.
-fun sendFailure(e: Exception): SendFailure = when (e) {
+fun sendFailure(e: Throwable): SendFailure = when (e) {
     is CancellationException -> throw e
     is ApiError -> SendFailure(e.message ?: "Server said ${e.code}", refusedStatus(e.code))
     is IOException -> SendFailure(NOT_CONNECTED)
     else -> SendFailure(e.message ?: e.javaClass.simpleName)
 }
 
-// Prompts typed while the socket was down, kept on disk and sent in order once it is back.
-class Outbox(private val kv: KeyValue) {
+// Prompts typed while the socket was down, kept on disk and sent in order once their own Mac is back. Those an older
+// build kept name no Mac, so they get `mac`, the one in use.
+class Outbox(private val kv: KeyValue, mac: String = "") {
     private val serializer = ListSerializer(Queued.serializer())
     val items = MutableStateFlow(
-        kv.decodeOrKeep("outbox", serializer, emptyList())
+        kv.decodeOrKeep("outbox", serializer, emptyList()).map { if (it.mac.isEmpty()) it.copy(mac = mac) else it }
     )
     private val lock = Mutex()
 
+    init { if (items.value.isNotEmpty()) save() }
+
     private fun save() = kv.put("outbox", protocolJson.encodeToString(serializer, items.value))
 
-    fun add(q: Queued): Boolean {
-        if (items.value.size >= MAX_OUTBOX) return false
+    private fun oldest(mac: String) = items.value.firstOrNull { it.mac == mac }
+
+    fun waits(mac: String) = oldest(mac) != null
+
+    fun has(id: String) = items.value.any { it.id == id }
+
+    @Synchronized fun change(id: String, to: (Queued) -> Queued) {
+        items.value = items.value.map { if (it.id == id) to(it) else it }
+        save()
+    }
+
+    // Null when it is gone, as it was sent.
+    @Synchronized fun take(id: String): Queued? = items.value.firstOrNull { it.id == id }?.also { cancel(id) }
+
+    @Synchronized fun add(q: Queued): Boolean {
+        if (items.value.count { it.mac == q.mac } >= MAX_OUTBOX) return false
         items.value = items.value + q
         save()
         return true
     }
 
     // Puts back what was taken out, where it was.
-    fun bringBack(list: List<Queued>) {
+    @Synchronized fun bringBack(list: List<Queued>) {
         items.value = (items.value + list).sortedBy { it.at }
         save()
     }
 
-    fun change(id: String, text: String) {
-        items.value = items.value.map { if (it.id == id) it.copy(text = text) else it }
-        save()
-    }
-
-    fun cancel(id: String) {
+    @Synchronized fun cancel(id: String) {
         items.value = items.value.filter { it.id != id }
         save()
     }
 
-    // Sends the oldest first. One the server refused is dropped with a notice, so it does not block the rest; at the
-    // first that failed for another reason (no connection) it stops and that one stays queued. Returns the notices.
-    suspend fun flush(send: suspend (Queued) -> SendFailure?): List<String> = lock.withLock {
+    // Sends those of the Mac in use, the oldest first, until another Mac is picked. One the server refused is dropped
+    // with a notice, so it does not block the rest; at the first that failed for another reason (no connection) it
+    // stops and that one stays queued. Returns the notices.
+    suspend fun flush(inUse: () -> String, send: suspend (Queued) -> SendFailure?): List<String> = lock.withLock {
         val notices = ArrayList<String>()
-        var next = items.value.firstOrNull()
+        val mac = inUse()
+        var next = oldest(mac)
         while (next != null) {
             val err = send(next)
-            if (err != null) notices += if (err.refused) "Not sent: ${err.text}" else err.text
-            if (err != null && !err.refused) break
-            cancel(next.id)
-            next = items.value.firstOrNull()
+            err?.let { notices += it.notice }
+            val stays = err?.refused == false
+            if (!stays) cancel(next.id)
+            next = oldest(mac).takeIf { !stays && inUse() == mac }
         }
         notices
     }

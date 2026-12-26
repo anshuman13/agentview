@@ -24,7 +24,7 @@ use crate::theme::kit::Tip;
 use crate::theme::{Colors, Theme, keys, kit, tokens};
 use crate::time::now_ms;
 use night::{Waiting, missing_feature};
-pub(super) use night::{is_night, night_line};
+pub(super) use night::{card_ids, is_night, night_line};
 pub(super) use rules::Mark;
 use rules::{Hold, WorkRow};
 pub(super) use rules::{agent_at, feature_of, feature_steps, home_of, reviewed_at};

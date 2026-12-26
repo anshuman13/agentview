@@ -1,6 +1,8 @@
 // The forms of My finances: a cash account, the home with its loan, the budget and the pension. A form stands in place of
 // its page and sends one change to `/api/finance/personal`. What is typed stays when a save is refused and when the page is
 // left; Cancel and Escape give it up. It is never written to this Mac's disk.
+use std::collections::HashSet;
+
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -11,6 +13,7 @@ use crate::finance::Finance;
 use crate::finance::data::{CashAccount, PersonalData};
 use crate::finance::view::{empty_with, nb, section, today};
 use crate::theme::kit::Tip as _;
+use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
@@ -327,17 +330,13 @@ fn change(edit: &Edit, typed: &Typed) -> Result<Value, String> {
     Ok(Value::Object(out))
 }
 
-// The date to show beside an amount that was typed over: today's, unless another one was typed; the first one again
-// once the amount is as it was. None leaves the date alone.
-fn date_for(shown: &str, first: &str, changed: bool, today: &str) -> Option<String> {
-    if first == today {
-        None
-    } else if changed && shown == first {
-        Some(today.to_string())
-    } else if !changed && shown == today {
-        Some(first.to_string())
-    } else {
-        None
+// The date beside an amount: today's once the amount is another one, and the first one again when it is typed back. A
+// date the user typed stays (`shared/fixtures/amount-day.json`, Android `finance/personal/PersonalForm.kt`).
+fn date_for<'a>(shown: &'a str, first: &'a str, changed: bool, chosen: bool, today: &'a str) -> &'a str {
+    match (chosen, changed) {
+        (true, _) => shown,
+        (_, true) => today,
+        _ => first,
     }
 }
 
@@ -354,6 +353,8 @@ pub(crate) struct Form {
     lines: Vec<Line>,
     // What it said when it opened.
     first: Typed,
+    // The places of the dates the user typed.
+    chosen: HashSet<usize>,
     error: Option<String>,
     saving: bool,
     // Asks before the account is removed.
@@ -475,6 +476,7 @@ impl Finance {
             values,
             lines,
             first,
+            chosen: HashSet::new(),
             error: None,
             saving: false,
             removing: false,
@@ -505,15 +507,30 @@ impl Finance {
         cx.notify();
     }
 
-    fn date_amount(&self, input: &Entity<InputState>, window: &mut Window, cx: &mut Context<Self>) {
+    fn date_amount(&mut self, input: &Entity<InputState>, window: &mut Window, cx: &mut Context<Self>) {
         let Some(form) = self.open_form() else { return };
         let Some(i) = form.values.iter().position(|v| v == input) else {
             return;
         };
-        let Some(at) = form.edit.asks()[i].dated else { return };
-        let typed = form.typed(cx);
-        let changed = typed.values[i] != form.first.values[i];
-        if let Some(day) = date_for(&typed.values[at], &form.first.values[at], changed, &today()) {
+        let ask = form.edit.asks()[i];
+        if ask.kind == Kind::Day {
+            // Only typing gets here: a date set below sends no change.
+            if let Some(form) = self.form() {
+                form.chosen.insert(i);
+            }
+            return;
+        }
+        let Some(at) = ask.dated else { return };
+        let (typed, first) = (form.typed(cx).values, &form.first.values);
+        let day = date_for(
+            &typed[at],
+            &first[at],
+            typed[i] != first[i],
+            form.chosen.contains(&at),
+            &today(),
+        )
+        .to_string();
+        if day != typed[at] {
             form.values[at].update(cx, |v, cx| v.set_value(day, window, cx));
         }
     }
@@ -638,15 +655,17 @@ impl Finance {
             .error
             .clone()
             .map(|e| div().text_size(tokens::TEXT_SMALL).text_color(c.err).child(e));
-        let remove = account.filter(|_| !form.saving).map(|_| {
-            kit::action("fn-form-remove", "Remove", "trash", &c)
-                .ml(px(-8.))
-                .on_click(cx.listener(|f, _, _, cx| {
+        let more = account.filter(|_| !form.saving).map(|_| {
+            let me = cx.entity().downgrade();
+            let remove = Entry::new("Remove", "trash", move |_, cx| {
+                let _ = me.update(cx, |f, cx| {
                     if let Some(form) = f.form() {
                         form.removing = true;
                     }
                     cx.notify();
-                }))
+                });
+            });
+            menu::more("fn-form-more", vec![remove.danger()])
         });
         let save = if form.saving {
             kit::primary_off("fn-form-save", "Saving…", "check", &c)
@@ -658,7 +677,7 @@ impl Finance {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .children(remove)
+            .children(more)
             .child(div().flex_1())
             .child(
                 kit::button("fn-form-cancel", "Cancel", &c)
@@ -679,7 +698,7 @@ impl Finance {
                     cx.notify();
                 }),
             )
-            .deletes()
+            .for_good()
         });
         kit::card(&c)
             .gap(tokens::SPACE_12)
@@ -903,16 +922,59 @@ mod tests {
     }
 
     #[test]
-    fn a_new_amount_is_from_today_until_a_date_is_typed() {
-        let today = "2026-12-22";
-        let date = |shown: &str, first: &str, changed| date_for(shown, first, changed, today);
-        assert_eq!(date("2026-11-02", "2026-11-02", true).as_deref(), Some(today));
-        assert_eq!(date("", "", true).as_deref(), Some(today));
-        assert_eq!(date("2026-12-01", "2026-11-02", true), None);
-        // The amount is typed back.
-        assert_eq!(date(today, "2026-11-02", false).as_deref(), Some("2026-11-02"));
-        assert_eq!(date("2026-12-01", "2026-11-02", false), None);
-        assert_eq!(date(today, today, true), None);
+    fn a_new_amount_gets_todays_date() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../shared/fixtures/amount-day.json");
+        let cases: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for c in cases {
+            let text = |key: &str| c[key].as_str().unwrap();
+            let is = |key: &str| c[key].as_bool().unwrap();
+            let got = date_for(text("shown"), text("first"), is("changed"), is("chosen"), "2026-12-16");
+            assert_eq!(got, text("expected"), "{}", text("name"));
+        }
+        // All four amounts have a date.
+        let dated = [&CASH[..], &HOME, &PENSION].map(|asks| {
+            let of = |a: &Ask| a.dated.map(|at| (a.key, asks[at].key));
+            asks.iter().filter_map(of).collect::<Vec<_>>()
+        });
+        assert_eq!(dated[0], [("balance", "asOf")]);
+        assert_eq!(dated[1], [("propertyValue", "valueAsOf"), ("balance", "asOf")]);
+        assert_eq!(dated[2], [("balance", "asOf")]);
+    }
+
+    #[gpui_kit::test]
+    fn a_typed_date_stays(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            Theme::follow(WindowAppearance::Dark, cx);
+        });
+        let api = Api::new("http://127.0.0.1:9");
+        let (page, cx) = cx.add_window_view(|window, cx| Finance::new(api, std::env::temp_dir(), window, cx));
+        cx.update(|window, cx| {
+            page.update(cx, |f, cx| {
+                f.prefs.shown = true;
+                f.view = "overview";
+                f.page = Some("cash");
+                f.personal.data = Some(PersonalPage::default());
+                f.start_edit(Edit::Cash(Some(spending())), window, cx);
+            });
+        });
+        let write = |at: usize, text: &str, cx: &mut VisualTestContext| {
+            cx.update(|window, cx| {
+                page.update(cx, |f, cx| {
+                    let input = f.open_form().expect("the form").values[at].clone();
+                    input.update(cx, |i, cx| i.focus(window, cx));
+                });
+            });
+            cx.simulate_keystrokes("cmd-a");
+            cx.simulate_input(text);
+            cx.run_until_parked();
+            page.read_with(cx, |f, cx| f.open_form().expect("the form").typed(cx).values[3].clone())
+        };
+        assert_eq!(write(2, "30 000", cx), today());
+        // The old date, typed on purpose.
+        write(3, "2026-11-0", cx);
+        assert_eq!(write(3, "2026-11-02", cx), "2026-11-02");
+        assert_eq!(write(2, "31 000", cx), "2026-11-02");
     }
 
     #[gpui_kit::test]

@@ -50,7 +50,8 @@ and each session reports its driver's capabilities, so another provider can be a
 **Data display parts live in `ui/stats/`.** StatTile, Meter, KeyValueList and TimelineRow are in `web/src/ui/stats/` (a `ui/data/` folder would clash with `ui/Data.tsx` on a case-insensitive disk) and in Android `ui/Data.kt` (`ui/` is at the 25-file limit); SettingsRow sits beside FormRow in `ui/Pane.tsx` and Android `ui/Structure.kt`. Their change and limit rules are tied across platforms by `shared/fixtures/stat-change.json` and `meter-state.json` (6 Dec 2026).
 - 6 Dec 2026: Settings opens on a list of groups, one page per group; settings that are set once or only read (versions, Mac name, Design, Feature use) live in About.
 - 6 Dec 2026: Mordin speaks plain words: Overview is Home, Wiki is Library, Jobs is Routines; the navigation has no counts and a Mordin row meta holds at most two facts (a task: when, then where it came from).
-- 6 Dec 2026: Meetings opens on Today, Next 7 days and a collapsed Earlier; a routine meeting is one in a recurring series with no notes, recording, actions and not running, and two or more on a day fold into one row. The phone has the live or next meeting as a card, the coming week by day, three earlier ones and one muted line each for the open questions and the people you wait for (22 Dec 2026).
+- 6 Dec 2026: Meetings opens on Today, Next 7 days and a collapsed Earlier; a routine meeting is one in a recurring series with no notes, recording, actions and not running, and two or more on a day fold into one row. The phone has the live or next meeting as a card, the coming week by day, and its menu for the rest (26 Dec 2026).
+- 26 Dec 2026: What was held is found on one page, All meetings, with one search and one filter; the chips Mine, With actions, Not recorded and Series and the person and series pickers of Decisions are gone.
 - 6 Dec 2026: Mordin on web has no Needs you list and no Reply queue; an ask is an open task with its draft on the task page. "Needs you" stays as the Sessions chat and run state (chats are outside the Mordin streamline), so codex-streamline criterion 13's grep still finds that word in `web/src/sessions`, `chat/` and the shared protocol field `run.needsYou`. The launcher badge, which only counted Mordin Needs you rows, is gone.
 - 6 Dec 2026: The web Sessions sidebar follows Orca (search, a Projects label with icon actions, the groups, a footer of Settings and Help icons); the activity bar stays the list of places, so the sidebar repeats none of them.
 - 6 Dec 2026: The status bar usage strip shows every signed-in account and opens Usage on a click; switching a chat to another account is done from the composer menu only. Since 24 Dec 2026 the desktop's bar has no usage and no count of running chats, and a Mac icon switches the Mac.
@@ -186,8 +187,24 @@ and each session reports its driver's capabilities, so another provider can be a
 
 **A build has no limit you did not set.** It takes as many features, steps, helpers and night searches as you ask for, and what it finds at night is built until your stop time. The limits before came from the code and nobody had asked for them (25 Dec 2026).
 
+**What you undo is kept for 7 days, in one store for files.** Undo in Source control removed work for good, and a copy in the git stash would mix with your own entries. The store needs no git, so an undo in a chat can use it too (25 Dec 2026).
+
 **A build tests each finished feature once.** A task writes code, and in a Claude build Mekk checks and commits each finished piece itself, so the agent needs no rules for it. The app, the emulator, the test server and all pictures wait for the review of the feature, because starting them for each task took most of the time. The rule is `TEST_RULE` in `shared/build/build.ts`, and a plan or spec cannot add to it (25 Dec 2026).
 
 **A chat keeps the permission mode you chose.** A Claude chat that went on after a pause used to switch itself to Auto once, also from Plan or Default, so it could change files you had not allowed. Now only a chat where nobody ever chose a mode goes on in Auto (25 Dec 2026).
 
 **Going back in a chat can be undone until the next message.** Going back only marks the point and puts the files back. The agent's conversation stays whole until you send something, so Undo loses nothing. Undo does not touch a file that was changed since, and says which one (26 Dec 2026).
+
+**Quit in the menu bar keeps Mekk closed.** The launchd job starts Mekk again only after a crash or a kill, and opening the desktop app starts it too. Before, it came back after every exit, for a Mac nobody sits at, so Quit stopped the chats and then did not quit. The question before it says that the phone does not reach this Mac meanwhile (25 Dec 2026).
+
+**An answer waits 5 seconds on the device you gave it on.** An agent acts on an answer at once, so nothing can be taken back once the server has it. The app keeps it until its Undo is over, as it does with a reply, and the server needs no change. Another device shows the card during those seconds (25 Dec 2026).
+
+**The morning has one notification, at 08:00.** It names who waits first, and what the scans, the reminders and the runs had to say in the night is in it and in the brief it opens. The brief does not wait for the done check, so its time is always the same (26 Dec 2026).
+
+**Mordin closes a task by itself only once.** A task you open again after Mordin closed it is never closed by Mordin again; before, that ended after 14 days. A chat that works on a task leaves it open too (26 Dec 2026).
+
+**A task that kept sliding is a state the hub already had.** After three moves it stays `suggested` with its `rolls`, and the apps ask about it. Do today and Another day clear `rolls`, so it starts over; Drop keeps them, which is how Finished tells it from a task that was never yours. No new column was needed (26 Dec 2026).
+
+**A memory is asked about again only with a reason.** That it is old is no reason. A chat found something newer, or no new chat was told it for 30 days while others were. Your answer is kept on the memory itself (`doubt`), so every device knows it. A rule in your own words is never held back for being like others of its kind (26 Dec 2026).
+
+**What it remembered lists what a chat was told, best match first.** An agent has all its memories in its instructions and cannot say which one it used. Asking it would cost tokens and still be a guess.

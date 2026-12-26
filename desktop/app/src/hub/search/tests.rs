@@ -230,7 +230,7 @@ fn a_decision_stands_in_its_own_group() {
             &["Freeze the budget"],
         ),
     ];
-    let decided = groups(&meetings, now);
+    let decided = groups(&meetings);
     let data = Data {
         items: &[],
         meetings: &meetings,

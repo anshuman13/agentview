@@ -331,6 +331,7 @@ impl Build {
     fn act(&mut self, act: Act, cx: &mut Context<Self>) {
         match act {
             Act::Resume(_) => self.control("resume", cx),
+            Act::Send(_) => self.command(|run| ClientMessage::Comments { run, send: true }, cx),
             Act::Design => self.show_design(cx),
             Act::Review => {
                 let base = self.run.as_ref().and_then(|r| r.base.clone());
@@ -369,11 +370,16 @@ impl Build {
     }
 
     fn control(&mut self, op: &'static str, cx: &mut Context<Self>) {
+        self.command(|run| ClientMessage::Run { run, op }, cx);
+    }
+
+    // One at a time, until the build changes.
+    fn command(&mut self, of: impl FnOnce(String) -> ClientMessage, cx: &mut Context<Self>) {
         let Some((run, chat)) = self.run.as_ref().map(|r| (r.id.clone(), r.chat_id.clone())) else {
             return;
         };
         if !std::mem::replace(&mut self.acting, true) {
-            self.tell(chat, ClientMessage::Run { run, op }, cx, |b| b.acting = false);
+            self.tell(chat, of(run), cx, |b| b.acting = false);
         }
     }
 

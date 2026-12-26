@@ -3,13 +3,13 @@
     "name": "a memory saved from your words in the newest turn is remembered",
     "chat": "s1", "turn": 1000, "running": false,
     "facts": [{ "id": "said:a", "state": "live", "text": "Use pnpm", "added_by": "claude:s1", "at": 2000 }],
-    "want": [{ "id": "said:a", "text": "Remembered: Use pnpm" }]
+    "want": [{ "id": "said:a", "head": "Remembered." }]
   },
   {
     "name": "a suggestion waits for your OK",
     "chat": "s1", "turn": 1000, "running": false,
     "facts": [{ "id": "learn:a", "state": "proposed", "text": "Never use npm", "added_by": "claude:s1", "at": 2000, "replaces": "old" }],
-    "want": [{ "id": "learn:a", "text": "Wants to remember: Never use npm" }]
+    "want": [{ "id": "learn:a", "head": "May every new chat remember this?" }]
   },
   {
     "name": "a claim without a state counts as saved, and the oldest comes first",
@@ -19,8 +19,8 @@
       { "id": "said:a", "state": null, "text": "First", "added_by": "claude:s1", "at": 2000 }
     ],
     "want": [
-      { "id": "said:a", "text": "Remembered: First" },
-      { "id": "learn:b", "text": "Wants to remember: Second" }
+      { "id": "said:a", "head": "Remembered." },
+      { "id": "learn:b", "head": "May every new chat remember this?" }
     ]
   },
   {
@@ -71,9 +71,9 @@
       { "id": "said:c", "state": "live", "text": "Run the tests", "added_by": "openrouter:0199-thread", "at": 2002 }
     ],
     "want": [
-      { "id": "said:a", "text": "Remembered: Use British spelling" },
-      { "id": "said:b", "text": "Remembered: Keep commits small" },
-      { "id": "said:c", "text": "Remembered: Run the tests" }
+      { "id": "said:a", "head": "Remembered." },
+      { "id": "said:b", "head": "Remembered." },
+      { "id": "said:c", "head": "Remembered." }
     ]
   },
   {

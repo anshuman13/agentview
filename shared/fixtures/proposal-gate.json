@@ -79,5 +79,70 @@
   {
     "name": "a secret is skipped before anything else, on a page too", "history": [],
     "text": "The test login is ola with password = hunter2", "source": "faq:help", "onPage": true, "expected": "Contains a password"
+  },
+  {
+    "name": "a kind you nearly always reject",
+    "history": [
+      {"id": "learn:0", "text": "Put the price on the training slides", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:1", "text": "Show one idea on each slide", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:2", "text": "Open the deck with a picture", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:3", "text": "Cut the slide text in half", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:4", "text": "Order the presentation by topic", "added_by": "claude:c1", "state": "rejected"}
+    ],
+    "text": "Number every lesson on the course template", "source": "chat", "onPage": false, "expected": "Kind mostly rejected"
+  },
+  {
+    "name": "a rule in your own words is not held back by its kind",
+    "history": [
+      {"id": "learn:0", "text": "Put the price on the training slides", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:1", "text": "Show one idea on each slide", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:2", "text": "Open the deck with a picture", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:3", "text": "Cut the slide text in half", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:4", "text": "Order the presentation by topic", "added_by": "claude:c1", "state": "rejected"}
+    ],
+    "text": "Number every lesson on the course template", "source": "chat", "onPage": false, "rule": true, "expected": null
+  },
+  {
+    "name": "what you turned down does not come back as a rule",
+    "history": [
+      {"id": "learn:0", "text": "Put the price on the training slides", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:1", "text": "Show one idea on each slide", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:2", "text": "Open the deck with a picture", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:3", "text": "Cut the slide text in half", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:4", "text": "Order the presentation by topic", "added_by": "claude:c1", "state": "rejected"}
+    ],
+    "text": "Show one idea on each slide, always", "source": "chat", "onPage": false, "rule": true, "expected": "Like a rejected claim"
+  },
+  {
+    "name": "a kind you sometimes approve passes",
+    "history": [
+      {"id": "learn:0", "text": "Put the price on the training slides", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:1", "text": "Show one idea on each slide", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:2", "text": "Open the deck with a picture", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:3", "text": "Cut the slide text in half", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:4", "text": "Order the presentation by topic", "added_by": "claude:c1", "state": "live"}
+    ],
+    "text": "Number every lesson on the course template", "source": "chat", "onPage": false, "expected": null
+  },
+  {
+    "name": "four of a kind are too few",
+    "history": [
+      {"id": "learn:0", "text": "Put the price on the training slides", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:1", "text": "Show one idea on each slide", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:2", "text": "Open the deck with a picture", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:3", "text": "Cut the slide text in half", "added_by": "claude:c1", "state": "rejected"}
+    ],
+    "text": "Number every lesson on the course template", "source": "chat", "onPage": false, "expected": null
+  },
+  {
+    "name": "another kind passes",
+    "history": [
+      {"id": "learn:0", "text": "Put the price on the training slides", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:1", "text": "Show one idea on each slide", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:2", "text": "Open the deck with a picture", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:3", "text": "Cut the slide text in half", "added_by": "claude:c1", "state": "rejected"},
+      {"id": "learn:4", "text": "Order the presentation by topic", "added_by": "claude:c1", "state": "rejected"}
+    ],
+    "text": "Lead with the result and say what is left", "source": "chat", "onPage": false, "expected": null
   }
 ]

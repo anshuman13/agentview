@@ -11,8 +11,9 @@ Chats start only inside these folders or Paseo worktrees.
   limits that to the listed repo names, `false` or no key leaves it off. The commit to chat map is kept in
   `~/.mekk/autofix.json`, so a restart does not start a second fix chat for a commit
 - A chat closes after 10 idle minutes with no one viewing it. Reopen it from Recent
-- Chats and Paseo worktrees idle for 12 hours can be deleted (worktree branches are kept)
-- A Paseo worktree whose branch has a merged PR and nothing uncommitted shows Merged and can be removed at once
+- `GET /api/worktrees` says what each worktree still `holds`: files not committed, commits only on this Mac, commits on no branch, a changed
+  `.env` or that it is in use. It can be removed only when it holds nothing, however long it was idle (`server/src/workspace/holds.ts`)
+- A worktree shows Merged when its last commit is in a merged pull request and nothing is uncommitted. The branch name alone does not count
 
 ## Source Control
 
@@ -22,8 +23,13 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
 - **Lists**: a changed file opens as an inline diff with Stage, Unstage and Revert per block ([editor.md](editor.md)). The page
   opens with the keys on the list: ↑ and ↓ move, Enter shows the diff, Space stages, `c` goes to the commit message, `g` has
   it written and `p` pushes ([keyboard.md](keyboard.md)). A row
-  and its group have Stage, Unstage and Discard, which asks first, and the row menu has Open Changes, Open File, the copy
+  and its group have Stage, Unstage and Undo, and the row menu has Open Changes, Open File, the copy
   items and, for untracked files, Add to .gitignore
+- **Undo** puts files back to what is staged or committed and removes new ones. The server keeps a copy first
+  (`server/src/workspace/undone.ts`), and without one nothing is undone and the page says why, with Retry. A line under the files then
+  offers to bring them back until the next write, and that can be undone too. Undo All asks first, one file does not. A file that
+  changed since is named before its text is replaced, and that text is kept as well (`shared/fixtures/undo-text.json`). Copies are in
+  `~/.mekk/undone/` for 7 days, also after a restart, but no page lists them yet. An undo of one block in the editor is an edit there, and ⌘Z takes it back
 - **A row** has the file's icon, name, folder and state letter. The folder is short, as in `src/…/session`; files of one
   name show where their paths part, as in `…/web/…/session`. The tip has the whole path, and the row's buttons lie over
   the folder while the pointer is on it
@@ -49,6 +55,8 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   they do not offer them. Staging a file tells git it is solved, and asks when a marker is still in it. With none left, Finish
   Merge, or Continue with the operation's name, goes on. Conflicts outside the chat's folder count as files left too, and a
   line names the first one: they are solved in a chat in the repository's root
+- **Marks of a conflict** in what is staged stop a commit, an amend and the end of a merge or rebase. The line under the files names
+  the file and the line, with Go to line and Commit anyway, which asks first: a manual can have text that only looks like such marks
 - **How it went** stands under the files until the next write: "Committed, not pushed" with Push beside it, "Pushed 2 commits",
   "Pulled 3 commits", "Already up to date" when a pull brought nothing, or what was refused. A refused commit keeps its message.
   A write that ends while another chat is shown changes nothing there: its commit empties its own chat's message, a refusal
@@ -69,12 +77,13 @@ The phone's page is in [layout.md](layout.md#source-control-on-the-phone).
   of the first one, against its first parent or, for the first commit, an empty folder. "← History" and Escape lead back to
   the same row
 - **Compare**, in the history's header, opens the fields From and To: two refs compare directly (two dots) or from their
-  merge base, and one side can be the working tree. Review changes in a build opens its range the same way
+  merge base, and To can be the files on disk, with those that were never committed. A file that From does not have is
+  marked New. Review changes in a build opens its range the same way
 - Diffs show inline or split. A graph, search, commit or file that did not load has a line with Retry, and the rows from
   before stay
 
 Branches, tags, remotes, stashes, worktrees, reset, undo commit, force push and starting a cherry-pick, revert or rebase are in
-no client. The phone can check out and merge a pull request. Use git in the terminal for the rest.
+no client. The phone can merge a pull request. Use git in the terminal for the rest.
 
 ### Routes
 
@@ -83,8 +92,11 @@ no client. The phone can check out and merge a pull request. Use git in the term
 it". The routes clients use:
 
 - `status` (`outside` has the files outside the chat's folder that are `staged` or in `conflicts`, named as `../a.ts`),
-  `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text), `discard`,
-  `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains),
+  `stage`, `unstage`, `stage-hunk` and `unstage-hunk` (one change block, given as the index text),
+  `discard` (back to the staged text) and `revert` (back to the last commit), which answer with the copy's `id` and `files` in `undone`,
+  `bring-back` (`id`; answers with `changed` and writes nothing when files changed since, until `force: true`),
+  `ignore`, `commit` (`amend: true` is refused for a merge commit and for one any remote branch contains; a new
+  mark of a conflict in the staged text is refused with its file and line until `force: true`, here and in `<operation>-continue`),
   `commit-message`, `fetch`, `pull`, `pull-merge` and `push`. The two pulls answer with the number of
   commits that came in, without the merge itself, in `pulled`, and take `autostash: true`; they, `merge-continue` and
   `merge-abort` answer with git's text in `clash` when the changes set aside did not fit and are still in the stash
@@ -92,7 +104,8 @@ it". The routes clients use:
   `<operation>-continue` and `<operation>-abort` for a stopped `merge`, `rebase`, `cherry-pick` or `revert`
 - `graph?skip=&limit=&scope=`: commits over all refs in date order with parents, refs and stashes, the current branch with its
   ahead and behind counts, `lastFetch`, and `operation` while git has stopped on conflicts
-- `compare?a=&b=&mode=2|3`: files, patch and commits between two refs; `b=WORKTREE` is the files on disk
+- `compare?a=&b=&mode=2|3`: files, patch and commits between two refs; `b=WORKTREE` is the files on disk, with
+  untracked ones and without the patch. A file that `a` does not have carries `new`, and `from` and `to` are the commits compared
 - `file?rev=&path=` (`INDEX` for the staged text) and `log?path=` for a file or folder, which takes
   the name literally and follows a file's renames
 - `blame?path=&rev=`: line runs per commit, skipping the commits in `.git-blame-ignore-revs`
@@ -141,6 +154,8 @@ Settings > Notifications on the phone has one switch per kind: Needs you, Finish
 
 On the phone, a chat that asks one single-select question notifies with the question as the body and the options listed as "1. <label>" in the expanded text. With two options each is an action button next to Reply (label clipped to 20 characters); with more, only Reply shows, and a reply that is an option number or a label (any case) answers with that label, other text goes as free text. A tap on a question that is no longer open says "Already answered". Multi-question and multi-select asks keep the plain notice. Two open questions of one chat are two notifications, and they go when the chat has nothing open any more.
 
+Each notification about a chat names it and its Mac, "Gift cards, on Studio", and keeps that Mac's address: a button or a tap goes there, also while the app shows another Mac. When that Mac is away, the notification says "Your answer has not arrived" and the answer is kept (`app/KeptAnswers.kt`). It goes out on the next connect, on Retry, or on an alarm after 1 minute whose wait doubles to 15 minutes, also after Android stopped the app. Take it back drops the answer and shows the question again. An answer the Mac no longer wants shows why, with its words. Stop on a running chat is never kept.
+
 A running chat, or one waiting for an approval, with no new event for 10 minutes (build chats 8) sends one push per
 quiet spell (ntfy and menu bar) whose body names the reason: "Waiting for your approval: <ask>", "Running <tool> for N
 minutes" for a tool call that has not returned, or "No output for N minutes" (`stallReason` in
@@ -169,7 +184,7 @@ With Mekk closed, a push from the server or Mordin becomes the same kind of noti
 Without that registration, the same notifications can go to a topic on your own [ntfy](https://ntfy.sh) server.
 Set `ntfyServer` in `~/.mekk/observe.json` to its address and `ntfy` (or `AGENTVIEW_NTFY`) to the topic's full URL there,
 then subscribe to it in the ntfy app. `ntfyToken` holds an access token when the server wants one. A topic on ntfy.sh or
-any other server is ignored, and the server says so once at start. Tapping the push opens the chat. At 08:00 the server sends one "Overnight: N runs, M need you" push listing each try or job that ended or got a round since 20:00 the evening before (last round line or end note, cost, needs you), those that need you first in the order of Needs you, and opens the Sessions view; it sends nothing when no run qualifies. The Mordin uses the same topic for meeting and task reminders and the 08:00 morning brief; it sends no reminders from 17:00 to 08:00, and tasks that fell due overnight go out with the first morning check, as does the nudge for a transcript that landed overnight. Tasks of one profile that come due in the same check go out as one "N work tasks due" (or personal) push (first 5 titles, then "+N more") with no Done or Snooze; a single due task keeps Done and Snooze. A meeting gets a heads-up only when there is something to prep (open actions of yours from the previous one, its decisions or open questions, or a calendar link); one that started up to 5 minutes ago still gets it ("starts now"), so an 08:00 meeting is covered. A job run pushes only when it fails or when the job's prompt asks for a push; a successful report shows in the Context fold only. Open tasks roll to today each day (a rolled evening task is caught up on weekday mornings only), but only weekday rolls count toward sending a task back to review after 3.
+any other server is ignored, and the server says so once at start. Tapping the push opens the chat. Mordin uses the same topic for meeting and task reminders and for the one notification at 08:00, which names who waits first and opens the morning brief ([assistant.md](../assistant.md#morning-brief)). It sends no reminders from 17:00 to 08:00, and what fell due then is in the brief. Tasks of one profile that come due in the same check go out as one "N work tasks due" (or personal) push (first 5 titles, then "+N more") with no Done or Snooze; a single due task keeps Done and Snooze. A meeting gets a heads-up only when there is something to prep (open actions of yours from the previous one, its decisions or open questions, or a calendar link); one that started up to 5 minutes ago still gets it ("starts now"), so an 08:00 meeting is covered. A job run pushes only when it fails or when the job's prompt asks for a push; a successful report shows in the Context fold only. Open tasks roll to today each day (a rolled evening task is caught up on weekday mornings only), but only weekday rolls count toward sending a task back to review after 3.
 Urgent Slack and Gmail asks that arrive while a calendar meeting runs (not all-day events, time blocks or
 events with no other attendees) are held; an ask the scan marks urgent goes out during the meeting anyway. Within a minute
 after it ends, up to 3 held asks go out one by one with their own Open, Send reply and Skip, more as one push "N urgent while

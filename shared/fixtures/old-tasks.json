@@ -1,0 +1,37 @@
+{
+  "about": "Tasks that kept sliding and wait for your answer. A task has its day, how often the night moved it (rolls) and the first day it was due (rolled_from). asks is what Tasks and Home ask: about one task, with its words, or the two lines for more than ten. count is how many tasks a set has: the id is t with a number, and each is due a day later than the one before. An answer gives what it writes to the task, what is said after it for one task and for 40, and what the page says when nothing waits any more. again is what is asked before many go on today, by how many today has already. finished says whether a task is under Finished.",
+  "now": "2027-01-13T09:42:00",
+  "asks": [
+    { "name": "nothing waits", "tasks": [{ "id": "a", "at": "2027-01-13T09:00:00", "rolls": 2, "rolled_from": "2027-01-11T09:00:00" }], "asks": null },
+    {
+      "name": "the oldest is asked about first",
+      "tasks": [
+        { "id": "price", "status": "suggested", "at": "2027-01-07T09:00:00", "rolls": 3, "rolled_from": "2027-01-04T09:00:00" },
+        { "id": "badges", "status": "suggested", "at": "2027-01-06T09:00:00", "rolls": 3, "rolled_from": "2027-01-02T09:00:00" }
+      ],
+      "asks": ["badges", "It was first due on 2 January and moved three times. Do you still want to do it?"]
+    },
+    { "name": "one that is found and not confirmed is no old task", "tasks": [{ "id": "a", "status": "suggested", "at": "2027-01-06T09:00:00" }], "asks": null },
+    { "name": "one with an answer does not wait", "tasks": [{ "id": "a", "status": "open", "at": "2027-01-13T09:00:00", "rolls": null }], "asks": null },
+    { "name": "ten are asked about one by one", "count": 10, "asks": ["t0", "It was first due on 18 December and moved three times. Do you still want to do it?"] },
+    { "name": "more than ten are one line", "count": 11, "asks": ["11 tasks were due while you were away", "The oldest is from 18 December"] }
+  ],
+  "page": { "count": 20, "rows": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"], "end": "18 December", "leads": "12 more", "months": [["December", 14], ["January", 6]] },
+  "task": { "id": "a", "status": "suggested", "at": "2027-01-07T14:00:00", "rolls": 3, "rolled_from": "2027-01-04T14:00:00" },
+  "answers": [
+    { "answer": "drop", "writes": { "status": "dismissed" }, "one": "Dropped", "many": "40 tasks dropped", "over": "Every old task has an answer. The 40 tasks are dropped, and you find them under Finished." },
+    { "answer": "today", "writes": { "status": "open", "at": "2027-01-13T14:00:00", "rolls": null, "rolled_from": null }, "one": "It is on today’s list", "many": "40 tasks moved to today", "over": "Every old task has an answer. The 40 tasks are on today’s list." },
+    { "answer": "tomorrow", "writes": { "status": "open", "at": "2027-01-14T09:00:00", "rolls": null, "rolled_from": null }, "one": "Moved to tomorrow", "many": "40 tasks moved to tomorrow", "over": "Every old task has an answer. The 40 tasks have moved to tomorrow." },
+    { "answer": "week", "writes": { "status": "open", "at": "2027-01-18T09:00:00", "rolls": null, "rolled_from": null }, "one": "Moved to next week", "many": "40 tasks moved to next week", "over": "Every old task has an answer. The 40 tasks have moved to next week." },
+    { "answer": "month", "writes": { "status": "open", "at": "2027-02-13T09:00:00", "rolls": null, "rolled_from": null }, "one": "Moved to 13 February", "many": "40 tasks moved to 13 February", "over": "Every old task has an answer. The 40 tasks have moved to 13 February." }
+  ],
+  "again": [
+    [0, "You can also tick only the ones that matter."],
+    [1, "You have one task today already. You can also tick only the ones that matter."],
+    [3, "You have three tasks today already. You can also tick only the ones that matter."]
+  ],
+  "finished": [
+    { "name": "dropped after it kept sliding", "row": { "status": "dismissed", "rolls": 3 }, "is": true },
+    { "name": "not mine", "row": { "status": "dismissed" }, "is": false }
+  ]
+}

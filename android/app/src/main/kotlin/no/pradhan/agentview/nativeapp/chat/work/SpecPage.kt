@@ -27,11 +27,13 @@ import no.pradhan.agentview.nativeapp.app.hub.showDesign
 import no.pradhan.agentview.nativeapp.chat.composer.planFeedback
 import no.pradhan.agentview.nativeapp.chat.composer.planParagraphs
 import no.pradhan.agentview.nativeapp.chat.composer.planQuote
+import no.pradhan.agentview.nativeapp.chat.composer.unsentWait
 import no.pradhan.agentview.nativeapp.chat.design.offersDesign
 import no.pradhan.agentview.nativeapp.chat.design.startLabel
 import no.pradhan.agentview.nativeapp.codex.autopilot.BUILD_APPROVE
 import no.pradhan.agentview.nativeapp.codex.autopilot.asksDesign
 import no.pradhan.agentview.nativeapp.net.ChatRun
+import no.pradhan.agentview.nativeapp.net.commentsCmd
 import no.pradhan.agentview.nativeapp.net.pathAct
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.runCmd
@@ -67,39 +69,60 @@ internal fun SpecPage(hub: Hub, path: String, chat: String, onBack: () -> Unit) 
     LaunchedEffect(hub, path) { hub.fileChanged.collect { if (path.endsWith(it)) reload() } }
     var shown by rememberSaveable(path) { mutableStateOf<String?>(null) }
     LaunchedEffect(load.data) { load.data?.takeIf { it.error == null }?.let { shown = it.content } }
-    var notes by rememberSaveable(path) { mutableStateOf(mapOf<String, String>()) }
+    // What you wrote and the server does not have yet, in place of what it keeps on the run.
+    var mine by rememberSaveable(path) { mutableStateOf<Map<String, String>?>(null) }
+    val kept = remember(run?.comments) { run?.comments.orEmpty().associate { it.about to it.text } }
+    val notes = mine ?: kept
+    LaunchedEffect(kept, mine) { if (mine == kept) mine = null }
+    val keep = { next: Map<String, String> ->
+        mine = next
+        run?.takeIf(::keepsNotes)?.let { hub.post(commentsCmd(it.id, next), chat) }
+    }
     var editing by rememberSaveable(path) { mutableStateOf<String?>(null) }
-    val back = rememberGuardedBack(notes.size, onBack)
+    val back = rememberGuardedBack(notes.size, onBack) {
+        keep(emptyMap())
+        onBack()
+    }
     Column(Modifier.fillMaxSize()) {
         PageHeader(path.substringAfterLast('/').removeSuffix(".md"), back)
         Hairline()
         SpecText(shown, load, notes, { editing = it }, Modifier.weight(1f))
         SpecFoot(hub, live?.id, run, notes.size, onBack) {
-            hub.sendNotes(path, chat, live?.running == true, notes) { notes = emptyMap() }
+            hub.sendNotes(path, chat, run, live?.running == true, notes) { mine = emptyMap() }
         }
     }
     editing?.let { p ->
         CommentSheet(
             "Comment on the spec",
             planQuote(p),
-            onSend = { notes = notes + (p to it.trim()) },
+            onSend = { keep(notes + (p to it.trim())) },
             onDismiss = { editing = null },
             initial = notes[p].orEmpty(),
             sendLabel = "Add comment",
-            onRemove = if (p in notes) ({ notes = notes - p }) else null
+            onRemove = if (p in notes) ({ keep(notes - p) }) else null
         )
     }
 }
 
+// The server keeps the comments of an open build, so no other screen or Mac starts it without them.
+private fun keepsNotes(run: ChatRun) = run.state != "done"
+
 private fun Hub.sendNotes(
     path: String,
     chat: String,
+    run: ChatRun?,
     running: Boolean,
     notes: Map<String, String>,
     onSent: () -> Unit
 ) {
-    val text = planFeedback(notes.keys.toList(), notes.values.withIndex().associate { it.index to it.value }, path)
-    post(promptCmd(text, running, UUID.randomUUID().toString()), chat) { sent ->
+    val open = run?.takeIf(::keepsNotes)
+    val cmd = if (open != null) {
+        commentsCmd(open.id, notes, send = true)
+    } else {
+        val text = planFeedback(notes.keys.toList(), notes.values.withIndex().associate { it.index to it.value }, path)
+        promptCmd(text, running, UUID.randomUUID().toString())
+    }
+    post(cmd, chat) { sent ->
         if (sent) {
             onSent()
             notify("Comments sent to the build")
@@ -109,12 +132,12 @@ private fun Hub.sendNotes(
 
 // Back asks first while there are comments that were not sent.
 @Composable
-private fun rememberGuardedBack(notes: Int, onBack: () -> Unit): () -> Unit {
+private fun rememberGuardedBack(notes: Int, onBack: () -> Unit, onDiscard: () -> Unit): () -> Unit {
     var leaving by remember { mutableStateOf(false) }
     val back = { if (notes == 0) onBack() else leaving = true }
     BackHandler(onBack = back)
     if (leaving) {
-        ConfirmDialog("Discard comments?", "${plural(notes, "comment")} not sent.", "Discard", onBack) {
+        ConfirmDialog("Discard comments?", "${plural(notes, "comment")} not sent.", "Discard", onDiscard) {
             leaving = false
         }
     }
@@ -174,17 +197,29 @@ private fun Paragraphs(
 private fun SpecFoot(hub: Hub, chat: String?, run: ChatRun?, notes: Int, onBuild: () -> Unit, onSend: () -> Unit) {
     val waits = run?.takeIf { it.state == "paused" && chat != null && !asksDesign(it) }
     if (waits == null && notes == 0) return
-    Hairline()
-    Row(
-        Modifier.aboveSnacks(hub.shell.snackFloor).fillMaxWidth()
-            .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-    ) {
-        if (notes > 0) SendNotes(chat != null, notes, onSend, Modifier.weight(1f))
-        if (waits != null && notes == 0 && offersDesign(waits)) StartDesign(hub, waits, onBuild)
-        if (waits != null) StartBuild(hub, waits, notes > 0, onBuild, Modifier.weight(1f))
+    val why = unsentWait(notes).takeIf { waits?.why == BUILD_APPROVE }
+    Column {
+        Hairline()
+        why?.let { WhyOff(it) }
+        Row(
+            Modifier.aboveSnacks(hub.shell.snackFloor).fillMaxWidth()
+                .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+        ) {
+            if (notes > 0) SendNotes(chat != null, notes, onSend, Modifier.weight(1f))
+            if (waits != null && notes == 0 && offersDesign(waits)) StartDesign(hub, waits, onBuild)
+            if (waits != null) StartBuild(hub, waits, notes > 0, why == null, onBuild, Modifier.weight(1f))
+        }
     }
 }
+
+@Composable
+private fun WhyOff(why: String) = Text(
+    why,
+    Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4),
+    style = Type.footnote,
+    color = av.fgMuted
+)
 
 @Composable
 private fun SendNotes(open: Boolean, notes: Int, onSend: () -> Unit, modifier: Modifier = Modifier) = Button(
@@ -216,16 +251,16 @@ private fun StartBuild(
     hub: Hub,
     run: ChatRun,
     second: Boolean,
+    free: Boolean,
     onBuild: () -> Unit,
     modifier: Modifier = Modifier
 ) = Button(
     if (run.why == BUILD_APPROVE) "Build all" else "Resume",
     {
-        hub.post(runCmd(run.id, "resume"), run.chatId)
-        onBuild()
+        hub.post(runCmd(run.id, "resume"), run.chatId) { started -> if (started) onBuild() }
     },
     modifier,
     variant = if (second) ButtonVariant.Outlined else ButtonVariant.Filled,
-    enabled = !hub.readOnly,
+    enabled = free && !hub.readOnly,
     fill = true
 )

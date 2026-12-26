@@ -108,7 +108,7 @@ fun Sheet(
     motion: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val head = @Composable { if (title != null) SheetTitle(title, count, action, onBack) }
+    val head = @Composable { if (!title.isNullOrEmpty()) SheetTitle(title, count, action, onBack) }
     if (!motion) return SheetBody(onDismiss, head, padded, full, onBack, scroll, content)
     SheetMotion { keep ->
         SheetBody(onDismiss, head, padded, full, onBack, scroll) {
@@ -118,7 +118,6 @@ fun Sheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SheetBody(
     onDismiss: () -> Unit,
@@ -128,6 +127,54 @@ private fun SheetBody(
     onBack: (() -> Unit)?,
     scroll: ScrollState,
     content: @Composable ColumnScope.() -> Unit
+) {
+    SheetFrame(onDismiss, full, onBack) {
+        val drag = Modifier.nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(scroll)
+        Column(Modifier.navigationBarsPadding().then(drag).padding(bottom = Tokens.sp8)) {
+            head()
+            SelectionContainer {
+                CompositionLocalProvider(LocalSheetPadded provides padded) {
+                    Column(
+                        Modifier.padding(horizontal = if (padded) Tokens.sp8 else 0.dp),
+                        content = content
+                    )
+                }
+            }
+        }
+    }
+}
+
+// The part of the window under the handle that a TallSheet takes.
+private const val TALL = 0.88f
+
+// A sheet over nearly the whole screen: foot stands at the bottom while the rest scrolls. Its rows inset themselves.
+@Composable
+fun TallSheet(
+    onDismiss: () -> Unit,
+    title: String,
+    foot: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) = SheetFrame(onDismiss) {
+    val drag = Modifier.nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(rememberScrollState())
+    CompositionLocalProvider(LocalSheetPadded provides false) {
+        Column(modifier.fillMaxHeight(TALL).navigationBarsPadding()) {
+            Column(Modifier.weight(1f).then(drag)) {
+                SheetTitle(title)
+                SelectionContainer { Column(content = content) }
+            }
+            foot()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SheetFrame(
+    onDismiss: () -> Unit,
+    full: Boolean = true,
+    onBack: (() -> Unit)? = null,
+    content: @Composable () -> Unit
 ) {
     val c = av
     ModalBottomSheet(
@@ -144,30 +191,17 @@ private fun SheetBody(
         if (onBack != null) BackHandler(onBack = onBack)
         // The sheet is its own window: no text in it may register with a SelectionContainer behind it (that crashes on
         // a long press), so the body gets its own.
-        DisableSelection {
-            Column(
-                Modifier.navigationBarsPadding().nestedScroll(
-                    remember {
-                        DragOnlyToSheet()
-                    }
-                ).verticalScroll(scroll).padding(bottom = Tokens.sp8)
-            ) {
-                head()
-                SelectionContainer {
-                    CompositionLocalProvider(LocalSheetPadded provides padded) {
-                        Column(
-                            Modifier.padding(horizontal = if (padded) Tokens.sp8 else 0.dp),
-                            content = content
-                        )
-                    }
-                }
-            }
-        }
+        DisableSelection(content)
     }
 }
 
 @Composable
-private fun SheetTitle(title: String, count: String?, action: (@Composable () -> Unit)?, onBack: (() -> Unit)?) = Row(
+private fun SheetTitle(
+    title: String,
+    count: String? = null,
+    action: (@Composable () -> Unit)? = null,
+    onBack: (() -> Unit)? = null
+) = Row(
     Modifier.fillMaxWidth().heightIn(min = Tokens.rowOne).padding(
         start = if (onBack != null) Tokens.sp2 else Tokens.listPad,
         end = if (action != null) Tokens.sp2 else Tokens.listPad
@@ -273,13 +307,11 @@ private fun HeldSheet(
     }
 }
 
-// A page of one item over the list it came from, as high as the window. PageFrame is what it holds. handle shows the
-// bar to drag it by.
+// A page of one item over the list it came from, as high as the window. PageFrame is what it holds.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageSheet(
     onDismiss: () -> Unit,
-    handle: Boolean = false,
     color: Color = av.containerLow,
     content: @Composable ColumnScope.() -> Unit
 ) = ModalBottomSheet(
@@ -290,21 +322,23 @@ fun PageSheet(
     scrimColor = av.scrim,
     shape = RoundedCornerShape(topStart = Tokens.radiusSheet, topEnd = Tokens.radiusSheet),
     tonalElevation = 0.dp,
-    dragHandle = if (handle) { { SheetHandle() } } else null,
+    dragHandle = null,
     contentWindowInsets = { WindowInsets.safeDrawing },
 ) {
     val sheet = this
     DisableSelection { sheet.content() }
 }
 
-// An item's page: Close and the More menu over content that scrolls, and the buttons fixed at the bottom. The page has
-// no title of its own, because the item's title is its heading.
+// An item's page: Close, or Back when it leads on from a list or another page, and what end holds over content that
+// scrolls, and the buttons fixed at the bottom. The page has no title of its own, because the item's title is its
+// heading.
 @Composable
 fun PageFrame(
     onClose: () -> Unit,
-    menu: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
-    buttons: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
+    back: Boolean = false,
+    end: @Composable () -> Unit = {},
+    buttons: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) = Column(modifier.fillMaxHeight()) {
     Row(
@@ -312,14 +346,18 @@ fun PageFrame(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        IconBtn("close", "Close", onClose, tint = av.fg)
-        MoreButton(content = menu)
+        if (back) {
+            IconBtn("arrow-left", "Back", onClose, tint = av.fg)
+        } else {
+            IconBtn("close", "Close", onClose, tint = av.fg)
+        }
+        end()
     }
     Column(
         Modifier.weight(1f).scrollInSheet().padding(bottom = Tokens.sp8),
         content = content
     )
-    ButtonRow(Modifier.padding(vertical = Tokens.sp6), buttons)
+    if (buttons != null) ButtonRow(Modifier.padding(vertical = Tokens.sp6), buttons)
 }
 
 // For a sheet that hosts its own scrolling list (a file): drags and flings inside never move the sheet; the handle and
@@ -333,7 +371,7 @@ private object KeepScrollInside : NestedScrollConnection {
 
 // Content that scrolls in a PageSheet; a drag past its top moves the sheet.
 @Composable
-fun Modifier.scrollInSheet(): Modifier =
+private fun Modifier.scrollInSheet(): Modifier =
     nestedScroll(remember { DragOnlyToSheet() }).verticalScroll(rememberScrollState())
 
 // The content's leftover fling stops here: a fling that runs the content out of room would otherwise fling the sheet
@@ -612,7 +650,8 @@ enum class DialogTone { Neutral, Warn;
     fun color(c: AvColors): Color = if (this == Warn) c.warn else c.accentText
 }
 
-// Confirm (web Confirm): a Dialog with Cancel and one action named by its verb, the destructive one in red.
+// Confirm (web Confirm): a Dialog with Cancel and one action named by its verb, the destructive one in red. With
+// `safe`, Cancel is the filled button.
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -620,6 +659,7 @@ fun ConfirmDialog(
     action: String,
     onConfirm: () -> Unit,
     danger: Boolean = true,
+    safe: Boolean = false,
     extra: (@Composable () -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
@@ -628,7 +668,7 @@ fun ConfirmDialog(
         onDismiss,
         detail = detail,
         actions = {
-            Button("Cancel", onDismiss)
+            Button("Cancel", onDismiss, variant = if (safe) ButtonVariant.Filled else ButtonVariant.Outlined)
             Button(action, {
                 onConfirm()
                 onDismiss()

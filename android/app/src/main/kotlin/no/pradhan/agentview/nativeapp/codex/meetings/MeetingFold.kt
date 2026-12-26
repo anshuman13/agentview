@@ -3,14 +3,14 @@ package no.pradhan.agentview.nativeapp.codex.meetings
 import no.pradhan.agentview.nativeapp.codex.Row
 
 // Checked by shared/fixtures/meeting-fold.json.
-class FoldFacts(val series: Boolean, val notes: Boolean, val recorded: Boolean, val actions: Boolean, val live: Boolean)
+class FoldFacts(val series: Boolean, val notes: Boolean, val summary: Boolean, val actions: Boolean, val live: Boolean)
 
 sealed interface FoldEntry<M> {
     class One<M>(val m: M) : FoldEntry<M>
     class Fold<M>(val rows: List<M>) : FoldEntry<M>
 }
 
-fun isRoutine(f: FoldFacts) = f.series && !f.notes && !f.recorded && !f.actions && !f.live
+fun isRoutine(f: FoldFacts) = f.series && !f.notes && !f.summary && !f.actions && !f.live
 
 fun <M> foldMeetings(rows: List<M>, facts: (M) -> FoldFacts): List<FoldEntry<M>> {
     val routine = rows.filter { isRoutine(facts(it)) }
@@ -26,13 +26,10 @@ fun <M> foldMeetings(rows: List<M>, facts: (M) -> FoldFacts): List<FoldEntry<M>>
 
 fun foldLabel(n: Int) = "$n routine meetings"
 
-// A recorded meeting never folds as routine.
-fun hasRecording(m: Row) = (m.long("recorded_ms") ?: 0L) > 0L || !m.str("summary").isNullOrBlank()
-
 fun hasNotes(m: Row) = !m.str("notes").isNullOrBlank()
 
 fun foldFactsOf(m: Row, items: List<Row>, series: Set<String>, now: Long): FoldFacts {
     val c = actionCount(items, m)
     val actions = c.total + c.review + c.unassigned > 0
-    return FoldFacts(m.key in series, hasNotes(m), hasRecording(m), actions, isLive(m, now))
+    return FoldFacts(m.key in series, hasNotes(m), !m.str("summary").isNullOrBlank(), actions, isLive(m, now))
 }

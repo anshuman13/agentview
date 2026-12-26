@@ -163,6 +163,10 @@ export const parseActivityStatement = (text: string, source: string): StatementI
   for (const d of data)
     if (d.section === 'Financial Instrument Information' && d.f.Symbol) names[d.f.Symbol] = d.f.Description;
   const nok = (amount: number, currency: string) => (currency === 'NOK' ? amount : null);
+  // The rates of the last day, in the base currency.
+  const rates: Record<string, number> = { [baseCurrency]: 1 };
+  for (const d of data)
+    if (d.section === 'Base Currency Exchange Rate') rates[d.f.Currency ?? ''] = parseAmount(d.f.Rate ?? '');
   const txn = (t: Omit<Txn, 'key' | 'accountId' | 'amountNok' | 'source'>): Txn => ({
     key: '',
     accountId: id,
@@ -184,7 +188,9 @@ export const parseActivityStatement = (text: string, source: string): StatementI
         quantity: parseAmount(f.Quantity),
         costLocal: parseAmount(f['Cost Basis']),
         valueLocal,
-        valueNok: nok(valueLocal, currency),
+        valueNok:
+          nok(valueLocal, currency) ??
+          (rates[currency] && rates.NOK ? (valueLocal * rates[currency]) / rates.NOK : null),
         day,
       });
     } else if (section === 'Trades' && (f.DataDiscriminator === 'Order' || f.DataDiscriminator === 'Trade')) {
@@ -337,6 +343,7 @@ export const parseIbSync = (text: string, accountId: string, day: string): IbSyn
 };
 
 const IB_SYNC = 'IB sync';
+const CLAUDE = 'Claude';
 
 const jsonObject = (text: string): Record<string, unknown> | null => {
   const m = text.match(/\{[\s\S]*\}/);
@@ -461,10 +468,30 @@ const fnv = (s: string) => {
 export const txnKey = (t: Txn): string => t.key || `h:${fnv(txnContent(t))}`;
 
 export type FinanceImport = { account: Account; holdings: Holding[]; txns: Txn[]; snapshots?: Snapshot[] };
-export type MergeResult = { data: FinanceData; added: number; holdings: number; skipped: number };
+// left: why the holdings of a statement were left out, so that it never lowers the total.
+export type LeftOut = 'synced' | 'lower' | 'no rate';
+export type MergeResult = { data: FinanceData; added: number; holdings: number; skipped: number; left: LeftOut | null };
+
+const isStatement = (imp: FinanceImport) => imp.account.source !== IB_SYNC && imp.account.source !== CLAUDE;
+// Only the sync knows IB's contract id.
+const isSynced = (h: Holding) => h.conid !== undefined;
+const nokSum = (list: Holding[]) => list.reduce((s, h) => s + (h.valueNok ?? 0), 0);
+
+// The sync's holdings of the same day stay. A newer day in a statement takes over, unless the total would drop because
+// a currency has no rate, or below what was synced: such a statement can hold only a part.
+const leftOut = (data: FinanceData, imp: FinanceImport): LeftOut | null => {
+  const [first] = imp.holdings;
+  if (!first || !isStatement(imp)) return null;
+  const own = data.holdings.filter((h) => h.accountId === first.accountId);
+  if (own.some((h) => h.day === first.day && isSynced(h))) return 'synced';
+  const held = currentHoldings({ ...data, holdings: own });
+  if (!held.length || first.day < held[0].day || nokSum(imp.holdings) >= nokSum(held)) return null;
+  if (imp.holdings.some((h) => h.valueNok === null)) return 'no rate';
+  return held.some(isSynced) ? 'lower' : null;
+};
 
 // Adds an import to the store without duplicates. A row is already there when its key is, or when one side has no IB id and the content matches
-// (a sync after a statement upload). Holdings and snapshots for the same account and day replace the earlier ones.
+// (a sync after a statement upload). Holdings and snapshots for the same account and day replace the earlier ones, but for those of a statement that are left out.
 export const mergeImport = (data: FinanceData, imp: FinanceImport, now: number): MergeResult => {
   const keys = new Set(data.txns.map((t) => t.key));
   const all = new Set(data.txns.map(txnContent));
@@ -482,8 +509,10 @@ export const mergeImport = (data: FinanceData, imp: FinanceImport, now: number):
     txns.push(row);
   }
   const id = imp.account.id;
-  const days = new Set(imp.holdings.map((h) => `${h.accountId}|${h.day}`));
-  const holdings = [...data.holdings.filter((h) => !days.has(`${h.accountId}|${h.day}`)), ...imp.holdings];
+  const left = leftOut(data, imp);
+  const fresh = left ? [] : imp.holdings;
+  const days = new Set(fresh.map((h) => `${h.accountId}|${h.day}`));
+  const holdings = [...data.holdings.filter((h) => !days.has(`${h.accountId}|${h.day}`)), ...fresh];
   const snaps = imp.snapshots ?? [];
   const snapDays = new Set(snaps.map((s) => `${s.accountId}|${s.day}`));
   const snapshots = [...data.snapshots.filter((s) => !snapDays.has(`${s.accountId}|${s.day}`)), ...snaps];
@@ -499,9 +528,28 @@ export const mergeImport = (data: FinanceData, imp: FinanceImport, now: number):
   return {
     data: { accounts, holdings, txns, snapshots },
     added: txns.length - data.txns.length,
-    holdings: imp.holdings.length,
+    holdings: fresh.length,
     skipped,
+    left,
   };
+};
+
+export const wholeNok = (n: number): string =>
+  `${String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+$)/g, ' ')} NOK`;
+
+// What adding one statement did to the total, and why.
+export const totalChange = (before: FinanceData, after: FinanceData, imp: FinanceImport, left: LeftOut | null) => {
+  const day = imp.holdings[0]?.day ?? '';
+  const same = 'Your total did not change';
+  if (left === 'synced') return `${same}: the synced holdings of ${day} stay`;
+  if (left === 'lower')
+    return `${same}: the holdings of ${day} in the file are worth less than the synced ones, which stay`;
+  const missing = imp.holdings.filter((h) => h.valueNok === null).map((h) => h.currency);
+  const noRate = missing.length ? `no NOK rate for ${[...new Set(missing)].join(', ')} on ${day}` : '';
+  if (left) return `${same}: ${noRate}, so the older holdings stay`;
+  const by = Math.round(summary(after).totalNok - summary(before).totalNok);
+  if (!by) return noRate ? `${same}: ${noRate}` : same;
+  return `Your total went ${by > 0 ? 'up' : 'down'} by ${wholeNok(by)}: it now counts the holdings of ${day}${noRate && `, but there is ${noRate}`}`;
 };
 
 export type RowKind = 'transactions' | 'holdings';
@@ -524,7 +572,7 @@ export const cleanRows = (
     const out = kind === 'transactions' ? rowTxn(r, base) : rowHolding(r, base);
     if (typeof out === 'string') return bad(out);
     const imp = byAccount.get(base.accountId) ?? {
-      account: { id: base.accountId, name: base.accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'Claude' },
+      account: { id: base.accountId, name: base.accountId, baseCurrency: 'NOK', updatedAt: 0, source: CLAUDE },
       holdings: [],
       txns: [],
     };
@@ -589,7 +637,7 @@ const rowTxn = (r: Record<string, unknown>, b: RowBase): Txn | string => {
     fee: Math.abs(fee),
     currency,
     amountNok: rate === null ? null : amount * rate,
-    source: 'Claude',
+    source: CLAUDE,
   };
 };
 

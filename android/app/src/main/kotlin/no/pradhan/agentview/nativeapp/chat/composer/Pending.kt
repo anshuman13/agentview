@@ -14,7 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -26,10 +28,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.allowBlocked
+import no.pradhan.agentview.nativeapp.app.hub.allowInMode
 import no.pradhan.agentview.nativeapp.app.hub.deny
 import no.pradhan.agentview.nativeapp.app.hub.permission
-import no.pradhan.agentview.nativeapp.app.hub.setMode
-import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.chat.later.LaterSheet
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
@@ -47,20 +48,20 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.MoreRow
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.lineDiff
-import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.well
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.Lang
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
-// The oldest open request, and a quiet line when more wait behind it. The next one takes no taps at first. stops: the
-// box is away and the chat runs, so Stop stands under the card.
+// What you just answered, with Undo, then the oldest open request, and a quiet line when more wait behind it. The next
+// one takes no taps at first. stops: the box is away and the chat runs, so Stop stands under the card.
 @Composable
 fun PendingList(
     pending: List<Pending>,
@@ -69,19 +70,34 @@ fun PendingList(
     provider: String? = null,
     stops: Boolean = false
 ) {
-    val p = pending.firstOrNull() ?: return
+    if (pending.isEmpty()) return
+    val (held, open) = pending.partition { hub.answers.of(it.id) != null }
+    val kept = rememberSaveableStateHolder()
     Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)) {
-        key(p.id) {
-            val still = remember(p) { p is Pending.Permission && p.toolName != "ExitPlanMode" && !ownPage(p) } &&
-                LocalConfiguration.current.screenHeightDp >= STILL_MIN
-            val room = Modifier.heightIn(max = cardMax()).noTaps(!rememberAskReady())
-            Box(if (still) room else room.verticalScroll(rememberScrollState())) {
+        // An answer moves the ones after it up under the finger.
+        Rests(held.map { it.id } to open.firstOrNull()?.id) {
+            for (h in held) key(h.id) {
+                hub.answers.of(h.id)?.let { HeldLine(it, { hub.answers.undo(h.id) }) }
+            }
+            open.firstOrNull()?.let { p ->
                 val auto = p is Pending.Permission && canSwitchToAuto(p.toolName, mode, provider)
-                PendingAsk(p, hub, auto, still)
+                key(p.id) { OpenAsk(p, hub, auto, kept) }
             }
         }
-        val more = moreAfter(pending.size - 1)
-        if (more != null || stops) UnderAsk(more, hub, stops)
+        val more = moreAfter(open.size - 1)
+        val stop = stops && open.isNotEmpty()
+        if (more != null || stop) UnderAsk(more, hub, stop)
+    }
+}
+
+// kept: what was typed and picked in it, which is there again after an Undo.
+@Composable
+private fun OpenAsk(p: Pending, hub: Hub, auto: Boolean, kept: SaveableStateHolder) {
+    val still = remember(p) { p is Pending.Permission && p.toolName != "ExitPlanMode" && !ownPage(p) } &&
+        LocalConfiguration.current.screenHeightDp >= STILL_MIN
+    val room = Modifier.heightIn(max = cardMax())
+    Box(if (still) room else room.verticalScroll(rememberScrollState())) {
+        kept.SaveableStateProvider(p.id) { AskOf(p, hub, auto, still) }
     }
 }
 
@@ -111,9 +127,23 @@ class CardChat(val id: String, val open: () -> Unit)
 
 val LocalCardChat = staticCompositionLocalOf<CardChat?> { null }
 
+// One request alone. What you typed and picked is there again after an Undo.
+@Composable
+fun PendingAsk(p: Pending, hub: Hub) {
+    val held = hub.answers.of(p.id)
+    val kept = rememberSaveableStateHolder()
+    Rests(p.id to (held == null)) {
+        if (held != null) {
+            HeldLine(held, { hub.answers.undo(p.id) })
+        } else {
+            kept.SaveableStateProvider(p.id) { AskOf(p, hub, auto = false, still = false) }
+        }
+    }
+}
+
 // still: the title and the buttons of a permission stay on screen, and only what is between them scrolls.
 @Composable
-fun PendingAsk(p: Pending, hub: Hub, auto: Boolean = false, still: Boolean = false) {
+private fun AskOf(p: Pending, hub: Hub, auto: Boolean, still: Boolean) {
     when {
         p is Pending.Question -> QuestionAsk(p, hub)
         p is Pending.Permission && p.toolName == "ExitPlanMode" -> PlanAsk(p, hub)
@@ -154,14 +184,13 @@ private fun AllowWays(p: Pending.Permission, hub: Hub, auto: Boolean, close: () 
     if (p.canAlwaysAllow) {
         MenuItem("Always allow", "check-all", {
             close()
-            hub.permission(p.id, true, true, chat, read = p.readFirst)
+            hub.permission(p, true, true, chat, read = p.readFirst)
         })
     }
     if (auto) {
         MenuItem("Allow and switch to Auto", "zap", {
             close()
-            hub.setMode("auto")
-            hub.permission(p.id, true, read = p.readFirst)
+            hub.allowInMode(p, "auto")
         })
     }
 }
@@ -198,8 +227,8 @@ private fun Decision(
 ) {
     val chat = LocalCardChat.current?.id
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        val allow = { hub.permission(p.id, true, chat = chat, read = p.readFirst) }
-        val deny = { hub.deny(p.id, chat) }
+        val allow = { hub.permission(p, true, chat = chat, read = p.readFirst) }
+        val deny = { hub.deny(p, chat) }
         if (p.readFirst && onOpen == null) {
             Primary("Deny", deny)
             Button("Allow", allow, variant = ButtonVariant.Danger, size = ButtonSize.Lg, enabled = seen, fill = true)

@@ -1,5 +1,6 @@
 import type { Database, SQLQueryBindings } from 'bun:sqlite';
 import { DAY } from '../../../shared/time.js';
+import { moved, type Moved } from '../../../shared/tasks/moves.js';
 import { TABLES, currentVersion, isProfile, nextVersion, stmt, type Profile } from './db.js';
 
 export class SyncError extends Error {}
@@ -84,7 +85,11 @@ export function applyChanges(db: Database, changes: Change[]): { version: number
 }
 
 // Applies the valid changes and returns the invalid ones, so one bad change does not block the batch.
-function applyValid(db: Database, changes: Change[]): { version: number; applied: number; rejected: Rejected[] } {
+function applyValid(
+  db: Database,
+  changes: Change[],
+  app: App | undefined,
+): { version: number; applied: number; rejected: Rejected[] } {
   const good: Change[] = [];
   const rejected: Rejected[] = [];
   for (const change of changes) {
@@ -92,10 +97,11 @@ function applyValid(db: Database, changes: Change[]): { version: number; applied
     if (reason === null) good.push(capTimes(change, Date.now()));
     else rejected.push({ table: String(change?.table), id: String(change?.id), reason });
   }
-  return { ...write(db, good), rejected };
+  return { ...write(db, good, app), rejected };
 }
 
 type StoredRow = { version: number; updated_at: number; field_times: string | null; deleted: number };
+type StoredItem = StoredRow & Moved & { source: string | null };
 
 type Merge = {
   valuesToSet: Record<string, unknown>;
@@ -104,7 +110,21 @@ type Merge = {
   hasChanges: boolean;
 };
 
-function mergeChange(change: Change, row: StoredRow | null): Merge {
+// The app that pushed a text is kept beside the text's time, as "text@phone" with the same time, so another device can say
+// where the text was written. A client that does not know these keys leaves them alone, and one that is out of date has
+// another time than the text.
+const SIGNED = new Set(['title', 'text', 'notes', 'name', 'prompt', 'schedule']);
+const APPS = ['phone', 'mac', 'chat'] as const;
+export type App = (typeof APPS)[number];
+export const isApp = (v: unknown): v is App => APPS.includes(v as App);
+
+function sign(times: Record<string, number>, field: string, app: App | undefined) {
+  if (!SIGNED.has(field)) return;
+  for (const a of APPS) delete times[`${field}@${a}`];
+  if (app) times[`${field}@${app}`] = times[field];
+}
+
+function mergeChange(change: Change, row: StoredRow | null, app: App | undefined): Merge {
   const { deleted, updated_at, fields, field_times } = change;
   const storedFieldTimes: Record<string, number> = row?.field_times ? JSON.parse(row.field_times) : {};
   const merge: Merge = {
@@ -119,6 +139,7 @@ function mergeChange(change: Change, row: StoredRow | null): Merge {
     if (changeFieldTime > (storedFieldTimes[field] ?? 0)) {
       merge.valuesToSet[field] = value;
       merge.fieldTimes[field] = changeFieldTime;
+      sign(merge.fieldTimes, field, app);
       merge.hasChanges = true;
     }
   }
@@ -129,6 +150,16 @@ function mergeChange(change: Change, row: StoredRow | null): Merge {
     merge.hasChanges = true;
   }
   return merge;
+}
+
+// A new due day is noted beside it, whichever app or job sent it, unless the change brings the list itself.
+function noteMove(change: Change, merge: Merge, row: StoredItem) {
+  if (!('at' in merge.valuesToSet) || 'moves' in change.fields || row.source === 'calendar') return;
+  const at = merge.fieldTimes.at;
+  const moves = JSON.stringify(moved(row, merge.valuesToSet.at, 'you', at));
+  if (moves === (row.moves ?? '[]')) return;
+  merge.valuesToSet.moves = moves;
+  merge.fieldTimes.moves = Math.max(at, (merge.fieldTimes.moves ?? 0) + 1);
 }
 
 function insertRow(db: Database, change: Change, merge: Merge, version: number, updatedAt: number) {
@@ -177,13 +208,15 @@ function capTimes(change: Change, now: number): Change {
   return { ...change, updated_at: cap(change.updated_at), ...(times && { field_times: times }) };
 }
 
-function applyChange(db: Database, change: Change): number | null {
+function applyChange(db: Database, change: Change, app: App | undefined): number | null {
+  const due = change.table === 'items' ? ', source, at, rolled_from, moves' : '';
   const row = stmt(
     db,
-    `SELECT version, updated_at, field_times, deleted FROM ${change.table} WHERE id = ? AND profile = ?`,
-  ).get(change.id, change.profile) as StoredRow | null;
-  const merge = mergeChange(change, row);
+    `SELECT version, updated_at, field_times, deleted${due} FROM ${change.table} WHERE id = ? AND profile = ?`,
+  ).get(change.id, change.profile) as StoredItem | null;
+  const merge = mergeChange(change, row, app);
   if (!merge.hasChanges) return null;
+  if (row && due) noteMove(change, merge, row);
 
   const version = nextVersion(db);
   const updatedAt = Math.max(row?.updated_at ?? 0, change.updated_at);
@@ -192,13 +225,13 @@ function applyChange(db: Database, change: Change): number | null {
   return version;
 }
 
-function write(db: Database, changes: Change[]): { version: number; applied: number } {
+function write(db: Database, changes: Change[], app?: App): { version: number; applied: number } {
   let maxVersion = 0;
   let applied = 0;
 
   const txn = db.transaction(() => {
     for (const change of changes) {
-      const version = applyChange(db, change);
+      const version = applyChange(db, change, app);
       if (version === null) continue;
       maxVersion = Math.max(maxVersion, version);
       applied++;
@@ -211,9 +244,14 @@ function write(db: Database, changes: Change[]): { version: number; applied: num
 }
 
 // Pushes and pulls in one step. The since check runs before the push, which would otherwise raise the hub version past it.
-export function exchange(db: Database, since: number, changes: Change[]): PullResult & { rejected: Rejected[] } {
+export function exchange(
+  db: Database,
+  since: number,
+  changes: Change[],
+  app?: App,
+): PullResult & { rejected: Rejected[] } {
   if (since > currentVersion(db)) since = 0;
-  const { rejected } = applyValid(db, changes);
+  const { rejected } = applyValid(db, changes, app);
   return { ...pullChanges(db, since), rejected };
 }
 

@@ -1,5 +1,5 @@
-// The Meetings page's rules over hub rows: state, times and folds, series, people, action counts, filters,
-// search ranking and open questions.
+// The Meetings page's rules over hub rows: state, times and folds, series, people, action counts, search
+// ranking and open questions.
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
@@ -250,6 +250,15 @@ pub fn my_actions(all: &[Row]) -> Vec<Row> {
         .collect();
     out.sort_by_key(|r| (order(r), num(r, "updated_at")));
     out
+}
+
+// What waits for Accept or Not mine: first what is probably mine, then what nobody took.
+pub fn to_review(all: &[Row]) -> Vec<Row> {
+    ["suggested", "unassigned"]
+        .iter()
+        .flat_map(|s| all.iter().filter(move |r| text(r, "status") == *s))
+        .cloned()
+        .collect()
 }
 
 pub struct Prior {
@@ -525,22 +534,18 @@ pub fn time_span(m: &Row) -> String {
     }
 }
 
-pub fn has_recording(m: &Row) -> bool {
-    num(m, "recorded_ms") != 0 || !text(m, "summary").trim().is_empty()
-}
-
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FoldFacts {
     pub series: bool,
     pub notes: bool,
-    pub recorded: bool,
+    pub summary: bool,
     pub actions: bool,
     pub live: bool,
 }
 
 impl FoldFacts {
     fn routine(self) -> bool {
-        self.series && !self.notes && !self.recorded && !self.actions && !self.live
+        self.series && !self.notes && !self.summary && !self.actions && !self.live
     }
 }
 
@@ -550,7 +555,7 @@ pub fn fold_facts(m: &Row, counts: &HashMap<String, ActionCount>, series: &HashS
     FoldFacts {
         series: series.contains(&k),
         notes: !text(m, "notes").trim().is_empty(),
-        recorded: has_recording(m),
+        summary: !text(m, "summary").trim().is_empty(),
         actions: c.total + c.review + c.unassigned > 0,
         live: is_live_now(m, now),
     }
@@ -617,35 +622,6 @@ pub fn group_meetings(meetings: &[Row], now: i64) -> Vec<(String, Vec<Row>)> {
     groups
 }
 
-pub const MEETING_CHIPS: [&str; 4] = ["Mine", "With actions", "Not recorded", "Series"];
-
-pub fn filter_meetings(meetings: &[Row], items: &[Row], chips: &[&str], now: i64) -> Vec<Row> {
-    if chips.is_empty() {
-        return meetings.to_vec();
-    }
-    let series = chips.contains(&"Series").then(|| in_series(meetings));
-    let counts = action_counts(items);
-    meetings
-        .iter()
-        .filter(|m| {
-            if chips.contains(&"Mine") && num(m, "organizer_me") != 1 {
-                return false;
-            }
-            if chips.contains(&"With actions") {
-                let c = counts.get(&key(m)).copied().unwrap_or_default();
-                if !(c.total > c.done || c.review > 0) {
-                    return false;
-                }
-            }
-            if chips.contains(&"Not recorded") && meeting_state(m, now) != State::Missing {
-                return false;
-            }
-            series.as_ref().is_none_or(|s| s.contains(&key(m)))
-        })
-        .cloned()
-        .collect()
-}
-
 pub fn attends(m: &Row, people: &[String]) -> bool {
     let p = text(m, "people").to_lowercase();
     people.iter().all(|x| p.contains(&x.to_lowercase()))
@@ -707,22 +683,6 @@ pub fn rank_meetings<'a>(rows: &'a [Row], words: &[String], people: &[String], n
     scored.into_iter().map(|s| s.0).collect()
 }
 
-// The ranked meetings, then those that only have the words in their transcript, in `heard` by meeting key.
-pub fn search_meetings(
-    rows: &[Row],
-    words: &[String],
-    people: &[String],
-    heard: &HashMap<String, String>,
-    now: i64,
-) -> Vec<Row> {
-    let found = rank_meetings(rows, words, people, now);
-    let keys: HashSet<String> = found.iter().map(|m| key(m)).collect();
-    let only_said = rows
-        .iter()
-        .filter(|m| heard.contains_key(&key(m)) && !keys.contains(&key(m)) && attends(m, people));
-    found.into_iter().chain(only_said).cloned().collect()
-}
-
 pub struct Question {
     pub text: String,
     pub meeting: Row,
@@ -738,8 +698,15 @@ static LEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([-*\x{2022}]|\d+[
 static URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\S+://\S+").unwrap());
 static HEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(open )?questions:?$").unwrap());
 
+// The lines of a summary or notes as plain words, without bullets, heading marks and stars. A heading is no line.
+pub fn plain_lines(s: &str) -> Vec<String> {
+    let plain = |l: &str| LEAD.replace(l, "").replace('*', "").trim().to_string();
+    let lines = s.lines().map(str::trim).filter(|l| !l.starts_with('#'));
+    lines.map(plain).filter(|l| !l.is_empty()).collect()
+}
+
 // JS `split(/(?<=[.!?])\s+(?=[A-Z])/)`.
-fn sentences(s: &str) -> Vec<String> {
+pub fn sentences(s: &str) -> Vec<String> {
     let chars: Vec<char> = s.chars().collect();
     let mut out = Vec::new();
     let mut cur = String::new();

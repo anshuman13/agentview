@@ -1,0 +1,65 @@
+{
+  "now": "2027-01-13T10:00:00",
+  "cases": [
+    {
+      "name": "the reply says that you will ask",
+      "row": {},
+      "reply": "The files are under Shared. I will ask Alan for the posters.",
+      "button": "Ask Alan first",
+      "line": null
+    },
+    {
+      "name": "the reply no longer says so",
+      "row": {},
+      "reply": "The files are under Shared.",
+      "button": null,
+      "line": null
+    },
+    {
+      "name": "somebody answered it",
+      "row": { "status": "done" },
+      "reply": "I will ask Alan for the posters.",
+      "button": null,
+      "line": null
+    },
+    {
+      "name": "nobody to ask",
+      "row": { "ask_first": null },
+      "reply": "I will ask Alan for the posters.",
+      "button": null,
+      "line": null
+    },
+    {
+      "name": "asked today",
+      "row": {},
+      "at": "2027-01-13T09:44:00",
+      "reply": "I asked Alan for the posters.",
+      "button": null,
+      "line": "I asked Alan at 09:44, so the reply can say so."
+    },
+    {
+      "name": "asked yesterday",
+      "row": {},
+      "at": "2027-01-12T16:05:00",
+      "reply": "I asked Alan for the posters.",
+      "button": null,
+      "line": "I asked Alan on 2027-01-12 at 16:05, so the reply can say so."
+    },
+    {
+      "name": "asked, and the reply was changed since",
+      "row": {},
+      "at": "2027-01-13T09:44:00",
+      "reply": "The files are under Shared.",
+      "button": null,
+      "line": null
+    }
+  ],
+  "row": { "id": "slack:C1:1", "profile": "work", "source": "slack", "status": "open", "people": "Grace · DM" },
+  "ask": {
+    "who": "Alan",
+    "id": "U0ALAN",
+    "question": "Do you have last year’s posters?",
+    "will": "I will ask Alan",
+    "did": "I asked Alan"
+  }
+}

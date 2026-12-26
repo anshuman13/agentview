@@ -75,11 +75,11 @@ describe('resolve file', () => {
     return { ...r, sub, file, left };
   }
 
-  it('asks before it drops an edit when the chat works in a subfolder', async () => {
-    for (const [side, kept] of [
-      ['ours', 'main\n'],
-      ['theirs', 'side\n'],
-    ]) {
+  for (const [side, kept] of [
+    ['ours', 'main\n'],
+    ['theirs', 'side\n'],
+  ]) {
+    it(`asks before it drops an edit for ${side} when the chat works in a subfolder`, async () => {
       const e = inFolder('a.ts', (s) => `${s}\n`);
       const edited = `${readFileSync(e.file, 'utf8')}extra\n`;
       writeFileSync(e.file, edited);
@@ -91,13 +91,15 @@ describe('resolve file', () => {
       await post(e.sub, 'resolve-file', { path: 'a.ts', side, force: true });
       expect(readFileSync(e.file, 'utf8')).toBe(kept);
       expect(e.left()).toEqual([]);
+    });
 
+    it(`takes ${side} without a question when nothing was edited in a subfolder`, async () => {
       const u = inFolder('a.ts', (s) => `${s}\n`);
       await post(u.sub, 'resolve-file', { path: 'a.ts', side });
       expect(readFileSync(u.file, 'utf8')).toBe(kept);
       expect(u.left()).toEqual([]);
-    }
-  });
+    });
+  }
 
   it('takes a binary file without a question, from the root and a subfolder', async () => {
     const bytes = (s: string) => Buffer.from(`\0${s}`);

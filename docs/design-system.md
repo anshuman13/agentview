@@ -141,7 +141,7 @@ tab line, the current diff block, drop lines, links and switches that are on. `a
 In dark every surface is `#191919` and only one tone lies over it, `#252424`: bubbles, menus and the selected row. The row the
 keys are at is `#3b3a3a`, so that it also shows in a menu. In light it has the grey of an open row, so in both themes a 2px
 line in `focus` marks it while the keys are in use, drawn only through `kit::stop`, `at` and `picked`. Cards, fields and panes
-are set apart by an outline, never by another grey; a field's is `border_strong`. The open page in the activity bar is a 36px outlined tile, lower in a low window, with a 3 by 20px marker at the
+are set apart by an outline, never by another grey; a field's is `border_strong`, and `border_card` for the search over All memories, All meetings and All decisions. The open page in the activity bar is a 36px outlined tile, lower in a low window, with a 3 by 20px marker at the
 window edge. Other colours have a role of their own:
 
 | Tokens | Use |
@@ -159,6 +159,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 ### Mordin pieces
 
 `theme/kit.rs` holds the pieces Mordin's pages are built from. Use them for a new page before writing one.
+`theme/press.rs` has the button that answers a question: filled, outlined or plain, and grey while it rests.
 
 | Piece | Use |
 | --- | --- |
@@ -174,19 +175,20 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `stop` | makes a row take the focus: ↑ ↓ move to it, Enter opens it. The page's root goes through `keys::over` (`theme/keys.rs`) |
 | `at`, `picked` | the row a list's own cursor is on: the grey with a 2px line in `focus` at its left edge. `picked` is for a list whose open row is its cursor, and is plain `list_selected` while the keys are elsewhere |
 | `pill`, `chip` | a tinted capsule for status and counts, and a filter chip |
-| `check`, `toggle` | the round check of a task row, and the on/off switch |
+| `check`, `done_check`, `toggle` | the round check of a row you pick, the ring of a task or a step (green with a tick once done), and the on/off switch |
 | `pick_mark` | the circle, or the box, in front of an answer to pick one or several of |
 | `tile`, `empty`, `empty_state` | a small icon tile leading a row, the one-line empty state, and that of a whole page |
-| `loading` | nothing for 300 ms, then the page's rows as muted bars; `loading_text` has loose bars for a text, and `loading_bars` sets them apart for a list without cards |
+| `loading` | nothing for 300 ms, then the page's rows as muted bars; `loading_text` has loose bars for a page of text, such as Home, and `loading_bars` sets them apart for a list without cards |
 | `failed` | the one line for what could not be loaded, with Retry; the server's own reason after "Could not ...:" stands behind Details, and rows already shown stay below it |
+| `notice` | the grey box of a line over the rows it is about, such as what could not be saved, with its button at the end |
 | `note`, `noted` | what an action did ("Copied", "Not saved: ..."), with a close button; `noted` puts it on a strip at the foot of the page, so it hides no row and the rows above do not move |
 | `toast`, `toast_action` | that a chat was archived, with only Undo: a dark note at the bottom right of the window, above the message box |
 | `note_line`, `error_line` | a muted line under a header or in a card ("As of 14:02"), and the same in the error colour for what is wrong |
-| `dialog` (`theme/dialog.rs`) | asks before an act: the question, one sentence, Cancel and one filled button named for the act. Enter answers unless it `deletes()`, Escape cancels, the focus returns. With a `field` it asks for a text, such as a new name |
+| `dialog` (`theme/dialog.rs`) | asks before an act: the question, one sentence, Cancel and one filled button named for the act. Enter answers unless it `deletes()`; with `safe()` Cancel is the filled button and Enter presses it (`safe` in Android's `ConfirmDialog`), Escape cancels, the focus returns. With a `field` it asks for a text, such as a new name |
 | `menu_item` | a menu entry with its key at the right; `theme/menu.rs` draws a line before a `danger` entry, and its `more` is the … button of a page's header |
 | `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
 | `action`, `button`, `show_all`, `more_row`, `more_link` | a quiet header action, a bordered capsule in a row, "Show all N" after the first `FOLD` rows of a group, any other line that shows more, and the "N more in Tasks" line under a card |
-| `search`, `list_search`, `field` | the page's search field, outlined while it has the keys, its smaller form over a list of chats, with `theme/menu.rs` `filter` at its right, and the rounded field around any input |
+| `search`, `list_search`, `faint_search`, `field` | the page's search field, outlined while it has the keys, its smaller form over a list of chats, one that stays faint over a long list, with `theme/menu.rs` `filter` at its right, and the rounded field around any input |
 | `icon_button`, `icon_button_off`, `hover_button` | a round icon button, the unusable one, and one shown only on row hover |
 | `segmented`, `seg_item` | a segmented control and its items, which Tab reaches |
 
@@ -203,7 +205,7 @@ Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_
 `finance::view::{value_row, stat, stats}` and `Finance::seg`, and `finance::table` for a table whose headings sort. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main
-buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_focus_selected` rows for menus. A Mordin page's main action is `kit::primary`.
+buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_focus_selected` rows for menus. A Mordin page's main action is `kit::primary`, and `kit::quiet_button` is one without a border beside it. `kit::title` is the large first line of a page of Home, `kit::bar` the row over a page with its way back, `kit::crumbs` the pages over it by name, and `menu::choices` a button that opens a menu with a note at the end of each row.
 
 The Design system page (`desktop/app/src/design/`) shows the guidelines, the tokens and the shared pieces with live demos,
 and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. In a
@@ -214,7 +216,7 @@ new kit piece goes on a page in `components.rs` with a demo in `demos.rs`; a tes
 
 The page is the reference for the workbench look: a 35px header with the branch and actions, the commit box, then Staged
 Changes and Changes as section labels over 22px rows. A row shows the name, the folder dimmed after it and its status letter;
-Stage, Unstage and Discard show on hover in the same place, so nothing moves.
+Stage, Unstage and Undo show on hover in the same place, so nothing moves.
 
 ## Charts
 
@@ -308,7 +310,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Sheet** opens with a title row (56dp, 20sp, an optional count and one trailing icon action), and its rows sit in Groups.
 - **Menu icons** are 24dp, and a menu opened from a kebab keeps 12dp from the screen edge.
 - **Show all and Copy**: a folded list ends in `ShowAll` or `MoreRow` (a muted line after the rows, never a row inside the Group). Copying goes through `rememberCopyText()`, which shows "<what> copied"; only `ui/` calls `setText` (`UiRulesTest`).
-- **Loading and EmptyState**: a loading page shows `Loading` (spinner and one line). A page-level EmptyState has `small = false`, one line and one button, and starts a third down the window on every page. `FailedState` is the same for an error: what failed, one way on, and the raw text behind "Show details". A section's EmptyState is small and sits under its SectionHeader, never inside a Group.
+- **Loading and EmptyState**: a loading page shows `Loading` (spinner and one line), and a chat, Meetings and the pages of today `LoadingText` (the line alone). A page-level EmptyState has `small = false`, one line and one button, and starts a third down the window on every page. `FailedState` is the same for an error: what failed, one way on, and the raw text behind "Show details". A section's EmptyState is small and sits under its SectionHeader, never inside a Group.
 
 - **Separation** is by tone (see Colour below): `bg` page, `surface` for bars and cards, `raised` for menus and dialogs. Hairlines only sit between rows of a group.
 - **Reading width**: the Mordin tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Mordin caps its content inside `CodexScreen`, so the snackbar keeps the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
@@ -418,12 +420,16 @@ never import material3.
   stand side by side get a line each
 
 **Rows**
-- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, sign, tick, time, icon, blank to stay in line
+- `ItemRow`: the row of tasks, asks, chats, routines and meetings: a `RowLead` (ring, sign, the square tick of a picked row, time, icon, blank to stay in line
   with ringed rows, or none to start at the edge), a title in medium weight on at most
   two lines, one muted line and one short time, or a chevron or text button in its place. In lists of chats all of it stands in the middle of the row (`middle`). A tap opens it, a tap on the ring completes it, the swipes
-  (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu
+  (`doneSwipe`, `laterSwipe`) are also TalkBack actions, and a long press opens its menu. `lined` is the lower row of a
+  page that is a list of tasks: regular weight, its parts on one middle, a line under it
+- `PageHeading`: the title of a page under its bar in 24/32, which scrolls away with the rest, as on All of today
+- `QuietHeading`, `LeadLine`: the small grey heading over lined rows, and the grey line with an arrow before it that
+  leads to another page, such as All of today
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
-- `TickRow`: a step to tick, a ring and its whole text, struck through once done
+- `TickRow`: a step to tick, a ring and its whole text, grey once done
 - `FactRow`: one fact of an item's page, its name and its value at the right; a tap opens its choices
 - `StateRing`: the ring at the start of a row: needs you `needsYou`, working `agent`, ready `ok`, a plain task `fgMuted`.
   `stateLine` puts the state's word in its colour on the muted line
@@ -445,13 +451,21 @@ never import material3.
 **Controls**
 - `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button, and `MoreButton` with the add
   icon is a header's + with more than one thing to add. One `Filled` button per screen,
-  the action the user most likely wants; every other is `Outlined` in the text colour, or `Raised` on a grey card, which
-  adds a card's ground. `Danger` has a red label. `Plain` is only its muted text, for the lesser of two buttons in a row. No button is coloured.
-  Text is regular weight, and a button that is off is plain grey
+  the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label.
+  `Raised` is an outlined one with a card's ground and faint edge, for a button on a grey box, card or sheet, on the pages
+  of today, on Memory and where meetings and decisions are searched. With `opens` it says what is chosen, with an arrow
+  down. `Plain` is only its muted text, for the lesser of two buttons in a row. No button is coloured. Text is regular
+  weight, and a button that is off is plain grey
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
+- `ButtonsAcross`: buttons side by side as wide as each other, or one under the other where large text needs it
+- `Rests`: around a card that comes up where another was answered. Its buttons are grey and take no press for half a second,
+  also when what it asks changes. The desktop has `theme/rest.rs`
+- `HeldLine`: what you answered, in the place of its card, with Undo for 5 seconds. The desktop has `composer/held.rs`
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
+- `ReadChip`: a round chip for what was read from typed words
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill. A `FieldLook` makes a field a grey box, a grey
-  pill, or outlined on the ground of a card, as in All chats
+  pill, or outlined on the ground of a card, as in All chats. `RaisedSearch` is the pill of All memories, All meetings and
+  All decisions: a white fill in light with the faint edge of a `Raised` button, also while you type
 - `RadioMark`, `TickMark`: the circle and the box in front of an answer to pick one or several of; the row takes the tap
 - `FilterSearch`: a `SearchField` with one filter icon beside it, in the text colour while a filter is on
 - `InlineField`: text edited where it stands on a page, with no box around it
@@ -465,17 +479,18 @@ never import material3.
 - `MenuEntries(entries, dismiss)`: a menu from a list of `MenuEntry`, the most used first. Six show at most, the rest is
   behind More, and what deletes is last after a line
 - `Sheet`: a bottom sheet for forms, pickers and menus over 5 items
+- `TallSheet`: the same over nearly the whole screen, with a button that stays at the bottom
 - `FormSheet`: a full-height form with Close, one button fixed above the keyboard that is outlined until the form is
   ready, and "Discard changes?"
-- `PageSheet`, `PageFrame`: an item's page over its list: Close and the More menu, content that scrolls, and the buttons
-  fixed at the bottom. The item's own title is the heading. `handle` gives a sheet as high as the window the drag bar, as the
-  morning brief has, `color` is its tone, `bg` for the conversation over a build's page, and `scrollInSheet` is for what
-  scrolls in it
+- `PageSheet`, `PageFrame`: an item's page over its list: Close or Back, a menu, content that scrolls, and the buttons
+  fixed at the bottom. The item's own title is the heading. `color` is its tone, `bg` for the conversation over a
+  build's page
 - `Dialog`, `ConfirmDialog`, `TextDialog`: a dialog, Cancel and one verb, and one focused field with a save verb
 - `DateDialog`, `TimeDialog`: a day picker and a 24-hour time picker on `raised`
 - `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card.
   `aboveSnacks` marks an input box, or a line with a button over it; with its `SnackFloor` the host shows a message
   above that, also over the keyboard
+- `DialogBarIcons`: in a dialog that fills the screen, status icons that can be read on its page.
 
 **Status**
 - `Badge`: a pill with the status word: waiting, sent, done, failed, late, skipped, new or running. One per row
@@ -493,6 +508,7 @@ never import material3.
 - `Hint`, `ErrorHint`: a muted line on a page, and the same line in the error colour when there is an error
 
 **Cards**
+- `RetryBox`: the grey box over the rows it is about, with what could not be saved and Retry
 - `AskCard`: the card a chat asks with: a permission, a plan, a question, a block or a review of changes
 
 **Numbers and charts** (rules in [Charts](#charts))

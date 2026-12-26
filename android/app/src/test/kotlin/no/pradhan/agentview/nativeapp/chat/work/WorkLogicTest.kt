@@ -17,6 +17,7 @@ import no.pradhan.agentview.nativeapp.net.FakeKv
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.net.SpecComment
 import no.pradhan.agentview.nativeapp.net.SubChat
 import no.pradhan.agentview.nativeapp.net.SubChatCommit
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -211,6 +212,25 @@ class WorkLogicTest {
         assertEquals(BuildState("Paused by you", action = "Resume"), state("Paused by you"))
         assertNull(state("", "running"))
         assertEquals("Build all", state(BUILD_APPROVE)?.action)
+    }
+
+    @Test fun buildAllIsOffWhileACommentOnTheSpecIsNotSent() {
+        val why = "Build all waits until your comment is sent or removed"
+        val run = ChatRun(
+            "r",
+            "build",
+            spec = "specs/shops.md",
+            state = "paused",
+            why = BUILD_APPROVE,
+            cwd = "/w/app",
+            comments = listOf(SpecComment("It lists all shops.", "Only the open ones")),
+            waits = why
+        )
+        assertEquals(BuildState("The spec waits for your approval", why, "Build all", off = true), buildState(run))
+        assertNull(buildMenu(run).goOn)
+        assertEquals(1, unsentOn(listOf(run), "/w/app/specs/shops.md"))
+        assertEquals(0, unsentOn(listOf(run), "/w/app/specs/other.md"))
+        assertEquals(0, unsentOn(listOf(run.copy(state = "done")), "/w/app/specs/shops.md"))
     }
 
     @Test fun aMergedTaskShowsItsCommitsOrWhyThereAreNone() {

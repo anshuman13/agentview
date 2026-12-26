@@ -52,6 +52,20 @@ class PlanNotesTest {
         assertEquals(0, notes.unsent(part))
     }
 
+    @Test fun buildAllWaitsForANoteFromItsFirstWord() {
+        assertNull(notes.waits(plan))
+        tap(10.0)
+        assertNull(notes.waits(plan))
+        notes.typedOn(part).text = "Bigger"
+        val one = "Build all waits until your note is sent or removed"
+        assertEquals(one, notes.waits(plan))
+        tap(50.0)
+        assertEquals(one, notes.waits(plan))
+        assertEquals(true, send(""))
+        assertNull(notes.waits(plan))
+        assertEquals("Not ready", notes.waits(plan.copy(waits = "Not ready")))
+    }
+
     @Test fun aSpotWithoutWordsLeavesNothing() {
         tap(10.0)
         tap(50.0)

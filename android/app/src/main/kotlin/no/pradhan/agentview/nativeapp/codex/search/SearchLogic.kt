@@ -9,8 +9,10 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.board.PROJECT
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayEnd
+import no.pradhan.agentview.nativeapp.codex.dayIn
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.dayStart
+import no.pradhan.agentview.nativeapp.codex.isFinished
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
@@ -20,8 +22,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.snippet
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.rowProfile
 import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
@@ -38,6 +40,7 @@ class Query(
     val due: List<String>
 ) {
     val empty get() = words.isEmpty() && tags.isEmpty() && people.isEmpty() && isOf.isEmpty() && due.isEmpty()
+    val onlyFinished get() = "done" in isOf
 }
 
 private val IS = mapOf(
@@ -150,6 +153,8 @@ private fun passes(q: Query, r: Row, now: Long): Boolean {
 private const val DONE_GROUP = 3
 private const val UNDATED_TIER = 3
 
+private fun changed(r: Row) = if (isClosed(r)) r.statusTime else r.updatedAt
+
 fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMillis()): List<Row> {
     val q = parseQuery(query)
     if (q.empty) return emptyList()
@@ -173,9 +178,10 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
         val inTitle = plain.count { title.contains(it) }
         val group = when (r.status) { "unassigned" -> 1
             "note" -> 2
-            "done" -> DONE_GROUP
+            "done", "dismissed" -> DONE_GROUP
             else -> 0 }
-        Hit(r, group, if (inTitle == plain.size) 0 else if (inTitle > 0) 1 else 2)
+        // Finished tasks are listed by when they were finished, wherever the words are.
+        Hit(r, group, if (q.onlyFinished || inTitle == plain.size) 0 else if (inTitle > 0) 1 else 2)
     }
     return hits.sortedWith(
         compareBy<Hit>({ it.group }, { it.tier }).then { a, b ->
@@ -184,7 +190,7 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
                 val y = b.row.at
                 if (x == null) (if (y == null) 0 else 1) else if (y == null) -1 else x.compareTo(y)
             } else {
-                b.row.updatedAt.compareTo(a.row.updatedAt)
+                changed(b.row).compareTo(changed(a.row))
             }
         }
     ).map { it.row }
@@ -192,7 +198,8 @@ fun searchTasks(rows: List<Row>, query: String, now: Long = System.currentTimeMi
 
 // The rows Tasks search and Search rank: every live task and note of the shown profile (web isTask), not only those on
 // screen.
-private fun isTask(r: Row) = !r.deleted && r.status !in listOf("dismissed", "point", "raised", GOAL, PROJECT)
+private fun isTask(r: Row) =
+    !r.deleted && (isFinished(r) || r.status !in listOf("dismissed", "point", "raised", GOAL, PROJECT))
 
 fun taskSearchRows(
     items: List<Row>,
@@ -207,9 +214,9 @@ fun hitState(
     row: Row,
     now: Long,
     due: (Long) -> String = { whenText(it, now) },
-    day: (Long) -> String = ::dayLabel
+    day: (Long) -> String = { dayIn(it, now) }
 ): String? = when (row.status) {
-    "done", "dismissed" -> "Done ${day(row.updatedAt)}"
+    "done", "dismissed" -> "Done ${day(row.statusTime)}"
     "note" -> "Note"
     "suggested" -> "To review"
     "unassigned" -> "Unassigned"
@@ -321,8 +328,7 @@ val SEARCH_SCOPES = listOf(
 )
 const val SCOPE_PAGE = 50
 
-// The filter chips under the Tasks search field and on the Search start, in
-// order.
+// The filter chips on the Search start, in order.
 val TASK_CHIPS = listOf(
     "is:open" to "Open",
     "due:today" to "Due today",
@@ -331,7 +337,7 @@ val TASK_CHIPS = listOf(
     "is:review" to "Review",
     "is:unassigned" to "Unassigned",
     "is:note" to "Notes",
-    "is:done" to "Done"
+    "is:done" to "Finished"
 )
 
 private fun chipWords(query: String) = query.split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -383,22 +389,13 @@ fun rememberQuery(list: List<String>, q: String) = remember(list, q)
 
 fun rememberOpen(list: List<String>, key: String) = remember(list, key)
 
-// web rememberFound: a task opened from the Tasks search counts as a Search page open; key is "<profile>:<id>".
-// A blank Tasks / field lists the last stored queries under the chips.
-private const val RECENT_QUERIES = 5
-
-fun blankQueries(
-    queries: List<String>,
-    query: String,
-    picking: Boolean
-) = if (picking || query.isNotBlank()) emptyList() else queries.take(RECENT_QUERIES)
-
-fun clearQueries(r: SearchRecent) = r.copy(queries = emptyList())
-
+// A task opened from the search on Tasks counts as a Search page open; key is "<profile>:<id>".
 fun foundTask(r: SearchRecent, query: String, key: String) = SearchRecent(
     rememberQuery(r.queries, query),
     rememberOpen(r.opened, "task:$key")
 )
+
+fun clearQueries(r: SearchRecent) = r.copy(queries = emptyList())
 
 fun parseRecent(json: String?): SearchRecent = runCatching {
     val o = protocolJson.parseToJsonElement(json ?: "{}") as? JsonObject ?: return SearchRecent()
@@ -436,7 +433,7 @@ fun openedHits(
     when (kind) {
         "task" -> find(
             st.items.filter(::isTask)
-        )?.let { Hit(it, shownTitle(it), "", state = hitState(it, now), done = it.status == "done") }
+        )?.let { Hit(it, shownTitle(it), "", state = hitState(it, now), done = isFinished(it)) }
         "meeting" -> find(
             st.meetings.filter { !it.deleted }
         )?.let { m ->

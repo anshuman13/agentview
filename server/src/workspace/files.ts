@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs';
-import { lstat, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { lstat, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { inside } from '../../../shared/util.js';
@@ -11,9 +10,9 @@ import { type Encoding, type FolderList, isEncoding } from '../../../shared/prot
 import { decodeText, detectEncoding, encodeText } from './encoding.js';
 import { git } from './git.js';
 import { onDisk } from './mekk.js';
-import { safeResolve } from './paths.js';
+import { insideReal, real, safeResolve } from './paths.js';
 
-export { safeResolve };
+export { insideReal, safeResolve };
 
 const HIDDEN = new Set(['node_modules', '.git', 'dist']);
 
@@ -166,18 +165,6 @@ const DENIED = [
   '.pypirc',
   '.git-credentials',
 ];
-
-const real = (p: string) => realpath(p).catch(() => path.resolve(p));
-
-// Whether a resolved path is in the project, so a relative path through a link cannot write elsewhere. A new file
-// resolves through the nearest folder that exists.
-export async function insideReal(cwd: string, abs: string) {
-  const root = await real(cwd);
-  let dir = path.dirname(abs);
-  while (!existsSync(dir)) dir = path.dirname(dir);
-  const at = path.join(await real(dir), path.relative(dir, abs));
-  return at.startsWith(`${root}${path.sep}`);
-}
 
 // Files the viewer shows: project-relative paths, or absolute paths anywhere. The path is resolved through
 // symlinks first and refused if the resolved path passes through a credential folder, so a link into one fails too.

@@ -14,7 +14,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
 
-use crate::held::{Field, Unsaved};
+use crate::held::{Field, Pick, Unsaved};
 use crate::hub::wiki::AskChat;
 use crate::net::Api;
 use crate::page_text::PageText;
@@ -329,10 +329,10 @@ impl Travel {
     }
 
     // Settles one field of the form; saving stays with Save.
-    pub fn settle_sheet(&mut self, i: usize, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn settle_sheet(&mut self, i: usize, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         let rows = self.sheet_rows();
         if let (Some(field), Some(row)) = (self.sheet_fields().into_iter().nth(i), rows.get(i)) {
-            field.settle(row, mine, window, cx);
+            field.settle(row, pick, window, cx);
             field.input.focus_handle(cx).focus(window, cx);
         }
         cx.notify();
@@ -425,13 +425,20 @@ impl Travel {
                                 trip.ok_or("Trip not found")?
                             }
                         };
-                        let Some([name, from, to]) =
-                            merge(&[now.name, now.from, now.to]).and_then(|v| <[String; 3]>::try_from(v).ok())
+                        let Some([name, from, to]) = merge(&[now.name.clone(), now.from.clone(), now.to.clone()])
+                            .and_then(|v| <[String; 3]>::try_from(v).ok())
                         else {
                             return Ok(None);
                         };
                         let to = if to.is_empty() || to < from { from.clone() } else { to };
-                        let mut body = json!({ "name": name, "from": from, "to": to });
+                        let mut body = json!({});
+                        if of.is_none() || name != now.name {
+                            body["name"] = Value::from(name);
+                        }
+                        if from != now.from || to != now.to {
+                            body["from"] = Value::from(from);
+                            body["to"] = Value::from(to);
+                        }
                         if let Some(id) = of {
                             body["id"] = Value::from(id);
                         }
@@ -463,9 +470,9 @@ impl Travel {
         self.trip().filter(|t| self.notes.key() == notes_key(&t.id))
     }
 
-    pub fn settle_notes(&mut self, mine: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn settle_notes(&mut self, pick: Pick, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(notes) = self.noted().map(|t| t.notes.clone()) {
-            self.notes.settle(&notes, mine, window, cx);
+            self.notes.settle(&notes, pick, window, cx);
             self.save_notes(cx);
             cx.notify();
         }
@@ -496,14 +503,9 @@ impl Travel {
         let (id, base, sent) = (t.id.clone(), self.notes.base().to_string(), text.clone());
         self.run(
             move |api| {
-                // The trips shown can be old: notes changed since are not written over, nor are the name and dates.
-                let now = api.travel()?.trips.into_iter().find(|x| x.id == t.id);
-                let now = now.ok_or("Trip not found")?;
-                if now.notes != base && now.notes != sent {
-                    return Ok(None);
-                }
-                let body = json!({ "id": now.id, "name": now.name, "from": now.from, "to": now.to, "notes": sent });
-                api.travel_save(&body).map(Some)
+                // The trips shown can be old: with `was` the server keeps notes changed since, and answers with them.
+                let saved = api.travel_save(&json!({ "id": t.id, "notes": sent, "was": base }))?;
+                Ok((saved.notes == sent).then_some(saved))
             },
             move |t, got, cx| match got {
                 Err(e) => t.say(format!("Notes not saved, they are kept here: {e}"), cx),

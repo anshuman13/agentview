@@ -22,12 +22,15 @@ app was closed.
 
 On the desktop a task's title and description, a meeting's notes, a card's title and a routine's fields save when they
 lose the focus and when the app quits (`desktop/app/src/held.rs`). An open field that was not typed in follows a change
-from another device and is never written. When both changed, the typed text stays in the field unsaved, over a line
-"Changed elsewhere: ..." with Keep mine and Use the other; until one is clicked it is kept in `gpui-unsaved.json` in the
-data folder, also over a restart. Travel's notes and the Mac name in Settings follow the same rule.
+from another device and is never written. When both changed, the typed text stays in the field unsaved, over both texts next
+to each other with the words that differ marked (`two-texts.json`), Keep the other and Keep this one; until one is clicked it
+is kept in `gpui-unsaved.json` in the data folder, also over a restart. The other text says where and when it was written,
+"On the phone, 09:38", or "Elsewhere" when the app that wrote it does not say (the hub keeps the app beside the text's time, as
+`text@phone` in `field_times`). After the choice "Kept the other text" has Undo, which swaps the two, until the page is left
+or another device changes the text again. Travel's notes and the Mac name in Settings follow the same rule.
 
 The phone has the same rule for a task's title and notes and for a meeting's notes (`codex/HeldText.kt`). A task saves when
-its sheet closes, meeting notes 0.8 s after typing and on leaving the page. While "Changed elsewhere" waits under a field
+its sheet closes, meeting notes 0.8 s after typing and on leaving the page. While the two texts wait under a field
 nothing is written: closing the task or leaving the meeting keeps the typed text on the phone, also over a restart, and the
 choice is there when it opens again.
 
@@ -35,45 +38,84 @@ A field with its own Save or Enter is never written by itself. What was typed in
 field is left and when the app quits, and is back when the same field of the same row opens again; Save, an emptied field,
 and Escape in the field drop it. This holds for the Library's new page, new claim, claim edit, Contest note and Ask (each
 page has its own), for Memory's new memory, edit and file edit, and for a new task, a task's new step
-and a new card's title (one per column). Enter on a claim that another device changed meanwhile shows the same line instead of saving; after
-Keep mine, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
+and a new card's title (one per column). Enter on a claim that another device changed meanwhile shows the same choice instead of saving; after
+Keep this one, Enter saves. Travel's trip and home address forms do the same: Save first reads the trip from the server, sends
 its newer value for a field that was not typed in, and shows the line under a field that changed on both sides.
+
+Saving one part of a trip sends only that part: the name, the days, one plan item (`/api/travel/plan`) or the note. A note is
+sent with the text it was typed over, and the server keeps a note that changed since and answers with it. The phone then shows
+both under the field, with Keep both first, which joins them with shared lines once (`travel/TripNote.kt`). An item that was
+taken out elsewhere is not saved back: the phone says so and offers Add again.
 
 ### Home
 
-- **Order** (desktop): Needs you, Next, Today, Finished, the Slack summary, Running. A part without rows does not show, and a day
-  with nothing in it is one line. The header has the date and Plan your day.
-  `d` or a click on the ring ticks a task, and a line at the foot has Undo
-- **Needs you, Finished and Running** (desktop, `desktop/app/src/needs/`): Needs you starts with what Setup still needs, such as a
-  calendar that does not sync, and how many Slack asks wait for a review. Then come up to 3 chats and builds of every
-  project that need you or failed, in the order of [What needs you](layout.md#chat-lists), and under Finished up to 3 that
-  finished since you looked. A row has the title, the project and what the chat asks, "Failed" or its last line; a closed
-  chat has no last line and says "Finished". Running has one line for each of up to 3 running chats: the title, what it works on (a build's task,
-  else what the chat says it does), and its progress with its number of agents. A click opens the chat, "N more in Sessions"
-  the Sessions list. While the page is open rows keep their order and a new one goes last
-- **Next** (desktop): the meeting that runs or starts within 10 minutes, else the next one today, with its people and
-  Join, and the next task that has a time. Neither is in Today as well
-- **Today** has the overdue tasks, then the rest of today's meetings and the timed tasks in time order, then the date-only
-  tasks due today. Undated tasks show only in Tasks. Three or more overdue tasks fold
-  into "N overdue", which opens Tasks. Seven rows show, then "N more in Tasks"
-  (`shared/fixtures/today-rows.json`)
-- On the desktop the left column of Today has the time, or the check of a task without one. A task due at 00:00 has only
-  its day. A late task has its day at the right. "No time left for it" stands under a task still to come today when the
-  free working hours before it are too short
-- An event on both calendars shows once, and a running meeting is marked Live
-- **Morning brief** (desktop, for the phone see [Thread](#thread)): the first row of Today while today's brief is unread, with a live headline ("Now: 2 meetings left,
-  3 tasks open"). It leaves out meetings that ended, free hours that passed and tasks closed since, and an opened one goes at midnight; nothing is written back
-  (`shared/fixtures/morning-live.json`). Read briefs are kept per device
-- **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
+- **One thing first** (desktop, `desktop/app/src/hub/home/`): what needs you first stands at the top as a sentence with its
+  buttons, and the next one takes its place once it is answered or put off. Without a connection only that shows. Else the order is
+  a meeting that starts within 30 minutes, full accounts, a connection that needs a sign-in or fails, chats that wait, a meeting
+  that is over, asks with a drafted reply, other asks, tasks to confirm, tasks that may be done, a task that kept sliding, parts
+  that were never set up, and last the
+  meeting you joined while it is on (`first.rs`, on the phone `codex/overview/HomeFirst.kt`, `shared/fixtures/home-first.json`).
+  Of one kind, the one whose answer is needed first comes first. With nothing left it says "Nothing needs you now", and for
+  10 minutes what works again. Nowhere stands how many more wait; ask Mordin in the thread
+- **When a thing comes up**: Mordin gives each ask and task to confirm a time ([assistant.md](../assistant.md#what-comes-up-when)). One it did not
+  look at within an hour comes up by itself. Chats, meetings and the tasks of a meeting are never held. An ask Mordin looked at
+  has the question as its title and why it matters now under it
+- **What you told Mordin** (`home/told.rs`, on the phone `codex/told/`): say in the thread what you want to hear about and when, such as
+  "only tell me about access requests after lunch". Mordin says how it understood you, with Undo and See what I told you. That
+  opens What to tell you about, on the desktop in the command palette, where each has Remove
+- **Several people at once** (`home/same.rs`, on the phone `codex/same/`, `shared/fixtures/same-ask.json`): people who ask the same are one
+  card, and Read the reply opens the reply with everybody who gets it and where. A tick leaves somebody out, who then is an
+  ask of their own; who also asks for more is not ticked and comes next. After Send there are 5 seconds for Undo, then
+  the list says who got it. One that failed stays with Retry. The reply is read there, not edited. When the page is left
+  meanwhile, Undo goes along: on the desktop in the note at the foot, on the phone over the next card. When all are
+  done, one line there names everybody who did not get the reply. A request whose reply failed is a card of its own again,
+  with the reason
+- **Its buttons**: an ask shows its drafted reply with Later, Edit and Send, and the reply goes out 5 seconds after Send, with Undo
+  meanwhile. On the desktop one that failed says why under its title and has Copy it and Retry, and a press on its text
+  edits it. A question with one or two short answers and a plain permission are answered there, others open the chat.
+  A reply that waits on a question to somebody has Ask Alan first in place of Edit (`home/ask_first.rs`,
+  `shared/fixtures/ask-first.json`). Later asks until when: in an hour, this afternoon or evening, or tomorrow, and only times before the answer is needed. An ask or task is put off on every device, a chat or
+  connection only on that one. The note after each has Undo, on the phone a line over the next card
+- **Full accounts**: when every Claude account is at its limit Home says until when. Show what waits lists what the hub holds in
+  the order it will run (`full` of the sync reply, `assistant/src/jobs/full.ts`). While one account has room nothing shows
+- **Three rows of today** stand under it: late tasks first, then meetings and timed tasks, then those without a time. All of today
+  has every row under Late, Before lunch and After lunch, then the first four without a time. The rest of those are one row, such
+  as "14 more without a time", which opens them eight at a time
+  (`day.rs`, on the phone `HomeDay.kt`, `shared/fixtures/home-day.json`). A task due at 00:00 or 09:00 has only its day. Home
+  itself never scrolls. A row opens its task or meeting, the ring ticks a task, and Escape goes back a page
+- While the chats and the setup are read, the rows of today that are stored on the Mac show under two loading bars, and
+  without any there are six bars. Before you started the day it is "Good morning" over six bars
+- An event on both calendars shows once. One that lasts all day does not show
+- **Morning brief** (`home/brief.rs`, `home/rules.rs`, for the phone see [Thread](#thread), `shared/fixtures/morning-brief.json`):
+  Home shows it in place of the rest until you press Start or one of its things. It has at most three things, each with why it matters
+  today, and leaves out what was handled since. What could not be read stands over them with the button that mends it.
+  A meeting that starts and
+  the line about full accounts stand over it. After Start its things come first, in its order. On a quiet day it says so with the first meeting, until noon
+- **Cards of the brief**: a task due today has Later, Open and Keep 14:00 for it, when the hub found time for it. Several
+  chats that wait are one card with Later and Open the first
+- **Plan your day** (`home/plan.rs` and `plan_page.rs`, on the phone `codex/plan/`, `shared/fixtures/plan-day.json`), from All
+  of today while it has a task: the tasks of today get a time between the meetings, from 08:00 to 17:00. One that has a time keeps
+  it, unless it has passed
+  - A task without a length is asked about, one at a time, with 15 min, 30 min, 1 hour, 2 hours or Not today. The length goes
+    in its title at once, as on its page
+  - One that finds no room stands under Too long for today. Its page moves it to the first day with room in the next two weeks, for
+    work a weekday, or does an hour of it today, which it keeps while it has the time it got
+  - A cross takes a task out, and nobody else moves. Put 4 tasks in my day saves the times and moves those taken out to
+    tomorrow without a time. With all of them taken out the button is Put 4 tasks in tomorrow. One Undo takes all of it back, and brings back the plan there was before. What could not be saved stands on All of today with Retry
+  - Then the button is Change the plan. When the meetings fill the day, or it is over, the page offers Plan tomorrow instead,
+    which leaves tasks you take out where they are. Without a task it says "No tasks for today."
+  - No task starts at 09:00 sharp, which is how a day without a time is saved. A 09:00 that you type is
+    saved a second later (`TYPED`), so it shows as a time
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
-- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what Mekk still needs, on Home in Needs you,
-  on the phone in the Status sheet: each row of `GET /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
+- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what Mekk still needs, on Home as the one
+  thing, on the phone in the thread and the Status sheet, where alone a part that was never set up shows: each row of `GET /api/setup` that is not ok, as one sentence with one button. A calendar whose account is signed out has Sign in. It is read when Home
   opens and when the window becomes the active one, at most once a minute, and again after Try again,
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,
   Show address opens Settings > Macs, and Show accounts, on the row for two Claude accounts with the same login, opens
   Settings > Models. On the phone Reconnect opens claude.ai on the Mac and a terminal action copies its
-  command
+  command. A message then says to go on at the Mac, in the morning brief in place of the button and in the Status sheet under
+  the row
 - **Sign in** on the desktop: Claude shows Open page and Copy link, with which browser to open it in: the browser approves the account
   it is already signed in to, so nothing opens on its own. The page then shows a code to paste in the row. For Codex its
   page opens at once and asks for the code the row shows, and the row asks the server if it went through when the window becomes active again,
@@ -84,8 +126,6 @@ its newer value for a field that was not typed in, and shows the line under a fi
   row. The sign-in page opens in the browser at once, and Copy link is for another browser or a private window. For Claude,
   Paste code takes the code from the clipboard and sends it; a link or a sentence is not sent. For ChatGPT the page shows the
   code to type and asks the server when the app comes back. The code is in no saved state, log or error
-- **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
-  row menus or Undo
 - **Phone**: the [thread](#thread) is in place of Home. What needs you, there and in Go through (`codex/overview/HomeLists.kt`), is
   the chats that wait for an answer, open Slack and mail asks without a date, and tasks to confirm, in that order with the asks
   that have a drafted reply first, and the newest first in each. Failed and finished chats are only in Sessions, and a task
@@ -94,6 +134,7 @@ its newer value for a field that was not typed in, and shows the line under a fi
   thread's order as it was when it opened. An ask has its message, the drafted reply with Edit and Send, or Write a reply (in the
   app for Slack, in Gmail for mail), and Done, Later and Not mine; a chat has its own answers and Open chat; a task to
   confirm Add and Not mine. After an action the next slides in, and Undo slides back. A swipe goes on without deciding.
+  The buttons of the one that came up rest for half a second, as in [chats](chats.md).
   Only a tap on Send posts a reply, 5 seconds later so that Undo can stop it; text typed and not sent is kept as the draft. From Tasks it goes through
   every row of From people, also one that was put off before it was confirmed. The Memory page opens it with only the
   memories that wait for approval; the thread does not count those
@@ -104,14 +145,11 @@ The phone's Mordin tab is one thread (`codex/thread/`), the oldest message at th
 messages come 50 at a time as you scroll up. Each day starts with its date and time. The hub's side is in
 [assistant.md](../assistant.md#thread).
 
-- **A day with a morning brief** opens with Mordin's greeting: how many meetings and tasks the day had when the brief was
-  made, and the first meeting. The Morning brief row under it opens the sheet. The tasks Mordin closed since the brief before
-  come next as one card, each with its proof and Undo. A tap opens the proof's link, or the task without one
+- **A day with a morning brief** opens with "Good morning." The Morning brief row under today's opens the sheet
 - **One card at a time** (`CardLogic.kt`, `CardText.kt`): after the last message Mordin says one sentence and shows one card. The
-  meeting that starts within 30 minutes comes first, then a meeting whose summary is ready, then what needs you, then the
-  tasks Mordin is unsure about. No model runs for it. Over it is the time it
+  order is the one of [Home](#home), and its buttons stand in the card. No model runs for it. Over it is the time it
   first came up, kept on the phone
-  - A meeting has Join, after which the next card comes. Above it are up to two lines (`MeetingCards.kt`): the first decision of
+  - A meeting has Join, after which the next card comes, and it comes back last while it is on. Above it are up to two lines (`MeetingCards.kt`): the first decision of
     the last meeting in the series, and what you still owe someone who attends. A meeting with a link keeps the card for
     10 minutes after its start, another goes when it starts
   - A meeting that is over comes back once, when its summary is ready and for a day after. Mordin says what was decided, and
@@ -119,9 +157,14 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
     left out of a choice come as tasks to confirm. Those Mordin was sure of are tasks already; with nothing to add the button
     is OK. Then "Added 2 tasks" with Undo keeps its place over the next card that day, until something newer is said
   - A task Mordin found done without proof it can use asks "Is this done?" with the reason, Not done and Done
-  - A drafted reply has Later, Edit and Send. When the ask needs your own decision the draft is Mordin's guess at it and
-    says so, and Edit is the filled button. An ask without a draft has Write a reply, a chat Deny and Allow for a permission (Open instead of Allow when it can't be undone or is too long), else Open chat, and
+  - A task that kept sliding, or the line about more than ten of them, as on [Tasks](#tasks)
+  - A drafted reply has Later, Edit and Send. When the ask needs your own decision the card says
+    "Suggested reply, you decide", and Edit is the filled button. An ask without a draft has Write a reply, a chat the one or two short
+    answers of its question, Deny and Allow for a permission (Open instead of Allow when it can't be undone or is too long), else Open chat, and
     a task to confirm Not mine, Later and Add. A tap on the card opens what it is about
+  - A reply that waits on a question to somebody has Ask Alan first in place of Edit, which is then on the task. It shows the
+    question for 5 seconds with Undo. Once the question went out the reply says that you asked, with the time under it. When it could
+    not be sent the reply stays as it was and says why (`codex/AskFirst.kt`)
   - While a drafted reply is the card, text in the box changes it ("make it the 18th", `DraftChange.kt`): the same card shows the
     new draft and what changed, and the draft is saved on the task. The chip says Change draft, and a tap on it picks Task or
     Ask instead. A text that is a question or a task goes its usual way. A failure is a line on the card, and the text stays
@@ -129,16 +172,14 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   - After a tap on Send the card says "Goes out in 5 seconds" with Undo (`codex/SendWait.kt`), then "Sent to Ada" with the time and a
     link, over the next card until something newer is said. The phone does the waiting: if the app closes during it, nothing is
     sent, the draft stays, and the app says so when it opens again
-  - Later moves an ask to the next morning, and hides a task to confirm until then. A reply you are writing keeps its card in place
-  - "3 more need you" under the card opens Go through. What is broken is one line, "Work calendar is not syncing", that opens
-    Status; a part that was never set up is only in Status
-  - Without a card it says "Nothing needs you now." and when the next meeting is. While a question waits for its answer the
-    card is away
-- **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`), for work and personal together when both show.
-  Needs you has `asks`, `said` and `maybe`; Today `meetings`, `plan` and tasks with a time; Can wait the other `tasks`,
-  `left` and `waiting`; Closed by Mordin `closed`. The `note` is a line under the title. A part without rows does not show, and
-  meetings that ended and tasks closed since are left out (`shared/fixtures/morning-live.json`). A row opens its task or meeting,
-  and Back from a meeting returns to the sheet
+  - A reply that did not go out says why over its card, with "It is still here.", Copy it and Retry. A tap on its text edits it
+  - Later asks "Until when?" in a sheet, and a line over the next card says when it comes back, with Undo.
+    What the other buttons did and why a reply did not go out is said there too (`LastDone.kt`), only the last of them. A reply you are writing keeps its card in place
+  - Without a card it says "Nothing needs you now.", with how many tasks are late, the next meeting and All of today
+    (`codex/overview/DayPages.kt`). While a question waits for its answer the card is away
+- **The morning brief** is a sheet over nearly the whole thread, with its button at the bottom (`BriefLogic.kt`, `BriefSheet.kt`, `codex/overview/BriefRules.kt`), for work and
+  personal together when both show. It has what Home on the Mac has. Its notification opens it. Start closes it, and a row puts its
+  card on top until that is handled
 - **A question** gets its answer in the thread. Until then a spinner says what Mordin is doing, and Send is Stop, except
   while a task is typed. The phone syncs every 2 seconds while a question is open or a job runs, else every 30
 - **An answer** has up to three rows for what it rests on: a task, meeting or Library page opens in the app, a link in the
@@ -147,17 +188,19 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
 - **A question that failed** says why, and when a usage limit ends. It has Try again, as a stopped one has, while no other
   question runs
 - **A longer job** is one card (`JobCard.kt`, `RowCardView.kt`) with its steps, which are done and Stop. It asks with
-  "Waiting for you", up to two choices and Stop beside its title. Meanwhile the box answers it, as the Answer chip shows; a tap on
-  the chip makes the text a task or a question again. The result has Open, and Make a task until one is made. A failed or stopped
+  "Waiting for you", up to two choices and Stop beside its title. Meanwhile the box answers it, also with a photo in it,
+  as the Answer to Mordin chip shows; a tap on the chip goes to Ask something new and Task. The result has Open, and Make a task until one is made. A failed or stopped
   job has Try again. Work on code has Start session, which opens a new session on the Mac with the text filled in; when it
   comes beside a result the button is in the open result. A job holds back neither questions nor Mordin's next card
 - **A proposed routine** (`RoutineCard.kt`) has its name, its time in words and when it tells you, with Change and Start. Nothing is
   saved before Start or the form's Create. Change opens the routine form filled in, without tools. A started one has Open routine
 - **A routine that found something or failed** is one card with Open routine; a long result has Open, a failed one Try again
 - **Without a connection** the question stays under "Not sent. Your question is kept here." and goes by itself once Mordin
-  answers, also after the app was closed. "Can't reach Mordin" over the thread has the last sync time and Try again
-- **A typed task** is a card with its title, time and profile. Its ring is green once done. Undo removes the task and the
-  card, and is there until the task is changed, done or a day old. A card goes when its task is deleted
+  answers, also after the app was closed. "Studio does not answer" has the last sync time and Retry, and
+  the Offline line at the top stays away meanwhile
+- **A typed task** is your words, and under them where the task went: "“Call the bank” is on your list for tomorrow at
+  10:00.", with Open and Undo. Undo puts your words back in the box, and is there until the task is changed, done or a day old.
+  The message goes when its task is deleted
 - **Work and personal**: a message has the profile of the filter, else of the chip, else the guessed one. With the filter
   on only that profile shows. With both, a line under an answer says which it was asked as
 
@@ -165,57 +208,99 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
 
 Text that ends in ? or starts with what, how, can and the like is a question; anything else becomes a task
 (`shared/fixtures/question.json`, on the phone `codex/AskModeLogic.kt`). On the desktop a question opens a new chat, on the
-phone it goes to the thread, and only one with a photo opens a chat. A chat gets
+phone it goes to the thread, and only one with a photo opens a chat, unless a job waits for an answer. A chat gets
 the open items and the recent meetings' commitments (work), or the next days of personal meetings (personal), in the
 guessed profile. Typed text shows the Task or Ask the agent and Work or Personal chips, and a tap switches each; on the
 desktop an empty bar shows one recipe on Home and Tasks, none elsewhere: Prep
-next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Plan my day, What's
+next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Suggest an order for today, What's
 next or Wrap up my day.
+
+A task is read as Add task reads it ([Tasks](#tasks)): the time and Work or Personal stand over the box while you type, and a
+press on the time takes it off. After it Mordin says where the task went, with Open and Undo, and Undo puts your words
+back.
 
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page
 stays; the chat opens once the server has it.
 
-On the phone the bar is under the thread and Tasks (`codex/overview/AskBar.kt`) and grows to 4 lines. A task is read as
-Add task reads it: "call the bank tomorrow 10" is due tomorrow at 10:00, shown beside the chips while you type. Under
-Tasks the message after it has Undo, and a question goes to the Mordin tab. A photo or a canned question from / is
-always for Claude unless you tap the chip. Messages show above the bar and above a chat's composer, also with the
-keyboard open. On the desktop a new task is undated.
+On the phone the bar is under the thread only (`codex/overview/AskBar.kt`) and grows to 4 lines. A photo or a canned question from / is
+always for Claude unless you tap the chip or a job waits for the photo. A photo stays on the phone until Send
+(`codex/overview/AskPhoto.kt`) and goes before the words. When it does not arrive, both stay in the box under "Not sent" with
+the reason and Retry. Messages show above the bar and above a chat's composer, also with the
+keyboard open.
 
 The phone's bar also has a mic. Phone dictation keeps listening through pauses until tapped again, or a minute without a
 word (`Voice.kt`).
 
 ### Tasks
 
-What the clients show:
+Both apps have the same pages with the same tasks in the same order (`desktop/app/src/hub/tasks/pages.rs`, on the phone
+`codex/tasks/TaskPages.kt`, `shared/fixtures/tasks-page.json`). A heading has no number behind it.
 
-- On the desktop, the groups Overdue (Move all to today), Today, To review, This week, Later, No date and a folded Done with Clear
-  (`shared/fixtures/task-days.json`). Asks from a thread come first in No date (`task-groups.json`)
-- On the desktop, a row's meta is the time, then at most one of Repeats, the checklist count or priority, or where the task came from:
-  the meeting's title or "Slack · <person>" (`task-origin.json`). A task Mordin's done check closed reads "Closed by
-  Mordin · <reason>" with its evidence, and one it could not prove reads "Maybe done"
+- **Tasks** shows at most five for today, then the three that come next. Late tasks count as today, the oldest first, and
+  take at most two of the five while today has others. Then come tasks with a time, then those without: what people ask
+  first, then by rank. When one is ticked off the next moves up
+- **All of today** is the page Home opens, **The week** and **All tasks** open from the lines under it. All of today has no line
+  when all of it is on the first page. Opened from Tasks on the Mac, Tasks stays marked in the sidebar. On the phone
+  it and the pages behind it have no tab bar. A day without a task has only a sentence, with the time of the next meeting
+- **The week** is the next seven days. The desktop has them beside each other with five tasks a day, and under each other in a
+  narrow page. The phone lists the days that have something, with two tasks each. "All of Friday" opens the day
+- **All tasks** has one search and one filter: Open, From people, Waiting on others, No date, Finished, Work and Personal.
+  Open has five of this week and three of what comes later, and leads to the rest. The search covers the finished ones too
+- **No date** has the oldest first, with since when each is there. That is the first change of the task, and one from before
+  `source` kept its time comes last. **Finished** has a month at a time, and nothing is ever deleted by itself. A task you
+  dropped after it kept sliding is there too, where it can be opened again
+- **Waiting on others** holds a task with an `assignee` and an undated one that starts with "Waiting on" or "Waiting for"
+- A row is the ring, the title without its estimate, one line under it and at most one time. The line is the first of: the
+  day it was first due when it has moved to a later one, who asks, the steps, the repeat, the meeting it came from, the note. A late task says how late it is, in red
+- **A task that kept sliding**: after three moves the hub leaves a task where it is, and Tasks, Home and the phone's thread ask
+  about the same one, the oldest first. The question says when it was first due and has Drop it, Another day and Do it today. The
+  last two make it a normal task again, with no earlier moves
+- **Many old tasks** (`desktop/app/src/hub/tasks/old.rs` and `ask.rs`, on the phone `codex/tasks/OldTasks.kt` and `OldPage.kt`,
+  `shared/fixtures/old-tasks.json`): with more than ten there is one line instead, "40 tasks were due while you were away", and
+  Go through them. That page has them oldest first with ticks, Tick all, and Another day, Drop and Do today for the ticked
+  ones. Do today asks once more above ten. One Undo takes the whole answer back, and those that could not be saved
+  stay ticked with Retry. On the phone it has no tab bar
+- **Add task** is one line, "call the bank tomorrow 10". It reads a day and a time, a repeat ("every monday 9"), a length (30m)
+  and #tags, and Work or Personal by the words, unless the page shows only one of them (`parse-when.json`, `quick-add.json`,
+  `guess-profile.json`). Under the line stands what it read. A press on the time takes it off, and one on Work changes it
+- The words of a new task are kept until it is added or they are cleared, also when the app closes. Leaving in the middle
+  says "Your words are kept", with Go on
+- Without a connection a new task is on the list at once, with "Only on this device so far", and no message about the sync or the connection stands over the page while it waits
+- With no tasks at all the page offers Add task and Choose what Mordin reads, which opens the connectors of claude.ai. When nothing is due it says so
+- On the desktop the first page never scrolls. In a low window it leaves out what comes next, then the end of today
+- An edit the phone cannot write to its storage says so, with Retry
+- A search that leads to a task is kept in the recent searches of [Search](#search)
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
-- Select with Done, Move to tomorrow, Snooze and Delete for all picked rows
-- Search over every task and note of the profile ([Search](#search))
 
-**Desktop** (`desktop/app/src/hub/tasks/`): the header has the number of open tasks, Search, the filter menu (All, Work or
-Personal), List or Week (`week-board.json`) and Add task. The keys are in [keyboard.md](keyboard.md); they act on the
-task of the open sheet, else only on a listed task.
+**A task's page**, the same on both apps (`tasks/task.rs` and `task_view.rs`, on the phone `codex/sheets/TaskPage.kt`):
 
-- The strip over the list (`week-strip.json`) has the number of tasks per day, and a dot on a day with meetings. A click on
-  a day shows only that day, and the week marks it; a second click or Escape shows all again
-- The week takes the page's width. A day is at least 150 px wide, and in a narrower page the week scrolls sideways from
-  Today. Overdue tasks are in Today, with how late they are in red. The arrows move between its cards and Enter, `d`, `s` and
-  Delete act on the card, as in the list; Escape goes back to the card from its sheet
-- After No date comes Waiting on others: undated tasks whose title starts with "Waiting on" or "Waiting for". Overdue shows
-  5 rows and the other groups 7, then "Show all N"; Today always shows all
+- It has the title, the note, the steps, then one row for each of When, First due, Takes, Repeats and From that has a
+  value. From opens the meeting, the chat or the message. The buttons are Move and Done
+- The menu has Add a step, Say how long it takes, Repeat, Give it to Mordin, Make it work or personal, and Delete. Add a step
+  opens an empty line that Enter adds, with the next one after it. A length is 15 or 30 minutes, 1 or 2 hours, or half a day
+- **Move** has Tonight 19:00 until then, Tomorrow, Next week, Pick a date and time, and No date. The calendar starts at this month, and
+  a time is optional. The line after it says where the task went, with Undo. The rule of a repeating task moves along
+  (`cadence.json`), and a task you had not confirmed yet is yours with it
+- **First due** is the day the task was due before it moved to a later one. A press shows each move with its day and
+  whether you or Mekk did it (`task-moves.json`). The hub keeps the list in the column `moves` (`shared/tasks/moves.ts`)
+- A question from a person shows who asked, when and where (`task-from.json`), their words and the answer Mordin wrote. You change it in place, and
+  Send waits 5 seconds for Undo
+- **Give it to Mordin** starts a chat with the task as its first message (`task-chat-prompt.json`). It leaves the task open, so you
+  say yourself when it is done
+- A closed task says who closed it, when, and the words Mordin went by, and only has Not done. A task opened that way
+  gets `keep-open`, and Mordin never closes it by itself again
+- A text that another device changed meanwhile shows both and asks which one to keep
+
+**Desktop** (`desktop/app/src/hub/tasks/`): the keys are in [keyboard.md](keyboard.md). They act on the task of the open
+page, else only on a listed task.
+
+- In the week a task is dragged to another day, or moved with ⌥← and ⌥→. It keeps its time of day
 - ⌘-click, `x` or Select in the row menu starts a selection. `d`, `s` and Delete then act on all picked rows, and taking out
   the last one ends it
-- A row opens the sheet on the right with no field focused, so a letter never lands in the title: `d`, `s` and Delete act
-  on its task and Enter edits the title. The check in front of the title is Done, or Reopen on a done task; a task to review
-  has Accept and Dismiss. Due (Today, Tomorrow, Next week, No date), Estimate and Repeat are one line each and show their
-  choices on a click. Estimate shows only when the title has one, and Repeat is in the "…" menu, with Delete, until it is
-  set. The note has a frame only while it is typed in. "+ Step" adds a step, and an empty note is "+ Description" at the
-  end. In a narrow page the sheet takes the whole page
+- A row opens the task's page in the middle with no field focused, so a letter never lands in the title: `d`, `s` and Delete
+  act on its task and Enter edits the title. The path at the top and Escape go back to the list at the same place. A chat
+  from the task opens beside it
+- A press on the note writes it, and leaving it saves. A web address shows as a short name and opens on a press
 - The note's field has only the text around the steps and the "Repeats:" line, which have their own rows. A save puts what
   was typed back between them and leaves every other line as it was; text typed right where steps stand goes before them.
   A "- [ ]" line typed in the note becomes a step (`desktop/app/src/hub/tasks/parts.rs`)
@@ -223,49 +308,21 @@ task of the open sheet, else only on a listed task.
   end once the title or the estimate is edited, and a "~30m" typed in the title replaces it
 - A task due at 00:00 has only a day and shows no time. Moved to today, it still has only the day; a task with a time that
   has passed gets the time it is now
-- Add task reads a time, a repeat, an estimate and tags in the line ("friday 10", "every monday 9", 30m, #tags) and shows what
-  it read under the field (`parse-when.json`, `quick-add.json`). The task goes to the shown profile, else to work
-- Repeat has None, Daily, Weekdays, Weekly, Monthly and Skip to the next time. Done, also on Home and for a selection, adds
-  the next copy, and a new due time moves the rule (`cadence.json`)
-- The row menu (the button at the row's end, or a right click) has Open, Select, Move to today when late, Snooze, Tomorrow, Not
-  done or Restore, Move to the other profile and Delete. The week's cards have it on a right click
-- An open task is dragged to another place in Today, a picked day or No date, to a day in the strip, or to a column of the
-  week. It keeps its time of day; within a day the parts of the day keep their order
-- The filter menu picks the profile for the list, the strip, the week and the search. While searching it also has the
-  filter words, such as `is:done`
-- The empty search field lists the recent searches, the same ones as on Search
+- Repeat has Every day, Every weekday, the weekday and the day of the month it is due, and once set Does not repeat and
+  Skip to the next time. Done, also on Home and for a selection, adds the next copy
+- The row menu (the button at the row's end, or a right click) has Open, Select, Move to today when late, Move, Not
+  done or Restore, Make it work or personal, and Delete. The week's tasks have it on a right click
 - Every action shows a note with Undo, for the last action only; ⌘Z does the same. A task edited again since then keeps that edit
 
 It has no reminders, priority or tag fields, estimate suggestions, time log, focus timer, drafts or History.
 
 **Phone**:
 
-- The groups From earlier days, Today, From people, Coming up, No date and Waiting on others, without counts
-  (`TaskGroups.kt`). Every open task is in one of them. From earlier days and From people show 2 rows, the rest 3, then
-  "Show N more". What was done today is one muted line at the end, which opens with Clear done
-- From people holds the asks you have not answered and every task that is not confirmed yet. A task with an `assignee` is
-  under Waiting on others, and an ask put off to a later day is under Coming up
-- A row is the ring, the title without its estimate, one muted line and at most one time. Late is counted in days, "6
-  days late"; a time that passed today is not late. "Move all to today" is on a long press of the From earlier days
-  heading and at the end of the opened group, and Confirm all and Dismiss all are on a long press of From people
 - A row swipes right for Done and left for the next morning. A long press has Mine and Not mine where they apply, Move to
-  today, Snooze, Select, Move to the other profile and Delete. Putting off a task confirms it
-- The box at the bottom adds a task (Ask bar). The quick-add sheet, with title, description, date and profile, opens from
-  the app's shortcut. Both read "friday 10", "next tue 3pm", "in 3 days 3pm", "end of week" and repeats
-  (`parse-when.json`)
-- A task's page (`TaskPage.kt`) is the title with its ring, the note as formatted text, the steps to tick, and a draft
-  reply for a task from a person. Then one row for each of When, Repeat, Estimate and From that has a value
-  (`taskFacts`); When always shows. At the bottom are Later, Ask agent and Done
-- A tap on the title or the note edits it in place, and "+ Note" and "+ Step" show only then. The estimate ("~30m") is
-  not in the field and the repeat rule is not in the note, and an edit keeps both. A text that another device changed
-  meanwhile asks which one to keep
-- When and Later open the same choices (`whenChoices`): the free gaps between today's meetings, In 1 hour, In 3 hours,
-  Tonight until 19:00, Tomorrow unless a work task would skip the weekend, Next week, Pick a date (`date-sheet.json`),
-  and No date when one is set
-- The More menu has six entries at most and the rest behind More: what is not set (Repeat, Estimate), Skip to the next time of a repeating task, Tidy (Mordin's parse
-  cleans the title and note and reads a due time), Mine and Not mine, Start a chat, which opens a coding chat with the
-  task as its first message (`task-chat-prompt.json`), Related, Copy draft, Move and Delete
-- Picking a new due time for a repeating task moves its rule with it (`cadence.json`)
+  today, Move to tomorrow, Select, Make it work or personal and Delete. A selection has Done, Move and Delete
+- Add task opens from the + of the page and from the app's shortcut. The box on the Mordin tab adds one too (Ask bar)
+- A tap on the title or the note edits it in place. The length ("~30m") is not in the title's field and the repeat rule is not
+  in the note, and an edit keeps both
 - Priority, tags, reminders and time spent are not shown. They still sync, and an edit leaves them as they are
 
 Rules Mordin and server keep:
@@ -274,15 +331,14 @@ Rules Mordin and server keep:
   is open or suggested, or was closed in the last 30 days ([assistant.md](../assistant.md), Cross-source dedupe)
 - A Slack or Gmail ask is an open task in its source group, one per thread, with its draft and up to 3 `solutions`. A
   dismissed thread is not added again. The Slack scan does not suggest an ask in a DM where I sent the last message
-- An unassigned meeting action is dropped 14 days after its meeting, never one with `keep-open`
-  (`dropStaleUnassigned` in `assistant/src/meetings/transcripts.ts`). Not done on a task the done check closed adds
-  `keep-open` for 14 days
+- A meeting action stays until you add it or say it is not yours, however old the meeting is. Not done on a task the done
+  check closed adds `keep-open`, which stays
 - A task a chat creates with `data_write` has the source `chat` and a link to that chat
   (`shared/fixtures/chat-session-of.json`)
 - Goal rows and the tasks' `goal` links stay in the database but show nowhere
 
 **Approvals** on the phone: a drafted reply shows the exact text that goes out with Edit and one button that sends it, the
-same in the thread, in Go through and on the task's page (`codex/DraftedReply.kt`). All send through `ReplyEdit.send`, which waits
+same in the thread and in Go through (`codex/DraftedReply.kt`) and on the task's page (`codex/sheets/TaskAsk.kt`). All send through `ReplyEdit.send`, which waits
 5 seconds for Undo. A mail is answered in its own thread, from the account it came to
 ([assistant.md](../assistant.md#changing-a-draft-and-sending-a-mail-reply)). An ask can have up to 3 suggestions
 (`suggestions.json`); Send posts the text as shown. A task or a meeting action to confirm is a row with the ring in the
@@ -290,12 +346,8 @@ colour of what needs you: a tap on the ring or a swipe right adds it, a swipe le
 
 ### Slack summary
 
-On the desktop Home has a card after Today: one line for each of the first 3 channels in the latest Slack brief, with
-how old it is, as long as the brief is under 24 hours old. A click opens the page. The channel is a heading with #, else the chat a line links to, else the heading
-above it. Without such a brief there is no card (`hub/summary/brief.rs`).
-
-The page (`desktop/app/src/hub/summary/`) says when Slack was last summarized. Below stand the asks to review under Waiting
-for you, the latest brief with its lines by channel, and Chats read: direct messages, channels, and threads with a mention
+The desktop page (`desktop/app/src/hub/summary/`) says when Slack was last summarized. Below stand the asks to review under Waiting
+for you, the latest brief with its lines by channel (a heading with #, else the chat a line links to, else the heading above it, `hub/summary/brief.rs`), and Chats read: direct messages, channels, and threads with a mention
 of you, each with its last message. Today, This week, Last week and This month choose the chats by their last message. An
 ask opens the task, and a line or chat opens Slack. Copy takes the brief as Markdown, and Summarize posts
 `/api/assistant/slack/summary`.
@@ -311,8 +363,8 @@ Tasks' search and the Search page use one task search, run on `shared/fixtures/t
   `due:overdue`, `due:week`, `#tag` and `@person`. An unknown value stays a plain word. Filter chips add and remove them;
   one `is:` and one `due:` can be on together. The phone's Search page has them behind the filter icon beside the field,
   under Show; one that is on leads the row of scope chips, and a tap on it there takes it off
-- Open and suggested tasks come first, then unassigned, notes and done. In each group rows with every word in the title
-  come first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
+- Open and suggested tasks come first, then unassigned, notes and finished ones. In each group rows with every word in the title
+  come first; finished ones show the day they were finished, and with `is:done` the newest is first. Meetings rank by title, then today's, upcoming and past. Library and routine hits rank by title, then newest
 - Matched words are bold; a snippet shows only when the title has none of them (`search-marks.json`, `snippet.json`)
 - On the desktop a meeting found by a decision or a person shows that decision or the names as its snippet
 - Scope chips All, Tasks, Meetings, Decisions (desktop), Transcripts, Library and Routines show their counts on the desktop.
@@ -327,32 +379,48 @@ on. A hit names its profile only when Personal hits show too, and a task due on 
 transcript hit opens the meeting at the match.
 
 Decisions is a group of its own on the desktop, newest first. Every word must be in the decision or its meeting's title, and
-an @person must have been in the meeting. The muted line has the meeting, its day and "Maybe changed" as in Meetings'
-Decisions, and a decision opens its meeting at that line. A meeting found only through a listed decision shows on the
+an @person must have been in the meeting. The muted line has the meeting, its day and "Maybe changed" when a later
+decision may have replaced it, and a decision opens its meeting at that line. A meeting found only through a listed decision shows on the
 Meetings tab, not on All.
 
 ### Related while writing
 
 On the phone, typing in a task or in a meeting's notes shows up to 3 wiki claims, past meetings and Slack tasks of the
-same profile that share at least two key words with the line. Related in a task's More menu has up to 5 past meetings
-and Slack tasks related to its title and people (`shared/fixtures/related-to-task.json`).
+same profile that share at least two key words with the line.
 
 ### Meetings
 
 Mordin imports the calendar every half hour. In each day, two or more routine meetings (in a series, with no notes,
-recording, summary or actions) fold into one row (`shared/fixtures/meeting-fold.json`); the desktop never folds today's. The filter button beside the
-search has Mine, With actions, Not recorded and Series, and on the desktop the tracked topics and Track a topic.
+summary or actions) fold into one row (`shared/fixtures/meeting-fold.json`); the desktop never folds today's.
+
+**All meetings** has what was held, by month, with the newest two open and a line that opens one more. An event that is in
+both calendars stands once, and a calendar entry without people or a call only when something came out of it. The rules and
+their cases are the same on both apps (`meetings/find.rs`, `meetings/MeetingFind.kt`, `shared/fixtures/meeting-find.json`):
+
+- One search looks in the names, the people, what is written about a meeting and what was said in it. Each hit has one
+  line on why it was found, such as "Alan: The training is a week before." A hit from the transcript opens those lines,
+  with Open the meeting for the rest
+- One filter: All, With tasks to approve, Without a summary, This month, This year or Choose dates. It counts for what was
+  said too: the hub's search takes `from` and `to`
+- When nothing is found the page says where it looked, with Search all months and Clear
+
+**Decisions** has at most five lines, the first decision of the meetings that decided something last. A meeting that ended
+within 3 days without a summary stands there too, at most two, as "The summary is not ready yet" or "The summary could not
+be made" with Retry. All decisions has every one by month, with a search over the decision, the meeting and its people.
+A decision that a later one of the same series may have changed (the Library's rule) opens a page with the later one.
 
 A meeting's page has Join, my actions, those to review, the summary with its pinned text, the decisions, Prep before it
 starts, my notes with the 1:1, Standup and Decision templates (`notes-templates.json`), what others took on, the people and
 the transcript with a search. The summary's format comes from `summary-template.json`. Links in the transcript keep their
-text (`readable` in `assistant/src/meetings/transcripts.ts`). A meeting without a transcript is retried 8 times, or 2 when
+text (`readable` in `assistant/src/meetings/transcripts.ts`). A meeting without a transcript is retried 8 times, or 4 when
 the previous meeting of the same title had none.
 
 **Prep** has my open actions, decisions and open questions from the related meetings. Copy agenda copies all of it as a
 Markdown checklist without a model call.
 
-**Series** (2 or more past meetings with the same title): cadence, people, what is open across it and the occurrences.
+**Series** (2 or more past meetings with the same title): how often, when and with whom in one line, then three things still to
+do (my open tasks, then what others took on in the latest meeting), three decisions, All its meetings by month with a line
+on what each was about, and Open the next one. The whole series on a meeting opens it.
 **Person**: their commitments, open questions, decisions with Copy, and meetings. Questions stay
 listed until resolved; resolved keys are kept in `~/.mekk/questions-resolved.json` (newest 500).
 
@@ -363,9 +431,8 @@ and on the person's page, and count as raised once that meeting ends.
 
 - The list starts with Now and next (`groups.rs`): what runs and the next one today, with the people and Join from 10
   minutes before the start until the end. Then come Today, Tomorrow and each day of the next week. The days behind
-  show only for a search or a filter, newest first. A past row says what came out of it: "2 decisions · 1 action for you"
-- What a search or a filter finds stands in the same day groups, without Now and next, with all coming days and the days behind. A meeting
-  whose transcript has the words shows the line and opens at it
+  show only for a topic, newest first. A past row says what came out of it: "2 decisions · 1 action for you"
+- The magnifier opens All meetings. The ••• menu has All meetings, Decisions, Load, Week and the tracked topics
 - A meeting's title, time, Join, Copy and Calendar stay in view while the page scrolls. "3 people" has the names in its
   tooltip, and a click lists them to open a person's page
 - Before a meeting and while it runs the page starts with Prep, 7 rows until Show all, and Notes. After it come the
@@ -376,28 +443,22 @@ and on the person's page, and count as raised once that meeting ends.
 - Add an action, at the end of the page, opens a field that reads a due time from the text; Write notes is there when the
   notes do not show. Unticked `- [ ]` lines in saved notes get an Add actions button
 - A meeting opened at a decision or a transcript line scrolls to it and marks it for 2 seconds
-- A series' page says when the next meeting is, then has Still open, its decisions under the day of each meeting, and all
-  its meetings. A decision looks and opens as in Decisions, with "Maybe changed" on an older one
-- On a person's and a series' page each group shows 7 rows until Show all. Back from a meeting opened there returns to the
+- On a person's page each group shows 7 rows until Show all. Back from a meeting opened there returns to the
   same scroll place with the same groups open
 - A click on an action opens it on Tasks
-- An action's row menu has Edit (opens it on Tasks), Snooze, Not mine, Assign, New Linear issue, Copy as message and Delete
+- An action's row menu has Edit (opens it on Tasks), Move to tomorrow, Not mine, Assign, New Linear issue, Copy as message and Delete
 - On a meeting's page the row menu of a decision, an open question, or what someone took on has Make task and Raise with a
   person. A pinned text has Make task and Unpin
 - A meeting's row menu has Open, Open calendar, Open series and Copy as Markdown
 - Each change shows a line with Undo until another change or page replaces it
-- Beside List, the head has three more modes. **Decisions** has one group per meeting, newest first, under This week, Last
-  week and the months. The search covers the decision, the meeting's title and its people, and works together with a person
-  and a series; Escape clears all three. When a later decision of the same series passes the Library's Maybe changed rule,
-  the older one is muted and links to it; Hide changed in the series menu leaves those out. A click opens the meeting at the
-  decision. The icon copies what shows as Markdown, and a row's menu has Copy, Open meeting and Add to Library, which
-  proposes the decision on the page it or its meeting names, or on a new proposed page with the meeting's name
+- A row of a decision has Copy, Open meeting and Add to Library in its menu, which proposes the decision on the page it or
+  its meeting names, or on a new proposed page with the meeting's name
 - **Load** says how many hours of this week go to meetings, coming ones included, and how far that is from the average of the
   earlier weeks with meetings, over a bar for each of 8 weeks. Where the time goes has the series of the last 4 weeks with
   their hours, how often and how long they met, and the decisions and actions that came out, when there are any. A calendar entry
   without other people or a call, such as a flight, is no meeting here. It is sorted by hours or by Least
-  came out of it. Most time with is folded under it, and the foot says how many of the meetings were recorded
-- **Week** is a report of one week, Monday to Sunday: Done, Decided (by meeting, as in Decisions) and Still open. Still open
+  came out of it. Most time with is folded under it
+- **Week** is a report of one week, Monday to Sunday: Done, Decided (by meeting) and Still open. Still open
   has each task once with why: it waits on someone, slipped from a day of this week, comes from a meeting of this week, was
   moved 3 times or is over 30 days old. Sent mail without an answer is there too. `‹ ›` steps to earlier weeks, which have
   only what belongs to them. The icon copies the report as Markdown, and the row menu of what waits on someone has Copy a
@@ -407,19 +468,18 @@ and on the person's page, and count as raised once that meeting ends.
 - The person page starts with their Slack DM summary, Waiting on you, Unanswered mail and open tasks, and ends with the
   Library claims that name them (`person-inbox.json`)
 
-It has no Unassigned and Not mine lists, and a person's page has no pinned texts or Copy as Markdown.
+To review also has the actions nobody took. There is no Not mine list, and a person's page has no pinned texts or Copy as Markdown.
 
 **Phone**, in addition:
 
 - The list (`meetings/MeetingList.kt`) starts with a card: the meeting that is on or comes next, one line on who waits for
   what, Prepare (a chat that gets you ready) and Join. An all-day event and a focus block are never the card. Join shows
-  on the day of the meeting only. "Show 3 earlier today" opens what is over today. Then come the
+  on the day of the meeting only. "Show 3 earlier today" opens All meetings. Then come the
   meetings of the next 7 days by day with the time at the left, 7 rows until Show more
-- The header's filter icon opens Show: Coming up, Earlier, Decisions, Open questions and People you wait for. A chip names the picked
-  one, and a tap on it goes back to Coming up, where the app also starts. Earlier has the meetings that are over by day,
-  the newest first, 6 rows until Show more. A question swipes right for Resolve and a person for Copy nudge
-- A long press on a meeting has Notes and Open calendar. The magnifier opens the meetings' search, which has the chips,
-  and the header's + takes notes for a meeting without a time
+- The magnifier opens All meetings. The ••• menu has All meetings, Decisions, Open questions and People you wait for. A
+  chip names the picked one of the last two, and a tap on it goes back to Coming up, where the app also starts. A
+  question swipes right for Resolve and a person for Copy nudge
+- A long press on a meeting has Notes and Open calendar. The header's + takes notes for a meeting without a time
 - A meeting's page has its name as the title and opens with what fits its time (`meetings/MeetingPart.kt`). Before and
   during it: Join, what others wait for from you, what you wait for (`meetings/MeetingWaits.kt`), then your notes. After it:
   the summary, your actions and the decisions. A section without content does not show; after a meeting Write notes in the
@@ -427,15 +487,14 @@ It has no Unassigned and Not mine lists, and a person's page has no pinned texts
 - The page asks if you are on the room's microphone only from an hour before the start until the end, and only when the
   meeting or an earlier one of its series was recorded in a room. After it the question is in the More menu
 - An event without other people or a call link opens a short Event page
-- An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine; a long press
-  on the heading confirms or dismisses all of them. A long press on an action has Not mine, Assign, Snooze, Copy as message, New
+- An open action swipes right for Done and left for Later, one to confirm right for Add and left for Not mine, an unassigned one left for Not mine; a long press
+  on the heading confirms or dismisses all of them. A long press on an action has Not mine, Assign, Move, Copy as message, New
   Linear issue (opens Linear's form in the browser) and Delete with Undo; a tap opens its task
 - Show links, series and more on a meeting has what was decided and asked before it with related claims, the pinned texts, the links, Add an
   action, Series and people, Unassigned, Others took, Not mine, the Transcript and Ask about this meeting
   (`meeting-ask-text.json`). The More menu has Ask the agent, Open calendar, the copies (agenda, follow-up, Markdown), Pin
   from the summary, Summary format, reading the transcript again and Delete notes
-- The series page (`meetings/SeriesUi.kt`) has the series' name in the header with Open calendar, then Open next, what is
-  still open from all of it with the same rings and swipes, the meetings that were held and the notes template
+- After a meeting of a series The whole series is at the bottom of its page; before it that is in Series and people
 - The person page (`meetings/PersonUi.kt`) has their name in the header with Copy as Markdown. It starts with what waits
   for you, where the ring and a swipe right are Done, their Slack DM, unanswered mail and open tasks, and has the claims
   that name them. Groups show three rows, then Show N more
@@ -589,8 +648,8 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   claim, Retire or Restore, each with Undo. Contest is on the desktop only. There the first ones are icons on a page's
   claims, on hover and on the claim the arrow keys are at, and all are in the claim's menu (… or a right click), with Open for a
   source that has a link
-- **Memory** never expires by age: a memory over 90 days old stays in the list, with Confirm. It has Remember, which saves a live claim at once and replaces one it restates; a page has Propose, which saves
-  a proposal for Review
+- **Memory** never expires by age. A new memory is saved at once and replaces one it restates; a page has Propose, which
+  saves a proposal for Review
 - **Review** lists every proposal for a page with filter chips per source, and leaves a proposed memory to the Memory page; picked claims are approved, or rejected with a
   reason, in one step (`review-batch.json`)
 - **Review on the desktop**: one claim has the focus. A approves, R rejects, S skips, and the next one follows; after the
@@ -601,48 +660,62 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   from a chat idle for 5 minutes ([codex-wiki.md](../codex-wiki.md)). It does not propose a claim like a rejected one, from
   a source you mostly reject, or about one task, file or ticket
 
-The desktop shows what mentions a claim only on the claim the keys are at. The desktop page is `desktop/app/src/hub/wiki/`; its `desk.rs` holds the claim actions the Memory page uses too; it has no rename, Notes, or opening of a mentioned task or
+The desktop shows what mentions a claim only on the claim the keys are at. The desktop page is `desktop/app/src/hub/wiki/`; it has no rename, Notes, or opening of a mentioned task or
 meeting. The phone also has Notes, Rename, Copy as Markdown, Open chat on a claim a chat proposed, and swipes to approve
 and reject. In read-only mode it hides every write.
 
-### Memory (desktop)
+### Memory
 
-What every new chat is told, and the rules and memory files of each folder. The page has its own list in the side column
-(`nav.rs`): Overview, Work chats, Personal chats and the folders.
+What every new chat is told. The page asks about one memory at a time, and All memories lists the rest. Both apps show the
+same question in the same words (`shared/fixtures/memory-ask.json`, `memory-from.json`; `hub/memory/ask.rs`,
+`codex/memory/MemoryAsk.kt`).
 
-- **Overview** has what needs your OK, then "Still true?" (over 90 days old and not used lately), then how many memories
-  reach new chats (`preferences-left.json`). Its search covers memories, folders and files, retired ones too
-- **Work chats and Personal chats** list their memories, pinned first, then newest (`memory-groups.json`), or the retired
-  ones. The title and search stay while the list scrolls
-- **A row** says where the memory came from, when, and its chat as a link when the chat has a name. A suggestion has Approve
-  and Reject, and Replace when it is like a memory you have; a memory saved from your words has Undo for 14 days, an old one
-  Retire and Confirm. These, Edit, Pin and Retire show on the row under the pointer or with the keys. All have Undo. What replaces a pinned memory is pinned too
-- **By keyboard** ↑ and ↓ go through all rows, also those out of view. On a suggestion A approves and R rejects, the next
-  one follows, and ⌘Z goes back to it
-- **Add memory** saves a memory at once in the profile shown, in place of one it restates
-- **A folder** opens with its rules, the global instructions and its memory files, with the marks Conflicts, In wiki
-  and Stale (`memory-marks.json`). The folder's own rule file has Edit, a memory file Edit and Forget, both with Undo.
-  The files are read when the folder opens and after an edit. A file an agent changed meanwhile is not written over
-- A search hit on a memory opens it here
+- **What it asks**, the first of these that there is:
+  1. A suggestion, newest first: "May every new chat remember this?" with Approve, Edit and Reject. It says which chat it
+     came from and your words there, and what it takes the place of
+  2. Two memories that disagree: the same words with other numbers, or a "never" in one of them. Each has Keep this one;
+     below them are Write it again, which saves one memory in place of both, and Keep both, which does not ask again
+  3. "Is this still true?" with the reason, Still true, Edit and Retire. It asks when a chat found something newer, or
+     when a memory over 90 days old was in no new chat for 30 days while others were. It asks about one a day at most, and
+     not again for 90 days after an answer
+- **Nothing to ask**: a search over All memories. Before the first memory, a field to write one
+- **+** saves a memory at once, in place of one it restates
+- **All memories** has one search and a filter: All, Work, Personal, Waiting for you, Folders and Retired. A row is the
+  memory alone, pinned ones first, then the newest (`memory-groups.json`), 20 rows and then Show more. A row says Work or
+  Personal only when both have a memory with the same words. A search under All covers everything, files too, and one
+  that finds nothing offers Clear search
+- **One memory** has its own page, from a row, a search hit, a `wiki:memory` link or an answer in a chat
+  ([chats.md](chats.md#memory)): the words, where they came from and which chats are told them (up to 6000 characters fit,
+  `memory-page.json`). The ••• menu has Pin, Open the chat it came from and Copy
+- **Edit** puts the words in a field on that page, over the sentence they came from. After Save the page says "You changed
+  it" with the words before (`before` in the `doubt` column), and a contested memory is contested no more
+- Save, Retire and Restore lead back to the list with one line and Undo. A restored memory counts as new
+- **A folder** has a line for its rules and one for each memory file (`memory-files.json`); a file opens with its text and
+  Edit. Forget, for a memory file, is in the ••• menu. Both have Undo, and the files need the Mac. A file's page says when
+  it is like a memory you rejected, repeats one or is old (`memory-marks.json`)
+- **Without an answer from Mordin's Mac** the page shows its copy, how old it is and Retry, and has no answers. Save
+  asks the Mac first, and words that could not be saved stay in the field with Retry, also after the app was ended
+- Every answer has Undo, which brings the question back. The next question's buttons rest for half a second
 
-The page is `desktop/app/src/hub/memory/`. The line a chat shows about what it learned is in
-[chats.md](chats.md#memory).
+#### Memory on the desktop
+
+`desktop/app/src/hub/memory/`. The page stands alone, with no list in the side column.
+
+- **By keyboard** A approves and R rejects the suggestion, and ⌘Z goes back to it. ⌘F or / opens the list, where ↑ and ↓ go
+  through all rows, also those out of view
+- In the list Enter opens the row, and ↓ on the last one shows more. A on a suggestion that replaces a memory opens its
+  page, which shows the old words
+- A folder's files are read when it opens and after an edit. A file an agent changed meanwhile is not written over
 
 #### Memory page on the phone
 
-More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memory open it, at that memory.
+More > Memory (`codex/memory/`). The same pages as on the desktop, with the answers at the bottom.
 
-- **To approve**: one row, "2 memories to approve", opens them in [Go through](#home) with Approve and Reject, and Edit in
-  the header. A memory says there what it would replace, and "From Fix the login bug" opens that chat
-- **Groups**, hidden when empty (`memoryGroups`): Remembered (pinned first, then newest, seven and then "Show N more"),
-  Still true? (over 90 days old; a swipe right is Confirm, left Retire), Projects and a folded Retired (a swipe right is
-  Restore). One search covers the claims and the files, and the header's + is Remember
-- **Row**: the text and one muted line: pinned or contested, when, and where it came from. A tap opens the memory's own
-  page with its whole text, the chat as a link and whether new chats get it (up to 6000 characters do,
-  `preferences-left.json`). The page and a long press have Copy, Edit, Pin, Resolve, Retire and Open chat, each change with
-  Undo. Undo on a rule saved from a chat rejects it with the reason "Undone", so it is not learned again
-- **Projects**: the folders with rule or memory files. A folder opens its files, with Edit, Forget and Add a rule
-- **Offline**: claims show and change from the phone's copy; the files need the Mac
+- The list starts with the side the app shows. Back leaves a field without saving; there is no Cancel
+- While the Mac does not answer the page says so itself, with Retry, and the Offline line at the top stays away
+- A folder in the Memory sheet of a chat also has Add a rule
+
+The card a chat shows about what it learned is in [chats.md](chats.md#memory).
 
 ### Routines
 

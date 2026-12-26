@@ -11,6 +11,7 @@ import {
   type Capabilities,
   type Effort,
   type Provider,
+  type ToldAt,
 } from '../../../../shared/protocol.js';
 import { passingFailure } from '../passing.js';
 import type { AgentDriver, AgentHost, BackPoint, DriverFactory, History } from '../types.js';
@@ -24,7 +25,7 @@ import { Messages } from './stream/messages.js';
 import { SystemMessages } from './stream/systemMessages.js';
 import { claudeInstructionFiles } from './memory.js';
 import { agentOptions, userMessage } from './options.js';
-import { preferencesText } from '../tools/wiki.js';
+import { Told } from '../told.js';
 import { mcpFrom } from './mcp/mcp.js';
 import { loadOpenRouter, openRouterModels, openRouterValue } from './openrouter.js';
 import { McpControl } from './mcp/mcpControl.js';
@@ -112,6 +113,7 @@ export class ClaudeDriver implements AgentDriver {
   private readonly openrouter: boolean;
   readonly unattended: boolean;
   dirs: string[];
+  private memories: Told;
   lean = false;
   // An interrupt was sent during this turn (Stop, Send now, a steer).
   private interrupting = false;
@@ -129,6 +131,11 @@ export class ClaudeDriver implements AgentDriver {
     this.openrouter = o.openrouter ?? false;
     this.unattended = o.unattended ?? false;
     this.dirs = addedDirs(o.resume);
+    this.memories = new Told(
+      () => this.cwd,
+      o.resume,
+      (told) => this.tell(told),
+    );
     this.live = new StreamText(host);
     this.toolHooks = new ToolHooks(host);
     this.tasks = new TaskTracker(host);
@@ -147,6 +154,15 @@ export class ClaudeDriver implements AgentDriver {
       restart: () => this.restart(),
       history: (...args) => this.history(...args),
     });
+  }
+
+  private tell(told: ToldAt[]) {
+    this.host.setSession({ told });
+    this.memories.save(this.state.session.sessionId);
+  }
+
+  get told() {
+    return this.memories.log;
   }
 
   // On OpenRouter the models, effort and the Opus advisor are not Anthropic's, so they are left out.
@@ -273,14 +289,21 @@ export class ClaudeDriver implements AgentDriver {
     return { events, context, cache };
   }
 
-  start() {
-    if (this.q || this.closed) return;
+  // The OpenRouter settings, or null for a chat on the subscription.
+  private payer() {
     if (!this.openrouter) {
       assertSubscriptionEnv();
       assertSubscriptionAccount(this.account);
+      return null;
     }
-    const openrouter = this.openrouter ? loadOpenRouter() : null;
-    if (this.openrouter && !openrouter) throw new Error('The OpenRouter key was removed in Settings');
+    const openrouter = loadOpenRouter();
+    if (!openrouter) throw new Error('The OpenRouter key was removed in Settings');
+    return openrouter;
+  }
+
+  start() {
+    if (this.q || this.closed) return;
+    const openrouter = this.payer();
     const unattended = this.unattended ? claudeRules(this.cwd, unattendedLimits(loadSettings().unattended)) : undefined;
     const options = agentOptions({
       cwd: this.cwd,
@@ -299,6 +322,7 @@ export class ClaudeDriver implements AgentDriver {
       onSubagentStart: async (input) => this.toolHooks.onSubagentStart(input),
       beforeTool: async (input) => (unattended ? this.toolHooks.beforeTool(input, unattended) : {}),
       afterTool: async (input) => this.toolHooks.afterTool(input),
+      onPrompt: async (input) => this.toolHooks.onPrompt(input, this.memories),
       onStop: (input) => this.toolHooks.onStop(input),
       mcp: this.mcp.added,
       effort: (!openrouter && this.state.session.effort) || undefined,
@@ -307,7 +331,7 @@ export class ClaudeDriver implements AgentDriver {
       configDir: configDir(this.account),
       openrouter,
       unattended,
-      preferences: preferencesText(this.cwd),
+      preferences: this.lean && !openrouter ? this.memories.none() : this.memories.start(),
       lean: this.lean,
       task: this.host.task?.kind,
     });
@@ -613,6 +637,7 @@ export class ClaudeDriver implements AgentDriver {
     const newId = this.watcher.active && msg.session_id !== this.state.session.sessionId;
     if (this.dirs.length && msg.session_id !== this.state.session.sessionId)
       void saveAddedDirs(msg.session_id, this.dirs);
+    this.memories.save(msg.session_id);
     const or = this.openrouter ? loadOpenRouter() : null;
     host.setSession({
       sessionId: msg.session_id,

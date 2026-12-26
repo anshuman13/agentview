@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
@@ -82,6 +85,8 @@ internal class ChatTalk(
 internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boolean) {
     val (live, session, panels) = Triple(talk.live, talk.session, talk.panels)
     val pending by hub.store.state.select { it.pending }
+    // One you just answered shows a line with Undo, and the box is there again.
+    val asks = pending.any { hub.answers.of(it.id) == null }
     // It keeps its place while the transcript shows.
     val tasksList = rememberLazyListState()
     val tasks = talk.build?.run?.takeIf { talk.build.view == BuildView.Tasks }
@@ -96,7 +101,7 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
         ) { if (tasks == null) Messages(hub, talk) else OldTasks(hub, talk, tasks, tasksList) }
     }
     if (tasks == null) ChatAsks(hub, talk, stops = talk.running)
-    OverBox(hub, talk, asks = pending.isNotEmpty(), withChats)
+    OverBox(hub, talk, asks, withChats)
     val archivedId = session?.takeIf { it.archived != null }?.let { live.sessionId ?: it.sessionId }
     if (archivedId != null) {
         RestoreFoot(hub, live.id, archivedId)
@@ -104,9 +109,25 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
         EmptyState("Folder missing: this chat is read-only")
     } else {
         // In the tasks the request is answered in their list, and the box stays.
-        val over = tasks == null && pending.isNotEmpty()
-        Composer(hub, live.id, live.sessionId, session, talk.running, over, panels)
+        val over = tasks == null && asks
+        Box(if (rememberLoads(hub, talk.view)) Modifier.unseen() else Modifier) {
+            Composer(hub, live.id, live.sessionId, session, talk.running, over, panels)
+        }
     }
+}
+
+// The chat has nothing to show yet. Without the Mac that can last, so the box stays and takes your words.
+@Composable
+private fun rememberLoads(hub: Hub, view: ChatView): Boolean {
+    val settled by hub.store.state.select { it.settled }
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    return connected && !settled && view.rows.isEmpty()
+}
+
+// Takes no room and is not drawn, but keeps an upload or a dictation that goes on in it.
+private fun Modifier.unseen() = layout { box, limits ->
+    box.measure(limits)
+    layout(0, 0) {}
 }
 
 // Between the messages and the box: what stands still, what runs and what waits to be sent.

@@ -5,11 +5,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.DeepLink
-import no.pradhan.agentview.nativeapp.app.SharedItem
+import no.pradhan.agentview.nativeapp.app.share.SharedItem
 import no.pradhan.agentview.nativeapp.app.shareTask
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.voice.voiceAnswer
@@ -21,8 +19,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.codex.meetings.encodeResolved
 import no.pradhan.agentview.nativeapp.codex.meetings.questionKey
 import no.pradhan.agentview.nativeapp.codex.meetings.withResolved
-import no.pradhan.agentview.nativeapp.codex.wiki.memoryClaim
-import no.pradhan.agentview.nativeapp.codex.wiki.restatedClaim
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.newSessionCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -68,21 +64,24 @@ fun Hub.askCodex(question: String, profile: String): Boolean {
         return false
     }
     if (asking) return false
-    asking = true
-    notify("Opening a new Ask chat")
     viewModelScope.launch {
-        try {
-            val id = sendCodex(question, profile)?.first
-            if (id == null) {
-                notify("The Ask chat did not open, the question was not sent")
-            } else {
-                link.value = DeepLink(chat = id)
-            }
-        } finally {
-            asking = false
-        }
+        if (!openAsk(question, profile)) notify("The Ask chat did not open, the question was not sent")
     }
     return true
+}
+
+// False when the chat did not open, so nothing was sent.
+internal suspend fun Hub.openAsk(question: String, profile: String): Boolean {
+    if (asking) return false
+    asking = true
+    notify("Opening a new Ask chat")
+    try {
+        val id = sendCodex(question, profile)?.first
+        if (id != null) link.value = DeepLink(chat = id)
+        return id != null
+    } finally {
+        asking = false
+    }
 }
 
 // The finished answer to a question put to a new Ask chat, or a failure that says why there is none.
@@ -130,44 +129,3 @@ fun Hub.shareToTask(item: SharedItem, profile: String): Boolean {
     val text = if (t.body.isNotEmpty()) "${t.title}\n${t.body}" else t.title
     return codex.capture(text, "open", profile, null, extra) != null
 }
-
-class RememberedClaim(val replaced: Boolean, val undo: () -> Unit)
-
-// Adds a live Memory claim, superseding the Memory claim it restates.
-private fun Hub.saveMemoryClaim(fact: Row?): RememberedClaim? {
-    if (fact == null) return null
-    val old = restatedClaim(fact.str("text") ?: "", codex.state.value.facts, fact.profile)
-    if (!codex.add(fact)) return null
-    if (old != null) {
-        codex.update(fact, mapOf("replaces" to old.id))
-        codex.update(old, mapOf("superseded_by" to fact.id))
-    }
-    return RememberedClaim(old != null) {
-        codex.update(fact, mapOf("deleted" to true))
-        if (old != null) codex.update(old, mapOf("superseded_by" to null))
-    }
-}
-
-fun Hub.rememberInMemory(text: String, profile: String) = savedToMemory(
-    saveMemoryClaim(memoryClaim(text, profile, System.currentTimeMillis()))
-)
-
-private fun Hub.savedToMemory(claim: RememberedClaim?) {
-    if (claim == null) return
-    undoable.tryEmit(
-        Undoable(if (claim.replaced) "Saved to Memory, replacing a similar claim" else "Saved to Memory", claim.undo)
-    )
-}
-
-// The hub's /parse reply.
-@Serializable class ParsedTask(val title: String, val details: String? = null, val at: Long? = null)
-
-suspend fun Hub.parseTask(text: String, profile: String): ParsedTask =
-    protocolJson.decodeFromString(
-        api.parseTask(
-            buildJsonObject {
-                put("profile", profile)
-                put("text", text)
-            }.toString()
-        )
-    )

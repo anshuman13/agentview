@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.overview
 
+import no.pradhan.agentview.nativeapp.codex.HOUR_MS
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
@@ -11,7 +12,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.now
 import no.pradhan.agentview.nativeapp.codex.setup.SetupAction
 import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.sessions.ChatState
 import no.pradhan.agentview.nativeapp.sessions.needsYouCases
 import org.junit.Assert.assertEquals
@@ -30,8 +30,8 @@ class HomeListsTest {
 
     @Test fun waitingChatsThenDraftedAsksThenAsksThenTasksToConfirm() {
         val items = listOf(
-            item("confirm-new", "a", "status" to "suggested"),
-            item("confirm-old", "b", "status" to "suggested", made = now - 5),
+            item("confirm-new", "a", "status" to "suggested", made = now - 2 * HOUR_MS),
+            item("confirm-old", "b", "status" to "suggested", made = now - 3 * HOUR_MS),
             ask("ask-old", "c", ada, 9),
             ask("ask-new", "d", ada, 1),
             ask("drafted-old", "e", ada, 30, "draft" to "Yes"),
@@ -81,19 +81,6 @@ class HomeListsTest {
     @Test fun aMeetingSaysHowLongItIsOnOrUntilItStarts() {
         assertEquals("Now, until 16:30", soonLine(meeting("live", "a", at("15:30"), at("16:30")), now))
         assertEquals("In 15 min, until 17:00", soonLine(meeting("next", "b", at("16:20"), at("17:00")), now))
-    }
-
-    @Test fun aRowSaysOneThing() {
-        val none = { _: String -> null }
-        val chat = LiveChat("c", pending = 1)
-        assertEquals("Run the tests?", needLine(Need.Chat(chat.copy(ask = "\nRun the tests?\nbun test")), none))
-        assertEquals("Out of budget", needLine(Need.Chat(chat.copy(run = LiveRun("r", why = "Out of budget"))), none))
-        assertEquals("Needs you", needLine(Need.Chat(chat), none))
-        assertEquals("Ada · reply is drafted", needLine(needOf(HomeFixture.rollout), none))
-        assertEquals("Barbara", needLine(needOf(HomeFixture.room), none))
-        assertEquals("To confirm", needLine(needOf(HomeFixture.badges), none))
-        assertEquals("2 of 4 steps done", stepsLine(HomeFixture.plan))
-        assertNull(stepsLine(HomeFixture.room))
     }
 
     @Test fun oneLineNamesWhatIsBroken() {

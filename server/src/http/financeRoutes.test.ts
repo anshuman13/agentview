@@ -84,10 +84,10 @@ beforeEach(() => fs.rmSync(dir(), { recursive: true, force: true }));
 describe('finance routes', () => {
   it('uploads a statement once and refuses anything else', async () => {
     expect((await call('POST', '/api/finance/upload?name=U1234567.csv', FULL)).json.message).toBe(
-      'Added 9 transactions, 1 holding (0 already there)',
+      'Added 9 transactions, 1 holding (0 already there). Your total did not change: no NOK rate for USD on 2025-12-31',
     );
     expect((await call('POST', '/api/finance/upload?name=U1234567.csv', FULL)).json.message).toBe(
-      'Added 0 transactions, 1 holding (9 already there)',
+      'Added 0 transactions, 1 holding (9 already there). Your total did not change: no NOK rate for USD on 2025-12-31',
     );
     expect(await call('POST', '/api/finance/upload?name=bank.csv', 'date,amount\n2025-01-01,5')).toEqual({
       code: 400,

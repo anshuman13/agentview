@@ -5,8 +5,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.share.sendShared
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.composer.Reply
+import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
+import no.pradhan.agentview.nativeapp.chat.composer.decidedLine
 import no.pradhan.agentview.nativeapp.chat.lastModelKey
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey
@@ -114,7 +117,10 @@ fun Hub.command(body: String) = post(body, store.wanted)
 
 fun Hub.quietCommand(body: String) { if (!readOnly) post(body, store.wanted) }
 
-fun Hub.closeChat(id: String) = post(closeCmd(id), id)
+fun Hub.closeChat(id: String) {
+    if (!readOnly) answers.drop(id)
+    post(closeCmd(id), id)
+}
 
 fun Hub.retryTurn(chat: String) = post(retryCmd(), chat)
 
@@ -130,8 +136,8 @@ fun Hub.submit(text: String, steer: Boolean, saved: String = text, voice: Boolea
         s.session?.running ?: s.live.firstOrNull { it.id == chat }?.running
     } == true
     val id = UUID.randomUUID().toString()
-    if (!readOnly && (!_connected.value || outbox.items.value.isNotEmpty())) {
-        if (!outbox.add(Queued(id, chat, t, steer, System.currentTimeMillis(), voice))) {
+    if (!readOnly && (!_connected.value || outbox.waits(origin.value))) {
+        if (!outbox.add(Queued(id, chat, t, steer, System.currentTimeMillis(), voice, origin.value))) {
             notify("Too many unsent messages")
             onLost()
         } else if (_connected.value) flushOutbox()
@@ -153,9 +159,12 @@ internal suspend fun Hub.sendQueued(q: Queued): SendFailure? {
     val running = store.state.value.let { s ->
         (if (s.shownId == q.chat) s.session?.running else null) ?: s.live.firstOrNull { it.id == q.chat }?.running
     } == true
+    answers.sendNow(q.chat)
+    if (q.shared) return sendShared(q, running)
     val stops = running && q.steer
     val err = trySend(if (stops) steerCmd(q.text, q.id) else promptCmd(q.text, running, q.id, q.voice), q.chat)
-    if (err == null) {
+    // Another Mac can be in use by now, and its chats are not this one's.
+    if (err == null && q.mac == origin.value) {
         // Its row leaves the outbox now, and the server's event may still be on its way.
         store.send(q.chat, drawnPrompt(q.id, q.text, running, stops, q.voice))
         store.sent(q.id)
@@ -175,77 +184,86 @@ internal fun drawnPrompt(id: String, text: String, running: Boolean, stops: Bool
     voice = voice
 )
 
-fun Hub.interrupt() = post(interruptCmd(), store.wanted)
+fun Hub.interrupt() {
+    if (!readOnly) answers.drop(store.wanted)
+    post(interruptCmd(), store.wanted)
+}
 
 fun Hub.runControl(run: ChatRun, op: String) {
     post(runCmd(run.id, op), store.wanted)
     if (op == "stop" && !readOnly) undoable.tryEmit(Undoable(stoppedText(run), null))
 }
 
-// Its box no longer asks why, and after the last answer it names the next chat that waits.
-private fun Hub.answering(chat: String) {
-    denied.update { it - chat }
-    if (chat == store.wanted) answered.value = chat
-}
-
-fun Hub.answer(
-    id: String,
-    answers: Map<String, String>,
-    chat: String? = null,
-    done: ((Boolean) -> Unit)? = null
-) {
-    val to = chat ?: store.wanted
-    answering(to)
-    post(answerCmd(id, answers), to, done = done)
-}
+fun Hub.answer(id: String, replies: Map<String, String>, chat: String? = null, does: HeldDoes = HeldDoes()) =
+    holdAnswer(id, chat ?: store.wanted, answeredLine(replies.values), answerCmd(id, replies), does = does)
 
 // The answers of a question card, which says itself why they were not sent. They are kept until they have arrived.
-internal fun Hub.sendReplies(q: Pending.Question, replies: List<Reply>, chat: String?, done: (String?) -> Unit) {
-    val to = chat ?: store.wanted
-    if (readOnly) {
-        notify(READ_ONLY_SENT)
-        done(null)
-        return
-    }
-    answering(to)
+internal fun Hub.sendReplies(q: Pending.Question, replies: List<Reply>, chat: String?) {
     val answers = q.questions.zip(replies) { ask, reply -> ask.question to reply.text(ask) }.toMap()
-    viewModelScope.launch {
-        val why = send(answerCmd(q.id, answers), to)
-        if (why == null) keptReplies.forget(q)
-        done(why)
-    }
+    answer(q.id, answers, chat, HeldDoes(quiet = true) { keptReplies.forget(q) })
 }
 
 fun Hub.permission(
-    id: String,
+    p: Pending.Permission,
     allow: Boolean,
     always: Boolean = false,
     chat: String? = null,
     note: String = "",
     read: Boolean = false,
     changes: Boolean? = null,
-    done: ((Boolean) -> Unit)? = null
-) {
-    val to = chat ?: store.wanted
-    answering(to)
-    post(permissionCmd(id, allow, always, note, read, changes), to, done = done)
-}
+    does: HeldDoes = HeldDoes()
+) = holdAnswer(
+    p.id,
+    chat ?: store.wanted,
+    decidedLine(p.toolName, p.title, allow, always),
+    permissionCmd(p.id, allow, always, note, read, changes),
+    does = does
+)
+
+// Allows it and changes the chat's mode with it.
+fun Hub.allowInMode(p: Pending.Permission, mode: String) = holdAnswer(
+    p.id,
+    store.wanted,
+    decidedLine(p.toolName, p.title, true),
+    setModeCmd(mode),
+    permissionCmd(p.id, true, read = p.readFirst)
+)
 
 // Puts a request off. What was filled in stays, and the card goes when the server has it.
 internal fun Hub.later(id: String, until: Long, chat: String?) =
     post(laterCmd(id, until), chat ?: store.wanted) { ok -> if (ok) store.answerNow(null) }
 
-// Denies at once; the chat's box then asks why, unless the note says it or it was not sent.
-fun Hub.deny(id: String, chat: String? = null, note: String = "", done: (Boolean) -> Unit = {}) {
-    val to = chat ?: store.wanted
-    permission(id, false, chat = to, note = note) { ok ->
-        if (!ok) denied.update { it - to }
-        done(ok)
-    }
+// The chat's box then asks why, unless the note says it.
+fun Hub.deny(p: Pending.Permission, chat: String? = null, note: String = "", sent: () -> Unit = {}) =
+    denyHeld(p.id, chat ?: store.wanted, decidedLine(p.toolName, p.title, false), note, sent)
+
+internal fun Hub.denyHeld(id: String, chat: String, line: String, note: String = "", sent: () -> Unit = {}) {
+    if (answers.of(id) != null) return
+    val back = { denied.update { it - chat } }
+    holdAnswer(id, chat, line, permissionCmd(id, false, note = note), does = HeldDoes(back = back, sent = sent))
     if (readOnly || note.isNotBlank()) return
-    val open = store.state.value.let { s -> if (s.shownId == to) s.pending.map { it.id } else emptyList() }
-    denied.update { it + (to to open.toSet()) }
+    val open = store.state.value.let { s -> if (s.shownId == chat) s.pending.map { it.id } else emptyList() }
+    denied.update { it + (chat to open.toSet()) }
 }
+
+// The commands of one answer go out once its Undo is over. Its box no longer asks why, and after the last answer it
+// names the next chat that waits.
+internal fun Hub.holdAnswer(
+    id: String,
+    chat: String,
+    line: String,
+    vararg cmds: String,
+    does: HeldDoes = HeldDoes()
+) {
+    if (readOnly) return notify(READ_ONLY_SENT)
+    if (answers.of(id) != null) return
+    denied.update { it - chat }
+    if (chat == store.wanted) answered.value = chat
+    val send = holdOn(origin.value, client) { api -> for (c in cmds) api.post(cmdRoute, c, chat) }
+    answers.hold(id, chat, line, send, does)
+}
+
+private val Hub.cmdRoute get() = "/api/cmd?cid=$cid&client=phone"
 
 fun Hub.allowBlocked(id: String) = post(allowBlockedCmd(id), store.wanted)
 
@@ -300,7 +318,7 @@ fun Hub.setDirs(dirs: List<String>) = post(setDirsCmd(dirs), store.wanted)
 internal suspend fun Hub.send(body: String, chat: String): String? = trySend(body, chat)?.text
 
 internal suspend fun Hub.trySend(body: String, chat: String): SendFailure? = try {
-    api.post("/api/cmd?cid=$cid&client=phone", body, chat)
+    api.post(cmdRoute, body, chat)
     null
 } catch (e: Exception) {
     sendFailure(e)
@@ -313,6 +331,7 @@ internal fun Hub.post(body: String, chat: String, viewing: Boolean = false, done
         return
     }
     viewModelScope.launch {
+        if (!viewing) answers.sendNow(chat)
         val err = send(body, chat)
         if (err != null) notify(err)
         done?.invoke(err == null)

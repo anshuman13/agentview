@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.workspace
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +43,9 @@ import no.pradhan.agentview.nativeapp.app.hub.searchFiles
 import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.app.text
+import no.pradhan.agentview.nativeapp.chat.composer.unsentWait
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatImage
+import no.pradhan.agentview.nativeapp.chat.work.unsentOn
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
@@ -364,36 +367,52 @@ private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
     var shown by remember(path) { mutableStateOf<SpecTask?>(null) }
     val left = tasks.filter { !it.done }
     val few = shownRows(left.size, all)
+    // An open build of this spec has comments that are not sent.
+    val waits by hub.store.state.select(path) { unsentWait(unsentOn(it.runs, path)) }
     GroupHeading("Tasks · ${specProgress(tasks)}")
     left.take(few).forEach { t ->
         ItemRow(t.text, { shown = t }, RowLead.Ring(if (t.doing) RingState.Working else RingState.Task))
     }
     if (few < left.size) MoreRow("Show ${left.size - few} more", { all = true })
-    if (left.isNotEmpty() && !hub.readOnly) {
-        Button("Build all", {
-            hub.track("action:buildAll")
-            hub.askChat("/build $path")
-        }, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
-    }
+    if (left.isNotEmpty() && !hub.readOnly) BuildAllTasks(hub, path, waits)
     shown?.let { t ->
         val start = {
             hub.track("action:startTask")
             hub.askChat(startTaskPrompt(t, path))
         }
-        TaskSheet(t, { shown = null }, start.takeIf { !t.doing && !hub.readOnly })
+        TaskSheet(t, { shown = null }, start.takeIf { !t.doing && !hub.readOnly }, waits)
+    }
+}
+
+// waits: why no task can be started now.
+@Composable
+private fun BuildAllTasks(hub: Hub, path: String, waits: String?) {
+    Column(
+        Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
+        waits?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
+        Button("Build all", {
+            hub.track("action:buildAll")
+            hub.askChat("/build $path")
+        }, enabled = waits == null)
     }
 }
 
 @Composable
-private fun TaskSheet(t: SpecTask, onDismiss: () -> Unit, onStart: (() -> Unit)?) =
+private fun TaskSheet(t: SpecTask, onDismiss: () -> Unit, onStart: (() -> Unit)?, waits: String?) =
     Sheet(onDismiss, if (t.doing) "Task in progress" else "Task", padded = false, full = false) {
         Text(t.text, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
         if (onStart != null) {
+            if (waits != null) {
+                val pad = Modifier.padding(horizontal = Tokens.listPad).padding(top = Tokens.sp8)
+                Text(waits, pad, style = Type.footnote, color = av.fgMuted)
+            }
             ButtonRow(Modifier.padding(top = Tokens.sp8)) {
                 Button("Start", {
                     onDismiss()
                     onStart()
-                }, Modifier.weight(1f), variant = ButtonVariant.Filled, fill = true)
+                }, Modifier.weight(1f), variant = ButtonVariant.Filled, enabled = waits == null, fill = true)
             }
         }
     }

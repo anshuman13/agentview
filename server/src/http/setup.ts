@@ -96,6 +96,9 @@ function scanFault(h: ScanHealth, paused: string[]) {
   return (h.stalled ?? 0) > ok && !held ? 'has stopped' : null;
 }
 
+// What the calendar connector or its provider says when the account has to be connected again.
+const SIGNED_OUT = /\b(sign(ed)?[ -]?(in|out)|log(ged)?[ -]?(in|out)|expired|unauthori[sz]ed|authenticat\w*|401)\b/i;
+
 function scanRow(h: ScanHealth, paused: string[]): SetupRow[] {
   const fault = scanFault(h, paused);
   if (!fault) return [];
@@ -109,6 +112,10 @@ function scanRow(h: ScanHealth, paused: string[]): SetupRow[] {
     ];
   }
   const value = h.scan === 'calendar:personal' ? PROFILE_ACCOUNT.personal : PROFILE_ACCOUNT.work;
+  if (fault === 'failed' && SIGNED_OUT.test(h.error ?? '')) {
+    const action: SetupAction = { label: 'Sign in', kind: 'connectors', value };
+    return [{ id, state: 'expired', text: `${name} needs you to sign in`, action }];
+  }
   const action: SetupAction = { label: 'Reconnect', kind: 'connectors', value };
   return [{ id, state: 'failing', text: `${name} does not sync${why}`, action }];
 }

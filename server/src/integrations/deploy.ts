@@ -7,13 +7,17 @@ import { inside } from '../../../shared/util.js';
 import { deployUrl } from '../settings.js';
 import { workspaceDirs } from '../workspace/files.js';
 import { execText } from '../execText.js';
+import { allowed, compare, isProduction, readVersion } from './deployVersion.js';
 
+// A version that was taken back is only known by the deploys around it, so more are read than the apps get.
+const [READ, SHOWN] = [50, 10];
 const FINAL = ['success', 'failure', 'error', 'inactive'];
 
 type App = { project: string; dir: string; envs: { name: string; defaultBranchOnly: boolean }[] };
 type Node = {
   databaseId: number;
   commitOid: string;
+  commit: { messageHeadline: string } | null;
   ref: { name: string } | null;
   createdAt: string;
   creator: { login: string } | null;
@@ -90,6 +94,22 @@ const record = (n: Node, repo: string, project: string): DeployRecord => ({
   url: n.latestStatus?.logUrl || deploymentUrl(repo, project, n.databaseId),
 });
 
+// The version to put back, and the later ones that were taken back once, by when they went out. `ran` is what succeeded,
+// newest first, from the version that runs now. Going back to a version takes back all that went out after it.
+function earlier(ran: DeployRecord[]) {
+  const line: DeployRecord[] = [];
+  const taken = new Map<string, DeployRecord>();
+  for (const d of [...ran].reverse()) {
+    const at = line.findIndex((v) => v.sha === d.sha);
+    taken.delete(d.sha);
+    if (at < 0) line.push(d);
+    else for (const v of line.splice(at + 1)) taken.set(v.sha, v);
+  }
+  const to = line.at(-2) ?? null;
+  const skipped = to ? [...taken.values()].filter((v) => ran.indexOf(v) < ran.indexOf(to)) : [];
+  return { rollbackTo: to, skipped: skipped.map((v) => v.at) };
+}
+
 export function summarize(
   name: string,
   project: string,
@@ -98,52 +118,55 @@ export function summarize(
 ): DeployEnv {
   const i = history.findIndex((d) => d.state === 'success');
   const deployed = history[i] ?? null;
-  const rollbackTo = deployed
-    ? (history.slice(i + 1).find((d) => d.sha !== deployed.sha && ['success', 'inactive'].includes(d.state)) ?? null)
-    : null;
+  const ran = deployed ? history.slice(i).filter((d) => ['success', 'inactive'].includes(d.state)) : [];
+  const label = name.replace(`${project}/`, '');
   return {
     name,
-    label: name.replace(`${project}/`, ''),
+    label,
+    production: isProduction(label),
     defaultBranchOnly,
     deployed,
     latest: history[0] ?? null,
-    rollbackTo,
-    history,
+    ...earlier(ran),
+    history: history.slice(0, SHOWN),
+    behind: null,
+    changes: [],
   };
 }
 
 async function history(cwd: string, repo: string, envs: string[]) {
   const [owner, name] = repo.split('/');
   const fields =
-    'databaseId commitOid ref { name } createdAt creator { login } latestStatus { state description logUrl }';
+    'databaseId commitOid commit { messageHeadline } ref { name } createdAt creator { login } latestStatus { state description logUrl }';
   const parts = envs.map(
     (e, i) =>
-      `e${i}: deployments(environments: [${JSON.stringify(e)}], first: 10, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${fields} } }`,
+      `e${i}: deployments(environments: [${JSON.stringify(e)}], first: ${READ}, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${fields} } }`,
   );
-  const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${parts.join(' ')} } }`;
+  const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { defaultBranchRef { name target { oid } } ${parts.join(' ')} } }`;
   const out = JSON.parse(
     await run('gh', ['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`], cwd),
   );
-  return envs.map((_, i) => out.data.repository[`e${i}`].nodes as Node[]);
+  const main = out.data.repository.defaultBranchRef as { name: string; target: { oid: string } } | null;
+  if (!main) throw new Error('GitHub did not say what is on the main branch');
+  return {
+    main: { sha: main.target.oid, branch: main.name },
+    nodes: envs.map((_, i) => out.data.repository[`e${i}`].nodes as Node[]),
+  };
 }
 
 async function deployStatus(cwd: string, want: string | null): Promise<DeployStatus> {
   const { apps, app, repo } = await context(cwd, want);
-  const [sha, branch, nodes] = await Promise.all([
-    run('git', ['rev-parse', 'HEAD'], cwd),
-    run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], cwd),
-    history(
-      cwd,
-      repo,
-      app.envs.map((e) => e.name),
-    ),
-  ]);
+  const { main, nodes } = await history(
+    cwd,
+    repo,
+    app.envs.map((e) => e.name),
+  );
   return {
     apps: apps.map((a) => a.project),
     app: app.project,
     repo,
     serviceUrl: `${deployUrl()}/repo/${repo.split('/')[1]}/project/${app.project}`,
-    head: { sha, branch },
+    head: main,
     envs: app.envs.map((e, i) =>
       summarize(
         e.name,
@@ -160,7 +183,7 @@ export async function detectDeployUrl() {
   for (const app of apps.slice(0, 5)) {
     try {
       const { repo } = await context(app.dir, app.project);
-      const [nodes] = await history(app.dir, repo, [app.envs[0].name]);
+      const [nodes] = (await history(app.dir, repo, [app.envs[0].name])).nodes;
       const base = nodes.map((n) => n.latestStatus?.logUrl?.match(/^(https?:\/\/[^/]+)\/repo\//)?.[1]).find(Boolean);
       if (base) return base;
     } catch {
@@ -168,6 +191,28 @@ export async function detectDeployUrl() {
     }
   }
   return '';
+}
+
+// The status with what main has and each environment has not.
+async function pageStatus(cwd: string, want: string | null): Promise<DeployStatus> {
+  const status = await deployStatus(cwd, want);
+  const envs = status.envs.map(async (e) => {
+    const news = e.deployed && (await compare(cwd, status.repo, e.deployed.sha, status.head.sha));
+    return news ? { ...e, behind: news.count, changes: news.changes } : e;
+  });
+  return { ...status, envs: await Promise.all(envs) };
+}
+
+async function version(cwd: string, params: URLSearchParams) {
+  const { app, repo } = await context(cwd, params.get('app'));
+  const known = app.envs.find((e) => e.name === params.get('env'));
+  if (!known) throw new Error(`Unknown environment: ${params.get('env')}`);
+  const [nodes] = (await history(cwd, repo, [known.name])).nodes;
+  const records = nodes.map((n) => record(n, repo, app.project));
+  const env = summarize(known.name, app.project, known.defaultBranchOnly, records);
+  const now = nodes.find((n) => n.databaseId === env.deployed?.id);
+  const runs = now ? { sha: now.commitOid, title: now.commit?.messageHeadline ?? now.commitOid.slice(0, 7) } : null;
+  return readVersion(cwd, repo, env, runs, (params.get('ref') ?? '').trim());
 }
 
 // Status for the background inbox: null when the repo has no deploy app, so the poll skips it quietly.
@@ -252,11 +297,11 @@ async function runDeploy(cwd: string, body: Record<string, unknown>) {
   const env = app.envs.find((e) => e.name === body.env);
   if (!env) throw new Error(`Unknown environment: ${String(body.env)}`);
   const ref = String(body.ref ?? '').trim();
-  if (!ref || ref.startsWith('-')) throw new Error('No branch or commit given');
-  const sha = await run('git', ['rev-parse', '--verify', '--quiet', `origin/${ref}^{commit}`], cwd)
-    .catch(() => run('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], cwd))
-    .catch(() => ref);
-  return start(cwd, repo, app.project, env.name, sha, ref);
+  if (!ref) throw new Error('No branch or commit given');
+  const label = env.name.replace(`${app.project}/`, '');
+  const place = { label, production: isProduction(label), defaultBranchOnly: env.defaultBranchOnly };
+  const { sha, name } = await allowed(cwd, repo, place, ref, String(body.sha ?? ''));
+  return start(cwd, repo, app.project, env.name, sha, name);
 }
 
 async function rollback(cwd: string, body: Record<string, unknown>) {
@@ -276,7 +321,8 @@ async function rollback(cwd: string, body: Record<string, unknown>) {
 
 export async function deployRoute(cwd: string, method: string, url: URL, body: () => Promise<string>) {
   const route = url.pathname.slice('/api/deploy/'.length);
-  if (route === 'status') return deployStatus(cwd, url.searchParams.get('app'));
+  if (route === 'status') return pageStatus(cwd, url.searchParams.get('app'));
+  if (route === 'version') return version(cwd, url.searchParams);
   if (route.startsWith('job/')) {
     const job = jobs.get(route.slice(4));
     if (!job) throw new NotFound('Deploy job not found');

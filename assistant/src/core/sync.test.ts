@@ -25,6 +25,17 @@ describe('sync', () => {
     expect(item()?.fields).toMatchObject({ title: 'Later', text: 'Later' });
   });
 
+  it('keeps which app wrote a text, only for as long as that text stays', () => {
+    const times = () => pullChanges(db, 0).changes[0].field_times;
+    exchange(db, 0, [ch({ updated_at: 100, fields: { title: 'Call', text: 'Mine', status: 'open' } })], 'mac');
+    exchange(db, 0, [ch({ updated_at: 200, fields: { text: 'Theirs' } })], 'phone');
+    expect(times()).toEqual({ title: 100, 'title@mac': 100, text: 200, 'text@phone': 200, status: 100 });
+    // An older write from another app loses, and an app without a name leaves none.
+    exchange(db, 0, [ch({ updated_at: 150, fields: { text: 'Late' } })], 'mac');
+    exchange(db, 0, [ch({ updated_at: 300, fields: { title: 'Call Ada' } })]);
+    expect(times()).toEqual({ title: 300, text: 200, 'text@phone': 200, status: 100 });
+  });
+
   it('rejects an old client writing chats.waiting or briefs.dismissed and applies the rest', () => {
     const r = exchange(db, 0, [
       ch({ table: 'chats', id: 'D1', fields: { waiting: 0 } }),

@@ -36,7 +36,10 @@ internal fun rememberWaiting(hub: Hub, chat: String, compacting: Boolean): List<
         if (s.shownId == chat) waitingMessages(s.events, compacting = compacting) else emptyList()
     }
     val outbox by hub.outbox.items.collectAsStateWithLifecycle()
-    val unsent = remember(outbox, chat) { waitingMessages(emptyList(), outbox.filter { it.chat == chat }) }
+    val mac by hub.origin.collectAsStateWithLifecycle()
+    val unsent = remember(outbox, chat, mac) {
+        waitingMessages(emptyList(), outbox.filter { it.chat == chat && it.mac == mac })
+    }
     return queued + unsent
 }
 

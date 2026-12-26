@@ -10,7 +10,7 @@ use super::{AskCard, KEPT, STEP, field, note};
 use crate::chat::head::title;
 use crate::chat::transcript::timeline::markdown;
 use crate::diff::Snippet;
-use crate::protocol::{ClientMessage, PendingRequest};
+use crate::protocol::PendingRequest;
 use crate::theme::{Colors, kit, tokens};
 
 const HEAD_H: Pixels = px(48.);
@@ -139,17 +139,13 @@ impl AskCard {
         plan_feedback(self.parts.iter().map(String::as_str).zip(notes))
     }
 
-    // Says no with the reason in one go. True once the server has it.
+    // Says no with the reason in one go. True once the server has it, false after an Undo.
     pub fn say(&mut self, text: &str, cx: &mut Context<Self>) -> Task<bool> {
-        let msg = ClientMessage::Permission {
-            id: self.request.id().to_owned(),
-            allow: false,
-            always: false,
-            note: Some(text.to_owned()),
-            read: false,
-            changes: None,
-        };
-        self.send(msg, cx)
+        let (told, heard) = async_channel::bounded(1);
+        self.told = Some(told);
+        self.deny_with(Some(text.to_owned()), cx);
+        // The card goes once the request is answered.
+        cx.background_spawn(async move { heard.recv().await.unwrap_or(true) })
     }
 
     // On the card: one line of a long plan.
@@ -353,7 +349,7 @@ impl AskCard {
                 .child(deny)
                 .children((!self.broken()).then_some(go))
         };
-        let failed = self.failed.clone().map(|e| note(e, c.err));
+        let failed = self.failed(cx).map(|e| note(e, c.err));
         div()
             .flex_none()
             .py(tokens::SPACE_12)

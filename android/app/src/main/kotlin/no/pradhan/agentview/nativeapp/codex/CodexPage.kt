@@ -22,8 +22,6 @@ fun rootOf(tab: Tab): CodexPage = when (tab) {
 
 val CODEX_TABS = listOf(Tab.Codex, Tab.Tasks, Tab.Meetings)
 
-fun tabOf(page: CodexPage): Tab? = CODEX_TABS.firstOrNull { rootOf(it) == page }
-
 // What the header's buttons ask of the page under them, which shows it and then clears it.
 enum class PageAsk { NewRoutine, NewPage, ProposeClaim, Notes, AskLibrary }
 

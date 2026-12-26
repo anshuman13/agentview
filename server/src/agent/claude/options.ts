@@ -117,6 +117,7 @@ export function agentOptions(o: {
   onSubagentStart: HookCallback;
   beforeTool: HookCallback;
   afterTool: HookCallback;
+  onPrompt: HookCallback;
   onStop: HookCallback;
   mcp?: Record<string, McpServerConfig>;
   effort?: Effort;
@@ -223,6 +224,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
           : []),
       ],
       PostToolUse: [{ hooks: [o.afterTool] }],
+      UserPromptSubmit: [{ hooks: [o.onPrompt] }],
       Stop: [{ hooks: [o.onStop] }],
       SubagentStart: [{ hooks: [o.onSubagentStart] }],
     },

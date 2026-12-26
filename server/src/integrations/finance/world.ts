@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { jsonFile } from '../../../../shared/node/json.js';
 import { NotFound } from '../../../../shared/node/http.js';
-import { financeDir } from './finance.js';
+import { financeDir } from './history.js';
 import { readHistory, saveBars, stockView } from './market.js';
 import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../../shared/finance/market.js';
 import {

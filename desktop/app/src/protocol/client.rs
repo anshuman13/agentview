@@ -92,6 +92,11 @@ pub enum ClientMessage {
         run: String,
         op: &'static str,
     },
+    // Sends the comments on the spec of a build that the server holds.
+    Comments {
+        run: String,
+        send: bool,
+    },
     Interrupt,
     // Sends the last prompt again after a failed turn.
     Retry,

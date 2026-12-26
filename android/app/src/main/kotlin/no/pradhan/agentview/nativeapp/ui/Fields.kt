@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -38,6 +40,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -176,7 +179,8 @@ fun InlineField(
     style: TextStyle = Type.body,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    maxLines: Int = Int.MAX_VALUE,
+    singleLine: Boolean = false,
+    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     onCaret: ((Int) -> Unit)? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -185,7 +189,7 @@ fun InlineField(
     var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    CaretInView(bring, shown, layout, focused)
+    CaretInView(bring, shown, layout, focused && !singleLine)
     BasicTextField(
         shown,
         {
@@ -197,6 +201,7 @@ fun InlineField(
         onTextLayout = { layout = it },
         textStyle = style.copy(color = av.fg),
         cursorBrush = SolidColor(av.accent),
+        singleLine = singleLine,
         maxLines = maxLines,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
@@ -309,6 +314,39 @@ fun SearchField(
     )
 }
 
+// The search pill over a long list: white, lighter grey in dark, with the faint edge of a raised button, also while you
+// type.
+@Composable
+fun RaisedSearch(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    focus: Boolean = false
+) {
+    val asks = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { if (value.isEmpty()) asks.requestFocus() }
+    Row(
+        modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).heightIn(min = Tokens.touch)
+            .clip(CircleShape).background(av.raised)
+            .border(Tokens.hairline, av.borderCard, CircleShape)
+            // A tap beside the words puts the cursor in them too.
+            .pointerInput(Unit) { detectTapGestures { asks.requestFocus() } }
+            .padding(horizontal = Tokens.sp6),
+        Arrangement.spacedBy(Tokens.sp4),
+        Alignment.CenterVertically
+    ) {
+        AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted)
+        InlineField(
+            value,
+            onValueChange,
+            Modifier.weight(1f).focusRequester(asks),
+            placeholder = placeholder,
+            singleLine = true
+        )
+    }
+}
+
 // A search field with one filter icon beside it, in the text colour while a filter is on.
 @Composable
 fun FilterSearch(
@@ -317,9 +355,10 @@ fun FilterSearch(
     placeholder: String,
     filtered: Boolean,
     onFilter: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    focus: Boolean = true
 ) = Row(modifier.padding(end = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
-    SearchField(value, onValueChange, placeholder, Modifier.weight(1f), focus = true)
+    SearchField(value, onValueChange, placeholder, Modifier.weight(1f), focus = focus)
     IconBtn("list-filter", "Filter", onFilter, on = filtered)
 }
 

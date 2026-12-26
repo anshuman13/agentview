@@ -4,7 +4,12 @@ import { isOld as isOldClaim } from '../../../../shared/wiki/claimAge.js';
 import { neverStore } from '../../../../shared/wiki/neverStore.js';
 import { norm, samePage, similarClaim } from '../../../../shared/wiki/claimMatch.js';
 import { decisionHistory, gateProposal, type FactRow } from '../../../../shared/build/proposalGate.js';
-import { givenPreferences, preferenceLine, type Preference } from '../../../../shared/workspace/preferences.js';
+import {
+  givenPreferences,
+  heldPreferences,
+  preferenceLine,
+  type Preference,
+} from '../../../../shared/workspace/preferences.js';
 import { errText } from '../../../../shared/util.js';
 import {
   hubGet,
@@ -29,14 +34,27 @@ export const WIKI_RULES = [
   'When the user asks to remove a claim, retire it with wiki_retire.',
 ].join(' ');
 
-// The profile's approved Memory claims for the system text, pinned first, then newest. It reads what the hub mirror holds and pulls
-// again for the next chat, so a hub that is down never delays a chat start.
-export function preferencesText(cwd: string): string {
-  void hubRows('facts').catch(() => undefined);
-  const { given, left } = givenPreferences(mirrored('facts') as (HubRow & Preference)[], profileOf(cwd));
+export type Memory = { id: string; text: string };
+
+// The profile's approved Memory claims for the system text, pinned first, then newest. It reads what the hub mirror
+// holds, so a hub that is down never delays a chat start. The hub counts what the chat was given.
+// live: also those that do not fit.
+export function preferences(cwd: string): { text: string; given: Memory[]; live: Memory[] } {
+  const profile = profileOf(cwd);
+  const facts = mirrored('facts') as (HubRow & Preference)[];
+  const { given, left } = givenPreferences(facts, profile);
+  hubUsed(
+    profile,
+    given.map((r) => r.id),
+  );
   const lines = given.map((r) => preferenceLine(r.text as string));
   if (left) lines.push(`${left} more: use wiki_search`);
-  return lines.length ? `The user's approved preferences:\n${lines.join('\n')}` : '';
+  const memory = (r: Preference): Memory => ({ id: r.id, text: r.text as string });
+  return {
+    text: lines.length ? `The user's approved preferences:\n${lines.join('\n')}` : '',
+    given: given.map(memory),
+    live: heldPreferences(facts, profile).map(memory),
+  };
 }
 
 const PROFILE = z

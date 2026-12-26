@@ -1,4 +1,4 @@
-// The editor's view: per group a tab strip over the editor, the "Changed on disk" banner, the close prompt and the
+// The editor's view: per group a tab strip over the editor, the line for a file that changed on disk, the close prompt and the
 // Go to Line input.
 use crate::theme::kit::Tip as _;
 use gpui_kit::component::Sizable;
@@ -12,8 +12,8 @@ use gpui_kit::component::text::{TextView, TextViewStyle};
 use super::blocks::BlockAction;
 use super::spec::{is_spec_path, spec_progress, spec_tasks};
 use super::{
-    CLOSING, CONTEXT, DropAndClose, Editor, KeepOpen, Problem, SaveAndClose, code_lang, csv, grammar, is_doc,
-    tab_folders,
+    CLOSING, CONTEXT, DIFFERS, Doc, DropAndClose, Editor, KeepOpen, Problem, SaveAndClose, code_lang, csv, grammar,
+    is_doc, tab_folders,
 };
 use crate::diff::{DiffMode, diff_view};
 use crate::shell::swipe::watch_editor;
@@ -29,7 +29,7 @@ fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
 }
 
 // A small button with its key after the label.
-fn keyed(id: impl Into<ElementId>, label: &'static str, key: &'static str) -> Button {
+pub(super) fn keyed(id: impl Into<ElementId>, label: &'static str, key: &'static str) -> Button {
     Button::new(id)
         .label(label)
         .xsmall()
@@ -276,7 +276,7 @@ impl Editor {
                         .child(block(
                             "revert-block",
                             "discard",
-                            "Revert this change block in the editor",
+                            "Undo this change block in the editor",
                             BlockAction::Revert,
                         ))
                     })
@@ -466,6 +466,7 @@ impl Editor {
                     .child(kit::failed(format!("Could not open the file: {why}"), Some(retry), &c))
                     .into_any_element()
             }
+            Some((p, Some(d))) if d.differs() => self.differs_el(g, p, cx).unwrap_or_else(|| div().into_any_element()),
             Some((p, Some(d))) if d.loaded && self.groups[g].diff.is_some() && !d.binary && !d.picture => {
                 let (mode, text) = (self.groups[g].diff.unwrap(), d.text(cx));
                 let diff = diff_view(
@@ -510,35 +511,10 @@ impl Editor {
                 .into_any_element(),
         };
         let shows_source = self.groups[g].shown().is_none_or(|p| self.groups[g].shows_source(p));
-        let conflict = self.groups[g]
+        let meanwhile = self.groups[g]
             .shown()
-            .filter(|p| self.docs.get(*p).is_some_and(|d| d.conflict))
             .map(str::to_owned)
-            .map(|path| {
-                let (a, b) = (path.clone(), path);
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .px(tokens::SPACE_12)
-                    .py(tokens::SPACE_4)
-                    .bg(c.surf_panel)
-                    .border_b_1()
-                    .border_color(c.border)
-                    .child(div().flex_1().min_w_0().text_color(c.warn).child("Changed on disk"))
-                    .child(
-                        keyed(("reload", g), "Reload", "⌥⌘R")
-                            .tooltip("Show the file on disk and drop your edits")
-                            .ghost()
-                            .on_click(cx.listener(move |e, _, window, cx| e.reload(&a, false, window, cx))),
-                    )
-                    .child(
-                        keyed(("overwrite", g), "Overwrite", "⌥⌘S")
-                            .tooltip("Save yours over the file on disk")
-                            .ghost()
-                            .on_click(cx.listener(move |e, _, _, cx| e.save(&b, true, false, cx))),
-                    )
-            });
+            .and_then(|p| self.meanwhile_line(g, &p, &c, cx));
         let problem = self.groups[g]
             .shown()
             .and_then(|p| Some((p.to_owned(), self.docs.get(p)?.problem.clone()?)))
@@ -550,9 +526,9 @@ impl Editor {
                 let retry =
                     kit::button(("problem-retry", g), "Retry", &c).on_click(cx.listener(move |e, _, window, cx| {
                         if save {
-                            e.save(&path, false, false, cx);
+                            e.save(&path, false, cx);
                         } else {
-                            e.reload(&path, true, window, cx);
+                            e.reload(&path, window, cx);
                         }
                     }));
                 kit::failed(text, Some(retry), &c).flex_none().mx(tokens::SPACE_8)
@@ -576,7 +552,7 @@ impl Editor {
             )
             .child(self.tab_strip(g, cx))
             .children(self.groups[g].shown().map(str::to_owned).map(|p| self.bar(g, &p, cx)))
-            .children(conflict)
+            .children(meanwhile)
             .children(problem)
             .child(div().flex_1().min_h_0().child(body))
             .children(self.blame_label(g, cx).filter(|_| shows_source).map(|label| {
@@ -677,8 +653,16 @@ impl Render for Editor {
                         .child(Input::new(&self.go_to)),
                 )
         });
+        let differs = self.shown().and_then(|p| self.docs.get(p)).is_some_and(Doc::differs);
         Self::assist_keys(div(), cx)
-            .key_context(CONTEXT)
+            .key_context(
+                if differs {
+                    format!("{CONTEXT} {DIFFERS}")
+                } else {
+                    CONTEXT.to_owned()
+                }
+                .as_str(),
+            )
             .track_focus(&self.focus)
             .relative()
             .flex()
@@ -686,8 +670,9 @@ impl Render for Editor {
             .size_full()
             .on_action(cx.listener(Self::on_save))
             .on_action(cx.listener(Self::on_close))
-            .on_action(cx.listener(Self::on_reload))
-            .on_action(cx.listener(Self::on_overwrite))
+            .on_action(cx.listener(Self::on_back_to_text))
+            .on_action(cx.listener(Self::on_keep_mine))
+            .on_action(cx.listener(Self::on_take_new))
             .on_action(cx.listener(Self::on_split))
             .on_action(cx.listener(Self::on_go_to))
             .on_action(cx.listener(Self::on_format))

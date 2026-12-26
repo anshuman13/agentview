@@ -49,10 +49,13 @@ const ROUTES: Record<string, Route> = {
   'GET /history': { timeout: 30_000, params: [always('who')] },
   'POST /sync': { timeout: 30_000, body: true },
   'POST /parse': { timeout: 30_000, body: true },
+  'POST /photo': { timeout: 60_000, body: true },
   'POST /autopilot': { timeout: 30_000, body: true },
+  'POST /autopilot/leave': { timeout: 30_000, params: [always('id')] },
   'POST /calendar/block': { timeout: 120_000, body: true },
   'POST /transcripts': { timeout: 300_000, body: true },
   'POST /slack/reply': { timeout: 120_000, body: true, params: [always('id'), flag('edited')] },
+  'POST /slack/ask': { timeout: 120_000, body: true, params: [always('id')] },
   'POST /draft/change': { timeout: 90_000, body: true },
   'POST /gmail/reply': { timeout: 120_000, body: true },
   'POST /slack/skip': { timeout: 30_000, params: [always('id')] },
@@ -235,7 +238,7 @@ export async function hubPush(changes: HubChange[]) {
   const resp = await hubFetch('/sync', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ since: asked, changes }),
+    body: JSON.stringify({ since: asked, changes, app: 'chat' }),
   });
   if (!resp.ok) throw new Error(`Mordin returned HTTP ${resp.status}: ${await resp.text()}`);
   // The reply holds the hub's changes since the mirror's version, so the mirror keeps them.

@@ -37,9 +37,21 @@ page before the editor.
 ## Saving
 
 ⌘S writes through `PUT /api/file` with the `mtime` the text was read at. When the file changed on disk since, the server
-answers 409 and a "Changed on disk" banner offers Reload (⌥⌘R), which drops the edits, and Overwrite (⌥⌘S). Saving works for project
-files and for Markdown files in any work folder, never inside credential folders. A save keeps the file's encoding
-(UTF-8 with or without BOM, UTF-16, Windows 1252) and line endings.
+answers 409 and writes nothing. Saving works for project files and for Markdown files in any work folder, never inside
+credential folders. A save keeps the file's encoding (UTF-8 with or without BOM, UTF-16, Windows 1252) and line endings.
+
+### When the chat wrote in the same file
+
+A file without unsaved text takes a new text on disk by itself. With unsaved text both stay (`meanwhile.rs`):
+
+- A line over the file names the chat that wrote it, with **See what differs**. ⌘S opens the same page. The name comes from
+  `GET /api/file/writer`, which looks for a file tool of an open chat at the time of the write. A write by a command or
+  another program has no name
+- The page shows only the places that differ: yours in red, the new text in green. **Keep mine** (⌥⌘S) writes your text,
+  **Take the new one** (⌥⌘R) shows the one on disk, and Escape goes back to your text with nothing picked
+- When the file changed once more after what the page shows, Keep mine writes nothing and shows the newest text
+- **Undo** in the line after a pick brings both texts back. It stays until the next save, or until the file closes
+- Unsaved text that hot exit kept is compared with the disk when the file opens again
 
 ## Views
 
@@ -47,13 +59,13 @@ files and for Markdown files in any work folder, never inside credential folders
   and Python
 - **Diff**: the Diff button at the end of a group's tab strip, or ⌥⌘D, steps the file through the editor, an inline diff
   and a split diff against HEAD (read-only, `desktop/app/src/diff/`). It is coloured as code, starts at the first change, and folds unchanged lines behind a line that opens them. F7 and ⇧F7 jump between changes, also right after a click in Source Control, and Stage, Unstage
-  and Revert act on the block F7 last moved to, the first before that; an accent bar at its left edge marks it. Revert edits the text as one undo step
+  and Undo act on the block F7 last moved to, the first before that; an accent bar at its left edge marks it. Undo edits the text as one undo step
   (`editor/blocks.rs`). An image or binary file has no diff
 - **Markdown** opens rendered or as source, a **CSV** file as a table or text (`editor/csv.rs`), and a spec with its
   Tasks header ([layout.md](layout.md#specs)). A new empty file, and one opened at a line, shows as text. Images show as
   pictures
 - **Change bars** in the gutter mark added lines green, changed ones amber and deleted ones red (`gutter.rs`). A click on
-  a bar opens a peek under the change with its lines at HEAD and Stage, Unstage, Revert, previous and next; Escape or an
+  a bar opens a peek under the change with its lines at HEAD and Stage, Unstage, Undo, previous and next; Escape or an
   edit closes it. ⌥F5 and ⇧⌥F5 go to the next and previous change from the caret, and move an open peek along (`peek.rs`)
 - **Blame**: a strip under each group shows who last changed the caret's line ("you, 3d · subject", or "Not committed
   yet")
@@ -81,18 +93,28 @@ under it (`globSpecs` in `server/src/workspace/search.ts`).
 
 ↓ goes from the field to the results, Enter opens one at its line, on a folded file it unfolds it, and Escape goes back to
 the field. ⇧⌘F again selects the old words, so typing replaces them. ⇧⌘H opens Search with the Replace field, Tab goes
-from the words to it, and ⌘Enter there replaces in all files.
+from the words to it, and ⌘Enter there asks to replace in all files.
 
 A match far right in its line shows with the part of the line around it, after an "…" (`hit_text` in `files/rules.rs`). The
 server sends at most 300 characters of a line, also around the match.
 
 `GET /api/search?q=&case=1&word=1&regex=1&include=&exclude=` runs `git grep` and keeps a line only when the JS RegExp from
 `shared/text/searchQuery.ts` matches it. An invalid pattern comes back as `error`; the cap is 200 hits, and `more` says it
-was hit. Results are grouped by file. Replace works per file or for all shown hits with JS replacement rules (`$1` and
-`$&` only with regex on), and names the files it left with the reason. With an empty Replace field it removes the matches.
-It uses the words and choices the shown hits were found with, so its icons are off while a new search waits or runs, and
-after one that failed. Nothing asks before a replace: its line has Undo, which puts back each file that has not changed
-since and names the others. Undo stays until the next replace, another chat or a quit.
+was hit. Results are grouped by file.
+
+While the Replace field is open, `GET /api/search/places` (the same query) counts every match by file, with no cap. The
+button under the field says how many it changes, such as Replace all 5 214, or Remove all with an empty field.
+
+- **One question**: Replace all names the places, the files and the new text. The icon on a file replaces all of that
+  file's places and asks nothing.
+- **Running**: files are written one by one, with the count and Stop. After Stop, Go on does the rest. It runs on while
+  another chat is shown.
+- **Left alone**: a file is named with the reason when it changed since the count, has unsaved text, or could not be
+  read or written.
+- **Undo** puts back each file that has not changed since and names the others. One with unsaved text, or that could not be
+  reached, can be undone again. Undo stays until the chat's next replace or a quit.
+- Replacement rules are those of JS (`$1` and `$&` only with regex on), and each line is matched by itself, as in the
+  search. The button is off while a new search or the count runs, and after one that failed.
 
 ## Formatting
 

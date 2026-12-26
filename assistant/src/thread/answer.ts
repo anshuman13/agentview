@@ -12,6 +12,7 @@ import {
   type verifyLimit,
 } from '../../../server/src/agent/claude/accounts.js';
 import { MIN } from '../../../shared/time.js';
+import { tellLines } from '../focus/tell.js';
 import { type Hand, HAND_RULES, handTools } from './handoff.js';
 import { lookupTools } from './lookup.js';
 import { aboutMoney, questionPrompt, rules } from './prompt.js';
@@ -74,7 +75,7 @@ function answerOptions(db: Database, profile: Profile, named: Named[], hand: Han
   return {
     ...options(profile),
     maxTurns: MAX_TURNS,
-    systemPrompt: `${rules(profile, Date.now(), me)}\n${HAND_RULES}`,
+    systemPrompt: `${rules(profile, Date.now(), me)}\n${HAND_RULES}\n${tellLines(db, profile)}`.trim(),
     mcpServers: { codex: createSdkMcpServer({ name: 'codex', tools }) },
     allowedTools: ALLOWED[profile],
     disallowedTools: otherServers(profile, servers),

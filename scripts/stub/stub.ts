@@ -54,20 +54,20 @@ import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
 import { ROW_WINDOW, type ChatEvent, type ClientMessage, type ServerState } from '../../shared/protocol';
 import { pageBefore } from '../../server/src/session/eventLog';
-import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState } from './build';
-import { deployJob, deployStatus, STAGING, waitingCommits } from './deploy';
+import { BUILD_STATES, QUESTION, QUESTIONS, buildAfter, buildState, dropComments, takeComments } from './build';
+import { deployAct, deployJob, deployStatus } from './deploy';
 import { cardSketch, linkable, setSketch, sketchPage, sketchWrite, taskImage } from './boardSketches';
 import { DESIGN_STATES, DesignBuild } from './design';
 import { EngineChats } from './engine/chats';
 import { financeGet, financeWrite, refreshed, setFinance } from './finance';
 import { DROPPED, full, gitGet, gitWrite, HOOK, setGit } from './git';
 import { hubSync, searchTranscripts, setHub, transcript } from './hub';
-import { boardInfo } from './hubRows';
+import { ASK_ALAN, boardInfo } from './hubRows';
 import { largeGet } from './large';
 import { LARGE_CHATS } from './longChat';
-import { changeOnDisk, fillProject, projectGet, projectWrite } from './project';
+import { changeOnDisk, fillProject, projectChanges, projectGet, projectWrite, textOf } from './project';
 import { setPace, Talk } from './prompt';
-import { pullDetail, pullFix, pulls } from './pulls';
+import { pullAct, pullDetail, pullFix, pulls } from './pulls';
 import { scriptTerm, termSocket, termsReply, type TermSocket } from './term';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -401,6 +401,7 @@ function scriptBuild(name: string) {
   if (!designs && !BUILD_STATES[name])
     return json({ error: `body: ${[...Object.keys(BUILD_STATES), ...DESIGN_STATES].join(', ')}` }, 400);
   build = name;
+  dropComments();
   design?.close();
   design = designs ? new DesignBuild(name, showBuild) : null;
   return showBuild();
@@ -418,6 +419,11 @@ let due = Promise.resolve();
 function buildCommand(body: string) {
   const cmd = JSON.parse(body || '{}');
   if (design) return design.command(cmd);
+  if (build && cmd.type === 'comments') {
+    const event = takeComments(cmd);
+    if (event) send({ type: 'event', event });
+    return void showBuild();
+  }
   const next = build && buildAfter(cmd);
   if (next) due = Bun.sleep(50).then(() => void scriptBuild(next));
 }
@@ -701,7 +707,14 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
   'base64',
 );
+// The files made in the stub that no commit has yet.
+const newFiles = () =>
+  projectChanges()
+    .filter((f) => f.status === '?')
+    .map(({ path }) => ({ path, additions: (textOf(path) ?? '').split('\n').length - 1, deletions: 0, new: true }));
 const revFile = (u: URL) => {
+  if (newFiles().some((f) => f.path === u.searchParams.get('path')))
+    return { exists: false, binary: false, content: '' };
   if (u.searchParams.get('path')?.endsWith('.png')) return { exists: true, binary: false, image: true, content: '' };
   const rev = u.searchParams.get('rev') ?? '';
   const old = /\^1?$/.test(rev) || rev.startsWith('def5678');
@@ -1235,6 +1248,16 @@ const GET: Record<string, (u: URL) => unknown> = {
       : [],
   '/api/chat/subchats': () => [],
   '/api/assistant/changes': (u) => hubSync(JSON.stringify({ since: Number(u.searchParams.get('since')) })),
+  // Asks nobody; the reply changes as the hub changes it.
+  '/api/assistant/slack/ask': (u) => {
+    const at = Date.now();
+    const draft = 'Hi Grace, the new files are under Shared. I asked Alan for last year’s posters.';
+    const fields = { draft, ask_first: JSON.stringify({ ...ASK_ALAN, at }) };
+    const change = { table: 'items', id: u.searchParams.get('id'), profile: 'work', updated_at: at, fields };
+    hubSync(JSON.stringify({ since: 0, changes: [change] }));
+    return { status: 'asked', at, draft };
+  },
+  '/api/assistant/photo': () => ({ name: '00000000-0000-4000-8000-000000000001.jpg' }),
   '/api/assistant/transcripts/search': searchTranscripts,
   '/api/assistant/transcript': (u) => transcript(u) ?? json({ error: 'No transcript' }, 404),
   '/api/board': boardInfo,
@@ -1244,7 +1267,6 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/board/designs/file': (u) => new Response(sketchPage(u), html),
   '/api/board/image': taskImage,
   '/api/deploy/status': deployStatus,
-  '/api/deploy/run': deployJob,
   '/api/deploy/rollback': deployJob,
   '/api/deploy/job/deploy-1': deployJob,
   '/api/assistant/autopilot': () => ({
@@ -1276,9 +1298,9 @@ const GET: Record<string, (u: URL) => unknown> = {
     { id: 'phone', state: 'ok', text: 'The phone app has connected' },
     {
       id: 'scan:calendar:work',
-      state: 'failing',
-      text: 'The work calendar does not sync: the calendar connector is not signed in',
-      action: { label: 'Reconnect', kind: 'connectors', value: 'alt' },
+      state: 'expired',
+      text: 'The work calendar needs you to sign in',
+      action: { label: 'Sign in', kind: 'connectors', value: 'alt' },
     },
   ],
   '/api/setup/accounts': () => ({ mac: 'Stub-Mac', accounts: claudeAccounts(claudeLogins()) }),
@@ -1378,12 +1400,11 @@ const GET: Record<string, (u: URL) => unknown> = {
     more: false,
   }),
   '/api/ts': () => ({ error: 'No tsserver in the stub' }),
+  '/api/file/writer': () => ({ title: sessions.chats[0].title }),
   '/api/git/compare': (u) => ({
     ...branchDiff,
-    commits:
-      u.searchParams.get('a') === STAGING
-        ? waitingCommits()
-        : [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
+    files: [...branchDiff.files, ...(u.searchParams.get('b') === 'WORKTREE' ? newFiles() : [])],
+    commits: [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
   }),
   '/api/gh/prs': pulls,
   '/api/gh/pr/6': () => pullDetail(6),
@@ -1406,6 +1427,14 @@ const GET: Record<string, (u: URL) => unknown> = {
       { name: 'Mini', url: 'http://mini.example:7777', running: 0, self: false },
     ],
   }),
+  // Another stub on this computer is Laptop, 192.0.2.77 a Mac by name only, 192.0.2.78 is off, the rest are strangers.
+  '/api/connect/who': (u) => {
+    const address = u.searchParams.get('address') ?? '';
+    const port = /^(?:http:\/\/)?localhost:(\d+)$/.exec(address)?.[1];
+    if (port) return { who: 'mac', name: 'Laptop', url: `http://localhost:${port}` };
+    if (address === '192.0.2.77') return { who: 'mac', name: 'Laptop', url: 'http://laptop.example:7777' };
+    return { who: address === '192.0.2.78' ? 'nobody' : 'stranger' };
+  },
   '/api/settings': () => ({
     deploy: false,
     featureUse: true,
@@ -1687,6 +1716,9 @@ function stubWord(req: Request, u: URL, body: string) {
   return json({ error: `no such state, use ${Object.keys(SCRIPTS).join(', ')}, fail or signin` }, 404);
 }
 
+// What is refused when something new landed since it was shown.
+const acts = (method: string, u: URL, body: string) => pullAct(method, u.pathname, body) ?? deployAct(method, u, body);
+
 async function recorded(req: Request, app?: string) {
   const u = new URL(req.url);
   if (u.pathname === '/stub/writes') return json(req.method === 'DELETE' ? writes.splice(0) : writes);
@@ -1710,6 +1742,8 @@ async function recorded(req: Request, app?: string) {
   if (wrote) return json(wrote.body, wrote.status);
   const fix = pullFix(req.method, u.pathname, body);
   if (fix) return json(fix);
+  const act = acts(req.method, u, body);
+  if (act) return json(act.body, act.status);
   await Bun.sleep(searchWait(u));
   return (
     terminals(req, u) ?? signInReply(req, u, body) ?? financeWrite(req.method, u, body, financePages(u)) ?? answer(req)

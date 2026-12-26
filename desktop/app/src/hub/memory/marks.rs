@@ -86,3 +86,26 @@ pub fn where_of(file: &MemoryFile, folder: &str) -> String {
         format!("{what} · {account}")
     }
 }
+
+// What the list of a folder calls its file: rules by whom they are for, and a memory file by its name.
+pub fn title_of(file: &MemoryFile, folder: &str, all: &[MemoryFile]) -> String {
+    let own = |f: &MemoryFile| f.path.rsplit_once('/').is_some_and(|(dir, _)| dir == folder);
+    let memory = |f: &MemoryFile| f.path.contains("/memory/") && !f.rules;
+    if memory(file) {
+        return file.name.clone();
+    }
+    let mine = own(file);
+    let same = all.iter().filter(|f| !memory(f) && own(f) == mine).count() > 1;
+    let mut parts = file.path.rsplit('/');
+    let name = parts.next().unwrap_or("");
+    let (title, which) = if mine {
+        ("Rules of the folder", name)
+    } else {
+        ("Rules of every folder", parts.next().unwrap_or(name))
+    };
+    if same {
+        format!("{title}, {which}")
+    } else {
+        title.into()
+    }
+}

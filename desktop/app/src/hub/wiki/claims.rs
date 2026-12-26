@@ -9,7 +9,7 @@ use crate::hub::rows::deleted;
 
 pub const DAY: i64 = 86_400_000;
 pub const RETIRE_AFTER: i64 = 90 * DAY;
-const USED_WITHIN: i64 = 30 * DAY;
+pub const USED_WITHIN: i64 = 30 * DAY;
 const SIMILAR: f64 = 0.6;
 
 const STOP: [&str; 27] = [

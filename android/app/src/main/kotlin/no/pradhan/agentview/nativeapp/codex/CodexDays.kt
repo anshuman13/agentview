@@ -21,6 +21,10 @@ const val HOUR_MS = 3_600_000L
 
 fun localDay(t: Long): LocalDate = date(t)
 
+// A due time at 09:00 is a day without a time. One that somebody typed is saved a second later, so that both can be
+// told apart. A move to another day keeps it.
+const val TYPED_MS = 1_000L
+
 private fun date(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate()
 fun atHour(day: LocalDate, hour: Int, minute: Int = 0): Long = day.atTime(
     hour,
@@ -43,6 +47,12 @@ fun dayLabel(t: Long): String = DateTimeFormatter.ofPattern(
     "d MMM",
     Locale.ENGLISH
 ).format(Instant.ofEpochMilli(t).atZone(codexZone))
+
+// "22 Dec", or "22 Dec 2025" for another year than now's. The form "MMMM" gives the month.
+fun dayIn(t: Long, now: Long, form: String = "d MMM"): String = DateTimeFormatter.ofPattern(
+    if (date(t).year == date(now).year) form else "$form yyyy",
+    Locale.ENGLISH
+).format(date(t))
 fun weekdayDate(t: Long) = DateTimeFormatter.ofPattern(
     "EEE, d MMM",
     Locale.ENGLISH
@@ -66,53 +76,17 @@ fun nineToday(now: Long) = atHour(date(now), MORNING)
 
 fun snoozeLaterAt(at: Long?, now: Long, profile: String? = null) = nextNine(maxOf(at ?: 0, now), profile)
 
+// At the time it had, also when that has passed.
+fun sameTimeToday(at: Long?, now: Long): Long =
+    if (at == null) dayStart(now) else atHour(date(now), hourOf(at), minuteOf(at)) + at % MINUTE_MS
+
 fun todayAt(at: Long?, now: Long): Long {
     val from = at ?: now
-    val t = atHour(date(now), hourOf(from), minuteOf(from))
+    val t = atHour(date(now), hourOf(from), minuteOf(from)) + from % MINUTE_MS
     return if (t > now) t else now
 }
 
 fun dayOfMonth(t: Long) = date(t).dayOfMonth
-
-class Snooze(val label: String, val at: (now: Long, profile: String?) -> Long)
-
-private const val THREE_HOURS_MS = 3 * HOUR_MS
-
-val SNOOZES = listOf(
-    Snooze("In 1 hour") { now, _ -> (now + HOUR_MS + MINUTE_MS - 1) / MINUTE_MS * MINUTE_MS },
-    Snooze("In 3 hours") { now, _ -> now + THREE_HOURS_MS },
-    Snooze(
-        "Tonight"
-    ) { now, _ -> if (hourOf(now) < EVENING) atHour(date(now), EVENING) else atHour(date(now).plusDays(1), EVENING) },
-    Snooze("Tomorrow") { now, p -> nextNine(now, p) },
-    Snooze("Next week") { now, _ ->
-        atHour(
-            date(now).plusDays(
-                (
-                    ((DAYS_PER_WEEK + 1 - jsDow(date(now).dayOfWeek)) % DAYS_PER_WEEK).takeIf {
-                        it != 0
-                    } ?: DAYS_PER_WEEK
-                    ).toLong()
-            ),
-            MORNING
-        )
-    },
-)
-
-// The time beside a snooze chip's label ("Tonight · 19:00", "Next week · Mon 09:00"): only the clock when the label
-// already names the day, else the day word and the clock, so the chip never says the same thing twice.
-fun snoozeWhen(label: String, at: Long, now: Long): String {
-    val days = daysFrom(at, now)
-    return when {
-        days == 0L || (days == 1L && label == "Tomorrow") -> clock(at)
-        days == 1L -> "tomorrow ${clock(at)}"
-        days in 2..DAYS_PER_WEEK -> "${weekday(at)} ${clock(at)}"
-        else -> "${dayLabel(at)} ${clock(at)}"
-    }
-}
-
-// Tonight is hidden from 19:00.
-fun snoozeChoices(now: Long) = SNOOZES.filter { it.label != "Tonight" || hourOf(now) < EVENING }
 
 // "this morning", "tomorrow 14:30", "Fri 09:00", else the date.
 // clockOnly always shows the clock time, never "morning" or "evening".

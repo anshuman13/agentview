@@ -9,6 +9,8 @@ pub mod in_view;
 pub mod keys;
 pub mod kit;
 pub mod menu;
+pub mod press;
+pub mod rest;
 pub mod reveal;
 pub mod tokens;
 

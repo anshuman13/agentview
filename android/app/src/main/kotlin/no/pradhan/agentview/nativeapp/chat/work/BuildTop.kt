@@ -110,12 +110,15 @@ private fun DesignTop(hub: Hub, run: ChatRun) {
 
 @Composable
 private fun StateTop(hub: Hub, run: ChatRun) {
-    val state = remember(run.state, run.why) { buildState(run) } ?: return
-    val spec = CardButton("Open spec") { hub.openSpec(run, run.chatId) }
+    val state = remember(run.state, run.why, run.waits) { buildState(run) } ?: return
+    // Your comments are sent from the spec, so that is the way on while Build all waits for them.
+    val spec = CardButton("Open spec", if (state.off) ButtonVariant.Filled else ButtonVariant.Outlined) {
+        hub.openSpec(run, run.chatId)
+    }
     val goOn = state.action?.let { label ->
         // A wait that ends by itself asks nothing of you, so its button is quiet.
-        val variant = if (state.waits) ButtonVariant.Outlined else ButtonVariant.Filled
-        CardButton(label, variant, enabled = !hub.readOnly) { hub.runControl(run, "resume") }
+        val variant = if (state.waits || state.off) ButtonVariant.Outlined else ButtonVariant.Filled
+        CardButton(label, variant, enabled = !hub.readOnly && !state.off) { hub.runControl(run, "resume") }
     }
     TopAsk(state.title, null, state.meta, listOfNotNull(spec.takeIf { run.why == BUILD_APPROVE }, goOn))
 }
@@ -147,6 +150,7 @@ private fun Hub.readSummary(chat: String) {
 // Why a build without tasks stands still, over the box: nothing else in its transcript says it.
 @Composable
 internal fun PausedLine(hub: Hub, run: ChatRun) {
-    val state = remember(run.state, run.why) { buildState(run) } ?: return
-    ListRow(state.title, state.meta, trailing = state.action?.let { { ResumeButton(hub, run, it) } })
+    val state = remember(run.state, run.why, run.waits) { buildState(run) } ?: return
+    val goOn = state.action?.takeIf { !state.off }
+    ListRow(state.title, state.meta, trailing = goOn?.let { { ResumeButton(hub, run, it) } })
 }

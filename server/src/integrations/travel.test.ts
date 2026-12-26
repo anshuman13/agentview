@@ -75,6 +75,80 @@ describe('addReceipt', () => {
   });
 });
 
+describe('a receipt edited while it is read', () => {
+  const edited = async (found: () => Promise<ReceiptFields>) => {
+    const trip = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
+    const gate = Promise.withResolvers<void>();
+    reading = () => gate.promise.then(found);
+    const { id } = await upload(trip.id);
+    await travel.updateReceipt({ id, merchant: 'Taxi', amount: '12' });
+    gate.resolve();
+    for (;;) {
+      const r = (await travel.travelData()).receipts.find((x) => x.id === id);
+      if (r?.read !== 'pending') return r;
+      await Bun.sleep(1);
+    }
+  };
+
+  it('keeps what was typed and fills in the rest', async () => {
+    const r = await edited(async () => ({ merchant: 'Taxi Lyon AS', amount: 40, currency: 'EUR', date: '2026-03-10' }));
+    expect(r).toMatchObject({ merchant: 'Taxi', amount: 12, currency: 'EUR', date: '2026-03-10', read: 'done' });
+  });
+
+  it('gives an amount without a currency the usual one when the file cannot be read', async () => {
+    const r = await edited(() => Promise.reject(new Error('no')));
+    expect(r).toMatchObject({ merchant: 'Taxi', amount: 12, currency: 'NOK', read: 'failed' });
+  });
+});
+
+describe('two devices save one trip', () => {
+  const now = async (id: string) => {
+    const trip = (await travel.travelData()).trips.find((t) => t.id === id);
+    if (!trip) throw new Error('no trip');
+    return trip;
+  };
+  const planned = async () => {
+    const { id } = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
+    await travel.savePlanItem({ trip: id, item: { day: '2026-03-09', title: 'Train' } });
+    await travel.savePlanItem({ trip: id, item: { day: '2026-03-10', title: 'Dinner' } });
+    return now(id);
+  };
+
+  it('keeps both of two parts saved at once', async () => {
+    const { id, plan = [] } = await planned();
+    await Promise.all([
+      travel.savePlanItem({ trip: id, item: { ...plan[0], title: 'Early train' } }),
+      travel.savePlanItem({ trip: id, item: { ...plan[1], place: 'Old town' } }),
+      travel.saveTrip({ id, name: 'Lyon talk' }),
+      travel.saveTrip({ id, from: '2026-03-08', to: '2026-03-12' }),
+      travel.saveTrip({ id, notes: 'Code 123', was: '' }),
+    ]);
+    const t = await now(id);
+    expect(t.plan?.map((i) => [i.id, i.title, i.place])).toEqual([
+      [plan[0].id, 'Early train', ''],
+      [plan[1].id, 'Dinner', 'Old town'],
+    ]);
+    expect([t.name, t.from, t.to, t.notes]).toEqual(['Lyon talk', '2026-03-08', '2026-03-12', 'Code 123']);
+  });
+
+  it('brings an item that was taken out back only when asked', async () => {
+    const { id, plan = [] } = await planned();
+    const item = { ...plan[0], title: 'Early train' };
+    await travel.savePlanItem({ trip: id, remove: item.id });
+    expect(await travel.savePlanItem({ trip: id, item })).toEqual({ gone: true });
+    expect((await now(id)).plan).toHaveLength(1);
+    expect(await travel.savePlanItem({ trip: id, item, again: true })).toEqual({ gone: false });
+    expect((await now(id)).plan?.[0]).toEqual(item);
+  });
+
+  it('answers with the other note when it changed since', async () => {
+    const { id } = await planned();
+    await travel.saveTrip({ id, notes: 'From the Mac', was: '' });
+    expect((await travel.saveTrip({ id, notes: 'From the phone', was: '' }))?.notes).toBe('From the Mac');
+    expect((await travel.saveTrip({ id, notes: 'Both', was: 'From the Mac' }))?.notes).toBe('Both');
+  });
+});
+
 describe('setCheck', () => {
   it('flips one item, keeps items added after the page loaded and leaves edited unset', async () => {
     const trip = await newTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });

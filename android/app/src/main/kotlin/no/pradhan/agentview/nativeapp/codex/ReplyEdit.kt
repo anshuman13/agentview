@@ -39,6 +39,9 @@ internal class ReplyEdit(
     val sending get() = desk.wait.of(key).takeUnless { it is Sending.Failed }
     val busy get() = sending != null || desk.change.works(key)
     val error get() = (desk.wait.of(key) as? Sending.Failed)?.why ?: desk.change.failure(key).orEmpty()
+
+    // Why the reply, or the question before it, did not go out.
+    val failed get() = (desk.wait.of(key) as? Sending.Failed)?.why
     val blank get() = editing && field.typed.isBlank()
 
     // The text as it is shown and sent.
@@ -50,6 +53,25 @@ internal class ReplyEdit(
         field.type(text)
         editing = true
     }
+
+    // One that did not go out, back in the field.
+    fun writeOn(row: Row) {
+        val text = text(row)
+        desk.wait.forget(key)
+        edit(text)
+    }
+
+    fun again(replies: ReplyOps, row: Row) = when {
+        failed == null -> Unit
+        askedInstead(row) != null -> ask(replies, row)
+        else -> send(replies, row)
+    }
+
+    // The question that did not go out, while the reply still says that you will ask.
+    fun askedInstead(row: Row): AskFirst? = asking?.takeIf { toAsk(row) != null }
+
+    // What did not go out, as the card shows it.
+    fun toCopy(row: Row) = askedInstead(row)?.question ?: text(row)
 
     fun cancel(draft: String?) {
         field.type(draft.orEmpty())
@@ -78,7 +100,26 @@ internal class ReplyEdit(
         if (busy || text.isBlank() || !replies.allowed()) return
         val edited = desk.change.wasChanged(key) || text.trim() != row.draft.orEmpty().trim()
         clearError()
-        desk.wait.start(row) { done -> replies.send(row, text, edited, done) }
+        desk.wait.start(row) { done -> replies.send(row, text, edited, done = done) }
+    }
+
+    fun toAsk(row: Row): AskFirst? = if (editing) null else toAsk(row, text(row))
+
+    // The question on its way out.
+    val asking get() = desk.wait.asking(key)
+
+    // Like Send it waits for Undo first. The reply itself stays, and says that you asked once the question went out.
+    fun ask(replies: ReplyOps, row: Row) {
+        val first = toAsk(row)
+        if (busy || first == null || !replies.allowed()) return
+        val text = text(row)
+        clearError()
+        desk.wait.start(row, first) { done ->
+            replies.askFirst(row, text) { reply, why ->
+                if (reply != null) pick = 0
+                done(reply, why)
+            }
+        }
     }
 
     fun undo() = desk.wait.undo(key)
@@ -107,7 +148,10 @@ internal fun ColumnScope.ReplyWords(s: ReplyEdit, row: Row) {
         if (drafts.size > 1) {
             Tabs(drafts.mapIndexed { i, d -> TabItem("$i", d.label) }, "${s.pick}", { s.pick = it.toInt() })
         }
-        Text(s.text(row), style = Type.body, color = av.fg)
+        val text = s.text(row)
+        Text(text, style = Type.body, color = av.fg)
+        val asked = askedUnder(row, text, System.currentTimeMillis())
+        if (asked != null) Text(asked, style = Type.meta, color = av.fgMuted)
     }
     if (s.error.isNotEmpty()) Text(s.error, style = Type.meta, color = av.err)
 }

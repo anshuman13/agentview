@@ -75,8 +75,8 @@ import no.pradhan.agentview.nativeapp.chat.transcript.reply.Reply
 import no.pradhan.agentview.nativeapp.chat.transcript.reply.ReplyInfo
 import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
-import no.pradhan.agentview.nativeapp.codex.memory.Learned
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
+import no.pradhan.agentview.nativeapp.codex.memory.LearnedTurn
 import no.pradhan.agentview.nativeapp.codex.memory.rememberLearned
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
@@ -185,6 +185,9 @@ fun Transcript(
         }
     }
     val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled, nearTop)
+    // Nothing to show yet.
+    val loads = rows.isEmpty() &&
+        !(settled && noEvents == view.events.isEmpty() && !(blank && (loading || earlierDue)))
     val pin = remember(chatId) { mutableStateOf(false) }
     val waits by hub.store.state.select { waitedCommand(it.session) != null }
     val asks by hub.store.state.select { it.pending.isNotEmpty() }
@@ -254,7 +257,7 @@ fun Transcript(
                     if (works || view.part) emptyList() else view.finished
                 )
             )
-            if (earlier > 0) {
+            if (earlier > 0 && !loads) {
                 item(key = "earlier") {
                     Box(
                         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(enabled = !loading) {
@@ -272,14 +275,14 @@ fun Transcript(
             }
             if (rows.isEmpty()) {
                 item(key = "empty") {
-                    if (settled && noEvents == view.events.isEmpty() && !(blank && (loading || earlierDue))) {
+                    if (loads) {
+                        ChatLoading(hub, chatId, settled)
+                    } else {
                         EmptyState(
                             "No messages yet",
                             "Your prompts, the agent's steps and replies show up here",
                             icon = "comment-discussion"
                         )
-                    } else {
-                        ChatLoading(hub, chatId, settled)
                     }
                 }
             }
@@ -310,7 +313,7 @@ private data class RowsAbout(
     val aloud: ReadAloud,
     val onOpenAgent: (String) -> Unit,
     val onOpenSteps: (String) -> Unit,
-    val learned: List<Learned>,
+    val learned: LearnedTurn,
     val found: Found?,
     val days: Map<String, String>,
     val docCards: Set<String>,

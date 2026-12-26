@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.thread
 
-import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
@@ -8,7 +7,7 @@ import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.at
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.item
-import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.meeting
+import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
 import no.pradhan.agentview.nativeapp.codex.toJson
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,156 +29,101 @@ class BriefTest {
         codexZone = zone
     }
 
-    private fun line(section: String, title: String, meta: String = "", item: String = "", meeting: String = "") =
-        """{"section":"$section","title":"$title","meta":"$meta","item":"$item","meeting":"$meeting"}"""
+    private fun line(key: String, n: Int, more: String = "") =
+        """{"section":"tasks","key":"$key","n":$n,"title":"$key","why":"It is due today."$more}"""
 
-    private fun brief(text: String, rows: String?, profile: String = WORK, day: Int = 22) = Row(
+    private fun brief(vararg lines: String, profile: String = WORK) = Row(
         "briefs",
-        "morning:$day",
+        "morning:22",
         profile,
         f = mapOf(
             "kind" to "morning",
-            "text" to text,
-            "rows" to rows,
-            "from_at" to at("00:00", day),
-            "to_at" to at("08:30", day)
+            "rows" to lines.joinToString(",", "[", "]"),
+            "from_at" to at("00:00"),
+            "to_at" to at("08:00")
         ).mapValues { toJson(it.value) }
     )
 
-    private val free = line("plan", "Free 4h", "13:00-17:00")
-    private val work = brief(
-        "Morning. 2 meetings and 2 tasks today, 1 needs you",
-        listOf(
-            line("note", "Ask Grace about the plan", "Yesterday you noted"),
-            line("meetings", "Rollout review", "10:00-10:45", meeting = "review"),
-            line("meetings", "Company day", "All day", meeting = "company"),
-            free,
-            line("tasks", "Plan the talk", item = "talk"),
-            line("tasks", "Order a charger", item = "charger"),
-            line("tasks", "Sort the photos", item = "photos"),
-            line("waiting", "Book a room", "Barbara, 3 days", "room"),
-            line("asks", "Share the numbers", "Alan, today", "numbers"),
-            line("said", "Send the slides", item = "said:slides"),
-            line("left", "Write the minutes", "Weekly sync, yours?", "minutes"),
-            line("closed", "Share the slides with Alan", "Sent in #rollout yesterday", "shared"),
-            line("maybe", "Pay the invoice", "Paid in the bank", "invoice")
-        ).joinToString(",", "[", "]")
-    )
-    private val home = brief(
-        "Morning. 1 meeting and 1 task today",
-        "[${line("meetings", "Dentist", "09:00-09:30", meeting = "dentist")}]",
-        PERSONAL
-    )
+    private val slot = at("14:00") to at("15:30")
+    private val plan = item("plan", "Write the rollout plan", "at" to at("09:00"))
+    private val planLine = line("task:work:plan", 0, ""","slot":[${slot.first},${slot.second}]""")
+    private val chats = listOf("c1" to "Online booking", "c2" to "Gift cards").map { (id, title) ->
+        HomeFixture.login.copy(id, title, "/repo/bike-shop", request = null, lastActive = at("02:00"))
+    }
+    private val chatLine = line("chats", 1, ""","chats":["c2","c1"]""")
+    private val work = brief(planLine, chatLine)
+    private val rows = CardRows(chats, listOf(plan), emptyList(), listOf(work))
 
-    private val st = CodexState(
-        items = listOf(
-            item("talk", "Plan the talk", "at" to at("16:30"), "text" to "- [x] Topic\n- [ ] Slides\n- [ ] Demo"),
-            item("charger", "Order a charger", "at" to at("09:00")),
-            item("photos", "Sort the photos"),
-            HomeFixture.room,
-            HomeFixture.ask("numbers", "Share the numbers", "Alan Turing · DM", 2, "draft" to "Here they are"),
-            item("said:slides", "Send the slides", "source" to "slack"),
-            item("minutes", "Write the minutes", "status" to "suggested", "meeting_id" to "sync"),
-            item("shared", "Share the slides with Alan", "status" to "done", "tags" to "auto-done"),
-            item("invoice", "Pay the invoice", "tags" to "maybe-done", "text" to "Maybe done: Paid in the bank")
-        ),
-        meetings = listOf(
-            meeting("review", "Rollout review", at("10:00"), at("10:45"), "people" to """["Ada","Grace"]"""),
-            meeting("company", "Company day", at("00:00"), at("00:00", 23))
-        ),
-        briefs = listOf(work, home)
-    )
+    private fun front(r: CardRows, around: Around = Around()) = frontOf(r, null, morning, around = around)
+    private fun labels(card: Card) = buttonsOf(card, readOnly = false).map { labelsOf(card)[it] ?: it.label }
+    private fun cards(r: CardRows) = cardsNow(r, null, morning, emptySet(), emptyMap())
 
-    private fun view(briefs: List<Row>, state: CodexState = st, now: Long = morning, loading: Boolean = false) =
-        briefView(briefs, BriefItems(state, now, true) { "Weekly sync" }, loading)
+    @Test fun aTaskOfTheBriefIsACardUntilItsTimeIsKept() {
+        val card = front(rows)!!
+        assertEquals("It is due today.", sentenceOf(card, morning) { null })
+        val words = CardWords("Write the rollout plan", "Your task")
+        assertEquals(words, cardWords(card, morning, false) { null })
+        assertEquals(listOf("Later", "Open", "Keep 14:00 for it"), labels(card))
+        assertEquals(listOf("Later", "Open"), labels(frontOf(rows, null, slot.first)!!))
+        fun with(vararg f: Pair<String, Any?>) = front(rows.copy(items = listOf(item("plan", "a", *f))))?.key
+        assertEquals("chats", with("at" to slot.first))
+        assertEquals("chats", with("at" to at("09:00", 23)))
+        assertEquals("chats", with("at" to at("09:00"), "snoozed_until" to at("10:00")))
+        assertEquals("chats", with("at" to at("09:00"), "status" to "done"))
+        // Only the brief makes a task a card.
+        assertNull(front(rows.copy(chats = emptyList(), briefs = emptyList())))
+    }
 
-    @Test fun theGreetingCountsTheDayAndNamesTheFirstMeeting() {
-        assertEquals(
-            "Good morning. You have 2 meetings and 2 tasks today. The first is Rollout review at 10:00.",
-            greeting(listOf(work))
-        )
-        assertEquals("2 meetings, 2 tasks", briefLine(listOf(work)))
-        assertEquals(
-            "Good morning. You have 3 meetings and 3 tasks today. The first is Dentist at 09:00.",
-            greeting(listOf(work, home))
-        )
-        val one = "Good morning. You have 1 meeting and 1 task today. The meeting is Dentist at 09:00."
-        assertEquals(one, greeting(listOf(home)))
-        assertEquals("Good morning. You have no meetings and no tasks today.", greeting(listOf(brief("", "[]"))))
-        assertNull(briefLine(listOf(brief("", "[]"))))
+    @Test fun theChatsOfTheBriefAreOneCardWhileMoreThanOneWaits() {
+        val card = front(rows.copy(items = emptyList())) as Card.Chats
+        assertEquals(listOf("c2", "c1"), card.chats.map { it.id })
+        assertEquals("They can't go on without you.", sentenceOf(card, morning) { null })
+        val words = CardWords("Gift cards and Online booking need you", "Two chats in bike-shop")
+        assertEquals(words, cardWords(card, morning, false) { null })
+        assertEquals("chat:c1", front(rows.copy(chats = chats.take(1), items = emptyList()))?.key)
+    }
+
+    @Test fun whatWasTappedInTheBriefIsOnTop() {
+        assertEquals("chats", front(rows, Around(chosen = "chats"))?.key)
+        assertEquals("task:work:plan", front(rows, Around(chosen = "gone"))?.key)
+    }
+
+    @Test fun theSheetHasWhatStillWaits() {
+        fun view(r: CardRows, loading: Boolean = false) = briefView(r, cards(r), null, morning, loading)
+        val things = view(rows) as BriefView.Things
+        assertEquals(listOf("task:work:plan", "chats"), things.lines.map { it.key })
+        val one = rows.copy(chats = chats.take(1), items = emptyList())
+        val left = (view(one) as BriefView.Things).lines.single()
+        assertEquals("Online booking waits for you", left.title)
+        assertEquals("chat:c1", cardOf(left, cards(one)))
+        assertEquals("chats", cardOf(things.lines[1], cards(rows)))
+        val none = rows.copy(chats = emptyList(), items = emptyList())
+        assertEquals(BriefView.Quiet("Nothing waits for you."), view(none))
+        assertEquals(BriefView.Failed, view(none.copy(briefs = emptyList())))
+        assertEquals(BriefView.Loading, view(none.copy(briefs = emptyList()), loading = true))
+        val broken = work.copy(f = work.f + ("rows" to toJson("not json")))
+        assertEquals(BriefView.Failed, view(none.copy(briefs = listOf(broken))))
+    }
+
+    @Test fun theSheetSaysWhatCouldNotBeRead() {
+        val calendar = SetupRow("scan:calendar:work", "expired", "The work calendar needs you to sign in")
+        val missing = "A meeting made since then is missing here."
+        val read = "Your work calendar was last read yesterday at 17:00."
+        assertEquals(read to missing, notRead(Card.Broken(calendar, at("17:00", 21)), morning))
+        val slack = SetupRow("scan:slack", "failing", "The Slack scan failed: no answer")
+        assertEquals("The Slack scan failed." to "No answer.", notRead(Card.Broken(slack), morning))
     }
 
     @Test fun onlyADayWithABriefOpensWithTheGreeting() {
         val early = newQuestion("Is it raining?", PERSONAL, at("07:00"), "early")
         val before = newQuestion("When is the training?", WORK, at("14:00", 21), "before")
-        val rows = listOf(early, before)
+        val home = brief(profile = PERSONAL)
         val slack = work.copy(id = "slack", f = work.f + ("kind" to toJson("slack")))
-        val all = threadOf(rows, emptyList(), null, st.briefs + slack)
+        val all = threadOf(listOf(early, before), emptyList(), null, listOf(work, home, slack))
         assertEquals(listOf("before", "morning:22", "early"), all.map { it.row.id })
         assertEquals(listOf(true, true, false), all.map { it.opensDay })
-        assertEquals("Today 08:30", dayLine(all[1].at, morning))
+        assertEquals("Today 08:00", dayLine(all[1].at, morning))
         assertEquals(listOf(work, home), all[1].briefs)
-        assertEquals(listOf(home), threadOf(rows, emptyList(), PERSONAL, st.briefs).first().briefs)
-        val without = threadOf(rows, emptyList(), null)
-        assertEquals(listOf("before", "early"), without.map { it.row.id })
-        assertEquals(emptyList<Row>(), without.flatMap { it.briefs })
-    }
-
-    @Test fun eachSectionHasItsPart() {
-        val parts = (view(listOf(work)) as BriefView.Parts).parts
-        fun shown(p: BriefPart) = parts.toMap().getValue(p).map { it.title to it.line }
-        assertEquals(BriefPart.entries, parts.map { it.first })
-        assertEquals(
-            listOf(
-                "Share the numbers" to "Alan · reply is drafted",
-                "Send the slides" to "You said",
-                "Pay the invoice" to "Maybe done · Paid in the bank"
-            ),
-            shown(BriefPart.Needs)
-        )
-        assertEquals(
-            listOf(
-                "Company day" to "All day",
-                "Rollout review" to "2 people",
-                "Plan the talk" to "1 of 3 steps done",
-                "Free 4h" to "13:00-17:00"
-            ),
-            shown(BriefPart.Today)
-        )
-        assertEquals(
-            listOf(null, at("10:00"), at("16:30"), null),
-            parts.toMap().getValue(BriefPart.Today).map { it.at }
-        )
-        assertEquals(
-            listOf(
-                "Order a charger" to null,
-                "Sort the photos" to null,
-                "Book a room for the design review" to "Barbara",
-                "Write the minutes" to "To confirm · Weekly sync"
-            ),
-            shown(BriefPart.Wait)
-        )
-        assertEquals(
-            listOf("Share the slides with Alan" to "Sent in #rollout yesterday"),
-            shown(BriefPart.Closed)
-        )
-        assertEquals("Yesterday you noted: Ask Grace about the plan", briefNote(listOf(work, home)))
-        assertEquals("Tuesday 22 December · 08:30", briefWhen(listOf(work, home)))
-    }
-
-    @Test fun whatEndedOrWasClosedSinceIsLeftOut() {
-        val talk = item("talk", "Plan the talk", "status" to "done")
-        val closed = st.copy(items = st.items.filter { it.id != "talk" } + talk)
-        val parts = (view(listOf(work), closed, at("11:00")) as BriefView.Parts).parts.toMap()
-        assertEquals(listOf("Company day", "Free 4h"), parts.getValue(BriefPart.Today).map { it.title })
-    }
-
-    @Test fun theSheetIsEmptyLoadingOrFailed() {
-        assertEquals(BriefView.Empty, view(listOf(brief("", "[$free]"))))
-        assertEquals(BriefView.Failed, view(listOf(brief("", null))))
-        assertEquals(BriefView.Failed, view(listOf(brief("", "not json"))))
-        assertEquals(BriefView.Failed, view(emptyList()))
-        assertEquals(BriefView.Loading, view(emptyList(), loading = true))
-        assertEquals(BriefView.Empty, view(listOf(brief("", "[]")), loading = true))
+        assertEquals(listOf("before", "early"), threadOf(listOf(early, before), emptyList(), null).map { it.row.id })
     }
 }

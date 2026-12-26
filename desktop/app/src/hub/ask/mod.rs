@@ -1,6 +1,6 @@
 // The Ask bar under the hub pages: "Add a task or ask anything". A question (or the Ask Claude mode) opens a new
-// chat with the open items and meeting context; anything else is saved as an undated task. Empty, it offers one
-// recipe chip (prep, plan, next, wrap up or weekly update) on Home and Tasks.
+// chat with the open items and meeting context; anything else becomes a task, read as Add task reads it, and Mordin says
+// where it went. Empty, it offers one recipe chip (prep, plan, next, wrap up or weekly update) on Home and Tasks.
 pub mod rules;
 #[cfg(test)]
 mod tests;
@@ -9,21 +9,34 @@ use crate::theme::kit::Tip as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
-use hubstore::sync::new_capture;
+use hubstore::sync::Row;
 use serde_json::{Value, json};
 
 use super::Hub;
+use super::home::OpenTask;
+use super::tasks::actions;
+use super::tasks::add::{side_chip, side_of, when_chip};
+use super::tasks::capture::{Capture, parse_capture};
+use super::undo::Note;
 use super::wiki::AskChat;
 use crate::sidebar::Page;
 use crate::store::{ASK, Drafts};
+use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
-use crate::time::now_ms;
-use rules::{ask_text, guess_profile, is_question, recipe};
+use crate::time::{local, now_ms};
+use rules::{ask_text, is_question, recipe};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
     Task,
     Ask,
+}
+
+// The task that was added last, and what was typed for it.
+struct Added {
+    says: Note,
+    row: Row,
+    typed: String,
 }
 
 pub struct AskBar {
@@ -32,6 +45,9 @@ pub struct AskBar {
     input: Entity<InputState>,
     mode: Option<Mode>,
     profile: Option<String>,
+    // The words that were read as a time and are none.
+    off: Option<String>,
+    added: Option<Added>,
     note: Option<String>,
     // The page under it is about the day, which the recipes are too.
     day: bool,
@@ -41,6 +57,7 @@ pub struct AskBar {
 }
 
 impl EventEmitter<AskChat> for AskBar {}
+impl EventEmitter<OpenTask> for AskBar {}
 
 impl AskBar {
     pub fn new(hub: Entity<Hub>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -59,9 +76,11 @@ impl AskBar {
                     if a.typed(cx).is_empty() {
                         a.mode = None;
                         a.profile = None;
+                        a.off = None;
                     } else {
                         // Clearing the box after a send also counts as a change, and the note must outlive it.
                         a.note = None;
+                        a.added = None;
                     }
                     cx.notify();
                 }
@@ -74,6 +93,8 @@ impl AskBar {
             input,
             mode: None,
             profile: None,
+            off: None,
+            added: None,
             note: None,
             day: false,
             asking: None,
@@ -83,10 +104,11 @@ impl AskBar {
 
     pub fn on_page(&mut self, page: Page, cx: &mut Context<Self>) {
         let day = matches!(page, Page::Home | Page::Tasks);
-        if self.day != day || self.note.is_some() {
+        if self.day != day || self.note.is_some() || self.added.is_some() {
             self.day = day;
             // It told what was done on the page before.
             self.note = None;
+            self.added = None;
             cx.notify();
         }
     }
@@ -121,10 +143,60 @@ impl AskBar {
         if let Some(p) = &self.profile {
             return p.clone();
         }
-        match self.mode(cx) {
-            Mode::Ask => guess_profile(&self.typed(cx), self.hub.read(cx).rows("meetings"), "work", now_ms()),
-            Mode::Task => "work".into(),
+        side_of(&self.typed(cx), self.hub.read(cx))
+    }
+
+    fn read(&self, typed: &str) -> Capture {
+        parse_capture(typed, self.off.as_deref(), &local(now_ms()))
+    }
+
+    fn add(&mut self, typed: String, profile: &str, cx: &mut Context<Self>) {
+        let now = now_ms();
+        let new = self.read(&typed);
+        let listed = new.listed(now);
+        let deed = actions::add(new, profile, now);
+        self.hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
+        let Some(row) = deed.changes.first().map(|c| c.row.clone()) else {
+            return;
+        };
+        let mut says = Note::default();
+        says.say(listed, deed.changes);
+        self.added = Some(Added { says, row, typed });
+    }
+
+    // Takes the task back, and its words are in the box again unless others are.
+    fn undo(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(mut added) = self.added.take() else { return };
+        added.says.close(true, &self.hub, cx);
+        if self.typed(cx).is_empty() {
+            self.input.update(cx, |i, cx| i.set_value(added.typed, window, cx));
         }
+        cx.notify();
+    }
+
+    // What Mordin says once the task is on the list.
+    fn added_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
+        let says = self.added.as_ref()?.says.text.clone()?;
+        let open = kit::button("ask-open", "Open", c).on_click(cx.listener(|a, _, _, cx| {
+            if let Some(added) = a.added.take() {
+                cx.emit(OpenTask(added.row));
+                cx.notify();
+            }
+        }));
+        let undo =
+            kit::quiet_button("ask-undo", "Undo", c).on_click(cx.listener(|a, _, window, cx| a.undo(window, cx)));
+        Some(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .px(tokens::SPACE_12)
+                .pb(tokens::SPACE_4)
+                .child(div().min_w_0().child(says))
+                .child(open)
+                .child(undo),
+        )
     }
 
     // Sends the typed text, or a recipe's question in its own profile.
@@ -151,21 +223,13 @@ impl AskBar {
             self.asking = Some((id.clone(), profile.clone()));
             cx.emit(AskChat { text, profile, id });
             self.note = None;
+            self.added = None;
         } else {
-            let row = new_capture(
-                uuid::Uuid::new_v4().to_string(),
-                &q,
-                "task",
-                &profile,
-                now_ms(),
-                None,
-                None,
-            );
-            self.hub.update(cx, |h, cx| h.capture(row, cx));
-            self.note = Some("Added to Tasks".into());
+            self.add(q, &profile, cx);
         }
         self.mode = None;
         self.profile = None;
+        self.off = None;
         self.input.update(cx, |i, cx| i.set_value("", window, cx));
         cx.notify();
     }
@@ -201,7 +265,9 @@ impl AskBar {
             "mode": (!typed.is_empty()).then(|| if self.mode(cx) == Mode::Ask { "ask" } else { "task" }),
             "profile": (!typed.is_empty()).then(|| self.profile(cx)),
             "recipe": self.day.then(|| recipe(self.hub.read(cx).rows("meetings"), now_ms()).label),
+            "when": (!typed.is_empty() && self.mode(cx) == Mode::Task).then(|| self.read(&typed).when(now_ms())),
             "note": self.note,
+            "added": self.added.as_ref().and_then(|a| a.says.text.clone()),
         })
     }
 }
@@ -216,7 +282,6 @@ impl Render for AskBar {
         if typed {
             let label = if mode == Mode::Ask { "Ask the agent" } else { "Task" };
             let flip = if mode == Mode::Ask { Mode::Task } else { Mode::Ask };
-            let other = if profile == "work" { "personal" } else { "work" };
             chips.push(
                 kit::chip("ask-mode", label, false, &c)
                     .tip("A task or a question for the agent")
@@ -226,23 +291,9 @@ impl Render for AskBar {
                     }))
                     .into_any_element(),
             );
-            chips.push(
-                kit::chip(
-                    "ask-profile",
-                    if profile == "work" { "Work" } else { "Personal" },
-                    false,
-                    &c,
-                )
-                .tip("Work or personal")
-                .on_click(cx.listener(move |a, _, _, cx| {
-                    a.profile = Some(other.into());
-                    cx.notify();
-                }))
-                .into_any_element(),
-            );
         } else if self.day {
             let r = recipe(self.hub.read(cx).rows("meetings"), now_ms());
-            let p = r.profile.unwrap_or(profile);
+            let p = r.profile.unwrap_or_else(|| profile.clone());
             chips.push(
                 kit::chip("ask-recipe", r.label, false, &c)
                     .on_click(cx.listener(move |a, _, window, cx| {
@@ -251,6 +302,34 @@ impl Render for AskBar {
                     .into_any_element(),
             );
         }
+        // What was read from the typed text, over the box.
+        let read = typed.then(|| {
+            let other = actions::other_profile(&profile).to_owned();
+            let side = cx.listener(move |a, _: &ClickEvent, window, cx| {
+                a.profile = Some(other.clone());
+                a.input.update(cx, |i, cx| i.focus(window, cx));
+                cx.notify();
+            });
+            let when = (mode == Mode::Task).then(|| {
+                let new = self.read(&self.typed(cx));
+                let words = new.words.clone();
+                let off = cx.listener(move |a, _: &ClickEvent, window, cx| {
+                    a.off.clone_from(&words);
+                    a.input.update(cx, |i, cx| i.focus(window, cx));
+                    cx.notify();
+                });
+                when_chip(&new, off, &c)
+            });
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(tokens::SPACE_6)
+                .px(tokens::SPACE_12)
+                .pb(tokens::SPACE_4)
+                .children(when)
+                .child(side_chip(&profile, side, &c))
+        });
+        let added = self.added_el(&c, cx);
         let send = div()
             .id("ask-send")
             .flex()
@@ -305,6 +384,8 @@ impl Render for AskBar {
                     .max_w(kit::COLUMN_W - px(64.))
                     .gap(tokens::SPACE_4)
                     .children(note)
+                    .children(added)
+                    .children(read)
                     .child(
                         div()
                             .flex()

@@ -2,5 +2,6 @@
   { "name": "travel word", "question": "Eurostar tomorrow worth upgrading", "fallback": "work", "meetings": [], "expected": "personal" },
   { "name": "shares a word with a personal event", "question": "what time is the louvre visit", "fallback": "work", "meetings": [{ "title": "Louvre visit", "profile": "personal", "startsInHours": 24 }], "expected": "personal" },
   { "name": "event started 25 hours ago is too old", "question": "what time is the louvre visit", "fallback": "work", "meetings": [{ "title": "Louvre visit", "profile": "personal", "startsInHours": -25 }], "expected": "work" },
-  { "name": "tie between personal and work words uses fallback", "question": "dinner with the team", "fallback": "personal", "meetings": [], "expected": "personal" }
+  { "name": "tie between personal and work words uses fallback", "question": "dinner with the team", "fallback": "personal", "meetings": [], "expected": "personal" },
+  { "name": "word of home", "question": "Water the plants", "fallback": "work", "meetings": [], "expected": "personal" }
 ]

@@ -44,11 +44,13 @@ import no.pradhan.agentview.nativeapp.chat.composer.FileState
 import no.pradhan.agentview.nativeapp.chat.composer.OnItsWay
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.Reply
+import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
 import no.pradhan.agentview.nativeapp.chat.composer.asksWhy
 import no.pradhan.agentview.nativeapp.chat.composer.blockedRule
 import no.pradhan.agentview.nativeapp.chat.composer.buildHistory
 import no.pradhan.agentview.nativeapp.chat.composer.canSwitchToAuto
 import no.pradhan.agentview.nativeapp.chat.composer.changeName
+import no.pradhan.agentview.nativeapp.chat.composer.decidedLine
 import no.pradhan.agentview.nativeapp.chat.composer.editFiles
 import no.pradhan.agentview.nativeapp.chat.composer.fileRows
 import no.pradhan.agentview.nativeapp.chat.composer.ghostFor
@@ -68,6 +70,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.says
 import no.pradhan.agentview.nativeapp.chat.composer.sentFiles
 import no.pradhan.agentview.nativeapp.chat.composer.splitMarks
 import no.pradhan.agentview.nativeapp.chat.composer.stateOf
+import no.pradhan.agentview.nativeapp.chat.composer.unsentWait
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.chat.failedLine
 import no.pradhan.agentview.nativeapp.chat.findInChat
@@ -147,9 +150,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.FoldEntry
 import no.pradhan.agentview.nativeapp.codex.meetings.FoldFacts
 import no.pradhan.agentview.nativeapp.codex.meetings.actionCount
 import no.pradhan.agentview.nativeapp.codex.meetings.displayName
-import no.pradhan.agentview.nativeapp.codex.meetings.filterMeetings
 import no.pradhan.agentview.nativeapp.codex.meetings.foldMeetings
-import no.pradhan.agentview.nativeapp.codex.meetings.groupMeetings
 import no.pradhan.agentview.nativeapp.codex.meetings.inSeries
 import no.pradhan.agentview.nativeapp.codex.meetings.isEvent
 import no.pradhan.agentview.nativeapp.codex.meetings.isLate
@@ -173,12 +174,7 @@ import no.pradhan.agentview.nativeapp.codex.memory.chatLearned
 import no.pradhan.agentview.nativeapp.codex.memory.memoryGroups
 import no.pradhan.agentview.nativeapp.codex.memory.memoryMark
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
-import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
-import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
-import no.pradhan.agentview.nativeapp.codex.sheets.composeDue
 import no.pradhan.agentview.nativeapp.codex.sheets.monthCells
-import no.pradhan.agentview.nativeapp.codex.sheets.quickDays
-import no.pradhan.agentview.nativeapp.codex.sheets.repeatLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
 import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
@@ -663,6 +659,16 @@ class SharedCasesTest {
         }
     }
 
+    @Test fun answerLine() {
+        for (c in cases("answer-line")) {
+            val replies = c["answers"]?.jsonObject?.values?.map { it.jsonPrimitive.content }
+            val on = { key: String -> c.getValue(key).jsonPrimitive.boolean }
+            val line = replies?.let(::answeredLine)
+                ?: decidedLine(c.str("tool"), c.str("title"), on("allow"), on("always"))
+            assertEquals(c.str("name"), c.str("expected"), line)
+        }
+    }
+
     @Test fun planComments() {
         val f = Json.parseToJsonElement(File("../../shared/fixtures/plan-comments.json").readText()).jsonObject
         fun strings(e: JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }
@@ -682,6 +688,10 @@ class SharedCasesTest {
                 "notes"
             ).jsonObject.entries.associate { it.key.toInt() to it.value.jsonPrimitive.content }
             assertEquals(c.str("name"), c.str("expected"), planFeedback(strings(c.getValue("paragraphs")), notes))
+        }
+        for (c in f.getValue("unsent").jsonArray.map { it.jsonObject }) {
+            val wait = unsentWait(c.getValue("n").jsonPrimitive.int, c.str("word"))
+            assertEquals(c.str("name"), c.str("expected"), wait.orEmpty())
         }
         for (c in f.getValue(
             "blocked"
@@ -850,7 +860,7 @@ class SharedCasesTest {
             val rows = c.getValue("rows").jsonArray.map { it.jsonObject }
             val flag = { r: JsonObject, k: String -> r[k]?.jsonPrimitive?.booleanOrNull == true }
             val got = foldMeetings(rows) {
-                val f = listOf("series", "notes", "recorded", "actions", "live").map { k -> flag(it, k) }
+                val f = listOf("series", "notes", "summary", "actions", "live").map { k -> flag(it, k) }
                 FoldFacts(f[0], f[1], f[2], f[3], f[4])
             }.map { e ->
                 when (e) {
@@ -953,8 +963,7 @@ class SharedCasesTest {
             val g = memoryGroups(
                 facts,
                 c.getValue("folders").decode<List<MemoryFolder>>(),
-                c.str("query"),
-                c.getValue("now").jsonPrimitive.long
+                c.str("query")
             )
             assertEquals(
                 c.str("name"),
@@ -962,7 +971,6 @@ class SharedCasesTest {
                 mapOf(
                     "waiting" to g.waiting.map { it.id },
                     "yours" to g.yours.map { it.id },
-                    "stale" to g.stale.map { it.id },
                     "projects" to g.projects.map { it.path },
                     "retired" to g.retired.map { it.id }
                 )
@@ -974,15 +982,15 @@ class SharedCasesTest {
         for (c in cases("chat-learned")) {
             val facts = c.getValue("facts").jsonArray.map { it.jsonObject }.map { o ->
                 val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()
-                for (k in listOf("text", "added_by", "at", "state", "page_id", "superseded_by")) o[k]?.let { f[k] = it }
+                for (k in f.keys.toList()) o[k]?.let { f[k] = it }
                 Row("facts", o.str("id"), "work", deleted = "deleted" in o, f = f)
             }
             val want = c.getValue("want").jsonArray.map { it.jsonObject }.map { o ->
-                o.str("id") to o.str("text")
+                o.str("id") to o.str("head")
             }
             val turn = c.getValue("turn").jsonPrimitive.long.takeUnless { c.getValue("running").jsonPrimitive.boolean }
             val got = chatLearned(facts, c.str("chat"), turn)
-            assertEquals(c.str("name"), want, got.map { it.fact.id to it.line })
+            assertEquals(c.str("name"), want, got.map { it.fact.id to it.head })
         }
     }
 
@@ -1144,11 +1152,9 @@ class SharedCasesTest {
                 c.str("expected"),
                 taskChatPrompt(
                     t.nullable("id")?.jsonPrimitive?.content,
-                    t.nullable("status")?.jsonPrimitive?.content,
                     t.nullable("title")?.jsonPrimitive?.content,
                     t.nullable("text")?.jsonPrimitive?.content,
-                    t.nullable("sourceUrl")?.jsonPrimitive?.content,
-                    t.nullable("sameProfile")?.jsonPrimitive?.boolean ?: false
+                    t.nullable("sourceUrl")?.jsonPrimitive?.content
                 )
             )
         }
@@ -1776,29 +1782,6 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun closedMeta() {
-        val note = "Ship it\nClosed by the done check: PR merged https://github.com/org/api/pull/41"
-        fun row(
-            status: String,
-            tags: String,
-            text: String = note
-        ) = item("t", status, null, WORK, "tags" to tags, "text" to text)
-        assertEquals(
-            ClosedMeta("Closed by Mordin · PR merged", "https://github.com/org/api/pull/41"),
-            closedMeta(row("done", "auto-done"))
-        )
-        assertEquals("Closed by Mordin · PR merged", closedMeta(row("dismissed", "auto-done"))?.text)
-        assertEquals(null, closedMeta(row("open", "auto-done")))
-        assertEquals(null, closedMeta(row("done", "keep-open")))
-        assertEquals(ClosedMeta("Closed by Mordin", null), closedMeta(row("done", "auto-done", "Ship it")))
-        val maybe = "Maybe done: replied https://x.slack.com/archives/C1/p1"
-        assertEquals(
-            ClosedMeta("Maybe done · replied", "https://x.slack.com/archives/C1/p1"),
-            closedMeta(row("open", "maybe-done", maybe))
-        )
-        assertEquals(null, closedMeta(row("done", "maybe-done", maybe)))
-    }
-
     @Test fun maybeDone() {
         for (c in cases("maybe-done")) {
             val e = c.nullable("expected")?.jsonObject
@@ -2121,26 +2104,6 @@ class SharedCasesTest {
 
     @Test fun dateSheet() {
         val c = Json.parseToJsonElement(File("../../shared/fixtures/date-sheet.json").readText()).jsonObject
-        fun local(s: String) = java.time.LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
-        fun text(e: JsonElement) = (e as? JsonPrimitive)?.contentOrNull
-        for (k in c.getValue(
-            "compose"
-        ).jsonArray.map { it.jsonObject }) assertEquals(
-            k.str("name"),
-            k.nullable("expected")?.jsonPrimitive?.content?.let(::local),
-            composeDue(
-                java.time.LocalDate.parse(k.str("day")),
-                k.nullable("time")?.jsonPrimitive?.content,
-                local(k.str("now"))
-            )
-        )
-        for (k in c.getValue(
-            "quick"
-        ).jsonArray.map { it.jsonObject }) assertEquals(
-            k.str("name"),
-            k.getValue("expected").jsonArray.map { e -> e.jsonArray.map(::text) },
-            quickDays(local(k.str("now"))).map { listOf(it.label, it.day.toString(), it.time) }
-        )
         for (k in c.getValue("month").jsonArray.map { it.jsonObject }) {
             val cells = monthCells(java.time.YearMonth.parse(k.str("month")))
             val lead = k.getValue("lead").jsonPrimitive.int
@@ -2150,9 +2113,6 @@ class SharedCasesTest {
                 listOf(cells.count { it == null }, cells.size - lead, cells[lead]!!.dayOfMonth)
             )
         }
-        for (r in c.getValue(
-            "repeat"
-        ).jsonArray) assertEquals(text(r.jsonArray[1]), repeatLabel(text(r.jsonArray[0])!!))
     }
 
     @Test fun staleClaims() {
@@ -2247,30 +2207,6 @@ class SharedCasesTest {
             assertEquals(c.str("name"), ids("asks"), got.asks.map { it.id })
             assertEquals(c.str("name"), ids("promises"), got.promises.map { it.id })
             assertEquals(c.str("name"), ids("mail"), got.mail.map { it.thread })
-        }
-    }
-
-    @Test fun freeSlot() {
-        fun at(
-            a: JsonElement
-        ) = a.jsonArray.map { it.jsonPrimitive.int }.let { (h, m) ->
-            ZonedDateTime.of(
-                2026,
-                10,
-                30,
-                h,
-                m,
-                0,
-                0,
-                codexZone
-            ).toInstant().toEpochMilli()
-        }
-        fun time(k: String, c: JsonObject) = c.nullable(k)?.let(::at)
-        for (c in cases("free-slot")) {
-            val busy = c.getValue("busy").jsonArray.map { it.jsonArray.let { s -> at(s[0]) to at(s[1]) } }
-            val now = at(c.getValue("now"))
-            assertEquals(c.str("name"), time("afterNext", c), afterNextMeeting(busy, now))
-            assertEquals(c.str("name"), time("freeSlot", c), nextFreeSlot(busy, now))
         }
     }
 
@@ -2497,22 +2433,6 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun meetingGroups() {
-        val now = 1_800_000_000_000
-        for (c in meetingCases.getValue("groups").jsonArray.map { it.jsonObject }) {
-            val groups = groupMeetings(c.getValue("meetings").jsonArray.map { specMeeting(it.jsonObject, now) }, now)
-            val expected = c.getValue("expected").jsonArray.map { it.jsonObject }
-            assertEquals(
-                c.str("name"),
-                expected.map {
-                    it.getValue("today").jsonPrimitive.boolean to
-                        it.getValue("ids").jsonArray.map { id -> id.jsonPrimitive.content }
-                },
-                groups.map { (it.label == "Today") to it.rows.map { m -> m.id } }
-            )
-        }
-    }
-
     @Test fun meetingSeriesTitles() {
         for (c in meetingCases.getValue(
             "seriesTitle"
@@ -2567,21 +2487,6 @@ class SharedCasesTest {
                     "unassigned" to n.unassigned,
                     "dismissed" to n.dismissed
                 )
-            )
-        }
-    }
-
-    @Test fun meetingFilters() {
-        val now = 1_800_000_000_000
-        val filter = meetingCases.getValue("filter").jsonObject
-        val meetings = filter.getValue("meetings").jsonArray.map { specMeeting(it.jsonObject, now) }
-        val items = filter.getValue("items").jsonArray.map { specItem(it.jsonObject) }
-        for (c in filter.getValue("cases").jsonArray.map { it.jsonObject }) {
-            val chips = c.getValue("chips").jsonArray.map { it.jsonPrimitive.content }.toSet()
-            assertEquals(
-                c.str("name"),
-                c.getValue("expected").jsonArray.map { it.jsonPrimitive.content },
-                filterMeetings(meetings, items, chips, now).map { it.id }
             )
         }
     }

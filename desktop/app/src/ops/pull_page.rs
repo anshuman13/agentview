@@ -10,7 +10,7 @@ use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use super::data::{CheckState, PrCheck, PullDetail, PullRequest};
+use super::data::{CheckState, PrCheck, PullChat, PullDetail, PullRequest};
 use super::pulls::{Pulls, StartChat};
 use super::{CARD_ROW_H, github, short};
 use crate::diff::{Patch, split_diff};
@@ -136,17 +136,38 @@ impl Pulls {
                 .await;
             let _ = this.update(cx, |p, cx| {
                 p.fixing = None;
-                match got {
-                    Ok(f) => cx.emit(StartChat {
-                        cwd: f.cwd,
-                        text: f.text,
-                    }),
-                    Err(e) => p.fix_failed = Some(format!("Could not start the chat: {e}")),
-                }
-                cx.notify();
+                p.start(got, cx);
             });
         });
         self.fixing = Some((i, task));
+        cx.notify();
+    }
+
+    // The branch in a new chat with a folder of its own, so no other chat's folder changes its branch.
+    fn open_branch(&mut self, cx: &mut Context<Self>) {
+        let (Some(number), None) = (self.open, &self.opening) else {
+            return;
+        };
+        self.fix_failed = None;
+        let (api, chat) = (self.api.clone(), self.chat.clone());
+        self.opening = Some(cx.spawn(async move |this, cx| {
+            let got = cx.background_spawn(async move { api.gh_open(&chat, number) }).await;
+            let _ = this.update(cx, |p, cx| {
+                p.opening = None;
+                p.start(got, cx);
+            });
+        }));
+        cx.notify();
+    }
+
+    fn start(&mut self, got: Result<PullChat, String>, cx: &mut Context<Self>) {
+        match got {
+            Ok(f) => cx.emit(StartChat {
+                cwd: f.cwd,
+                text: f.text,
+            }),
+            Err(e) => self.fix_failed = Some(format!("Could not start the chat: {e}")),
+        }
         cx.notify();
     }
 
@@ -393,7 +414,15 @@ impl Pulls {
             format!("+{} −{}", pr.additions, pr.deletions),
             github::check_text(pr.checks).to_string(),
         ];
+        let branch = if self.opening.is_some() {
+            kit::button("gh-branch", "Making a folder", &c).opacity(0.6)
+        } else {
+            kit::button("gh-branch", "Open in a new chat", &c)
+                .tip("Open the branch in a new chat, in a folder of its own")
+                .on_click(cx.listener(|p, _, _, cx| p.open_branch(cx)))
+        };
         let head = kit::title_bar(pr.title.clone(), Some(sub.join(" · ")), &c)
+            .child(branch)
             .child(kit::button("gh-open", "Open on GitHub", &c).on_click(move |_, _, cx| cx.open_url(&url)));
         let body = kit::page("pull-scroll", self.detail_el(pr, cx)).track_scroll(scroll);
         let note = self.fix_failed.clone().map(|e| {

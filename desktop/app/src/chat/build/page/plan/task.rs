@@ -6,10 +6,10 @@ use super::super::BuildPage;
 use super::super::pictures::Shot;
 use super::figure::{DESKTOP_SHAPE, Drawn, Fit, PHONE_SHAPE, drawn};
 use super::rules::{Opened, tasks_of};
-use super::{section, title};
+use super::section;
 use crate::chat::markdown;
 use crate::protocol::{BuildPlan, PlanTask};
-use crate::theme::Colors;
+use crate::theme::{Colors, kit};
 
 const PHONE_WIDE: f32 = 200.;
 pub(in super::super) const TASK_GAP: f32 = 24.;
@@ -41,7 +41,7 @@ impl BuildPage {
             .flex()
             .flex_col()
             .gap(px(12.))
-            .child(title(&task.name, c))
+            .child(kit::title(task.name.clone(), c))
             .children((!task.what.trim().is_empty()).then(|| text("what", &task.what)));
         div()
             .flex()

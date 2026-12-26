@@ -119,7 +119,7 @@ private fun toolsShown(every: List<AnyChat>, read: Read, query: String, filter: 
 private fun Tools(query: String, onQuery: (String) -> Unit, filter: Filter, focus: Boolean, onFilter: () -> Unit) =
     Row(Modifier.padding(end = Tokens.listPad), verticalAlignment = Alignment.CenterVertically) {
         SearchField(query, onQuery, "Search chats", Modifier.weight(1f), focus, FieldLook.Outlined)
-        Button(filter.label, onFilter, trailingIcon = "chevron-down")
+        Button(filter.label, onFilter, opens = true)
     }
 
 // Delete all is there while there is something to delete and you look at all of it.

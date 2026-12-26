@@ -14,12 +14,12 @@ In the chat's box ⇧Tab and Enter also act once; a held ⇧Enter goes on adding
 | --- | --- |
 | ⌘K, ⇧⌘P or F1 | Command palette: pages, actions, chats, open tasks, meetings, Library pages and routines; its last two rows search everything and add the text as a task. In the terminal ⌘K clears |
 | ⌘[ / ⌘] | Back and Forward through the pages and items shown ([layout.md](layout.md#back-and-forward)) |
-| ⌘Z | Take back the last action while its Undo shows. In a field, the editor and the terminal it is their own |
+| ⌘Z | Take back the last action, or your last answer in a chat, while its Undo shows. In a field, the editor and the terminal it is their own |
 | ⌘N | The page of a new chat, in the open chat's folder; its project can be changed there, or with ⌘K, then "New chat in" and its name |
 | ⇧⌘N | The next chat that needs you, then failed and finished ones; after the last it starts again |
 | ⌘P | Go to File |
 | ⇧⌘F | Find in files; ↓ goes to the results, Enter opens one, Escape goes back to the field |
-| ⇧⌘H | Replace in files: Tab goes from the words to the Replace field, ⌘Enter there replaces in all files |
+| ⇧⌘H | Replace in files: Tab goes from the words to the Replace field, ⌘Enter there asks to replace in all files |
 | ⇧⌘E | The Explorer |
 | ⌃⇧G | Source control, with the keys on its list |
 | ⌘B | Close or open the sidebar |
@@ -63,7 +63,7 @@ An opened chat takes the keys: type to answer. An open request takes them first,
 | --- | --- |
 | ⌘S | Save |
 | ⌘W | Close the tab. When it asks: Enter saves, ⌘D drops the text, Escape keeps the tab |
-| ⌥⌘R / ⌥⌘S | After "Changed on disk": read the file again, or overwrite it |
+| ⌥⌘S / ⌥⌘R / Esc | In What differs: keep your text, take the new one, or go back to your text |
 | ⌘\ | Split the editor |
 | ⌘F, ⌥⌘F | Find, replace |
 | ⌃G | Go to line |
@@ -111,26 +111,30 @@ All other keys go to the shell.
 | ↑ / ↓, Enter | A Library page | Move over its claims, edit one or approve a proposal |
 | ↑ / ↓, Enter | Library's Review | Move over the claims, open the claim's page |
 | a / r / s | Library's Review | Approve, reject or skip, and go on to the next |
-| a / r | Memory, on a suggestion | Approve or reject it and go on to the next; ⌘Z goes back to it |
+| a / r | Memory, a suggestion on the page, on its own page or in the list | Approve or reject it and go on to the next; ⌘Z goes back to it |
 | Space | Tasks | Open the task |
 | x | Tasks | Select |
+| Enter / Space / x, s | Tasks, the old ones | Tick the task, pick another day for the ticked ones |
 | d | Tasks | Done, or back to open |
 | d | Home | Tick the task, with Undo |
-| Enter | Home, a row with a button | Press the button, such as Reconnect |
-| s | Tasks | Snooze |
+| Tab, Enter | Home | Go to a button or row, press or open it |
+| Escape | Home, All of today and the pages behind it | Back a page; while a reply is written, stop writing |
+| s | Tasks | Open Move; Enter then takes tomorrow |
 | Delete | Tasks | Delete |
-| d / s / Delete | Tasks, a task's sheet open | Act on the task of the sheet: `d` keeps it open and a second `d` opens the task again, the others go on to the next |
-| Enter | A task's sheet | Edit the title, with the caret at its end; the sheet opens with no field focused |
-| Tab / ⇧Tab | A task's sheet | Next or previous field: title, description, new step |
-| Escape | A task's sheet | Leave the field and save, then close the sheet |
+| d / s / Delete | Tasks, a task's page | Act on its task: `d` keeps the page and a second `d` opens the task again, `s` opens Move |
+| Enter | A task's page | Edit the title, with the caret at its end; the page opens with no field focused |
+| Tab / ⇧Tab | A task's page | Next or previous field: title, note, new step |
+| ← / → / ↑ / ↓, Enter | The calendar of Move | Go from day to day, take the day |
+| Escape | A task's page | Leave the field and save, then go back to the list |
 | n | Tasks | Add a task |
-| w | Tasks | Week view |
+| w | Tasks | The week, and back |
+| Escape | Tasks | Back a page, after what is open or typed there |
 | ↑ / ↓, ← / → | Tasks, the week | Move within a day, go to the next day with tasks |
 | ⌥← / ⌥→ | Tasks, the week | Move the task a day |
 | ↑ / ↓, Enter | Source control | Move over the changed files, show the diff; the list keeps the keys |
 | Space | Source control | Stage or unstage the file and go on to the next |
 | ← / → | Source control | Fold the list the file is in, open a folded list; Enter opens it too |
-| Delete | Source control | Discard the file's changes (asks first) |
+| Delete | Source control | Undo the file's changes; a line offers to bring them back |
 | c / g | Source control | Write the commit message, or have it written and then change it; Escape goes back to the same file |
 | ⌘Enter / ⇧⌘Enter | Source control, the message | Commit, or commit and push; then the list has the keys |
 | p / u | Source control | Push, pull; u again when your changes are in the way sets them aside for the pull |

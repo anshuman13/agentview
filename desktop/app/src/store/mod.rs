@@ -4,6 +4,7 @@ mod changed;
 mod chats;
 mod drafts;
 mod fresh;
+mod held;
 mod old;
 mod rules;
 mod seen;
@@ -13,6 +14,7 @@ pub use changed::Changed;
 pub use chats::Chats;
 pub use drafts::{ASK, Drafts, Half, read_list, restore_unsent, write_list};
 pub use fresh::{Fresh, How, NEW, NewChatInfo};
+pub use held::{Go, Held, Stage, UNDO};
 pub use old::{Restored, Sought, ToAllChats};
 pub use rules::{append_to, held_order, merge_tail, trim_held, with_new};
 pub use seen::{Kept, Marked};
@@ -71,6 +73,8 @@ pub struct Store {
     asked: bool,
     // The session last reported as seen.
     looked: Option<String>,
+    // The answers that can be undone or are on their way, oldest first.
+    held: Vec<Held>,
     // What was sent to a chat, for the tests.
     #[cfg(test)]
     pub sent: Vec<ClientMessage>,
@@ -157,6 +161,7 @@ impl Store {
                 hold: None,
                 asked: false,
                 looked: None,
+                held: Vec::new(),
                 #[cfg(test)]
                 sent: Vec::new(),
                 api,
@@ -326,16 +331,31 @@ impl Store {
         })
     }
 
-    // Sends for any chat; the caller shows why it failed.
-    pub fn tell_chat(&mut self, chat: String, msg: ClientMessage, cx: &App) -> Task<Result<(), String>> {
+    // Sends for any chat; the caller shows why it failed. An answer that waits for its Undo goes first.
+    pub fn tell_chat(&mut self, chat: String, msg: ClientMessage, cx: &mut Context<Self>) -> Task<Result<(), String>> {
+        let first = match msg {
+            ClientMessage::Interrupt => {
+                self.drop_held(&chat, cx);
+                Vec::new()
+            }
+            // Only another chat shows.
+            ClientMessage::View { .. } | ClientMessage::OpenSession { .. } | ClientMessage::NewIn { .. } => Vec::new(),
+            _ => self.deliver_all(Some(&chat), cx),
+        };
         self.asked = true;
         #[cfg(test)]
         self.sent.push(msg.clone());
-        let answers = matches!(msg, ClientMessage::Answer { .. } | ClientMessage::Permission { .. });
-        if answers && chat == self.chat_id() {
-            self.answered = Some(chat.clone());
+        self.note_answer(&chat, &msg);
+        if first.is_empty() {
+            return self.call_in(chat, msg, cx);
         }
-        self.call_in(chat, msg, cx)
+        let (api, cid) = (self.api.clone(), self.stream.cid.clone());
+        cx.background_spawn(async move {
+            for answer in first {
+                answer.await;
+            }
+            api.cmd(&cid, &chat, &msg)
+        })
     }
 
     // Shows what you put off in `chat` as open in this window alone. None makes it quiet again.
@@ -400,6 +420,13 @@ impl Store {
     // The requests that were open when you denied one in the open chat. None when its box has nothing to ask.
     pub fn denied(&self) -> Option<&[String]> {
         self.denied.get(self.chat_id()).map(Vec::as_slice)
+    }
+
+    fn note_answer(&mut self, chat: &str, msg: &ClientMessage) {
+        let answers = matches!(msg, ClientMessage::Answer { .. } | ClientMessage::Permission { .. });
+        if answers && chat == self.chat_id() {
+            self.answered = Some(chat.to_owned());
+        }
     }
 
     // The open chat, once you answered something in it.

@@ -5,7 +5,8 @@ use std::ops::Range;
 
 use regex::{Captures, Regex, RegexBuilder};
 
-use crate::net::{TreeEntry, by_reason};
+use crate::format::grouped;
+use crate::net::TreeEntry;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TreeRow {
@@ -230,17 +231,23 @@ pub fn hit_text(line: &str, ranges: &[[usize; 2]]) -> (String, Vec<Range<usize>>
 
 pub struct SearchInput<'a> {
     pub q: &'a str,
-    pub replace: &'a str,
     pub case: bool,
     pub word: bool,
     pub regex: bool,
 }
 
+// As shared/text/searchQuery.ts, so both find the same places: JS ends a word at a letter outside ASCII, and its dot
+// stops at a carriage return.
 pub fn search_regex(s: &SearchInput) -> Result<Regex, String> {
     let body = if s.regex { s.q.to_owned() } else { regex::escape(s.q) };
-    let source = if s.word { format!(r"\b(?:{body})\b") } else { body };
+    let source = if s.word {
+        format!(r"(?-u:\b)(?:{body})(?-u:\b)")
+    } else {
+        body
+    };
     RegexBuilder::new(&source)
         .case_insensitive(!s.case)
+        .crlf(true)
         .build()
         .map_err(|e| e.to_string())
 }
@@ -293,7 +300,10 @@ fn replacement(re: &Regex, m: &Captures, text: &str, by: &str, regex: bool) -> S
     out
 }
 
+// Why a replace or its Undo left a file alone.
 pub const CHANGED: &str = "changed on disk";
+pub const NOT_SAVED: &str = "not saved yet";
+pub const NOT_FOUND: &str = "not all its places were found again";
 
 // A file a replace wrote, with its text before and after.
 pub struct Written {
@@ -302,36 +312,50 @@ pub struct Written {
     pub after: String,
 }
 
-// What a replace across files, or its Undo, says when it is done.
-pub fn written(what: &str, done: usize, failed: &[(String, String)]) -> String {
-    let files = if done == 1 { "file" } else { "files" };
-    match failed {
-        [] => format!("{what} in {done} {files}"),
-        _ => format!("{what} in {done} {files}, not in {}", by_reason(failed)),
+pub fn places_text(n: usize) -> String {
+    format!("{} {}", grouped(n), if n == 1 { "place" } else { "places" })
+}
+
+// What a replace says when it is done.
+pub fn replaced(places: usize, files: usize, removes: bool) -> String {
+    let what = if removes { "removed from" } else { "replaced in" };
+    format!("{} {what} {}", places_text(places), files_text(files))
+}
+
+pub fn files_text(n: usize) -> String {
+    format!("{} {}", grouped(n), if n == 1 { "file" } else { "files" })
+}
+
+// What it says after Stop, with the files it went through.
+pub fn stopped(files: usize) -> String {
+    match files {
+        0 => "Stopped. All files are as they were.".into(),
+        n => format!("Stopped after {}. The others are as they were.", files_text(n)),
     }
 }
 
-// The text with every non-empty match replaced, or only those on the given 1-based lines.
-pub fn replace_lines(text: &str, re: &Regex, by: &str, regex: bool, lines: Option<&[usize]>) -> String {
-    let keep: Option<HashSet<usize>> = lines.map(|l| l.iter().copied().collect());
+// The text with every non-empty match on the given 1-based lines replaced, and how many those are. Each line is matched
+// by itself, as the search does.
+pub fn replace_lines(text: &str, re: &Regex, by: &str, regex: bool, lines: &[usize]) -> (String, usize) {
+    let on: HashSet<usize> = lines.iter().copied().collect();
     let mut out = String::with_capacity(text.len());
-    let mut from = 0;
-    let mut line = 1;
-    let mut counted = 0;
-    for m in re.captures_iter(text) {
-        let whole = m.get(0).expect("match");
-        if whole.is_empty() {
-            continue;
+    let mut places = 0;
+    for (i, row) in text.split_inclusive('\n').enumerate() {
+        let mut from = 0;
+        if on.contains(&(i + 1)) {
+            let line = row.strip_suffix('\n').unwrap_or(row);
+            for m in re.captures_iter(line) {
+                let whole = m.get(0).expect("match");
+                if whole.is_empty() {
+                    continue;
+                }
+                out.push_str(&line[from..whole.start()]);
+                out.push_str(&replacement(re, &m, line, by, regex));
+                from = whole.end();
+                places += 1;
+            }
         }
-        line += text[counted..whole.start()].matches('\n').count();
-        counted = whole.start();
-        if keep.as_ref().is_some_and(|k| !k.contains(&line)) {
-            continue;
-        }
-        out.push_str(&text[from..whole.start()]);
-        out.push_str(&replacement(re, &m, text, by, regex));
-        from = whole.end();
+        out.push_str(&row[from..]);
     }
-    out.push_str(&text[from..]);
-    out
+    (out, places)
 }

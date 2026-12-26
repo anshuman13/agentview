@@ -17,9 +17,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.openNew
-import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.jobs.NewRoutineSheet
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
@@ -28,13 +26,13 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StateRing
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import java.io.Serializable
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
@@ -65,11 +63,6 @@ class RowCardDoes(
         }
     }
 
-    // Takes back a task Mordin closed.
-    fun reopen(task: HubRow) = with(TaskActions(ops.store, say)) {
-        if (task.status == "dismissed") restore(task) else reopen(task)
-    }
-
     fun create(proposal: HubRow, routine: HubRow) {
         if (ops.startAs(proposal, routine)) say("Routine created") { ops.undoStart(proposal, routine) }
     }
@@ -84,7 +77,7 @@ internal fun RowCardView(row: HubRow, st: CodexState, now: Long, does: RowCardDo
         CardHead(card, press)
         card.steps.forEach { Step(it) }
         // Another state has other buttons in the same place.
-        if (card.buttons.isNotEmpty()) key(row.str("state")) { CardButtons(card.buttons, press) }
+        if (card.buttons.isNotEmpty()) Rests(row.str("state")) { CardButtons(card.buttons, press) }
     }
 }
 
@@ -125,15 +118,14 @@ private fun variantIn(buttons: List<RowButton>, i: Int) =
 @Composable
 private fun CardButtons(buttons: List<RowButton>, onPress: (RowButton) -> Unit) =
     CompositionLocalProvider(LocalSheetPadded provides true) {
-        val guard = Modifier.noTaps(!rememberAskReady())
         if (ownLines(buttons)) {
-            Column(guard, verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 buttons.forEachIndexed { i, b ->
                     Button(b.label, { onPress(b) }, variant = variantOf(i, buttons.size), fill = true)
                 }
             }
         } else {
-            ButtonRow(guard) {
+            ButtonRow {
                 buttons.forEachIndexed { i, b ->
                     Button(b.label, { onPress(b) }, Modifier.weight(1f), variant = variantIn(buttons, i))
                 }

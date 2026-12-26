@@ -9,7 +9,6 @@ import no.pradhan.agentview.nativeapp.net.BuildRemote
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.NeedsAnswer
 import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.net.sendFailure
 import java.util.concurrent.ConcurrentHashMap
 
 // A build's question in a notification, and the answer a button there sends.
@@ -92,14 +91,15 @@ suspend fun answerBuild(
         readOnly -> ActionResult.ReadOnly
         !sending.add(key) -> ActionResult.Sent
         else -> try {
-            attempt { sendAnswer(remote, chat, q, answer) }.getOrElse { ActionResult.Failed("Not sent: ${why(it)}") }
+            attempt { sendAnswer(remote, chat, q, answer) }.getOrElse { failed(it) }
         } finally {
             sending.remove(key)
         }
     }
 }
 
-private fun why(e: Throwable) = if (e is Exception) sendFailure(e).text else e.javaClass.simpleName
+private fun failed(e: Throwable) =
+    if (e is Exception) notSent(e) else ActionResult.Failed("Not sent: ${e.javaClass.simpleName}")
 
 private suspend fun sendAnswer(remote: BuildRemote, chat: String, q: BuildQuestion, answer: String): ActionResult {
     val build = remote.read(chat, q.run)

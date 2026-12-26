@@ -1,0 +1,9 @@
+[
+  { "name": "allowed", "tool": "Bash", "title": "Run the tests", "allow": true, "always": false, "expected": "Allowed: Run the tests" },
+  { "name": "always allowed", "tool": "Bash", "title": "Run the tests", "allow": true, "always": true, "expected": "Always allowed: Run the tests" },
+  { "name": "denied", "tool": "Write", "title": "Write notes.md", "allow": false, "always": false, "expected": "Denied: Write notes.md" },
+  { "name": "a plan approved", "tool": "ExitPlanMode", "title": "Approve the plan to start building", "allow": true, "always": false, "expected": "Plan approved" },
+  { "name": "a plan sent back", "tool": "ExitPlanMode", "title": "Approve the plan to start building", "allow": false, "always": false, "expected": "Plan sent back" },
+  { "name": "one answer", "answers": { "Which?": "Teal" }, "expected": "Answered: Teal" },
+  { "name": "several answers", "answers": { "A?": "Teal", "B?": "Two, Three" }, "expected": "Answered: Teal, Two, Three" }
+]

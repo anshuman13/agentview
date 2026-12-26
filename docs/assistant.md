@@ -67,7 +67,7 @@ usage the same way chats do (see [features/models.md](features/models.md#persona
 | actions | Proposed Slack messages and Linear issues from a meeting; synced but unused, since meeting actions are items with `meeting_id` |
 | jobs, runs | Scheduled jobs (one with a `repo` starts a worktree chat on the Mekk server instead of running here, see autopilot.md) and their run history; a job with Only push when it found something on sends no push for a reply starting with `NOTHING NEW`; a day after a job is deleted its runs are deleted too |
 | chats | Slack channels and DMs the scan read, each with a running summary |
-| briefs | Morning briefs (kind `morning`, title line in `text` whose "N need you" counts what waits on my reply: open or suggested Slack and Gmail asks, not You said rows, rolled fewer than 3 times, one JSON `rows` entry per line: `section, title, meta, item, meeting`), Slack summaries (`slack`) and the unanswered sent mail list (`waiting`). A profile's morning brief goes out weekdays from 08:00, but before 09:00 it waits until that day's done check has finished or failed (its `donecheck:<profile>:<ymd>` key is set and `scan:donecheck:<profile>` has an `ok` or `failed` time from today, or meta `paused:donecheck:<account>` has an `until` later than now), so what the check closes or calls Maybe done is in the same morning's brief |
+| briefs | Morning briefs (kind `morning`, see [Morning brief](#morning-brief)), Slack summaries (`slack`) and the unanswered sent mail list (`waiting`). |
 | thread | The thread with Mordin: one row per question, task card, longer job, proposed routine or routine result, see Thread |
 | people, links, embeddings | Planned: people merged across sources, item links and vectors; nothing fills them yet |
 
@@ -79,7 +79,7 @@ picks up what a restart cut off. Each profile answers one question at a time, th
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `question`, `task` for a task card, whose task is `item_id`, or `job`, `routine` and `routine_run`, see below; a kind Mordin does not know is left alone |
+| `kind` | `question`, `task` for a task card, whose task is `item_id`, or `job`, `routine`, `routine_run` and `tell`, see below; a kind Mordin does not know is left alone |
 | `state` | `asked` and `stopped` from the phone, `answering`, `done` and `failed` from Mordin |
 | `step` | What Mordin is doing while it answers, such as "Looking in your meetings…" |
 | `answer`, `sources` | The answer, and a JSON list of up to 3 `{type, id, title, url}`; `type` is `task`, `meeting`, `page`, `link` or `finance` |
@@ -99,7 +99,8 @@ picks up what a restart cut off. Each profile answers one question at a time, th
 - No tool reaches Finance. A question about my own money, such as "my portfolio" or "how much did I spend", gets a link to
   Finance without a run (`aboutMoney` in `thread/prompt.ts`), and the prompt refuses the ones that rule misses.
 - A source shows only when its row exists in the profile or its link stood in a tool result.
-- Rows older than 90 days are emptied and deleted.
+- `list` with `what_waits` gives everything open and when it comes up, for "what else waits?".
+- Rows older than 90 days are emptied and deleted, but what you told Mordin stays until you take it back.
 
 ### Longer jobs and routines
 
@@ -111,11 +112,14 @@ row then changes its `kind`. An app that does not know the new kind skips the ro
 | `job` | `asked`, `answering`, `waiting`, `done`, `failed`, `stopped` | `step` has `title`, `steps` (`{text, done}`), `now`, `ask` (`{text, choices}`), `said` (answered questions), `session` (`{title, prompt}`), `started_at` and `ended_at`. `answer` and `sources` have the result, whose first paragraph is the outcome |
 | `routine` | `proposed`, `started`, `stopped`, `failed` | `step` has `name`, `prompt`, `schedule`, `when` (the time in words, null for a cron line), `quiet` and `tells`. `item_id` is the saved routine |
 | `routine_run` | `done`, `failed`, `asked`, `answering`, `stopped` | `text` is the name of the routine, `item_id` its id, `at` the time of the run, `answer` what it found, `error` why it failed |
+| `tell` | `done`, `undone`, `stopped`, `replaced` | `step` has `about`, `when` (in words), `after` (HH:MM or null), `never` and `replaces` (the row it changes). `answer` says how Mordin understood it. See What comes up when |
 
 - A job runs beside the questions, one at a time per profile, with the account, limits and reading tools of an answer. It has 20 minutes
   of running time; waiting for you does not count. Its own tools only change its card: `show_steps`, `ask_me` and `offer_session`.
 - To ask you something a job ends its run with its notes on the card and `state` `waiting`. The phone answers by writing the choice or the
   typed text in `answer` with `state` `asked`, and a new run goes on from the notes. A job asks at most 3 times, and not in its last 5 minutes.
+- A photo in an answer goes first with `POST /photo` (`thread/photos.ts`), which keeps it 90 days in `photos` beside the database and
+  gives its name. The answer names it as `[Image: <name>]`, and each later run of the job sees the photo. One that is gone is said to be.
 - Stop writes `stopped` and Try again writes `asked`, as for a question. A job stopped while it waited asks its question again. A job that a
   restart cut off starts again once; a second cut fails it.
 - Work on code is not run. It gives a `job` that is `done` with a `session` to start on the Mac.
@@ -124,6 +128,38 @@ row then changes its `kind`. An app that does not know the new kind skips the ro
 - A scheduled routine that found something or failed has one `routine_run` row, `routine:<job id>`, which its next runs update. With Only push
   when it found something on, a `NOTHING NEW` run makes no row and only clears a failure. A run that starts a coding session shows
   only when it failed. Try again writes `asked`, which makes the routine due now.
+
+### What comes up when
+
+`focus/` decides when each open ask and task to confirm comes up. The apps read it from two columns of `items`:
+
+| Column | JSON |
+| --- | --- |
+| `focus` | `at` (when it comes up), `why`, `ask` (the question in one line), `by` (when the answer is needed), `told` (the `tell` row it follows) and `judged` |
+| `same_ask` | `key`, `name`, `ask`, `reply` and `more` (1 when the person asks for something else too), for people who can get one reply. `{"alone":1}` is written by an app for somebody left out of that reply |
+
+- A Haiku pass (`focus/judge.ts`) looks at new asks after each Slack and mail scan, before the pushes go, and at the rest each minute.
+  What is held is looked at again each morning from 06:00. When the model fails nothing is held: urgent asks come up at once, the rest an
+  hour after they came in.
+- What you told Mordin (`focus/tell.ts`) goes before what the model thinks. "Never" is a time in the year 2100.
+- A push waits until its ask comes up, and one that never does gets none (`slack/hold.ts`).
+- Undo in the thread writes `undone`, which brings back the row it replaced. Remove writes `stopped`. What waited for it then comes up at once.
+
+### Morning brief
+
+`assistant/src/morning/`. From 08:00 each day, or later that day when the hub was down, `morning` makes one brief and sends one
+notification, to the phone and as a banner on the hub's Mac. The weekend leaves out work. When nothing waits there is a brief without rows
+and no notification.
+
+- `pick.ts` takes at most three things, whatever is open: who needs an answer today first, else each kind gets its first before any
+  gets its second (asks, tasks due today or late, chats that wait on this Mac, meetings that left something for me in the night).
+  Each has why it matters today. The `reason` keeps it out of the next brief unless there is a new one
+- Each profile has a `briefs` row `morning:<ymd>`. `rows` is a JSON list with per thing its `key` (the card in the apps), `n` (its place over both
+  profiles), `title`, `why`, `slot` (free time a task fits in) and `chats`. The chats are in both rows, so an app shows them once
+- The server gives the chats and the features built in the night (`GET /api/morning?since=`)
+- What the scans, the reminders and the held asks would have sent in the night waits for this notification and is dropped with it.
+  An urgent ask that comes up later that day keeps its own push (`dropNight` in `slack/hold.ts`).
+  Only the phone's push is tried again, with the same words
 
 ### Changing a draft and sending a mail reply
 
@@ -157,7 +193,7 @@ with other attendees they are held and sent as one push when it ends.
 Scan slots follow Mordin's local clock, so half hours start at :00 and :30 in any time zone.
 While a Claude account is at its usage limit, the Slack and Gmail scans and the calendar import of its profiles skip
 their runs, and the scans catch up from their last read afterwards. Mordin logs the pause once per limit, and each sync reply lists the paused scans so the apps can show them
-until the limit ends. A job whose account is at its limit is skipped the same way and stays queued, with the pause `jobs:<profile>` in the same list (`jobs:<profile>:<account>` for a job with a picked account); the Jobs list and job page show "Usage limit until 14:20" for it in place of "Queued", and it runs at the next tick after the limit ends.
+until the limit ends. While every account is at its limit the reply also has `full`: until when, how many accounts, and what waits in the order it will run, each with since when or when it is due (`jobs/full.ts`). It is null while one has room. A job whose account is at its limit is skipped the same way and stays queued, with the pause `jobs:<profile>` in the same list (`jobs:<profile>:<account>` for a job with a picked account); the Jobs list and job page show "Usage limit until 14:20" for it in place of "Queued", and it runs at the next tick after the limit ends.
 Each Slack and Gmail run, and each profile's calendar import (`calendar:work`, `calendar:personal`), records its last success with counts and its last error in meta `scan:<name>`, and
 the sync reply returns them as `scans`. A pushed change that fails validation is skipped while the rest of the batch applies; the reply lists the skipped ones as `rejected` (table, id, reason), and the app keeps those rows dirty and shows the first reason as its sync error. `POST /scan?name=slack|gmail` runs one scan now outside its slot; it still
 honors the usage-limit pause and joins a scan that is already running.
@@ -169,6 +205,14 @@ The same scan call writes a reply draft for each new ask, in my voice, 2 to 4 se
 kept in the item's `draft` column. When the ask needs my own decision, the draft is the reply for the likeliest choice, and `why` names what it assumes. For it the model reads the ask's thread and calls a local `ask_context` tool, which
 returns up to 3 current wiki claims, ranked by relevance, and 3 meeting decisions of the last 30 days that share at least two key words
 with the ask. The scan sends nothing: the ask row has Copy draft next to the source link. My own promises get no draft.
+
+A draft only says that something was done with a record of it (`slack/truth.ts`, also for mail). The model names the message or
+`ask_context` line that shows it, and the hub looks for those words in what the tools gave back. A claim without one becomes
+what will be done: "I asked Alan" reads "I will ask Alan", and that ask is never answered by itself. The verbs are a list in English
+and Norwegian; other wording is left to the prompt. A draft you change with a line keeps what the line says you did.
+When a Slack reply waits on a question to one person, the item's `ask_first` has who, the question and both wordings.
+`POST /slack/ask?id=` with `text` (the reply as the phone shows it) sends the question as a direct message, and only after that changes the
+reply and sets `at`. It asks once. A reply or question counts as sent only with a link to the message.
 
 Both scans also pick up my own promises ("I'll send it tomorrow") from what I wrote, as tasks (open from Slack, suggested from Gmail) labelled
 "You said" with the link and a due date when I named one. The Slack scan skips messages that only report something
@@ -207,9 +251,9 @@ apps drop them; open, done and dismissed ones stay.
 
 Once a day (work on weekdays only, personal every day), at the first minute tick from 07:00 to 19:00, each profile gets one done check (meta
 `donecheck:<profile>:<ymd>` holds the tries, the start time while a pass runs and the failure time; a run that failed without saving a verdict gets one
-more try at least an hour later, two tries a day at most, and a pass cut off by a Mordin restart (started before this Mordin process or over 30 minutes ago) counts as failed at its start, for the retry and the brief's wait), skipped while its account is at the
-usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It starts at 07:00 so it runs before the morning brief, which waits for it until 09:00 at the latest. It picks up to 40 open and suggested tasks of every source but
-calendar and points, and unassigned meeting actions changed in the last 30 days (a done verdict dismisses them with `auto-done` and `was-unassigned`, which keeps them out of Done today and the brief's Closed by Mordin list, and Restore puts them back to unassigned), that I have not touched since before local midnight of the run's day, so a task touched any time yesterday is checked this morning (rollover moves, and the rollover's demotion of a thrice-rolled task to suggested, do not count as touches), the ones checked longest ago first (meta `donecheck:seen`,
+more try at least an hour later, two tries a day at most, and a pass cut off by a Mordin restart (started before this Mordin process or over 30 minutes ago) counts as failed at its start, for the retry), skipped while its account is at the
+usage limit, and recorded per profile as `scan:donecheck:work` and `scan:donecheck:personal`. It starts at 07:00 so it is most often done before the morning brief. It picks up to 40 open and suggested tasks of every source but
+calendar and points, and unassigned meeting actions changed in the last 30 days (a done verdict dismisses them with `auto-done` and `was-unassigned`, which keeps them out of Done today, and Restore puts them back to unassigned), that I have not touched since before local midnight of the run's day, so a task touched any time yesterday is checked this morning (rollover moves, and the rollover's demotion of a thrice-rolled task to suggested, do not count as touches), the ones checked longest ago first (meta `donecheck:seen`,
 task id to time). A task whose source or text holds a
 GitHub PR URL that `gh pr view <url> --json state,title` reports as MERGED closes without the model (one call per URL, reason "PR merged:
 <title>"; a failing call leaves the task for the model); the rest go to
@@ -222,11 +266,11 @@ file), my Gmail as `in:sent` and Linear issues; with none of the three it skips 
 of the pass returned (trailing punctuation trimmed); the task's own source link counts only when a tool result returned it, such as a Linear issue from `get_issue` or a PR from the lookup, so a meeting action citing its notes doc stays open, and a meeting action's own notes doc never counts even when a tool returned it (a recurring meeting reuses the doc); a Gmail thread link of the form `https://mail.google.com/mail/u/0/#all/<id>` (the fallback the Gmail scan uses) also counts when a tool result named that thread id, and a Slack permalink counts when a tool result showed the same message's permalink with or without its `?thread_ts` query (tool results arrive JSON-escaped, so `\/` is undone before matching; the prompt asks for the found message's permalink from `slack_search_public_and_private`) (any other URL leaves the task open; open becomes done, suggested becomes dismissed, the text gains "Closed by the done check: <reason> <url>", stamped just after the text's last change so a text edit typed offline still wins over it, and the
 tag `auto-done`); `open` and `unsure` change only the checked time. Haiku calls `save_checks` after every 10 tasks
 (verdicts merge by id); whatever came in is saved when the pass ends, even without a final save or on an error, and every
-sent task gets its checked time either way, except a `done` verdict the evidence rule turns down: it is logged with its task id, link and reason, keeps its old checked time so the next pass picks it first (until its third rejection in a row, which marks it checked as usual), and counts as `rejected`. Its link, reason, time and run of rejections (`count`) are kept per task in meta `donecheck:rejected:<profile>` (dropped when a later pass gives the task another verdict, or after 30 days), and the morning brief lists those since the last brief whose task is still open, suggested or unassigned under "Maybe done · N", after "Closed by Mordin"; each row opens its task in the web and phone morning cards, with the reason and link as its meta. While the entry exists the task carries the `maybe-done` tag and one "Maybe done: <reason> <url>" line in its text (shared `maybeDone`/`maybeDonePatch` in `shared/build/autoDone.ts`); both go when the entry does. Task rows, the web task editor and the Android task sheet show "Maybe done · <reason>" with the link, Done closes the task as usual, and Not done beside it drops the tag and line and adds `keep-open` (shared `notDonePatch`), so the check leaves it alone for 14 days. The next pass deletes the entry of a task that lost the tag, never tags a kept-open task, and the brief lists only tasks still tagged. These text and tag writes, stamped at the task's checked time or its entry's time, do not count as a touch in `pickTasks`. The scan counts are `checked`, `closed`, `saved`, `unsaved` and `rejected`. `POST /scan?name=donecheck:<profile>&dry=1` (`dryCheck`) runs the same pick, PR lookup and Haiku pass but writes nothing (no closes, checked times, day key or scan row) and answers each task's verdict, url, reason and `kept` (whether the evidence rule would close it). When I reopen an auto-closed task the apps swap
-`auto-done` for `keep-open`, and the check skips it for 14 days; closing it again drops `keep-open`. The apps show such a task as "Closed by Mordin".
+sent task gets its checked time either way, except a `done` verdict the evidence rule turns down: it is logged with its task id, link and reason, keeps its old checked time so the next pass picks it first (until its third rejection in a row, which marks it checked as usual), and counts as `rejected`. Its link, reason, time and run of rejections (`count`) are kept per task in meta `donecheck:rejected:<profile>` (dropped when a later pass gives the task another verdict, or after 30 days). While the entry exists the task carries the `maybe-done` tag and one "Maybe done: <reason> <url>" line in its text (shared `maybeDone`/`maybeDonePatch` in `shared/build/autoDone.ts`); both go when the entry does. A task's page says "This may be done already" with the reason and its link, Done closes the task as usual, and Not done beside it drops the tag and line and adds `keep-open` (shared `notDonePatch`), so the check leaves it alone for good. The next pass deletes the entry of a task that lost the tag and never tags a kept-open task. These text and tag writes, stamped at the task's checked time or its entry's time, do not count as a touch in `pickTasks`. The scan counts are `checked`, `closed`, `saved`, `unsaved` and `rejected`. `POST /scan?name=donecheck:<profile>&dry=1` (`dryCheck`) runs the same pick, PR lookup and Haiku pass but writes nothing (no closes, checked times, day key or scan row) and answers each task's verdict, url, reason and `kept` (whether the evidence rule would close it). When I reopen an auto-closed task the apps swap
+`auto-done` for `keep-open`, and the check never closes it again; closing it yourself drops `keep-open`. The apps show such a task as "Closed by Mordin".
 The Slack and Gmail scans close the same way (`autoClose` in `core/autoClose.ts`, always
 to done): "Answered in Slack", "Replied in the DM", "Done in Slack", "Answered by mail" or "Done by mail" with the message,
-DM or thread link, and they leave a `keep-open` task younger than 14 days open. An answer the autopilot sent itself closes the
+DM or thread link, and they leave a `keep-open` task open. An answer the autopilot sent itself closes the
 same way with "Autopilot replied" and the reply link (its note stays); my own Send is a plain done, unless someone else answered
 first, which closes as "Answered in Slack" with the ask's link.
 
@@ -236,7 +280,7 @@ With "Reply for me in Slack" on (under Watching on the phone's Routines page, `e
 the draft as a thread reply through the Slack connector and closes the ask (`POST /slack/reply?id=`). Inside the away
 window the scan answers itself: the draft step also sets a tier (answer, hold, escalate) and a confidence; a sure answer
 goes out with an auto-reply marker, the rest get one holding note per person per 3 days naming the backup, escalated
-people, other channels and anything over 10 an hour or 40 a day get nothing. Dry run, on by default, logs the reply on the
+people, other channels and anything over 10 an hour or 40 a day get nothing. Urgent asks get nothing either. Dry run, on by default, is a try: it logs the reply on the
 ask instead of sending. See [autopilot.md](autopilot.md).
 
 ## Pushes on the phone

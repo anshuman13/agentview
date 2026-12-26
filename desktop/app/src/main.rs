@@ -9,9 +9,12 @@ fn main() {
     };
     thin_text();
     let app = system::application().with_assets(icons::Assets);
-    app.on_reopen(|cx: &mut App| shell::raise(false, cx));
+    app.on_reopen(|cx: &mut App| {
+        shell::menubar::start();
+        shell::raise(false, cx)
+    });
     app.on_open_urls(move |urls| {
-        let _ = links.send_blocking(urls.iter().find_map(|u| link::chat_target(u)));
+        let _ = links.send_blocking(urls.iter().find_map(|u| link::target(u)));
     });
     app.run(move |cx| {
         dock_icon();

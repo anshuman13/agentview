@@ -10,10 +10,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,6 +28,7 @@ import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.deployJob
 import no.pradhan.agentview.nativeapp.app.hub.deployStatus
+import no.pradhan.agentview.nativeapp.app.hub.deployVersion
 import no.pradhan.agentview.nativeapp.app.hub.rollbackDeploy
 import no.pradhan.agentview.nativeapp.app.hub.runDeploy
 import no.pradhan.agentview.nativeapp.app.pageText
@@ -58,6 +61,7 @@ import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.isoMillis
+import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.ui.openLink
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
@@ -73,6 +77,55 @@ private data class DeployAsk(
     val run: (String) -> Unit,
     val input: String? = null
 )
+
+// A branch or commit, main when `ref` is empty, that is read before the question about it.
+private data class DeployLook(val app: String, val env: DeployEnv, val ref: String)
+
+private data class DeployRefused(val env: String, val why: String)
+
+// What the page asks and shows between a tap on Deploy and the deploy.
+@Stable
+private class DeployFlow(private val hub: Hub, private val reload: () -> Unit) {
+    var job by mutableStateOf<DeployJob?>(null)
+    var ask by mutableStateOf<DeployAsk?>(null)
+    var look by mutableStateOf<DeployLook?>(null)
+        private set
+    var refused by mutableStateOf<DeployRefused?>(null)
+
+    fun lookAt(app: String, env: DeployEnv, ref: String) {
+        refused = null
+        look = DeployLook(app, env, ref)
+    }
+
+    suspend fun read() {
+        val l = look ?: return
+        attempt { hub.deployVersion(l.app, l.env.name, l.ref) }
+            .onSuccess { v ->
+                ask = DeployAsk(v.question, v.detail, "Deploy", { _ ->
+                    hub.runDeploy(l.app, l.env.name, v, { refuse(l.env.name, it) }, ::started)
+                })
+            }
+            .onFailure { refuse(l.env.name, loadErrorText(it.message.orEmpty())) }
+        look = null
+    }
+
+    // Another app is shown: what was asked about this one is over.
+    fun leave() {
+        look = null
+        ask = null
+        refused = null
+    }
+
+    fun started(j: DeployJob?) {
+        if (j != null) job = j
+    }
+
+    // The page reads again, so what is new since the question stands under the reason.
+    private fun refuse(env: String, why: String) {
+        refused = DeployRefused(env, why)
+        reload()
+    }
+}
 
 @Composable
 private fun envMetaLine(env: DeployEnv, s: DeployStatus, now: Long): AnnotatedString {
@@ -90,15 +143,15 @@ private fun envMetaLine(env: DeployEnv, s: DeployStatus, now: Long): AnnotatedSt
 }
 
 @Composable
-private fun PollDeployJob(hub: Hub, job: MutableState<DeployJob?>, reload: () -> Unit) {
-    WhileStarted(job.value?.id) {
-        var j = job.value ?: return@WhileStarted
+private fun PollDeployJob(hub: Hub, flow: DeployFlow, reload: () -> Unit) {
+    WhileStarted(flow.job?.id) {
+        var j = flow.job ?: return@WhileStarted
         while (!j.done && j.id.isNotEmpty()) {
             delay(JOB_POLL_MS)
             val was = j
             j = attempt { hub.deployJob(was.id) }
                 .getOrElse { was.copy(lines = was.lines + (it.message ?: "Lost the deploy"), done = true) }
-            job.value = j
+            flow.job = j
         }
         reload()
     }
@@ -117,8 +170,8 @@ fun DeployScreen(hub: Hub, onBack: () -> Unit) {
             reload()
         }
     }
-    val job = remember(chat) { mutableStateOf<DeployJob?>(null) }
-    var ask by remember { mutableStateOf<DeployAsk?>(null) }
+    val again by rememberUpdatedState(reload)
+    val flow = remember(chat) { DeployFlow(hub) { again() } }
     var picking by remember { mutableStateOf(false) }
     var env by rememberSaveable(chat, app) { mutableStateOf<String?>(null) }
     val link = openLink()
@@ -129,15 +182,17 @@ fun DeployScreen(hub: Hub, onBack: () -> Unit) {
             fact("Environment", env)
         }
     }
-    PollDeployJob(hub, job, reload)
+    PollDeployJob(hub, flow, reload)
+    LaunchedEffect(flow, flow.look) { flow.read() }
 
     Column(Modifier.fillMaxSize()) {
         PageHeader("Deploy", onBack) { IconBtn("refresh", "Refresh", reload) }
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
                 if (s == null || load.error.isNotEmpty()) item { DeployProblem(hub, load, reload) }
-                if (s != null) deployEnvs(s, { picking = true }) { env = it }
-                job.value?.let { item { DeployJobRows(it, link) { job.value = null } } }
+                deployNews(flow, s)
+                deployEnvs(s, { picking = true }) { env = it }
+                flow.job?.let { item { DeployJobRows(it, link) { flow.job = null } } }
                 if (s != null && s.serviceUrl.isNotEmpty()) {
                     item { MoreRow("Open the deploy service", { link(s.serviceUrl) }, start = Tokens.listPad) }
                 }
@@ -145,12 +200,26 @@ fun DeployScreen(hub: Hub, onBack: () -> Unit) {
             }
         }
     }
-    if (picking && s != null) AppSheet(s, { app = it }) { picking = false }
-    s?.envs?.firstOrNull { it.name == env }?.let { e ->
-        val asks = EnvAsks(hub, s, e) { j -> if (j != null) job.value = j }
-        EnvSheet(e, s, asks, { ask = it }) { env = null }
+    val pick = { a: String ->
+        flow.leave()
+        app = a
     }
-    ask?.let { DeployDialog(it) { ask = null } }
+    if (picking && s != null) AppSheet(s, pick) { picking = false }
+    s?.envs?.firstOrNull { it.name == env }?.let { e ->
+        EnvSheet(e, s, EnvAsks(hub, s, e, flow), { flow.ask = it }) { env = null }
+    }
+    flow.ask?.let { DeployDialog(it) { flow.ask = null } }
+}
+
+// Why nothing was sent, with what main has that is not out there.
+private fun LazyListScope.deployNews(flow: DeployFlow, s: DeployStatus?) {
+    flow.look?.let { item { ListRow("Reading what goes to ${it.env.label}…") } }
+    val r = flow.refused ?: return
+    item { ListRow(r.why, trailing = { IconBtn("close", "Close", { flow.refused = null }) }) }
+    items(s?.envs?.firstOrNull { it.name == r.env }?.changes.orEmpty()) { c ->
+        val ago = agoShort(isoMillis(c.at), System.currentTimeMillis(), " ago")
+        ListRow(c.title, listOf(c.by, ago).filter { it.isNotEmpty() }.joinToString(" · "))
+    }
 }
 
 @Composable
@@ -164,7 +233,8 @@ private fun DeployProblem(hub: Hub, load: Loaded<DeployStatus>, reload: () -> Un
     }
 }
 
-private fun LazyListScope.deployEnvs(s: DeployStatus, onApps: () -> Unit, onEnv: (String) -> Unit) {
+private fun LazyListScope.deployEnvs(s: DeployStatus?, onApps: () -> Unit, onEnv: (String) -> Unit) {
+    if (s == null) return
     if (s.apps.size > 1) {
         item { FactRow("App", s.app, leads = true, onClick = onApps) }
     } else if (s.app.isNotEmpty()) {
@@ -202,38 +272,35 @@ private class EnvAsks(
     private val hub: Hub,
     private val s: DeployStatus,
     private val env: DeployEnv,
-    private val started: (DeployJob?) -> Unit
+    private val flow: DeployFlow
 ) {
     private val warn = deployWarning(env)?.let { " $it" }.orEmpty()
 
-    // Null asks for the branch or commit first.
-    fun deploy(ref: String?): DeployAsk {
-        val what = if (ref != null) {
-            "Deploys ${shortSha(ref)} (HEAD of ${s.head.branch}) of ${s.app} to ${env.label} " +
-                "through the deploy service."
-        } else {
-            "Branch or commit of ${s.app} to deploy to ${env.label} through the deploy service."
-        }
-        return DeployAsk(
-            "Deploy to ${env.label}?",
-            what + warn,
-            "Deploy",
-            { v -> hub.runDeploy(s.app, env.name, ref ?: v, started) },
-            if (ref == null) s.head.branch else null,
-        )
+    fun main() = flow.lookAt(s.app, env, "")
+
+    // The branch or commit is typed first, then the same question comes.
+    fun typed() = DeployAsk(
+        "Deploy to ${env.label}",
+        "Branch or commit of ${s.app}. You see what goes out before anything is sent.",
+        "Continue",
+        { flow.lookAt(s.app, env, it) },
+        s.head.branch
+    )
+
+    // "Put back 6 Jan"; null when no earlier version is left.
+    val back = env.rollbackTo?.let { to ->
+        env.deployed?.let { putBack(isoMillis(to.at), isoMillis(it.at), System.currentTimeMillis()) }
     }
 
-    // Null when there is nothing to go back to.
     fun rollBack(): DeployAsk? {
-        val to = env.rollbackTo
-        val d = env.deployed
-        if (to == null || d == null) return null
-        val ago = agoShort(isoMillis(to.at), System.currentTimeMillis(), " ago")
+        val to = env.rollbackTo ?: return null
+        val left = leftOut(env.skipped.map(::isoMillis), System.currentTimeMillis())
         return DeployAsk(
-            "Roll back ${env.label}?",
-            "Redeploys ${shortSha(to.sha)} (deployed $ago) in place of ${shortSha(d.sha)}.$warn",
-            "Roll back",
-            { hub.rollbackDeploy(s.app, env.name, to.sha, started) },
+            "$back on ${env.label}?",
+            listOf("It replaces the version that runs there now.", left).filter { it.isNotEmpty() }
+                .joinToString(" ") + warn,
+            "Put it back",
+            { hub.rollbackDeploy(s.app, env.name, to.sha, flow::started) },
         )
     }
 }
@@ -259,7 +326,7 @@ private fun EnvSheet(
             style = Type.subheadline,
             color = av.fgMuted
         )
-        ListRow("Deploy a branch or commit…", onClick = { ask(asks.deploy(null)) })
+        ListRow("Deploy a branch or commit…", onClick = { ask(asks.typed()) })
         env.deployed?.let { d ->
             ListRow("Open the commit on GitHub", onClick = {
                 onDismiss()
@@ -267,9 +334,10 @@ private fun EnvSheet(
             })
         }
         ButtonRow(Modifier.padding(top = Tokens.sp4)) {
-            asks.rollBack()?.let { a -> Button("Roll back", { ask(a) }, Modifier.weight(1f), fill = true) }
+            asks.back?.let { Button(it, { asks.rollBack()?.let(ask) }, Modifier.weight(1f), fill = true) }
             Button("Deploy", {
-                ask(asks.deploy(s.head.sha))
+                onDismiss()
+                asks.main()
             }, Modifier.weight(1f), variant = ButtonVariant.Filled, fill = true)
         }
     }

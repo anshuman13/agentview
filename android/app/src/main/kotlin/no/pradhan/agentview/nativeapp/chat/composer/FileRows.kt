@@ -4,7 +4,10 @@ package no.pradhan.agentview.nativeapp.chat.composer
 // same (`composer/file_rules.rs`), and both read `shared/fixtures/file-rows.json`.
 
 // What the server takes (`server/src/http/body.ts`).
-internal const val MAX_FILE_BYTES = 50_000_000L
+internal const val MAX_FILE_BYTES = 100_000_000L
+
+// A picked file as its mark, null when it did not go. large: it is over the limit.
+internal class Attached(val mark: String?, val large: Boolean = false)
 private const val ROWS = 3
 private val STAMP = Regex("^\\d{4}(-\\d\\d){5}-[0-9a-f]{6}-")
 

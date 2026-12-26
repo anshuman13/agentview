@@ -3,13 +3,14 @@ use serde_json::Value;
 
 use crate::sync::{Row, fields};
 
-const PATCHABLE: [&str; 26] = [
+const PATCHABLE: [&str; 27] = [
     "title",
     "text",
     "status",
     "at",
     "rolls",
     "rolled_from",
+    "moves",
     "rank",
     "source",
     "people",
@@ -31,10 +32,10 @@ const PATCHABLE: [&str; 26] = [
     "chats",
     "deleted",
 ];
-const DONE_KEEP_MS: i64 = 60 * 86_400_000;
+const RAISED_KEEP_MS: i64 = 60 * 86_400_000;
 
-pub fn done_cutoff(now: i64) -> i64 {
-    now - DONE_KEEP_MS
+pub fn raised_cutoff(now: i64) -> i64 {
+    now - RAISED_KEEP_MS
 }
 
 pub struct Sql {

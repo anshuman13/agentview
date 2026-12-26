@@ -5,6 +5,8 @@ use std::io::{Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 
+use super::link::Target;
+
 pub const SOCKET: &str = "gpui.sock";
 
 pub fn data_dir() -> PathBuf {
@@ -15,10 +17,10 @@ pub fn data_dir() -> PathBuf {
     PathBuf::from(home).join("Library/Application Support/no.pradhan.agentview")
 }
 
-// Raise requests, each with the chat a link asked for (`shell::link`), or none.
+// Raise requests, each with what a link asked for, or none.
 pub type Raises = (
-    async_channel::Sender<Option<String>>,
-    async_channel::Receiver<Option<String>>,
+    async_channel::Sender<Option<Target>>,
+    async_channel::Receiver<Option<Target>>,
 );
 
 // The raise channel of the first copy, None when another copy took the request.

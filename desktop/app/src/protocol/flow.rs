@@ -37,6 +37,14 @@ pub struct BuildRun {
     pub design: Option<RunDesign>,
     // It runs on the engine, so its page is GET /api/build/run.
     pub engine: bool,
+    // Your comments on its spec that are not sent, and why Build all waits for them.
+    pub comments: Vec<SpecComment>,
+    pub waits: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct SpecComment {
+    pub text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -127,6 +135,8 @@ pub struct SpawnedBuild {
     pub done: u32,
     pub total: u32,
     pub round: Option<String>,
+    // Why Build all has to wait.
+    pub waits: Option<String>,
     // The spec's full path.
     pub spec: Option<String>,
 }

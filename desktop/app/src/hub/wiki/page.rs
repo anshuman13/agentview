@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
+use gpui_kit::component::Disableable;
 use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::*;
@@ -121,7 +122,7 @@ impl Wiki {
         let k = key(f);
         let on = self.cursor.as_ref() == Some(&k);
         let open = self.desk.editing.as_ref() == Some(&k) || self.desk.contesting.as_ref() == Some(&k);
-        let settle = cx.listener(|w, mine, window, cx| w.act(cx, |d, cx| d.settle(*mine, window, cx)));
+        let settle = cx.listener(|w, pick, window, cx| w.act(cx, |d, cx| d.settle(*pick, window, cx)));
         let old: Vec<&Row> = claim.old.iter().collect();
         let mut under = self.desk.under(f, &old, settle, &c, cx);
         if on && state(f) != Some("proposed") {
@@ -238,15 +239,18 @@ impl Wiki {
     fn pending_el(&self, pending: &[Row], cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let (a, r) = (pending.to_vec(), pending.to_vec());
+        let rests = self.rest.now(cx);
         kit::section(format!("{} proposed", plural(pending.len(), "claim")), &c)
             .px(px(0.))
             .child(
                 small("wiki-reject-all", "Reject all")
+                    .disabled(rests)
                     .on_click(cx.listener(move |w, _, _, cx| w.decide(&r, false, None, cx))),
             )
             .child(
                 small("wiki-approve-all", "Approve all")
                     .primary()
+                    .disabled(rests)
                     .on_click(cx.listener(move |w, _, _, cx| w.decide(&a, true, None, cx))),
             )
     }

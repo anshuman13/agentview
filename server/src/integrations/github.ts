@@ -188,11 +188,11 @@ function trimDetails() {
   }
 }
 
-function detail(cwd: string, pr: { number: number; updatedAt: string }) {
+function detail(cwd: string, pr: { number: number; updatedAt: string; sha: string }) {
   const k = key(cwd, pr.number);
   const hit = details.get(k);
   if (hit && hit.updatedAt === pr.updatedAt) return hit.detail;
-  const d = prDetail(cwd, String(pr.number));
+  const d = prDetail(cwd, String(pr.number), pr.sha);
   const entry: { updatedAt: string; detail: Promise<PullRequestDetail>; size?: number } = {
     updatedAt: pr.updatedAt,
     detail: d,
@@ -219,12 +219,15 @@ export async function listIssues(cwd: string): Promise<Issue[]> {
 
 type Author = { login?: string; name?: string };
 
-async function prDetail(cwd: string, n: string): Promise<PullRequestDetail> {
-  const [view, diff] = await Promise.all([
-    gh(cwd, 'pr', 'view', n, '--json', 'body,reviews,comments,files,commits,statusCheckRollup'),
+// known: the newest commit as the list had it.
+async function prDetail(cwd: string, n: string, known?: string): Promise<PullRequestDetail> {
+  const [view, early] = await Promise.all([
+    gh(cwd, 'pr', 'view', n, '--json', 'headRefOid,body,reviews,comments,files,commits,statusCheckRollup'),
     gh(cwd, 'pr', 'diff', n),
   ]);
   const d = JSON.parse(view);
+  // A commit may have come between the two answers, and the page must not name one that its diff does not have.
+  const diff = d.headRefOid === known ? early : await gh(cwd, 'pr', 'diff', n);
   const reviews = [
     ...d.reviews
       .filter((r: { state: string; body: string }) => r.body || r.state !== 'COMMENTED')
@@ -242,6 +245,7 @@ async function prDetail(cwd: string, n: string): Promise<PullRequestDetail> {
     })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   return {
+    sha: d.headRefOid ?? '',
     body: d.body,
     checks: (d.statusCheckRollup as Check[]).map((c) => ({
       name: c.name || c.context || '',
@@ -264,7 +268,6 @@ async function prDetail(cwd: string, n: string): Promise<PullRequestDetail> {
 }
 
 const REVIEW: Record<string, string> = {
-  approve: '--approve',
   comment: '--comment',
   request_changes: '--request-changes',
 };
@@ -279,6 +282,35 @@ async function act(cwd: string, n: string, verb: string, ...flags: string[]) {
   return { ok: true };
 }
 
+// Approves or merges the commit that was read, and nothing when the pull request has a newer one.
+async function onRead(
+  cwd: string,
+  n: string,
+  body: Record<string, unknown>,
+  done: string,
+  args: (sha: string) => string[],
+) {
+  const sha = String(body.sha ?? '');
+  if (!/^[0-9a-f]{40}$/i.test(sha))
+    throw new Error(`Nothing was ${done}: the app did not say which commit you read. Update the app.`);
+  const moved = async () => JSON.parse(await gh(cwd, 'pr', 'view', n, '--json', 'headRefOid')).headRefOid !== sha;
+  const refuse = () => {
+    changedHere(cwd);
+    details.delete(key(cwd, n));
+    throw new Error(`Nothing was ${done}: there are commits you have not read`);
+  };
+  if (await moved()) refuse();
+  try {
+    await gh(cwd, ...args(sha));
+  } catch (err) {
+    if (await moved().catch(() => false)) refuse();
+    throw err;
+  }
+  changedHere(cwd);
+  details.delete(key(cwd, n));
+  return { ok: true };
+}
+
 const FIX_LOG_LINES = 80;
 
 export const logTail = (log: string) =>
@@ -288,17 +320,9 @@ export const logTail = (log: string) =>
     .slice(-FIX_LOG_LINES)
     .join('\n');
 
-export function fixPrompt(
-  pr: { number: number; title: string; branch: string },
-  check: string,
-  log: string,
-  local: boolean,
-) {
+export function fixPrompt(pr: { number: number; title: string; branch: string }, check: string, log: string) {
   return [
     `The check "${check}" failed on pull request #${pr.number} (${pr.title}, branch ${pr.branch}).`,
-    local
-      ? ''
-      : `There is no local checkout of ${pr.branch}, so this is the repo root: check the branch out first, for example with gh pr checkout ${pr.number}.`,
     log
       ? `The last ${FIX_LOG_LINES} lines of its failed log:\n\n\`\`\`\n${logTail(log)}\n\`\`\``
       : 'No log was available for this check.',
@@ -314,7 +338,10 @@ async function checkoutOf(cwd: string, branch: string) {
   return hit?.match(/^worktree (.+)$/m)?.[1];
 }
 
-async function fixChat(cwd: string, n: string, body: Record<string, unknown>) {
+// Makes a folder of its own for a pull request (pullFolder.ts).
+type Folder = (cwd: string, number: number) => Promise<string>;
+
+async function fixChat(cwd: string, n: string, body: Record<string, unknown>, folder: Folder) {
   const pr = (await listPrs(cwd)).find((p) => p.number === Number(n));
   if (!pr) throw new NotFound(`Pull request #${n} is not open`);
   const check = String(body.name ?? '');
@@ -323,10 +350,22 @@ async function fixChat(cwd: string, n: string, body: Record<string, unknown>) {
     ? await gh(cwd, 'run', 'view', ...(job ? ['--job', job] : [run]), '--log-failed').catch(() => '')
     : '';
   const local = await checkoutOf(cwd, pr.branch).catch(() => undefined);
-  return { cwd: local ?? repoKey(cwd), text: fixPrompt(pr, check, log, Boolean(local)) };
+  return { cwd: local ?? (await folder(cwd, pr.number)), text: fixPrompt(pr, check, log) };
 }
 
-export async function github(cwd: string, method: string, url: URL, readBody: () => Promise<string>) {
+async function openChat(cwd: string, n: string, folder: Folder) {
+  const pr = (await listPrs(cwd)).find((p) => p.number === Number(n));
+  if (!pr) throw new NotFound(`Pull request #${n} is not open`);
+  return { cwd: await folder(cwd, pr.number), text: openPrompt(pr) };
+}
+
+export const openPrompt = (pr: { number: number; title: string; branch: string }) =>
+  [
+    `This folder has pull request #${pr.number} (${pr.title}), on a branch of its own. The pull request's branch is ${pr.branch}.`,
+    'Say in one or two sentences that it is ready here, and offer to start the project so that I can try it. Do not start or change anything before I answer.',
+  ].join('\n\n');
+
+export async function github(cwd: string, method: string, url: URL, readBody: () => Promise<string>, folder: Folder) {
   const pathname = url.pathname;
   const [, , , what, n, action] = pathname.split('/');
   if (what === 'prs' && method === 'GET') return prList(cwd, url.searchParams.has('fresh'));
@@ -336,7 +375,7 @@ export async function github(cwd: string, method: string, url: URL, readBody: ()
     return pr ? detail(cwd, pr) : prDetail(cwd, n);
   }
   if (method !== 'POST') throw new NotFound(`Unknown GitHub route ${pathname}`);
-  return prAction(cwd, n, action, parseObject(await readBody()), pathname);
+  return prAction(cwd, n, action, parseObject(await readBody()), folder);
 }
 
 async function prList(cwd: string, fresh: boolean) {
@@ -354,29 +393,43 @@ async function prAction(
   n: string,
   action: string | undefined,
   body: Record<string, unknown>,
-  pathname: string,
+  folder: Folder,
 ) {
   if (action === 'review') return review(cwd, n, body);
-  if (action === 'merge') return act(cwd, n, 'merge', isMethod(body.method) ? MERGE[body.method] : '--squash');
-  if (action === 'fix') return fixChat(cwd, n, body);
-  if (action === 'checkout') return act(cwd, n, 'checkout');
-  throw new NotFound(`Unknown GitHub route ${pathname}`);
+  if (action === 'merge') {
+    const how = isMethod(body.method) ? MERGE[body.method] : '--squash';
+    return onRead(cwd, n, body, 'merged', (sha) => ['pr', 'merge', n, how, '--match-head-commit', sha]);
+  }
+  if (action === 'fix') return fixChat(cwd, n, body, folder);
+  if (action === 'open') return openChat(cwd, n, folder);
+  throw new NotFound(`Unknown GitHub route ${action}`);
 }
 
 function review(cwd: string, n: string, body: Record<string, unknown>) {
-  const flag = REVIEW[String(body.event)];
   const text = String(body.body ?? '').trim();
+  // gh pr review approves whatever is newest; the API names the commit.
+  if (body.event === 'approve')
+    return onRead(cwd, n, body, 'approved', (sha) => [
+      ...['api', '--method', 'POST', `repos/{owner}/{repo}/pulls/${n}/reviews`],
+      ...['-f', 'event=APPROVE', '-f', `commit_id=${sha}`, ...(text ? ['-f', `body=${text}`] : [])],
+    ]);
+  const flag = REVIEW[String(body.event)];
   if (!flag) throw new Error('Review event must be approve, comment or request_changes');
-  if (!text && body.event !== 'approve') throw new Error('Write a comment first');
-  return act(cwd, n, 'review', flag, ...(text ? ['--body', text] : []));
+  if (!text) throw new Error('Write a comment first');
+  return act(cwd, n, 'review', flag, '--body', text);
 }
 
-export async function mergedPrNumber(cwd: string, branch: string) {
-  return (
-    JSON.parse(
-      await gh(cwd, 'pr', 'list', '--head', branch, '--state', 'merged', '--json', 'number', '--limit', '1'),
-    ) as Array<{ number: number }>
-  )[0]?.number;
+export type MergedPr = { number: number; head: string; commits: string[] };
+
+// The last merged pull requests from a branch of this name, with the commits each one had.
+export async function mergedPrs(cwd: string, branch: string): Promise<MergedPr[]> {
+  const fields = 'number,headRefOid,commits';
+  const out = await gh(cwd, 'pr', 'list', '--head', branch, '--state', 'merged', '--json', fields, '--limit', '5');
+  return (JSON.parse(out) as Array<{ number: number; headRefOid: string; commits: { oid: string }[] }>).map((p) => ({
+    number: p.number,
+    head: p.headRefOid,
+    commits: p.commits.map((c) => c.oid),
+  }));
 }
 
 // The commits at which pull requests of the branch were merged.

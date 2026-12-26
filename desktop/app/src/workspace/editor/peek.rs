@@ -233,7 +233,7 @@ impl Editor {
                     .child(action(
                         "peek-revert",
                         "discard",
-                        "Revert this change in the editor",
+                        "Undo this change in the editor",
                         BlockAction::Revert,
                     ))
                     .child(step("peek-previous", "arrow-up", "Previous change (⇧⌥F5)", false))

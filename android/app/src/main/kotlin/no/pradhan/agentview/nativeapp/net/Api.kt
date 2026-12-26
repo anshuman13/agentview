@@ -25,9 +25,12 @@ import no.pradhan.agentview.nativeapp.codex.AssistantRemote
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.net.URLEncoder
 import java.time.ZoneId
+import java.util.Base64
 
 // until is when the usage limit that caused it ends, reason the server's own word for why.
 class ApiError(message: String, val code: Int = 0, val until: Long? = null, val reason: String? = null) :
@@ -221,13 +224,13 @@ class Api(
     suspend fun assistantSync(
         body: String
     ): String = call(url("/api/assistant/sync").post(body.toRequestBody(json))).decodeToString()
-    suspend fun parseTask(
-        body: String
-    ): String = call(url("/api/assistant/parse").post(body.toRequestBody(json)), quick).decodeToString()
 
     override suspend fun autopilot(patch: String?): String = call(
         url("/api/assistant/autopilot").let { if (patch == null) it else it.post(patch.toRequestBody(json)) }
     ).decodeToString()
+
+    override suspend fun leaveReply(id: String): String =
+        call(url("/api/assistant/autopilot/leave?id=${enc(id)}").post("".toRequestBody())).decodeToString()
 
     override suspend fun replyHistory(
         who: String
@@ -241,6 +244,11 @@ class Api(
         ).decodeToString()
     }
 
+    override suspend fun askFirst(id: String, text: String): String {
+        val body = buildJsonObject { put("text", text) }.toString().toRequestBody(json)
+        return call(url("/api/assistant/slack/ask?id=${enc(id)}").post(body), slow).decodeToString()
+    }
+
     override suspend fun sendMail(profile: String, id: String, text: String): String {
         val body = buildJsonObject {
             put("profile", profile)
@@ -248,6 +256,18 @@ class Api(
             put("text", text)
         }
         return call(url("/api/assistant/gmail/reply").post(body.toString().toRequestBody(json)), long).decodeToString()
+    }
+
+    // Where the hub has it, for an answer to a job.
+    suspend fun jobPhoto(file: File, mime: String): String {
+        val body = withContext(Dispatchers.IO) {
+            buildJsonObject {
+                put("mime", mime)
+                put("data", Base64.getEncoder().encodeToString(file.readBytes()))
+            }.toString()
+        }
+        val answer = call(url("/api/assistant/photo").post(body.toRequestBody(json)), slow).decodeToString()
+        return protocolJson.parseToJsonElement(answer).jsonObject["name"]!!.jsonPrimitive.content
     }
 
     suspend fun changeDraft(profile: String, id: String, draft: String, text: String): String {
@@ -258,10 +278,6 @@ class Api(
             put("text", text)
         }
         return call(url("/api/assistant/draft/change").post(body.toString().toRequestBody(json)), slow).decodeToString()
-    }
-
-    override suspend fun skipAsk(id: String) {
-        call(url("/api/assistant/slack/skip?id=${enc(id)}").post("".toRequestBody()))
     }
 
     suspend fun readTranscript(profile: String, id: String, instructions: String? = null): Int {
@@ -330,8 +346,18 @@ class Api(
     )
     suspend fun paste(name: String, mime: String, bytes: ByteArray): String {
         val body = call(url("/api/paste?name=${enc(name)}").post(bytes.toRequestBody(mime.toMediaType())))
-        return protocolJson.parseToJsonElement(body.decodeToString()).jsonObject["path"]!!.jsonPrimitive.content
+        return pathIn(body.decodeToString())
     }
+
+    // From the phone's storage as it goes, so a large file does not fill the memory.
+    suspend fun paste(name: String, mime: String, file: File): String =
+        pathIn(postFile("/api/paste?name=${enc(name)}", mime, file))
+
+    private fun pathIn(body: String) =
+        protocolJson.parseToJsonElement(body).jsonObject["path"]!!.jsonPrimitive.content
+
+    suspend fun postFile(path: String, mime: String, file: File): String =
+        call(url(path).post(file.asRequestBody(mime.toMediaType())), slow).decodeToString()
 
     suspend fun bytes(path: String): ByteArray = call(url(path))
     suspend fun postBytes(

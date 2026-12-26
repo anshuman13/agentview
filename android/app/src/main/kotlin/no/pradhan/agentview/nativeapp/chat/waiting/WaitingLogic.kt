@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.waiting
 
+import no.pradhan.agentview.nativeapp.chat.composer.attachMark
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Queued
 
@@ -33,6 +34,10 @@ private fun message(id: String, sent: String, actions: List<WaitingAction>): Wai
     return WaitingMessage(id, sent, text.ifEmpty { files.firstOrNull().orEmpty() }, files, actions)
 }
 
+// One still on the phone, as the chat will show it.
+val Queued.shown get() =
+    (listOf(text) + files.map { attachMark(it.mime, it.name) }).filter { it.isNotEmpty() }.joinToString("\n")
+
 // In the order sent, those still on the phone last.
 // While the chat compacts there is no turn to stop, so Send now would do nothing.
 fun waitingMessages(
@@ -47,7 +52,7 @@ fun waitingMessages(
         )
         message(e.id, e.text, if (e.sending) emptyList() else actions).copy(sending = e.sending)
     }
-    return queued + unsent.map { message(it.id, it.text, listOf(WaitingAction.Remove)).copy(unsent = true) }
+    return queued + unsent.map { message(it.id, it.shown, listOf(WaitingAction.Remove)).copy(unsent = true) }
 }
 
 // What they wait for, with their number when there are several. until is the time in words.

@@ -20,11 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,9 +33,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.answerAct
 import no.pradhan.agentview.nativeapp.app.hub.answer
+import no.pradhan.agentview.nativeapp.app.hub.answerBuild
 import no.pradhan.agentview.nativeapp.app.hub.permission
+import no.pradhan.agentview.nativeapp.chat.composer.HeldLine
+import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
 import no.pradhan.agentview.nativeapp.chat.composer.moreAfter
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
@@ -48,11 +52,13 @@ import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.OneLine
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
+import no.pradhan.agentview.nativeapp.ui.takesPress
 
 // The ring of a picked answer, which leaves a small dot free.
 private val PICKED = Tokens.radiusSm
@@ -72,23 +78,63 @@ internal fun rememberCarded(page: BuildPage): Set<String> {
     return remember(asks) { asks.mapNotNull { it.request }.toSet() }
 }
 
-// The first of what waits for you. from: names its task, which opens. more: how many cards come after it. inset: off
-// where the page has its own edges.
+// A task can ask again with other words.
+internal fun askKey(build: EngineBuild, q: Question) = q.request ?: "${build.id} ${q.n} ${q.needs.text}"
+
+// The first of what waits for you, under what you just answered. from: names its task, which opens. later: how many
+// cards of another kind come after the questions, and next is the first of them. given: the keys of those you just
+// answered. inset: off where the page has its own edges.
 @Composable
 internal fun QuestionPanel(
     page: BuildPage,
     build: EngineBuild,
     asks: List<Question>,
-    more: Int = asks.size - 1,
+    later: Int = 0,
     from: Boolean = false,
-    inset: Boolean = true
+    inset: Boolean = true,
+    given: List<String> = emptyList(),
+    next: @Composable () -> Unit = {}
 ) {
-    val question = asks.firstOrNull() ?: return
-    // A task can ask again with other words.
-    key(build.id, question.n, question.request, question.needs.text) {
-        val open = question.n?.takeIf { from }?.let { n -> { page.open(Body.Task, "$n") } }
-        AskPanel(page, build, question, rememberAnswering(page, question), moreAfter(more), open, inset)
+    if (asks.isEmpty() && later == 0 && given.isEmpty()) return
+    val (said, open) = asks.partition { page.hub.answers.of(askKey(build, it)) != null }
+    val question = open.firstOrNull()
+    // What you wrote is there again after an Undo.
+    val kept = rememberSaveableStateHolder()
+    UnderGiven(page, said.map { askKey(build, it) } + given, inset) {
+        if (question == null) {
+            next()
+        } else {
+            kept.SaveableStateProvider(askKey(build, question)) {
+                First(page, build, question, moreAfter(open.size - 1 + later), from, inset)
+            }
+        }
     }
+}
+
+// The next card, under the lines of what you just answered. given: their keys.
+@Composable
+internal fun UnderGiven(page: BuildPage, given: List<String>, inset: Boolean = true, next: @Composable () -> Unit) {
+    val answers = page.hub.answers
+    val edge = if (inset) Modifier.padding(horizontal = Tokens.listPad) else Modifier
+    Rests(given) {
+        Column {
+            for (key in given) answers.of(key)?.let { HeldLine(it, { answers.undo(key) }, edge) }
+            next()
+        }
+    }
+}
+
+@Composable
+private fun First(
+    page: BuildPage,
+    build: EngineBuild,
+    question: Question,
+    after: String?,
+    from: Boolean,
+    inset: Boolean
+) {
+    val open = question.n?.takeIf { from }?.let { n -> { page.open(Body.Task, "$n") } }
+    Rests(Unit) { AskPanel(page, build, question, rememberAnswering(page, build, question), after, open, inset) }
 }
 
 // A button that answers a question.
@@ -103,32 +149,33 @@ internal class Answering(
 )
 
 @Composable
-private fun rememberAnswering(page: BuildPage, question: Question): Answering {
+private fun rememberAnswering(page: BuildPage, build: EngineBuild, question: Question): Answering {
     val pending by page.hub.store.state.select { it.pending }
     val request = question.request
-    val send = { text: String, done: (Boolean) -> Unit ->
+    val tell = { line: String, act: JsonObject ->
+        page.hub.answerBuild(askKey(build, question), page.chat, build.id, line, act)
+    }
+    val send = { text: String ->
         if (request == null) {
-            page.tellBuild(answerAct(question, text), done)
+            tell(answeredLine(listOf(text)), answerAct(question, text))
         } else {
-            page.hub.answer(request, mapOf(question.needs.text to text), page.chat, done)
+            page.hub.answer(request, mapOf(question.needs.text to text), page.chat)
         }
     }
-    val permission = request != null && pending.any { it.id == request && it is Pending.Permission }
+    val permission = pending.firstOrNull { it.id == request } as? Pending.Permission
     val n = question.n
     val two = when {
         question.step && n != null -> listOf(
-            Choice("Skip") { page.tellBuild(BuildActs.setAside(n), it) },
-            Choice(AGAIN) { send(AGAIN, it) }
+            Choice("Skip") { tell("Skipped", BuildActs.setAside(n)) },
+            Choice(AGAIN) { send(AGAIN) }
         )
-        permission -> listOf(false, true).map { allow ->
-            Choice(if (allow) "Allow" else "Deny") { done ->
-                page.hub.permission(request.orEmpty(), allow, chat = page.chat, done = done)
-            }
+        permission != null -> listOf(false, true).map { allow ->
+            Choice(if (allow) "Allow" else "Deny") { page.hub.permission(permission, allow, chat = page.chat) }
         }
         else -> emptyList()
     }
     // The check command is one of two, so it takes no words of your own.
-    return Answering(two, own = n != null, send)
+    return Answering(two, own = n != null) { text, _ -> send(text) }
 }
 
 private const val AGAIN = "Run it again"
@@ -145,7 +192,7 @@ internal fun AskPanel(
     inset: Boolean = true
 ) {
     var sending by remember(read) { mutableStateOf(false) }
-    val enabled = !sending && !page.hub.readOnly
+    val enabled = takesPress(!sending && !page.hub.readOnly)
     val send = { run: (done: (Boolean) -> Unit) -> Unit ->
         sending = true
         run { taken -> if (!taken) sending = false }

@@ -51,7 +51,7 @@ private suspend fun Hub.taken(ids: List<String>, chat: String): List<String> {
 // Writes a waiting message anew where it stands. Returns why it was not sent.
 internal suspend fun Hub.changeWaiting(id: String, text: String, chat: String): String? {
     val here = outbox.items.value.any { it.id == id }
-    if (here) outbox.change(id, text)
+    if (here) outbox.change(id) { it.copy(text = text) }
     val why = if (here) null else send(changeQueuedCmd(id, text), chat)
     if (!here && why == null) {
         withTimeoutOrNull(ANSWER_WAIT_MS) {

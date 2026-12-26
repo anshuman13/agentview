@@ -16,7 +16,7 @@ export type Preference = {
 export const preferenceLine = (text: string) => `- ${text.replace(/\s+/g, ' ').trim()}`;
 
 // The profile's live, current, uncontested Memory claims, pinned first, then newest.
-const eligible = <T extends Preference>(facts: T[], profile: string): T[] =>
+export const heldPreferences = <T extends Preference>(facts: T[], profile: string): T[] =>
   facts
     .filter(
       (f) =>
@@ -32,7 +32,7 @@ const eligible = <T extends Preference>(facts: T[], profile: string): T[] =>
 
 // The Memory claims chats get, up to PREFERENCE_CHARS characters. A claim that does not fit is skipped; `left` counts those.
 export function givenPreferences<T extends Preference>(facts: T[], profile: string) {
-  const all = eligible(facts, profile);
+  const all = heldPreferences(facts, profile);
   let chars = 0;
   const given = all.filter((f) => {
     const length = preferenceLine(f.text as string).length;

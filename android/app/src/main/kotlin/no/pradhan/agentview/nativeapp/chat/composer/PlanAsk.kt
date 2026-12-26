@@ -14,15 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import no.pradhan.agentview.nativeapp.app.hub.HeldDoes
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.deny
 import no.pradhan.agentview.nativeapp.app.hub.permission
@@ -45,13 +48,13 @@ import no.pradhan.agentview.nativeapp.ui.parseMarkdown
 import no.pradhan.agentview.nativeapp.workspace.CommentSheet
 
 // The plan of a chat and the comments on it, which are kept until they are sent.
-private class PlanNotes(private val p: Pending.Permission, private val hub: Hub) {
+private class PlanNotes(private val p: Pending.Permission, private val hub: Hub, changes: MutableState<Boolean?>) {
     val parts = planParagraphs(p.input.s("plan"))
     var said by mutableStateOf(hub.keptReplies.get(p, parts.size).replies.map { it.typed })
         private set
 
     // Whether it changes files without asking once it starts. The chat's own setting is chosen already.
-    var changes by mutableStateOf(p.changes)
+    var changes by changes
     val count get() = said.count { it.isNotBlank() }
 
     fun write(at: Int, text: String) {
@@ -59,15 +62,14 @@ private class PlanNotes(private val p: Pending.Permission, private val hub: Hub)
         hub.keptReplies.set(p, Half(0, said.map { Reply(typed = it) }))
     }
 
-    fun start(chat: String? = null) = hub.permission(p.id, true, chat = chat, changes = changes, done = ::forget)
+    fun start(chat: String? = null) =
+        hub.permission(p, true, chat = chat, changes = changes, does = HeldDoes(sent = ::forget))
 
     // Goes on planning, with the comments when there are any.
     fun keep(chat: String?) =
-        hub.deny(p.id, chat, planFeedback(parts, said.withIndex().associate { it.index to it.value }), ::forget)
+        hub.deny(p, chat, planFeedback(parts, said.withIndex().associate { it.index to it.value }), ::forget)
 
-    private fun forget(sent: Boolean) {
-        if (sent) hub.keptReplies.forget(p)
-    }
+    private fun forget() = hub.keptReplies.forget(p)
 }
 
 // A short plan stands in the card, a long one is read on its page.
@@ -75,7 +77,8 @@ private class PlanNotes(private val p: Pending.Permission, private val hub: Hub)
 internal fun PlanAsk(p: Pending.Permission, hub: Hub) {
     val card = LocalCardChat.current
     val plan = p.input.s("plan")
-    val notes = remember(p.id, p.input) { PlanNotes(p, hub) }
+    val changes = rememberSaveable(p.id) { mutableStateOf(p.changes) }
+    val notes = remember(p.id, p.input) { PlanNotes(p, hub, changes) }
     var reading by remember(p.id) { mutableStateOf(false) }
     val page = remember(plan) { longPlan(plan) }
     AskCard(p.title, trailing = { MoreWays(p, hub) {} }) {

@@ -71,19 +71,21 @@ kill(-host, SIGKILL)
 unlink(marker)
 print(failed == 0 ? "stopGroup: 4 cases pass" : "stopGroup: failures above")
 
-// openPlan: the desktop app when installed (with the chat link when there is one), else nothing to open.
+// openPlan: the desktop app when installed (with the link when it names something), else nothing to open.
 let home = URL(string: "http://localhost:7777")!
 let chatLink = URL(string: "http://localhost:7777/?chat=abc")!
+let homeLink = URL(string: "http://localhost:7777/?view=home")!
 let installed = URL(fileURLWithPath: "/Applications/Mekk.app")
 let oldName = URL(fileURLWithPath: "/Applications/AgentView.app")
 let trashed = URL(fileURLWithPath: "/Users/me/.Trash/Mekk.app")
 let plans: [(String, URL, URL?, OpenPlan)] = [
   ("no app", home, nil, .notInstalled),
   ("no app, chat", chatLink, nil, .notInstalled),
-  ("app", home, installed, .app(installed, chat: nil)),
-  ("app, chat", chatLink, installed, .app(installed, chat: chatLink)),
-  ("app under its old name, chat", chatLink, oldName, .app(oldName, chat: chatLink)),
-  ("app, empty chat", URL(string: "http://localhost:7777/?chat=")!, installed, .app(installed, chat: nil)),
+  ("app", home, installed, .app(installed, link: nil)),
+  ("app, chat", chatLink, installed, .app(installed, link: chatLink)),
+  ("app, Home", homeLink, installed, .app(installed, link: homeLink)),
+  ("app under its old name, chat", chatLink, oldName, .app(oldName, link: chatLink)),
+  ("app, empty chat", URL(string: "http://localhost:7777/?chat=")!, installed, .app(installed, link: nil)),
   ("app in Trash", chatLink, trashed, .notInstalled),
 ]
 var planFails = 0
@@ -131,4 +133,47 @@ for (name, failures, ok, counted, building, want) in counts where nextFailures(f
 }
 failed += countFails
 print(countFails == 0 ? "watchdog: \(builds.count + counts.count) cases pass" : "watchdog: \(countFails) cases fail")
+
+// Quit asks while a chat works, or may work, and closes at once when none does.
+let asks: [(String, [String]?, Bool, String?, String)] = [
+  // name, chats at work, host runs, title, start of the detail
+  ("no chat works", [], true, nil, ""),
+  ("nothing runs", nil, false, nil, ""),
+  ("no answer, host runs", nil, true, "Quit Mekk while chats may work?", "Mekk can't see"),
+  ("one", ["Fix the bell"], true, "Quit Mekk while a chat works?", "Fix the bell stops now and goes on"),
+  ("two", ["A", "B"], true, "Quit Mekk while 2 chats work?", "A and B stop now and go on"),
+  ("five", ["A", "B", "C", "D", "E"], true, "Quit Mekk while 5 chats work?", "A, B, C, D and E stop now"),
+  ("seven", ["A", "B", "C", "D", "E", "F", "G"], true, "Quit Mekk while 7 chats work?", "A, B, C, D and 3 more stop now"),
+]
+var quitFails = 0
+for (name, chats, runs, title, detail) in asks {
+  let q = quitQuestion(chats: chats, hostRuns: runs)
+  if q?.title != title || !(q?.detail ?? "").hasPrefix(detail) {
+    print("FAIL quitQuestion(\(name)) was \(String(describing: q))")
+    quitFails += 1
+  }
+}
+let busy: [(String, String, Int, [String]?)] = [
+  ("none", #"{"chats":[]}"#, 200, []),
+  ("two", #"{"chats":[{"id":"a","title":"A","why":"turn running"},{"id":"b","title":""}]}"#, 200, ["A", "Untitled chat"]),
+  ("an older server", #"{"error":"Not found"}"#, 404, nil),
+  ("no list", "{}", 200, nil),
+]
+for (name, body, status, want) in busy where busyChats(body.data(using: .utf8), answer(status)) != want {
+  print("FAIL busyChats(\(name)) should be \(String(describing: want))")
+  quitFails += 1
+}
+let bin = "/x/Mekk.app/Contents/MacOS/AgentView"
+let handovers: [(String, String?, String, Bool)] = [
+  ("opened by hand", "application.\(jobLabel).1.2", "\tprogram = \(bin)\n", true),
+  ("started by launchd", jobLabel, "\tprogram = \(bin)\n", false),
+  ("no job", nil, "", false),
+  ("job of another copy", nil, "\tprogram = /old\(bin)\n", false),
+]
+for (name, service, job, want) in handovers where handsOver(service: service, job: job, program: bin) != want {
+  print("FAIL handsOver(\(name)) should be \(want)")
+  quitFails += 1
+}
+failed += quitFails
+print(quitFails == 0 ? "quit: \(asks.count + busy.count + handovers.count) cases pass" : "quit: \(quitFails) cases fail")
 exit(failed == 0 ? 0 : 1)

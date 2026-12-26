@@ -46,8 +46,9 @@ import { wholeOutput } from '../agent/steps.js';
 import { readSummaries } from '../agent/summaryStore.js';
 import { assistantRoute } from '../integrations/assistant.js';
 import { linkTitleRoute } from '../integrations/linkTitle.js';
-import { macLabel, otherMacs, peerMacs, peerPhone, validMacLabel } from './macs.js';
+import { macLabel, otherMacs, peerMacs, peerPhone, validMacLabel, whoIsAt } from './macs.js';
 import { loginOf, readClaudeAccounts, readSetup } from './setup.js';
+import { morningChats } from './morning.js';
 import { phoneSeen } from '../presence.js';
 import { desktopApp, selfUpdate, tellPeers } from '../integrations/appUpdate/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
@@ -387,6 +388,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
             total: tasks.length,
             ...(round && { round }),
             ...(run?.needsYou && run.why && { why: run.why }),
+            ...(run?.waits && { waits: run.waits }),
             ...(spec && { spec }),
             ...(provider && { provider }),
             ...(live?.model && { model: live.model }),
@@ -559,6 +561,9 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
     // The menu bar watchdog's probe: answers without touching the host or the disk.
     'GET /api/health': entry(() => ({ ok: true })),
+    'GET /api/morning': entry(({ url }) =>
+      morningChats([...d.chats().values()], d.runs(), Number(url.searchParams.get('since')) || 0),
+    ),
     'GET /api/setup': entry(() => readSetup(() => peerPhone(String(d.PORT)))),
     'GET /api/setup/accounts': entry(() => readClaudeAccounts()),
     'GET /api/signin': entry(({ url }) => signInView(url.searchParams.get('id') ?? '') ?? failed(404, 'No sign-in')),
@@ -710,6 +715,8 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'GET /api/update': entry(async () => ({ app: await desktopApp.state(), built: desktopApp.built() })),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
+    // The chats at work, which Quit in the menu bar names before it stops them (app/menubar/Quit.swift).
+    'GET /api/busy': entry(() => d.host.req({ op: 'busy' })),
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
     // The phone app asks these two on start and resume; ?peer=1 is another Mac asking for this Mac's own build.
     'GET /api/apk/version': entry(({ url }) => d.apk.version(url.searchParams.has('peer'))),
@@ -731,6 +738,13 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'POST /api/push': entry(({ body, url }) => registerPush(body, url.origin), objectBody),
     'POST /api/push/remove': entry(({ body }) => removePush(body), objectBody),
+    'GET /api/connect/who': entry(
+      async ({ url }) =>
+        (await whoIsAt(url.searchParams.get('address') ?? '', String(d.PORT))) ?? {
+          status: 400,
+          body: { error: 'Not an address' },
+        },
+    ),
     'ANY /api/connect': entry(async ({ req, ip, url }) => {
       const port =
         [url.searchParams.get('port'), req.headers.get('host')?.match(/:(\d+)$/)?.[1]].find(

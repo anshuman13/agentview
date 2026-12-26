@@ -45,6 +45,32 @@ private fun diffLines(x: List<String>, y: List<String>): List<DiffLine> {
     return out
 }
 
+private val TOKEN = Regex("\\s+|\\S+")
+
+private fun tokens(s: String) = TOKEN.findAll(s).map { it.value }.toList()
+
+// The words of each text that the other does not have. Marked words next to each other are one range. Cases in
+// shared/fixtures/two-texts.json; the desktop has the same in diff/rules.rs.
+fun wordMarks(a: String, b: String): Pair<List<IntRange>, List<IntRange>> {
+    val diff = diffLines(tokens(a), tokens(b))
+    return marked(diff.filter { it.mark != '+' }) to marked(diff.filter { it.mark != '-' })
+}
+
+private fun marked(side: List<DiffLine>): List<IntRange> {
+    val out = mutableListOf<IntRange>()
+    var at = 0
+    var joins = false
+    for ((mark, text) in side) {
+        val start = at
+        at += text.length
+        if (text.isBlank()) continue
+        val from = if (joins && mark != ' ') out.removeAt(out.lastIndex).first else start
+        joins = mark != ' '
+        if (joins) out += from until at
+    }
+    return out
+}
+
 // Each line that is there once, with its place.
 private fun once(lines: List<String>): Map<String, Int> =
     lines.withIndex().groupBy({ it.value }, { it.index }).filterValues { it.size == 1 }.mapValues { it.value.first() }

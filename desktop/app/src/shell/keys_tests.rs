@@ -14,16 +14,17 @@ use crate::hub::{meetings, memory, tasks};
 use crate::protocol::ClientMessage;
 use crate::settings::prefs::Prefs;
 use crate::sidebar::Page;
+use crate::theme::rest::REST;
 
 fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     state(shell, cx)["page"].clone()
 }
 
-// Adds a task for each line and gives them back as rows.
+// Adds a task for tomorrow for each line and gives them back as rows.
 fn add_tasks(lines: &[&str], shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<Row> {
     let (hub, tasks) = shell.read_with(cx, |s, _| (s.hub.clone(), s.tasks.clone()));
     for line in lines {
-        let deed = tasks.read_with(cx, |t, _| t.new_task(line));
+        let deed = tasks.read_with(cx, |t, cx| t.new_task(&format!("{line} tomorrow"), cx));
         hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
         cx.run_until_parked();
     }
@@ -112,7 +113,7 @@ fn the_palette_adds_a_task_and_stays_on_the_page(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(page(&shell, cx), "finance");
     let said = state(&shell, cx)["note"].clone();
-    assert!(said.as_str().unwrap().starts_with("Added · "), "{said}");
+    assert_eq!(said, "Added for tomorrow 10:00");
     cx.simulate_keystrokes("cmd-k");
     cx.simulate_input("add task");
     cx.simulate_keystrokes("enter");
@@ -123,6 +124,25 @@ fn the_palette_adds_a_task_and_stays_on_the_page(cx: &mut TestAppContext) {
         (&now["page"], &now["tasks"]["typed"]),
         (&json!("tasks"), &json!("Pay rent"))
     );
+    // Its words are kept when the page is left, and a task that is added takes them away.
+    go(&shell, Page::Finance, cx);
+    assert_eq!(state(&shell, cx)["note"], "Your words are kept");
+    let (hub, tasks) = shell.read_with(cx, |s, _| (s.hub.clone(), s.tasks.clone()));
+    for typed in ["Pay rent", ""] {
+        go(&shell, Page::Tasks, cx);
+        cx.update(|window, cx| tasks.update(cx, |t, cx| t.open_add(window, cx)));
+        cx.run_until_parked();
+        assert_eq!(state(&shell, cx)["tasks"]["typed"], typed);
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+    }
+    let titles = hub.read_with(cx, |h, _| {
+        h.rows("items")
+            .iter()
+            .map(|r| text(r, "title").to_owned())
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(titles.iter().filter(|t| *t == "Pay rent").count(), 1);
 }
 
 #[gpui_kit::test]
@@ -332,9 +352,9 @@ fn escape_from_a_meeting_opened_on_home_shows_home(cx: &mut TestAppContext) {
     assert_eq!(page(&shell, cx), "home");
 }
 
-// The cursor went on to the next task, so a second press ticked that one while the sheet showed the first.
+// The cursor went on to the next task, so a second press ticked that one while the page showed the first.
 #[gpui_kit::test]
-fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
+fn a_second_d_opens_the_task_of_the_page_again(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
     cx.update(|_, cx| {
         cx.bind_keys(bindings());
@@ -351,7 +371,7 @@ fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
             cx.run_until_parked();
             assert_eq!(status(&rows[shown], &shell, cx), want);
             assert_eq!(status(&rows[other], &shell, cx), "open");
-            assert_eq!(state(&shell, cx)["tasks"]["sheet"]["key"], key(&rows[shown]));
+            assert_eq!(state(&shell, cx)["tasks"]["task"]["key"], key(&rows[shown]));
         }
         go(&shell, Page::Home, cx);
     }
@@ -359,7 +379,7 @@ fn a_second_d_opens_the_task_of_the_sheet_again(cx: &mut TestAppContext) {
 
 // Enter put the caret in the title, so a `d` meant as Done was typed there and saved.
 #[gpui_kit::test]
-fn a_key_on_an_opened_sheet_never_lands_in_the_title(cx: &mut TestAppContext) {
+fn a_key_on_an_opened_task_never_lands_in_the_title(cx: &mut TestAppContext) {
     let (shell, cx) = window(cx);
     cx.update(|_, cx| {
         cx.bind_keys(bindings());
@@ -367,8 +387,7 @@ fn a_key_on_an_opened_sheet_never_lands_in_the_title(cx: &mut TestAppContext) {
     });
     let task = add_tasks(&["Buy milk"], &shell, cx).remove(0);
     go(&shell, Page::Tasks, cx);
-    let title = |cx: &mut VisualTestContext| state(&shell, cx)["tasks"]["sheet"]["title"].clone();
-    // Beside the list, and in a window where the sheet covers it.
+    let title = |cx: &mut VisualTestContext| state(&shell, cx)["tasks"]["task"]["title"].clone();
     for width in [1440., 900.] {
         cx.simulate_resize(size(px(width), px(700.)));
         cx.run_until_parked();
@@ -399,6 +418,52 @@ fn a_key_on_an_opened_sheet_never_lands_in_the_title(cx: &mut TestAppContext) {
         now.map(|r| text(&r, "title").to_string()).as_deref(),
         Some("Buy milk and tea")
     );
+}
+
+#[gpui_kit::test]
+fn s_and_enter_move_a_task_to_tomorrow(cx: &mut TestAppContext) {
+    let (shell, cx) = window(cx);
+    cx.update(|_, cx| {
+        cx.bind_keys(bindings());
+        tasks::init(cx);
+    });
+    let task = add_tasks(&["Buy milk"], &shell, cx).remove(0);
+    let due = |cx: &mut VisualTestContext| {
+        let hub = shell.read_with(cx, |s, _| s.hub.clone());
+        hub.read_with(cx, |h, _| {
+            let row = h.rows("items").iter().find(|r| key(r) == key(&task)).cloned();
+            row.and_then(|r| crate::time::at_time(r.get("at")))
+        })
+    };
+    let before = due(cx);
+    go(&shell, Page::Tasks, cx);
+    // In the list, then on the page of the task.
+    for open in ["down", "down enter"] {
+        cx.simulate_keystrokes(open);
+        cx.simulate_keystrokes("s");
+        cx.run_until_parked();
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        assert_eq!(
+            due(cx),
+            Some(crate::time::at_hour(crate::time::now_ms(), 1, 9)),
+            "{open}"
+        );
+        assert_eq!(state(&shell, cx)["tasks"]["note"], "Moved to tomorrow", "{open}");
+        cx.simulate_keystrokes("cmd-z");
+        cx.run_until_parked();
+        assert_eq!(due(cx), before, "{open}");
+    }
+    // The calendar gives the keys back to the page.
+    cx.simulate_keystrokes("s down down enter");
+    cx.run_until_parked();
+    assert_eq!(state(&shell, cx)["tasks"]["date"], true);
+    cx.simulate_keystrokes("right down enter");
+    cx.run_until_parked();
+    assert_eq!(due(cx), Some(crate::time::at_hour(crate::time::now_ms(), 7, 9)));
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert_eq!(state(&shell, cx)["tasks"]["task"], Value::Null);
 }
 
 #[gpui_kit::test]
@@ -462,6 +527,8 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     cx.simulate_resize(size(px(1200.), px(700.)));
     cx.run_until_parked();
     let press = |keys: &str, cx: &mut VisualTestContext| {
+        // No hub answers here, and then the page has no answers.
+        hub.update(cx, |h, _| h.unsynced = None);
         cx.simulate_keystrokes(keys);
         cx.run_until_parked();
         let waiting = hub.read_with(cx, |h, _| {
@@ -470,7 +537,16 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
         });
         (state(&shell, cx)["memory"]["cursor"].clone(), waiting)
     };
-    assert_eq!(press("a", cx), (Value::Null, 30));
+    cx.executor().advance_clock(REST);
+    // The one on the page, and the one that comes after it.
+    assert_eq!(press("a", cx), (Value::Null, 29));
+    assert_eq!(state(&shell, cx)["memory"]["asks"], "suggested:work:p02");
+    assert_eq!(press("r", cx).1, 29);
+    assert_eq!(press("cmd-z", cx).1, 30);
+    assert_eq!(state(&shell, cx)["memory"]["asks"], "suggested:work:p01");
+    cx.executor().advance_clock(REST);
+    // The list, which a search opens.
+    assert_eq!(press("/ f a c t", cx), (Value::Null, 30));
     assert_eq!(press("down", cx), (json!("work:p01"), 30));
     assert_eq!(press("up", cx), (json!("work:p01"), 30));
     for _ in 0..29 {
@@ -478,6 +554,9 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     }
     assert_eq!(press("up", cx), (json!("work:p29"), 30));
     assert_eq!(press("a", cx), (json!("work:p30"), 29));
+    // Meant for the one before.
+    assert_eq!(press("r", cx), (json!("work:p30"), 29));
+    cx.executor().advance_clock(REST);
     // After the last one comes the first.
     assert_eq!(press("r", cx), (json!("work:p01"), 28));
     assert_eq!(press("cmd-z", cx), (json!("work:p30"), 29));
@@ -486,7 +565,7 @@ fn the_keys_go_through_the_proposals_in_memory(cx: &mut TestAppContext) {
     assert_eq!(press("a", cx).1, 29);
     assert_eq!(press("r", cx).1, 29);
     let search = shell.read_with(cx, |s, cx| s.memory.read(cx).search.clone());
-    assert_eq!(search.read_with(cx, |i, _| i.value().to_string()), "ar");
+    assert_eq!(search.read_with(cx, |i, _| i.value().to_string()), "factar");
 }
 
 #[gpui_kit::test]
@@ -664,7 +743,6 @@ fn a_held_key_approves_one_memory(cx: &mut TestAppContext) {
     let hub = shell.read_with(cx, |s, _| s.hub.clone());
     hub.update(cx, |h, cx| h.apply(&all, cx));
     go(&shell, Page::Memory, cx);
-    cx.simulate_keystrokes("down");
     let waiting = |cx: &mut VisualTestContext| {
         hub.read_with(cx, |h, _| {
             let rows = h.rows("facts").iter();
@@ -672,6 +750,8 @@ fn a_held_key_approves_one_memory(cx: &mut TestAppContext) {
         })
     };
     for (key, left) in [("a", 7), ("r", 6)] {
+        cx.executor().advance_clock(REST);
+        hub.update(cx, |h, _| h.unsynced = None);
         hold(key, cx);
         assert_eq!(waiting(cx), left, "held {key}");
     }

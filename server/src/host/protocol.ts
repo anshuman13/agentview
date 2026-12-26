@@ -83,6 +83,8 @@ export type HostRequest =
   | { op: 'rewind_preview'; id: string; prompt: string }
   | { op: 'changed_since'; id: string; review: string }
   | { op: 'finding'; id: string; action: FindingAnswer; target: string; key?: string }
+  // The title of the open chat whose tool wrote this file at this time.
+  | { op: 'wrote'; file: string; mtime: number }
   | { op: 'alarm_result'; id: string; ok: boolean; notified?: boolean; weekday?: string; error?: string }
   // The page the user has open beside the chat. away: no app shows the chat.
   | ({ op: 'page_result'; away?: true } & Omit<Extract<ClientMessage, { type: 'look_at_page_result' }>, 'type'>)
@@ -91,6 +93,7 @@ export type HostRequest =
   | { op: 'prs_changed'; cwd: string }
   | { op: 'restart'; now: boolean; force: boolean; timeoutMs?: number }
   | { op: 'restart_status' }
+  | { op: 'busy' }
   | { op: 'restart_cancel' };
 
 export type BuildAsk =

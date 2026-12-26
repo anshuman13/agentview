@@ -2,10 +2,12 @@ import type { Database } from 'bun:sqlite';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { pushOrHold, pushQueued } from './hold.js';
+import { morningTold, SLACK_QUEUE } from '../morning/told.js';
 import { claimCite } from './draft.js';
 import { loadSettings } from '../../../server/src/settings.js';
 import { getMeta, setMeta } from '../core/db.js';
 import { DRAFT_STEP, contextTool, slotsTool } from './draft.js';
+import { TRUE_STEP, truthful } from './truth.js';
 import { correctionLines, weeklyCorrections } from './corrections.js';
 import { voiceLines } from './voice.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
@@ -46,6 +48,7 @@ import { seenItems } from '../core/seen.js';
 import { inWeekHours, localDate, workSlotDue } from '../core/time.js';
 import { DAY, MIN } from '../../../shared/time.js';
 import { shownTitle } from '../../../shared/util.js';
+import { judgeNew } from '../focus/judge.js';
 import { READ_TOOLS, run, slackConfig, type SlackConfig } from './run.js';
 
 // The jobs and routes outside this folder reach Slack through this module.
@@ -141,6 +144,7 @@ export function scanPrompt(db: Database, c: SlackConfig, since: number, now: num
     'In ignored, list each DM or mention of me you read this pass that you did not add as an ask, with who wrote it and a one-line gist. Leave out my own messages and anything in answered.',
     'The one bot exception is a bot DM about Claude spend or usage: add an ask only when it needs action from me, such as pending seat or limit requests, blocked people, or spend near a limit. Put the numbers in the title, leave draft out, set tier hold and kind access or limit.',
     DRAFT_STEP,
+    TRUE_STEP,
     'A hold or escalate ask gets at least one step that is not done; an answer ask gets no steps.',
     ...voiceLines(db),
     ...correctionLines(db),
@@ -176,6 +180,7 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
   const auto = autopilotConfig(db);
   const since = sinceOf(db, now, awayStart(auto, now));
   let saved: ScanResult | null = null;
+  let results = '';
   const save = tool(
     'save_scan',
     'Save what you found. Call once at the end.',
@@ -198,7 +203,7 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
       commands: z.array(Command).optional().describe('Things I asked the bot to do in my DM with myself'),
     },
     async (a) => {
-      saved = a;
+      saved = { ...a, asks: a.asks.map((x) => truthful(x, results, c.me)) };
       return { content: [{ type: 'text', text: 'saved' }] };
     },
   );
@@ -211,14 +216,20 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
     () => saved != null,
     READ_TOOLS,
     (u) => noteCost(db, 'slack', { at: now, ...u }),
+    undefined,
+    (text) => {
+      results += text;
+    },
   );
   if (!saved) throw new Error('The scan did not save');
   keepChannelIds(db, c, saved);
   const { chats, added, urgent, said, messages, newAsks } = saveScan(db, saved, now);
   setMeta(db, 'slack:last', String(now));
   queueCommands(db, (saved as ScanResult).commands ?? [], now);
-  const replies = await afterScan(db, auto, c.channels, newAsks, now);
-  return { chats, messages, asks: added, said, urgent, newAsks, replies, mode: modeOf(auto, now), auto };
+  const replies = await afterScan(db, () => autopilotConfig(db), c.channels, newAsks, now);
+  // Read again: it may have been stopped while the replies went out.
+  const after = autopilotConfig(db);
+  return { chats, messages, asks: added, said, urgent, newAsks, replies, mode: modeOf(after, now), auto: after };
 }
 
 export function askPush(a: NewAsk, mode: Mode, cite = '') {
@@ -242,7 +253,7 @@ export function askPush(a: NewAsk, mode: Mode, cite = '') {
 }
 
 async function pushUrgent(db: Database, c: SlackConfig, urgent: NewAsk[], mode: Mode = 'off', now = Date.now()) {
-  await pushQueued(db, 'slack:unpushed', urgent, pushHours(c, now, mode === 'away'), (a) => {
+  await pushQueued(db, SLACK_QUEUE, urgent, pushHours(c, now, mode === 'away') && morningTold(db, now), (a) => {
     const p = askPush(a, mode, mode === 'assist' ? claimCite(db, a.claims) : '');
     return pushOrHold(db, p.title, a.chat, p.body, p.url, p.actions, now, a.id, a.urgent);
   });
@@ -336,6 +347,11 @@ async function slackOnce(db: Database) {
       : `, autopilot ${r.mode}: ${r.replies.answered.length} answered, ${r.replies.held.length} held, ${r.replies.skipped.length} skipped`;
   console.log(
     `slack: ${r.chats} chats, ${r.messages} messages, ${r.asks} asks, ${r.said} promises, ${r.urgent.length} urgent${auto}`,
+  );
+  await judgeNew(
+    db,
+    PROFILE,
+    r.newAsks.filter((a) => a.urgent).map((a) => a.id),
   );
   await pushUrgent(db, c, toPush(r.mode, r.auto, r.newAsks, r.replies.followups), r.mode);
   await awayDigest(db, r.auto);

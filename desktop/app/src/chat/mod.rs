@@ -21,7 +21,7 @@ mod work;
 
 pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::ask::{Allow, AlwaysAllow, Deny};
-pub use composer::pending::{Reply, answers, asked, sends_on_click};
+pub use composer::pending::{Reply, answered_line, answers, asked, changes, decided_line, read_first, sends_on_click};
 pub use composer::{Composer, OpenMore, Picked, message, not_attached, pasted, read_picked};
 pub(crate) use transcript::found::sought;
 pub use transcript::paging::{PageDown, PageUp, ToLatest, init};
@@ -55,6 +55,7 @@ use transcript::marked::Marked;
 use transcript::place::{Places, Seek, lasting_id};
 use transcript::row::RowView;
 use transcript::undone::BringingBack;
+use transcript::used::Used;
 use waiting::page::WaitingPage;
 use waiting::{Ask, ShowAll, TakenBack, Waiting};
 use work::AllWork;
@@ -65,6 +66,7 @@ use crate::design::step::rules::{Card, chat_width};
 use crate::hub::Hub;
 use crate::hub::board::pictures::Pictures;
 use crate::hub::setup::Setup;
+use crate::hub::wiki::OpenMemory;
 use crate::net::SavedSession;
 use crate::page_picture;
 use crate::page_text::PageText;
@@ -115,6 +117,11 @@ pub struct Transcript {
     findings: Entity<Findings>,
     // What the newest turn taught Memory, once the hub is there.
     learned: Option<Fitted<LearnedLine>>,
+    // The row it stands under, by its key.
+    learned_under: Option<String>,
+    hub: Option<Entity<Hub>>,
+    // The memories an answer used, while they show.
+    used: Option<(Entity<Used>, Subscription)>,
     // The width the shell gives the chat and its build's list, and what of it the chat has: the heights of its rows and
     // box belong to that.
     pub room: Pixels,
@@ -174,6 +181,8 @@ pub struct Transcript {
     saved: Vec<SavedSession>,
     _subs: Vec<Subscription>,
 }
+
+impl EventEmitter<OpenMemory> for Transcript {}
 
 impl Transcript {
     pub fn new(store: Entity<Store>, drafts: Entity<Drafts>, window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -308,6 +317,9 @@ impl Transcript {
             looked: false,
             findings,
             learned: None,
+            learned_under: None,
+            hub: None,
+            used: None,
             store: store.clone(),
             scroller,
             box_: Fitted::new(composer.clone(), cx),
@@ -360,13 +372,21 @@ impl Transcript {
     }
 
     pub fn follow_memory(&mut self, hub: Entity<Hub>, cx: &mut Context<Self>) {
+        self.hub = Some(hub.clone());
         let line = cx.new(|cx| LearnedLine::new(&self.store, hub, cx));
-        self._subs.push(cx.observe(&line, |_, _, cx| cx.notify()));
+        self._subs.push(cx.observe(&line, |t, _, cx| t.place_learned(true, cx)));
+        self._subs
+            .push(cx.subscribe(&line, |_, _, open: &OpenMemory, cx| cx.emit(OpenMemory(open.0.clone()))));
         self.learned = Some(Fitted::new(line, cx));
     }
 
-    // Does what the Undo on screen does.
+    // Does what the Undo on screen does: the answer you gave last, the waiting page, what you did with the memories.
     pub fn undo_last(&self, cx: &mut App) {
+        let last = |s: &Store| s.last_held(s.chat_id());
+        if let Some(id) = last(self.store.read(cx)) {
+            self.store.update(cx, |s, cx| s.take_back(&id, cx));
+            return;
+        }
         if self.waiting_page.update(cx, WaitingPage::undo) {
             return;
         }
@@ -456,7 +476,7 @@ impl Transcript {
 
     // For a chat that was opened: an open request gets the keys, or the box.
     pub fn take_keys(&self, window: &mut Window, cx: &mut Context<Self>) {
-        let card = self.asks.cards().next();
+        let card = self.asks.open(cx);
         let new = self.store.read(cx).fresh().is_some();
         match card.filter(|_| !new) {
             Some(card) => card.update(cx, |a, cx| a.take_keys(window, cx)),
@@ -482,6 +502,22 @@ impl Transcript {
         for ix in changed {
             self.remeasure(ix, cx);
         }
+    }
+
+    // Puts what the newest turn taught Memory under the last row, and measures the row it left and the one it came to.
+    // One it stays under is measured again when it `changed`.
+    fn place_learned(&mut self, changed: bool, cx: &mut Context<Self>) {
+        let shows = self.learned.as_ref().is_some_and(|l| l.view.read(cx).shows());
+        let under = self.rows.last().filter(|_| shows).map(|r| r.key.clone());
+        let old = std::mem::replace(&mut self.learned_under, under.clone());
+        if old == under && !changed {
+            return;
+        }
+        let left = old.filter(|k| Some(k) != under.as_ref());
+        for key in left.iter().chain(&under) {
+            self.measure(key, cx);
+        }
+        cx.notify();
     }
 
     // Brings the chat back when its build's page, list or design has its place.
@@ -565,14 +601,21 @@ impl Transcript {
         }
         let row = &self.rows[ix];
         let view = self.views[&row.key].element(self.wide);
+        let learned = self.learned.as_ref();
+        let learned = learned.filter(|_| self.learned_under.as_ref() == Some(&row.key));
         let (cards, day) = (self.cards.get(&row.key), self.days.get(&row.key));
-        if cards.is_none() && day.is_none() {
+        if cards.is_none() && day.is_none() && learned.is_none() {
             return view;
         }
         let c = Theme::of(cx).c;
         let cards = cards.into_iter().flatten().map(|v| card(&self.design, v, &c));
         let day = day.map(|day| transcript::timeline::day_line(day, &c));
-        div().children(day).child(view).children(cards).into_any_element()
+        div()
+            .children(day)
+            .child(view)
+            .children(cards)
+            .children(learned.map(|l| l.element(self.wide)))
+            .into_any_element()
     }
 
     // Brings the list in line with the held events: a new chat starts over, the same chat splices. The rows of the
@@ -694,6 +737,7 @@ impl Transcript {
         }
         self.keep_line(cx);
         self.place_cards(cx);
+        self.place_learned(false, cx);
         self.find_line(cx);
         self.land(cx);
         cx.notify();
@@ -882,16 +926,15 @@ impl Render for Transcript {
         // The page of a build shows some of them itself.
         let carded = self.page.read(cx).carded(cx);
         let chats = &self.store.read(cx).chats;
-        // One at a time, the oldest first.
-        let mut asked = chats
-            .pending
-            .iter()
-            .filter(|p| !carded.iter().any(|id| id == p.id()))
-            .map(|p| (chats.session.id.clone(), p.clone()));
-        let first = asked.next().into_iter().collect();
-        let behind = asked.count();
+        // One at a time, the oldest first, under the ones you answered while they can be taken back.
+        let store = self.store.read(cx);
+        let asked = chats.pending.iter().filter(|p| !carded.iter().any(|id| id == p.id()));
+        let (given, open): (Vec<_>, Vec<_>) = asked.partition(|p| store.held(p.id()).is_some());
+        let behind = open.len().saturating_sub(1);
+        let wanted = given.into_iter().chain(open.into_iter().take(1));
+        let wanted = wanted.map(|p| (chats.session.id.clone(), p.clone())).collect();
         let store = self.store.clone();
-        let went = self.asks.keep(first, still_open, &store, window, cx);
+        let went = self.asks.keep(wanted, still_open, &store, window, cx);
         for card in self.asks.cards() {
             card.update(cx, |a, cx| a.stand_before(behind, cx));
         }
@@ -1000,6 +1043,8 @@ impl Render for Transcript {
         self.composer.update(cx, |b, cx| b.stand_in(self.wide, cx));
         let line = !paged && self.build_line.view.read(cx).shows();
         let line = line.then(|| self.build_line.element(self.wide));
+        // The box is there while an answer can be taken back, for why you said no.
+        let asked = self.asks.open(cx).is_some_and(|card| !open && !card.read(cx).reading());
         let asks = self
             .asks
             .cards()
@@ -1012,7 +1057,7 @@ impl Render for Transcript {
         if archived.is_none() {
             self.bringing = None;
         }
-        let away = archived.is_some() || !asks.is_empty() && !self.composer.read(cx).writes(cx);
+        let away = archived.is_some() || asked && !self.composer.read(cx).writes(cx);
         if self.composer.update(cx, |b, cx| b.put_away(away, cx)) {
             self.box_.stale();
         }
@@ -1107,8 +1152,6 @@ impl Render for Transcript {
                 linear_color_stop(c.surf_bg, 0.),
                 linear_color_stop(c.surf_bg.opacity(0.), 1.),
             ));
-        let learned = self.learned.as_ref().filter(|l| l.view.read(cx).shows());
-        let learned = learned.map(|l| l.element(self.wide));
         let empty = self.empty(cx);
         let session = &self.store.read(cx).chats.session;
         let name = session.cwd.as_deref().filter(|_| empty).map(|cwd| {
@@ -1130,7 +1173,6 @@ impl Render for Transcript {
             .mx_auto()
             .children(name)
             .children(working)
-            .children(learned)
             .children(line)
             .children(asks)
             .children(later)
@@ -1220,6 +1262,7 @@ impl Render for Transcript {
             .children(self.undo_back(window, &c, cx))
             .children(self.back_question(cx))
             .children(self.bring_question(cx))
+            .children(self.used.as_ref().map(|(used, _)| used.clone()))
     }
 }
 

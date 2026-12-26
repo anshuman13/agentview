@@ -13,7 +13,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.openConnectors
 import no.pradhan.agentview.nativeapp.app.hub.setCodexFilter
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
@@ -22,7 +21,10 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.profileLabel
+import no.pradhan.agentview.nativeapp.codex.setup.FixNote
+import no.pradhan.agentview.nativeapp.codex.setup.Note
 import no.pradhan.agentview.nativeapp.codex.setup.SetupList
+import no.pradhan.agentview.nativeapp.codex.setup.goOn
 import no.pradhan.agentview.nativeapp.codex.syncLine
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -146,14 +148,23 @@ private fun StatusSettings(hub: Hub, st: CodexState, now: Long) {
         val calendars = failedCalendars(st.scans)
         shownScans(st.scans).forEach { h ->
             val (text, bad) = scanText(h, now)
-            ListRow(
-                if (bad) AnnotatedString(text, SpanStyle(color = av.err)) else text,
-                trailing = if (h in calendars && !hub.readOnly) {
-                    { Button("Reconnect", { hub.openConnectors(calendarAccount(h)) {} }, size = ButtonSize.Sm) }
-                } else {
-                    null
-                }
-            )
+            val line = if (bad) AnnotatedString(text, SpanStyle(color = av.err)) else text
+            if (h in calendars && !hub.readOnly) CalendarRow(hub, h, line) else ListRow(line)
         }
     }
+}
+
+// A calendar that could not be read, with the page on the Mac that connects it again.
+@Composable
+private fun CalendarRow(hub: Hub, scan: SyncScan, line: CharSequence) {
+    val id = "scan:${scan.scan}"
+    var told by remember(id) { mutableStateOf<String?>(null) }
+    val open = {
+        told = null
+        hub.setup.connectors(id, calendarAccount(scan)) { told = goOn("Reconnect") }
+    }
+    ListRow(line, trailing = {
+        if (hub.setup.busy == id) Note("Working") else Button("Reconnect", open, size = ButtonSize.Sm)
+    })
+    FixNote(hub, id, told)
 }

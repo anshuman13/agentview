@@ -67,8 +67,8 @@ on one stub (`scripts/stub/stub.ts`), and prints how each is reached. The code i
 The phone app takes the Mac's address under Settings > Mac and works over NetBird. It listens on one event stream
 from the Mac and resumes it from the last event it saw after a drop.
 
-Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Mordin task, and both can go to an open chat, where they are attached in the composer, once; reopening the app from recents does
-not attach them again.
+Files and text shared to the phone app open a Share sheet: images and PDFs can go to Travel as receipts (Add as receipt, filed under the trip of their date, no chat needed), text can become a Mordin task, and both can go to an open chat as one message, once; reopening the app from recents does
+not share them again. Words shared with a file cannot become a task, since a task would lose the file.
 
 Mekk only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
 websockets from other websites, including other servers on localhost. On a shared NetBird network, list the devices
@@ -94,12 +94,13 @@ chat, as any other request does). It has no actions in read-only mode and goes w
 `bun run native` runs the unit tests and builds a minified release APK signed with the Mekk key (below);
 `bun run native -- <adb serial>` also installs it. It needs JDK 17 and the Android SDK
 (`/opt/homebrew/share/android-commandlinetools`). On the emulator, `adb reverse tcp:7777 tcp:7777` lets the app reach
-the server at `http://localhost:7777`, and the launch extra `--ez readonly true` blocks every write for checks
-against live data.
+the server at `http://localhost:7777`. The launch extras `readonly` and `fixture` work only in a debug build on an
+emulator (`isTestBuild`), and only there `origin` is used without a question. `--ez readonly true` blocks every write for
+checks against live data. A release build ignores it, so never use one for such a check.
 
 After a stream drop the app refetches settings, the workspace and the MCP groups only when the last refetch was
 30 s ago or more (`app/hub/ReconnectRefresh.kt`); the first connect, Retry and a new server address always refetch,
-and the outbox is sent on every connect.
+and on every connect the outbox sends the messages written for that Mac, in order. Those for another Mac wait for it.
 
 ### Android checks
 
@@ -169,6 +170,7 @@ and the outbox is sent on every connect.
 - The emulator is off by default. Start it with `/opt/homebrew/share/android-commandlinetools/emulator/emulator -avd avn
   -no-window -no-audio -cores 2 &` (without `-cores 2` it takes every core), wait for `a wait-for-device`, then `a reverse tcp:7777 tcp:7777` and
   `a shell am start -n no.pradhan.agentview.native/no.pradhan.agentview.nativeapp.MainActivity --ez readonly true --es origin http://localhost:7777`.
+  This needs the debug build. With `--ez ask true` the address is asked about first, as on a real phone.
   Screenshots: `a exec-out screencap -p > /tmp/x.png` (check the file is not empty). Reset any `wm size` or `wm density`
   change and stop it with `a emu kill` as soon as the check is done; never leave it running.
 - The debug build has a test connection on an emulator (`android/app/src/debug/kotlin/.../bridge/`), the phone's
@@ -203,6 +205,11 @@ and the outbox is sent on every connect.
   - Android's own tap on a collapsed stack of notifications opens the app and clears the stack. Expand it first.
 
 ## Macs
+
+When another app or a web link gives the phone an address (the `origin` extra), Mekk asks first and shows it in full
+(`app/address`). Use this address lets the Mac in use look who is there (`GET /api/connect/who`), and only a NetBird peer that
+runs Mekk can then be used, by its NetBird name. A machine outside NetBird is refused, and the only thing that reaches it is
+a connection without data from the Mac. After the change a line offers the way back.
 
 The desktop app lists the other Macs on NetBird that run Mekk in Settings > Macs, the phone under Settings > Mac.
 The Mac the client talks to is marked "In use", and the phone shows how many chats work on each. Pick one to switch to it:
@@ -239,7 +246,7 @@ the real app: `bun scripts/desktop.ts state` prints the page, chat rows, `sessio
 state (`composer` is its text, `box` the mode, model and effort shown, whether the end button is send or stop, which control has the keys and the open list of `suggestions`, `voice` the mic, `find` the find bar's query, hits and current hit, `build` a build chat's list, null when the chat has none: `open`, `instead` (it has the chat's place), `asks`, `notice`, the rows of `needs`, `active`, `next` by lane and `aside`, the counts `working` and `done`, `task` the open task with its helper's work and whether it can be stopped, `helpers`, `failed` and `refused`, `buildDesign` the design of a build, null when the chat has none: `open`, `instead`, `step` (0 design to 3 compare, 4 done), `body` (`choose`, `compare`, `empty`, or `drawing`, `unfinished` or `version` with its number), the `path` its button starts, the `screens` with their count of versions and the approved one, the `screen` and `state` on show, the `notes` and the one it `writes`, `pins`, `compares` (the reference stands beside it), `foot`, `approves` and `takesBox` (what the approve button and the box do now), `shows` with the preview's `zoom` and `page`, `failed` and `refused`, `above` the build's line (`build`), the line of a design that is closed (`design`), the running line with its rows, the waiting messages, and All work with its rows and open pages (`allWork`), `needs` the lists of Home and of an empty chat: rows with state, text and progress, and how many more), the command palette (open, query, shown rows, recent ids), the editor's tabs, shown files, caret line, dirty files, diagnostics count, completion list and signature (`assist`), change peek, Back and Forward counts, caret-line
 blame, change mark count, diff mode per group and last Stage/Revert note, explorer rows, the ⌘P switcher's shown files,
 the search hit count, the Source Control branch, staged and unstaged paths, the open history's commit count and compared
-files, the terminal panel's tabs and shown screen lines, Home's Today entries, done text, unread briefs and plan, Tasks' layout, the day the week was opened at, query, sections, cursor, selection count, open sheet, strip, profile `filter`, `recent` searches, whether Undo shows and the drop place during a drag (`over`), and Meetings' view (list, meeting with its state, notes and transcript, series or person), `mode`, query, chips, sections, the `blocks` of lines in the other modes and on a person's page, cursor, tracked `topics` and the chosen ones (`on`), transcript hits (`heard`, `unheard` when that search failed), text `typed` in its add fields and whether Undo shows, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note, whether Undo shows, the text typed in its fields and whether a claim clashes, the Board's saved view, shown columns with their cards, cursor, note and open `task` (its text, place, sketches, `larger` and the `linking` list), Routines' jobs (name, schedule, note, badge) and the open job, the Search page's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, the Claude `accounts` without their emails, providers, Mac name, Macs and OpenRouter state, the Design page's open page, search, shown page slugs, cursor and copied name, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `keys "text hello" shift+Enter cmd+shift+Space` presses and releases keys (key
+files, the terminal panel's tabs and shown screen lines, Home's open page, what needs you in order (`needs`), its rows, reply, brief and plan, Tasks' `view` (such as `first`, `week` or `all:Open`), whether the week has `columns`, query, what the page `says`, its `parts` and `folds`, cursor, selection count, open sheet, whether Undo shows, and Meetings' view (list, meeting with its state, notes and transcript, series or person), `mode`, query, chips, sections, the `blocks` of lines in the other modes and on a person's page, cursor, tracked `topics` and the chosen ones (`on`), transcript hits (`heard`, `unheard` when that search failed), text `typed` in its add fields and whether Undo shows, the Library's view (index sections and Needs a look counts, search hits, a page's groups, pending and Older counts, or Review's filters, sections and picks), query, note, whether Undo shows, the text typed in its fields and whether a claim clashes, the Board's saved view, shown columns with their cards, cursor, note and open `task` (its text, place, sketches, `larger` and the `linking` list), Routines' jobs (name, schedule, note, badge) and the open job, the Search page's query, scope, groups (total, shown), cursor, recent queries and opened count, the Ask bar's text, mode, profile, recipe and note, and Finance's view, sub page, open stock or instrument, portfolio switch, counts, load errors and note, and Settings' group, saved settings, server, the Claude `accounts` without their emails, providers, Mac name, Macs and OpenRouter state, the Design page's open page, search, shown page slugs, cursor and copied name, the Slack summary's range, status, report groups, brief and chat count, and Sketches' list, query, open sketch, device, theme and rename or delete in progress, `keys "text hello" shift+Enter cmd+shift+Space` presses and releases keys (key
 names capitalised, PageUp, PageDown, Home, End, Delete and F1 to F12 included; `keys "hold Escape"` holds one down, as five repeats before it is let go, so a letter held in a field is typed six times), `click 120 340 [right] [double]` clicks at a point in
 window points (a 2x shot's pixels halved), `frames` gives every
 window draw since its last call (count, seconds covered, seconds since the last input, the draws the store, a clock, a page or
@@ -318,8 +325,8 @@ three decisions that change an earlier one of their series, tasks, a Library, me
 chats. The stub keeps what a click writes, through Mordin's own merge, until it stops. `POST /stub/hub` with `empty` deletes every
 row and with `filled` brings them back. An open window follows at its next `settle`. Finance keeps its
 writes too (`scripts/stub/finance.ts`), and `POST /stub/finance` with `empty` leaves it without any data of yours, and with `stale`
-with two holdings, no trades and no sync that worked since yesterday 22:41; the page has to be opened again to show it. A search there for `slow` takes 8 seconds. Deploy shows production up to date, staging 4 commits
-behind and test being deployed. ⌘N (`keys cmd+n`) opens the page of a new chat (`newChat` in the state); `slow` in its words makes the start take 5 seconds, and `/stub/fail` fails it.
+with two holdings, no trades and no sync that worked since yesterday 22:41; the page has to be opened again to show it. A search there for `slow` takes 8 seconds. Deploy shows production up to date, staging 4 changes
+behind and test being deployed. The first deploy of main is refused, because main gets one more change while the question is open. ⌘N (`keys cmd+n`) opens the page of a new chat (`newChat` in the state); `slow` in its words makes the start take 5 seconds, and `/stub/fail` fails it.
 A prompt in the stub is answered (`scripts/stub/prompt.ts`): in Plan mode with a plan, and in Default mode the agent asks before each of
 `command`, `edit` (60 lines with `long`) and `new file` that the prompt names, until Always allow. For `three files` it asks
 once to edit one, make one and delete one, with 60 lines in the first for `long`.
@@ -331,7 +338,7 @@ Pull requests in the stub (`scripts/stub/pulls.ts`) are #6 with a failed check a
 The task "The new search finds words with a hyphen" on the stub's Board has a sketch (`scripts/stub/boardSketches.ts`). `POST /stub/sketch`
 with `drawing`, `failed` or `done` sets what its next version does. A change sent from the app is drawn in three seconds, and one
 that starts with `fail` fails until Retry.
-Source control in the stub is a repository in memory (`scripts/stub/git.ts`), and no git runs: a stage, a commit, an amend, a discard, a
+Source control in the stub is a repository in memory (`scripts/stub/git.ts`), and no git runs: a stage, a commit, an amend, an undo, a
 fetch, a pull and a push change the lists, the counts and the history. `POST /stub/git` starts it again as `first` (2 commits to
 push), `new` (a branch that was never pushed), `behind` (3 commits to pull; commit first, and the push is refused), `unfetched`
 (the same, before a fetch saw them) or `conflict` (1 commit to pull, and that merge stops with two files in conflict). `blocked` has a change in the way of the pull,
@@ -453,8 +460,9 @@ run `scripts/start.sh`, which rebuilds the app. When the launchd
 job still runs a binary from another folder (the repo moved, a second clone ran `scripts/start.sh`, or the bundle still had its old name `AgentView.app`), the script boots
 it out and writes the plist again for the current folder (`scripts/barJob.sh` makes that call).
 
-The launchd job (`no.pradhan.agentview.bar`) has `KeepAlive` true: launchd starts the menu bar app again within 30
-seconds of any exit, also after Quit in its menu or when a copy opened outside launchd goes away, since a Mac reached
-only over NetBird has nobody at it to start the server. To stop it for good, run
-`launchctl bootout gui/$(id -u)/no.pradhan.agentview.bar`. A Mac set up before 14 Dec 2026 keeps the old job until
-its plist in `~/Library/LaunchAgents` is replaced and the job loaded again.
+The launchd job (`no.pradhan.agentview.bar`) starts the menu bar app at login and again within 30 seconds of a crash or
+a kill (`KeepAlive` with `SuccessfulExit` false). After Quit in its menu Mekk stays closed until you open the desktop
+app, run `scripts/start.sh` or log in again. So a Mac reached only over NetBird needs somebody at it after a Quit. A
+copy opened by hand hands over to the job, so a crash of it is covered too. A Mac whose job still starts Mekk after Quit
+gets the new job from one run of `scripts/start.sh`, which also builds the new menu bar app. To unload the job until the
+next login, run `launchctl bootout gui/$(id -u)/no.pradhan.agentview.bar`.

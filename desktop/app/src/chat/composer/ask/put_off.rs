@@ -96,7 +96,7 @@ impl AskCard {
 
     // The server tells every app, and the card goes. What was filled in stays.
     pub(super) fn put_off(&mut self, until: i64, cx: &mut Context<Self>) {
-        if std::mem::replace(&mut self.sent, true) {
+        if self.given(cx) || std::mem::replace(&mut self.putting_off, true) {
             return;
         }
         self.unset = None;
@@ -107,7 +107,7 @@ impl AskCard {
         cx.spawn(async move |this, cx| {
             let said = reply.await;
             let _ = this.update(cx, |a, cx| {
-                a.sent = false;
+                a.putting_off = false;
                 match said {
                     Ok(()) => {
                         a.picking = None;

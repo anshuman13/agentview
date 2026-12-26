@@ -1,0 +1,64 @@
+[
+  {
+    "name": "its rules and a memory file",
+    "files": [
+      {
+        "path": "/w/demo/AGENTS.md",
+        "name": "AGENTS.md",
+        "rules": true
+      },
+      {
+        "path": "/me/.claude/projects/-w-demo/memory/till.md",
+        "name": "The till"
+      }
+    ],
+    "want": ["Rules of the folder", "The till"]
+  },
+  {
+    "name": "rules for every folder",
+    "files": [
+      {
+        "path": "/w/demo/AGENTS.md",
+        "name": "AGENTS.md",
+        "rules": true
+      },
+      {
+        "path": "/me/.claude/CLAUDE.md",
+        "name": "CLAUDE.md",
+        "rules": true
+      }
+    ],
+    "want": ["Rules of the folder", "Rules of every folder"]
+  },
+  {
+    "name": "more files of one kind say which they are",
+    "files": [
+      {
+        "path": "/w/demo/AGENTS.md",
+        "name": "AGENTS.md",
+        "rules": true
+      },
+      {
+        "path": "/w/demo/CLAUDE.md",
+        "name": "CLAUDE.md",
+        "rules": true
+      },
+      {
+        "path": "/me/.claude/CLAUDE.md",
+        "name": "CLAUDE.md",
+        "rules": true
+      },
+      {
+        "path": "/me/.codex/AGENTS.md",
+        "name": "AGENTS.md",
+        "rules": true
+      }
+    ],
+    "want": [
+      "Rules of the folder, AGENTS.md",
+      "Rules of the folder, CLAUDE.md",
+      "Rules of every folder, .claude",
+      "Rules of every folder, .codex"
+    ]
+  }
+]

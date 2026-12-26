@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::Db;
-use crate::rows::{CAPTURE_SQL, capture_params, done_cutoff, patch_sql, swap_sql};
+use crate::rows::{CAPTURE_SQL, capture_params, patch_sql, raised_cutoff, swap_sql};
 use crate::sync::{
     Change, PulledChange, Row, TABLES, WIKI_TABLES, edited, fields, merge_incoming, num, row_to_change, text,
 };
@@ -85,6 +85,8 @@ pub struct Reply {
     pub rejected: Option<Vec<Rejected>>,
     pub paused: Option<Value>,
     pub scans: Option<Value>,
+    // Until when every Claude account is full; an older hub leaves it out.
+    pub full: Option<Value>,
 }
 
 // What a sync did: tables to re-read, the hub's paused scans and scan health when it sent them, rows parked after
@@ -95,6 +97,7 @@ pub struct Synced {
     pub touched: BTreeSet<String>,
     pub paused: Option<Vec<Value>>,
     pub scans: Option<Vec<Value>>,
+    pub full: Option<Value>,
     pub parked: Vec<Dirty>,
     pub rejected: Option<String>,
 }
@@ -149,6 +152,15 @@ impl LocalStore {
         Ok(self.state("since")?.parse().unwrap_or(0))
     }
 
+    // When a sync last succeeded, also in an earlier run of the app.
+    pub fn synced_at(&self) -> Result<Option<i64>, String> {
+        Ok(self.state("synced_at")?.parse().ok())
+    }
+
+    pub fn set_synced_at(&self, at: i64) -> Result<(), String> {
+        self.set_state("synced_at", at)
+    }
+
     // Opens the copy at `path` and brings its schema up to date; answers the name an unreadable old copy was kept
     // under, if any.
     pub fn open(&self, path: &Path, stamp: &str) -> Result<Option<String>, String> {
@@ -200,12 +212,12 @@ impl LocalStore {
         self.db.close();
     }
 
-    // The rows a table shows: not deleted, and for items, done or raised ones only for 60 days.
+    // The rows a table shows: not deleted, and for items, raised ones only for 60 days.
     pub fn read(&self, table: &str, now: i64) -> Result<Vec<Row>, String> {
         if table == "items" {
             return self.query(
-                "SELECT * FROM items WHERE deleted = 0 AND (IFNULL(status, '') NOT IN ('done', 'raised') OR updated_at > ?)",
-                &[json!(done_cutoff(now))],
+                "SELECT * FROM items WHERE deleted = 0 AND (IFNULL(status, '') != 'raised' OR updated_at > ?)",
+                &[json!(raised_cutoff(now))],
             );
         }
         self.query(&format!("SELECT * FROM {table} WHERE deleted = 0"), &[])
@@ -347,6 +359,7 @@ impl LocalStore {
             if let Some(s) = data.scans {
                 out.scans = Some(list(s));
             }
+            out.full = data.full;
             let refused = data.rejected.unwrap_or_default();
             for r in &refused {
                 let sent = batch

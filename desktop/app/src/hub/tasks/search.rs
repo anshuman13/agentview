@@ -2,7 +2,7 @@
 // title hits and due time; `is:`, `due:`, `#tag` and `@person` tokens filter.
 use hubstore::sync::{Row, num, text};
 
-use crate::hub::rows::shown_title;
+use crate::hub::rows::{shown_title, status_time};
 use crate::time::{at_hour, at_time};
 
 pub const TASK_CHIPS: &[(&str, &str)] = &[
@@ -13,7 +13,7 @@ pub const TASK_CHIPS: &[(&str, &str)] = &[
     ("is:review", "Review"),
     ("is:unassigned", "Unassigned"),
     ("is:note", "Notes"),
-    ("is:done", "Done"),
+    ("is:done", "Finished"),
 ];
 
 fn is_statuses(v: &str) -> Option<&'static [&'static str]> {
@@ -45,6 +45,10 @@ impl Query {
             && self.people.is_empty()
             && self.is.is_empty()
             && self.due.is_empty()
+    }
+
+    pub fn only_finished(&self) -> bool {
+        self.is.iter().any(|v| v == "done")
     }
 }
 
@@ -118,7 +122,7 @@ fn group(status: &str) -> u8 {
     match status {
         "unassigned" => 1,
         "note" => 2,
-        "done" => 3,
+        "done" | "dismissed" => 3,
         _ => 0,
     }
 }
@@ -128,7 +132,9 @@ pub fn search_tasks<'a>(rows: &'a [Row], query: &str, now: i64) -> Vec<&'a Row> 
     if q.is_empty() {
         return Vec::new();
     }
-    let mut scored: Vec<(&Row, u8, u8)> = Vec::new();
+    // Finished tasks are listed by when they were finished, wherever the words are.
+    let by_time = q.only_finished();
+    let mut scored: Vec<(&Row, u8, u8, i64)> = Vec::new();
     for row in rows {
         if !passes(&q, row, now) {
             continue;
@@ -156,14 +162,20 @@ pub fn search_tasks<'a>(rows: &'a [Row], query: &str, now: i64) -> Vec<&'a Row> 
         }
         let title = shown_title(row).to_lowercase();
         let in_title = q.words.iter().filter(|w| title.contains(w.as_str())).count();
-        let tier = if in_title == q.words.len() {
+        let tier = if by_time || in_title == q.words.len() {
             0
         } else if in_title > 0 {
             1
         } else {
             2
         };
-        scored.push((row, group(text(row, "status")), tier));
+        let group = group(text(row, "status"));
+        let changed = if group == 3 {
+            status_time(row)
+        } else {
+            num(row, "updated_at")
+        };
+        scored.push((row, group, tier, changed));
     }
     scored.sort_by(|a, b| {
         a.1.cmp(&b.1).then(a.2.cmp(&b.2)).then_with(|| {
@@ -175,7 +187,7 @@ pub fn search_tasks<'a>(rows: &'a [Row], query: &str, now: i64) -> Vec<&'a Row> 
                     (Some(x), Some(y)) => x.cmp(&y),
                 }
             } else {
-                num(b.0, "updated_at").cmp(&num(a.0, "updated_at"))
+                b.3.cmp(&a.3)
             }
         })
     });
@@ -203,7 +215,7 @@ pub fn match_hits(text: &str, query: &str) -> Vec<usize> {
 
 pub fn hit_state(row: &Row, now: i64, due: impl Fn(i64) -> String, day: impl Fn(i64) -> String) -> Option<String> {
     match text(row, "status") {
-        "done" | "dismissed" => return Some(format!("Done {}", day(num(row, "updated_at")))),
+        "done" | "dismissed" => return Some(format!("Done {}", day(status_time(row)))),
         "note" => return Some("Note".into()),
         "suggested" => return Some("To review".into()),
         "unassigned" => return Some("Unassigned".into()),

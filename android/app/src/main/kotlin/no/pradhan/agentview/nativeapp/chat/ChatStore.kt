@@ -336,6 +336,7 @@ fun merged(held: SessionInfo?, m: ServerMessage.SessionUpdate): SessionInfo =
         m.session.copy(
             commands = if ("commands" in m.keeps) held.commands else m.session.commands,
             mcp = if ("mcp" in m.keeps) held.mcp else m.session.mcp,
+            told = if ("told" in m.keeps) held.told else m.session.told,
         )
     }
 

@@ -6,6 +6,8 @@ import type { GitCommit, GitFile, GitStatus } from '../../../shared/protocol.js'
 import { exec } from '../../../shared/node/exec.js';
 import { NotFound } from '../../../shared/node/http.js';
 import { guardedGit } from './history/guard.js';
+import { refuseMarks } from './history/marks.js';
+import { bringBack, keepingCopy } from './undone.js';
 
 export { git } from './history/gitExec.js';
 import { git, LITERAL } from './history/gitExec.js';
@@ -133,27 +135,36 @@ async function diff(cwd: string, file: string, staged: boolean) {
 
 const guardedFiles = (cwd: string, args: string[]) => guardedGit(cwd, args, undefined, LITERAL);
 
+const NAMES = ['--name-only', '-z', '--relative', '--no-renames'];
+const names = async (cwd: string, args: string[], ok = [0]) =>
+  (await git(cwd, args, ok, LITERAL)).split('\0').filter(Boolean);
+
+// The files go back to their staged text, and new ones are removed.
 async function discard(cwd: string, paths: string[]) {
   const loose = await untracked(cwd, paths);
   const tracked = paths.filter((p) => !loose.has(p));
-  if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
-  if (tracked.length) await guardedFiles(cwd, ['checkout', '-q', '--', ...tracked]);
+  const changed = tracked.length ? await names(cwd, ['diff', ...NAMES, '--', ...tracked]) : [];
+  return keepingCopy(cwd, [...loose, ...changed], async () => {
+    if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
+    if (tracked.length) await guardedFiles(cwd, ['checkout', '-q', '--', ...tracked]);
+  });
 }
 
+// The files go back to the last commit, and those it does not have are removed.
 async function revert(cwd: string, paths: string[]) {
   const loose = await untracked(cwd, paths);
-  const inHead = new Set(
-    (await git(cwd, ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], [0, 128], LITERAL))
-      .split('\0')
-      .filter(Boolean),
-  );
+  const inHead = new Set(await names(cwd, ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], [0, 128]));
   const tracked = paths.filter((p) => !loose.has(p) && inHead.has(p));
   const added = paths.filter((p) => !loose.has(p) && !inHead.has(p));
-  if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
   // A staged rename's new path counts as added; its old path comes back with it.
   const olds = added.length ? await renamedFrom(cwd, added) : [];
-  if (added.length) await guardedFiles(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
-  if (tracked.length || olds.length) await guardedFiles(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
+  const changed = tracked.length ? await names(cwd, ['diff', ...NAMES, 'HEAD', '--', ...tracked]) : [];
+  const made = added.length ? await names(cwd, ['ls-files', '-z', '--', ...added]) : [];
+  return keepingCopy(cwd, [...loose, ...changed, ...made, ...olds], async () => {
+    if (loose.size) await guardedFiles(cwd, ['clean', '-f', '-q', '--', ...loose]);
+    if (added.length) await guardedFiles(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
+    if (tracked.length || olds.length) await guardedFiles(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
+  });
 }
 
 // The old paths of staged renames to `paths`, from cwd; one outside it starts with `../`.
@@ -220,22 +231,35 @@ const PLAIN_DIFF = ['--no-ext-diff', '--no-textconv', '--relative'];
 // The files and patch from `since` to the working tree, or to the commits in `to`. A patch over MAX_BRANCH_DIFF is left out.
 // Names start at cwd, and files outside it are left out, as in the status.
 // With ws false, whitespace-only changes are left out (git diff -w).
-export async function diffSince(
+export async function diffSince(...args: Parameters<typeof wholeDiff>) {
+  const { files, diff } = await wholeDiff(...args);
+  return { files, diff: diff.length > MAX_BRANCH_DIFF ? '' : diff };
+}
+
+async function wholeDiff(cwd: string, since: string, to: string[] = [], env?: Record<string, string>, ws = true) {
+  const flags = ws ? PLAIN_DIFF : [...PLAIN_DIFF, '-w'];
+  const [numstat, diff] = await Promise.all([
+    safeGit(cwd, ['diff', '--numstat', '-z', ...flags, since, ...to], undefined, env),
+    safeGit(cwd, ['-c', 'core.quotePath=false', 'diff', ...flags, since, ...to], undefined, env),
+  ]);
+  return { files: parseNumstat(numstat), diff };
+}
+
+// The files that differ, without their patch. `new` marks one that `since` does not have.
+export async function filesSince(
   cwd: string,
   since: string,
   to: string[] = [],
   env?: Record<string, string>,
   ws = true,
 ) {
-  const flags = ws ? PLAIN_DIFF : [...PLAIN_DIFF, '-w'];
-  const [numstat, diff] = await Promise.all([
-    safeGit(cwd, ['diff', '--numstat', '-z', ...flags, since, ...to], undefined, env),
-    safeGit(cwd, ['-c', 'core.quotePath=false', 'diff', ...flags, since, ...to], undefined, env),
+  const read = (...how: string[]) => safeGit(cwd, ['diff', ...how, '-z', ...PLAIN_DIFF, since, ...to], undefined, env);
+  const [numstat, added] = await Promise.all([
+    read('--numstat', ...(ws ? [] : ['-w'])),
+    read('--name-only', '--diff-filter=A'),
   ]);
-  return {
-    files: parseNumstat(numstat),
-    diff: diff.length > MAX_BRANCH_DIFF ? '' : diff,
-  };
+  const fresh = new Set(added.split('\0'));
+  return parseNumstat(numstat).map((f) => (fresh.has(f.path) ? { ...f, new: true as const } : f));
 }
 
 async function pickedBase(cwd: string, base: string | null) {
@@ -276,6 +300,8 @@ async function commitDiff(cwd: string, hash: string, ws = true) {
   return diffSince(cwd, parent || EMPTY_TREE, [hash], undefined, ws);
 }
 const MAX_LOOSE = 200;
+// How many names one git command gets.
+const NAMES_AT_ONCE = 1000;
 
 export async function hasWork(cwd: string, env?: Record<string, string>) {
   if ((await safeGit(cwd, ['status', '--porcelain', '--ignore-submodules=all'], undefined, env)).trim()) return true;
@@ -299,20 +325,58 @@ async function withLoose<T>(
     await copyFile(index, e.GIT_INDEX_FILE).catch(() => {
       /* no index yet: git starts from an empty one */
     });
-    await safeGit(cwd, ['add', '-N', '--', ...loose], undefined, e);
+    for (let i = 0; i < loose.length; i += NAMES_AT_ONCE)
+      await safeGit(cwd, ['add', '-N', '--', ...loose.slice(i, i + NAMES_AT_ONCE)], undefined, e);
     return await fn(e);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 }
 
+// hidden: the files whose changes are not in the patch, so nobody can read them: new ones past MAX_LOOSE, files that are
+// not text, and the largest ones once the patch is over MAX_BRANCH_DIFF.
 export async function reviewDiff(cwd: string, env?: Record<string, string>) {
   const base = await defaultBase(cwd, env);
   const since = (await mergeBase(cwd, base, env)) || 'HEAD';
-  return { base: base.replace(/^origin\//, ''), ...(await workingDiff(cwd, since, env)) };
+  const loose = await looseFiles(cwd, env);
+  const whole = await withLoose(cwd, loose.slice(0, MAX_LOOSE), env, (e) => wholeDiff(cwd, since, [], e));
+  const left = loose.slice(MAX_LOOSE);
+  const { diff, hidden } = readable(whole.files, whole.diff);
+  return {
+    base: base.replace(/^origin\//, ''),
+    files: [...whole.files, ...left.map((p) => ({ path: p, additions: 0, deletions: 0 }))],
+    diff,
+    hidden: [...hidden, ...left],
+  };
 }
 
-async function workingDiff(cwd: string, since: string, env?: Record<string, string>, ws = true) {
+function readable(files: { path: string }[], diff: string) {
+  const parts: string[] = [];
+  let name = '';
+  for (const part of diff.split(/^(?=diff --git )/m).filter(Boolean)) {
+    const head = part.split('\n', 1)[0];
+    // A file that became a link has two patches: the old one gone and the new one made.
+    if (head === name) parts.push(parts.pop() + part);
+    else parts.push(part);
+    name = head;
+  }
+  // git lists the files in the same order in both. Without a patch for each, none can be told apart.
+  if (parts.length !== files.length) return { diff: '', hidden: files.map((f) => f.path) };
+  const shown = new Set<number>();
+  let size = 0;
+  for (const i of parts.map((_, n) => n).sort((a, b) => parts[a].length - parts[b].length)) {
+    if (/^Binary files /m.test(parts[i])) continue;
+    size += parts[i].length;
+    if (size > MAX_BRANCH_DIFF) break;
+    shown.add(i);
+  }
+  return {
+    diff: parts.filter((_, i) => shown.has(i)).join(''),
+    hidden: files.filter((_, i) => !shown.has(i)).map((f) => f.path),
+  };
+}
+
+async function looseFiles(cwd: string, env?: Record<string, string>) {
   const listed = (await safeGit(cwd, ['ls-files', '-z', '--others', '--exclude-standard'], undefined, env))
     .split('\0')
     .filter(Boolean);
@@ -322,8 +386,17 @@ async function workingDiff(cwd: string, since: string, env?: Record<string, stri
     const st = await lstat(path.join(cwd, p)).catch(() => null);
     if (st && (st.isFile() || st.isSymbolicLink())) loose.push(p);
   }
+  return loose;
+}
+
+async function workingDiff(cwd: string, since: string, env?: Record<string, string>, ws = true) {
+  const loose = await looseFiles(cwd, env);
   return withLoose(cwd, loose.slice(0, MAX_LOOSE), env, (e) => diffSince(cwd, since, [], e, ws));
 }
+
+// The files on disk that differ from `since`, with every one that was never committed.
+export const workingFiles = async (cwd: string, since: string, ws: boolean) =>
+  withLoose(cwd, await looseFiles(cwd), undefined, (e) => filesSince(cwd, since, [], e, ws));
 
 const MAX_COMMITS = 20;
 const LOG_FORMAT = '--format=%h%x1f%ct%x1f%s';
@@ -373,14 +446,17 @@ async function gitWrite(cwd: string, route: string, body: Record<string, unknown
   if (route === 'commit') {
     const message = String(body.message ?? '');
     if (!message.trim()) throw new Error('Commit message is empty');
+    await refuseMarks(cwd, body);
     await guardedGit(cwd, ['commit', '-q', '-m', message]);
     return { ok: true };
   }
+  if (route === 'bring-back')
+    return { ok: true, ...(await bringBack(cwd, String(body.id ?? ''), body.force === true)) };
   const paths = relPaths(cwd, body.paths);
+  if (route === 'discard') return { ok: true, ...(await discard(cwd, paths)) };
+  if (route === 'revert') return { ok: true, ...(await revert(cwd, paths)) };
   if (route === 'stage') await guardedFiles(cwd, ['add', '-A', '--', ...paths]);
   else if (route === 'unstage') await guardedFiles(cwd, ['reset', '-q', '--', ...paths]);
-  else if (route === 'revert') await revert(cwd, paths);
-  else if (route === 'discard') await discard(cwd, paths);
   else throw new NotFound(`Unknown git action: ${route}`);
   return { ok: true };
 }

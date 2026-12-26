@@ -24,6 +24,7 @@ import { codexInstructionFiles } from './instructions.js';
 import { addCodexServer, loginCodexServer, toggleCodexServer } from './mcp.js';
 import type { McpServerDef } from '../../integrations/mcpClient.js';
 import { threadParams } from './options.js';
+import { Told } from '../told.js';
 import { codexRules, codexSandbox } from './unattended.js';
 import { loadSettings, unattendedLimits } from '../../settings.js';
 import type {
@@ -38,6 +39,7 @@ import type {
   UserInput,
   UserInputQuestion,
 } from './protocol.js';
+import { MEMORY_NEWS } from './events.js';
 import { CodexRpc, type RpcHandlers } from './rpc.js';
 import { CodexStream } from './stream.js';
 import { codexTranscript, noteThread } from './threads.js';
@@ -58,6 +60,13 @@ export function userInput(text: string): UserInput[] {
     );
   return parts.length ? parts : [{ type: 'text', text, text_elements: [] }];
 }
+
+// What changed in Memory goes with your message, marked so that the history leaves it out.
+const memoryInput = (news: string): UserInput => ({
+  type: 'text',
+  text: `${MEMORY_NEWS}\n${news}\n</memory-news>`,
+  text_elements: [],
+});
 
 let lastRead: { at: number; read: Promise<{ rateLimits: RateLimits }> } | null = null;
 // What the app-server answers for a thread whose rollout file is gone or was never written.
@@ -118,6 +127,7 @@ export class CodexDriver implements AgentDriver {
   private git: string[] | null = null;
   private gitOf = '';
   dirs: string[];
+  private memories: Told;
   private steered = new Set<string>();
   private checkpoints = new Checkpoints();
   // The turn each prompt started. One that joined a running turn has none.
@@ -136,12 +146,24 @@ export class CodexDriver implements AgentDriver {
   ) {
     this.threadId = resume;
     this.dirs = addedDirs(resume);
+    this.memories = new Told(
+      () => host.cwd,
+      resume,
+      (told) => {
+        host.setSession({ told });
+        this.memories.save(this.threadId);
+      },
+    );
     this.instructionFiles = codexInstructionFiles(host.cwd);
     this.titled = Boolean(resume) && !fork;
     this.stream = new CodexStream(host, async () => {
       const parts = await this.rolloutParts();
       return parts && postCompact(parts);
     });
+  }
+
+  get told() {
+    return this.memories.log;
   }
 
   get attached() {
@@ -204,6 +226,7 @@ export class CodexDriver implements AgentDriver {
     if (this.dirs.length && res.thread.id !== this.threadId) void saveAddedDirs(res.thread.id, this.dirs);
     this.threadId = res.thread.id;
     this.rollout = res.thread.path ?? null;
+    this.memories.save(res.thread.id);
     this.host.setSession({
       sessionId: res.thread.id,
       model: res.model,
@@ -227,7 +250,7 @@ export class CodexDriver implements AgentDriver {
   private threadStart() {
     const params = threadParams(
       this.host.state.session.id,
-      this.host.cwd,
+      this.memories.start(),
       this.host.tree?.rules(),
       Boolean(this.host.task),
     );
@@ -437,10 +460,11 @@ export class CodexDriver implements AgentDriver {
 
   // A message sent mid-turn joins the running turn; otherwise it starts one.
   private async deliver(text: string, steer: boolean, title = false, stops = this.stops, id?: string) {
-    const input = userInput(text);
     try {
       const rpc = await this.live();
       if (this.point) await this.branch(rpc, this.point);
+      const news = await this.memories.news();
+      const input = [...userInput(text), ...(news ? [memoryInput(news)] : [])];
       // A new thread has its id only once the process is ready.
       if (title && this.threadId)
         void noteThread(this.threadId, { cwd: this.host.cwd, summary: text.replace(/\s+/g, ' ').trim().slice(0, 80) });
@@ -528,6 +552,7 @@ export class CodexDriver implements AgentDriver {
     this.rollout = thread.path ?? null;
     if (this.dirs.length) void saveAddedDirs(thread.id, this.dirs);
     this.turnId = null;
+    this.memories.save(thread.id);
     this.host.setSession({ sessionId: thread.id });
     void noteThread(thread.id, { cwd: this.host.cwd, ...(thread.path && { path: thread.path }) });
   }

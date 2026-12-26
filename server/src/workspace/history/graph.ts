@@ -9,7 +9,7 @@ import type {
   GraphSearch,
   GraphStats,
 } from '../../../../shared/protocol.js';
-import { diffSince, EMPTY_TREE, parseLog, SAFE_GIT, safeGit } from '../git.js';
+import { diffSince, EMPTY_TREE, filesSince, parseLog, SAFE_GIT, safeGit, workingFiles } from '../git.js';
 import { safeResolve } from '../paths.js';
 
 export const PAGE = 200;
@@ -446,9 +446,11 @@ export async function compareRefs(cwd: string, query: URLSearchParams) {
   const from = three ? await trimmed(safeGit(cwd, ['merge-base', a, b])) : a;
   if (!from) throw new Error('These refs share no history');
   const ws = query.get('ws') !== '0';
-  if (work) return { ...(await diffSince(cwd, from, [], undefined, ws)), commits: [], from };
-  const [diff, log] = await Promise.all([
+  // No patch: with every new file in it, it could be larger than git's answer may be.
+  if (work) return { files: await workingFiles(cwd, from, ws), diff: '', commits: [], from };
+  const [{ diff }, files, log] = await Promise.all([
     diffSince(cwd, from, [b], undefined, ws),
+    filesSince(cwd, from, [b], undefined, ws),
     safeGit(cwd, [
       'log',
       `--max-count=${MAX_COMPARE_COMMITS}`,
@@ -456,5 +458,5 @@ export async function compareRefs(cwd: string, query: URLSearchParams) {
       a === EMPTY_TREE ? b : `${a}..${b}`,
     ]),
   ]);
-  return { ...diff, commits: parseLog(log), from };
+  return { files, diff, commits: parseLog(log), from, to: b };
 }

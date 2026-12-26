@@ -1,9 +1,9 @@
 // Source Control: the chat folder's branch with Fetch, Pull and Push, the commit box, and the staged and unstaged
-// files with stage, unstage and discard in the side pane, and the history graph with compare between refs in the
+// files with stage, unstage and undo in the side pane, and the history graph with compare between refs in the
 // main area. A file opens as an inline diff against HEAD, where the editor stages, unstages or reverts one block.
 // With the keys on the list ↑ and ↓ move over the files, Enter shows the diff, F7 steps through it, Space stages
 // and c goes to the message, where Escape returns to the list. ← folds the list the row is in and → opens it again. g has
-// the message written, Delete discards the file after a question, p pushes, u pulls and h shows the history.
+// the message written, Delete undoes the file's changes, p pushes, u pulls and h shows the history.
 // While git has stopped on conflicts a line with Abort (a) stands over the files in place of the commit box, and a file in
 // conflict opens at its first marker. In a merge m keeps my side of it and t takes theirs. With none left ⌘Enter finishes.
 // Otherwise a amends the last commit, and Escape gives that up. x removes the copy a pull left in the stash.
@@ -26,11 +26,11 @@ use serde_json::json;
 
 use super::editor::{NextChange, PreviousChange};
 use super::files::{OpenFile, fetch};
-use crate::net::{Api, Clash, GitFile, GitStatus, NetResult};
+use crate::net::{Api, Clash, GitFile, GitStatus, NetResult, Undone};
 use crate::page_text::PageText;
 use crate::theme::reveal::Reveal;
 use amend::{Amending, LastCommit};
-use rules::{Done, Next, Refusal, Stopped};
+use rules::{Done, Marks, Next, Refusal, Stopped};
 
 actions!(
     source_control,
@@ -41,7 +41,7 @@ actions!(
         OpenList,
         ShowDiff,
         StageFile,
-        DiscardFile,
+        UndoFile,
         WriteMessage,
         GenerateMessage,
         CommitAndPush,
@@ -82,8 +82,8 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("x", RemoveKept, Some(LIST_ONLY)),
         KeyBinding::new("escape", CancelAmend, Some(LIST_ONLY)),
         KeyBinding::new("cmd-enter", FinishStopped, Some(LIST_ONLY)),
-        KeyBinding::new("delete", DiscardFile, Some(LIST_ONLY)),
-        KeyBinding::new("backspace", DiscardFile, Some(LIST_ONLY)),
+        KeyBinding::new("delete", UndoFile, Some(LIST_ONLY)),
+        KeyBinding::new("backspace", UndoFile, Some(LIST_ONLY)),
         // Also from the message.
         KeyBinding::new("shift-cmd-enter", CommitAndPush, Some(NO_QUESTION)),
         KeyBinding::new("f7", NextChange, Some(LIST_ONLY)),
@@ -98,6 +98,10 @@ enum After {
     // A step after it was refused, with the server's text.
     Refused(&'static str, String),
     Clash(Clash),
+    // The copy that can be brought back, and whether that is what was just done.
+    Undone(Undone, bool),
+    // These files changed after the undo that is to be brought back, so nothing was written.
+    Changed(Vec<String>),
 }
 
 // Asks to show a changed file as a diff. With `stay` the list keeps the keys.
@@ -113,13 +117,17 @@ pub struct ShowHistory;
 // A write that waits for a yes in the dialog.
 #[derive(Clone)]
 enum AskRun {
-    Discard(Vec<String>),
+    Undo(Vec<String>),
+    // Brings the last undo back over files that changed since.
+    BringBack,
     StageAllAndCommit,
     // Takes one side of the file, over what was edited by hand.
     Take(String, &'static str),
     // Stages files with a conflict still in their text.
     StageMarked(Vec<String>),
     Abort,
+    // Commits what is staged with the marks of a conflict in it.
+    CommitMarked,
     // Drops the stash entry with this hash.
     RemoveKept(String),
 }
@@ -179,6 +187,10 @@ pub struct Changes {
     or_ask: Option<Ask>,
     // By chat, the stash entries that its pulls left after a clash, the newest last.
     kept: HashMap<String, Vec<String>>,
+    // By chat, the files of the undo made last, for when it is tried again.
+    undoing: HashMap<String, Vec<String>>,
+    // By chat, the copy of the last undo until the next write, and whether it was brought back.
+    undone: HashMap<String, (Undone, bool)>,
     // The running write: stage, commit, fetch, pull, push...
     busy: Option<&'static str>,
     // The commit whose message is in the box to be changed.
@@ -206,6 +218,8 @@ pub struct Changes {
     refusals: HashMap<String, Refusal>,
     // After the commit: None, or push (false) or pull then push (true).
     publish: Option<bool>,
+    // What `publish` held for the commit made last, for when it is made again after a refusal.
+    sent_publish: Option<bool>,
     // The running commit is followed by a push.
     publishes: bool,
     _sub: Subscription,
@@ -248,6 +262,8 @@ impl Changes {
             just_stopped: false,
             or_ask: None,
             kept: HashMap::new(),
+            undoing: HashMap::new(),
+            undone: HashMap::new(),
             busy: None,
             amend: None,
             last: LastCommit::default(),
@@ -263,6 +279,7 @@ impl Changes {
             texts: HashMap::new(),
             refusals: HashMap::new(),
             publish: None,
+            sent_publish: None,
             publishes: false,
             _sub: sub,
         }
@@ -277,6 +294,7 @@ impl Changes {
             keys: Keys::Stay,
         });
         self.queued = None;
+        self.sent_publish = None;
         self.last = LastCommit::default();
         self.status = None;
         self.upstream = None;
@@ -365,6 +383,9 @@ impl Changes {
         self.error = None;
         self.done = None;
         self.ask = None;
+        if !matches!(what, "bring back" | "fetch") {
+            self.undone.remove(&chat);
+        }
         cx.notify();
         fetch(
             cx,
@@ -378,6 +399,9 @@ impl Changes {
                 }
                 if let Ok(Some(After::Clash(Clash { kept: Some(hash), .. }))) = &r {
                     c.kept.entry(asked.clone()).or_default().push(hash.clone());
+                }
+                if let Ok(Some(After::Undone(copy, back))) = &r {
+                    c.undone.insert(asked.clone(), (copy.clone(), *back));
                 }
                 if c.chat != asked {
                     return c.end_elsewhere(what, asked, r, or_ask.is_some(), cx);
@@ -396,7 +420,7 @@ impl Changes {
                         c.just_stopped = match &after {
                             Some(After::Clash(_)) => true,
                             Some(After::Refused(_, e)) => rules::hit_conflicts(e),
-                            Some(After::Done(_)) | None => false,
+                            Some(After::Done(_) | After::Undone(..) | After::Changed(_)) | None => false,
                         };
                         match after {
                             Some(After::Done(said)) => {
@@ -405,7 +429,17 @@ impl Changes {
                             }
                             Some(After::Clash(clash)) => Some(rules::clashed(what, &clash)),
                             Some(After::Refused(step, e)) => Some(rules::unsent(step, &e)),
-                            None => None,
+                            Some(After::Changed(files)) => {
+                                let (title, text) = rules::changed_ask(&files);
+                                c.ask = Some(Ask {
+                                    title,
+                                    text: text.into(),
+                                    action: "Replace",
+                                    run: AskRun::BringBack,
+                                });
+                                None
+                            }
+                            Some(After::Undone(..)) | None => None,
                         }
                     }
                     Err(e) if or_ask.is_some() && rules::needs_yes(&e) => {
@@ -626,8 +660,30 @@ impl Changes {
         cx.notify();
     }
 
-    // Ends the stopped operation: `abort` takes it back, `continue` goes on with it once no conflict is left.
-    fn end(&mut self, how: &'static str, cx: &mut Context<Self>) {
+    // Goes to the line the server refused a commit for.
+    fn open_marked(&mut self, m: Marks, cx: &mut Context<Self>) {
+        cx.emit(OpenFile {
+            path: m.file,
+            line: Some(m.line),
+        });
+    }
+
+    fn ask_marked(&mut self, cx: &mut Context<Self>) {
+        if self.busy.is_some() {
+            return;
+        }
+        self.ask = Some(Ask {
+            title: "Commit with the marks of a conflict?".to_owned(),
+            text: "Do this only when the text just looks like such marks, as in a manual.".into(),
+            action: "Commit Anyway",
+            run: AskRun::CommitMarked,
+        });
+        cx.notify();
+    }
+
+    // Ends the stopped operation: `abort` takes it back, `continue` goes on with it once no conflict is left. `force` is
+    // the yes to a text with the marks of a conflict in it.
+    fn end(&mut self, how: &'static str, force: bool, cx: &mut Context<Self>) {
         let Some(s) = self.halted() else { return };
         let goes_on = how == "continue";
         if goes_on && self.left() > 0 {
@@ -638,7 +694,11 @@ impl Changes {
         self.write(
             how,
             Some(done(s.name)),
-            move |api, chat| Ok(api.git_post_back(chat, &route, json!({}))?.map(After::Clash)),
+            move |api, chat| {
+                Ok(api
+                    .git_post_back(chat, &route, json!({ "force": force }))?
+                    .map(After::Clash))
+            },
             cx,
         );
     }
@@ -718,35 +778,77 @@ impl Changes {
         );
     }
 
-    fn ask_discard(&mut self, paths: Vec<String>, cx: &mut Context<Self>) {
-        let files: Vec<GitFile> = self
-            .files(false)
-            .into_iter()
-            // Git discards nothing in a file with a conflict.
-            .filter(|f| paths.contains(&f.path) && !f.conflict)
-            .cloned()
-            .collect();
-        if files.is_empty() {
+    // Git goes back on nothing in a file with a conflict.
+    fn can_undo(&self) -> Vec<&GitFile> {
+        self.files(false).into_iter().filter(|f| !f.conflict).collect()
+    }
+
+    fn ask_undo_all(&mut self, cx: &mut Context<Self>) {
+        let files = self.can_undo();
+        if files.is_empty() || self.busy.is_some() {
             return;
         }
-        let (title, action) = rules::discard_ask(&files);
+        let (title, text) = rules::undo_all_ask(files.len(), files.iter().any(|f| f.status == "?"));
         self.ask = Some(Ask {
             title,
-            text: "This cannot be undone.".into(),
-            action,
-            run: AskRun::Discard(files.into_iter().map(|f| f.path).collect()),
+            text: text.into(),
+            action: "Undo All",
+            run: AskRun::Undo(files.iter().map(|f| f.path.clone()).collect()),
         });
         cx.notify();
+    }
+
+    fn undo(&mut self, mut paths: Vec<String>, cx: &mut Context<Self>) {
+        let can: Vec<&String> = self.can_undo().into_iter().map(|f| &f.path).collect();
+        paths.retain(|p| can.contains(&p));
+        if paths.is_empty() || self.busy.is_some() {
+            return;
+        }
+        self.undoing.insert(self.chat.clone(), paths.clone());
+        self.write(
+            "undo",
+            None,
+            move |api, chat| {
+                let said = api.undo_changes(chat, &paths)?;
+                Ok(said.undone.map(|copy| After::Undone(copy, false)))
+            },
+            cx,
+        );
+    }
+
+    // `force` is the yes to replacing the text of files that changed since.
+    fn bring_back(&mut self, force: bool, cx: &mut Context<Self>) {
+        let Some((copy, back)) = self.undone.get(&self.chat).cloned() else {
+            return;
+        };
+        self.write(
+            "bring back",
+            None,
+            move |api, chat| {
+                let said = api.bring_back(chat, &copy.id, force)?;
+                if !said.changed.is_empty() {
+                    return Ok(Some(After::Changed(said.changed)));
+                }
+                Ok(said.undone.map(|copy| After::Undone(copy, !back)))
+            },
+            cx,
+        );
     }
 
     fn confirm(&mut self, cx: &mut Context<Self>) {
         let Some(ask) = self.ask.take() else { return };
         match ask.run {
-            AskRun::Discard(paths) => self.post("discard", paths, cx),
-            AskRun::StageAllAndCommit => self.commit_now(true, cx),
+            AskRun::Undo(paths) => self.undo(paths, cx),
+            AskRun::BringBack => self.bring_back(true, cx),
+            AskRun::StageAllAndCommit => self.commit_now(true, false, cx),
             AskRun::Take(path, side) => self.take(path, side, true, cx),
             AskRun::StageMarked(paths) => self.post("stage", paths, cx),
-            AskRun::Abort => self.end("abort", cx),
+            AskRun::Abort => self.end("abort", false, cx),
+            AskRun::CommitMarked if self.stopped.is_some() => self.end("continue", true, cx),
+            AskRun::CommitMarked => {
+                self.publish = self.sent_publish;
+                self.commit_now(false, true, cx);
+            }
             AskRun::RemoveKept(hash) => self.write(
                 "remove",
                 Some(Done::Removed),
@@ -818,7 +920,7 @@ impl Changes {
         self.publish = publish;
         let unstaged = self.files(false).len();
         if self.amend.is_some() || !self.files(true).is_empty() {
-            return self.commit_now(false, cx);
+            return self.commit_now(false, false, cx);
         }
         if unstaged == 0 {
             return;
@@ -872,7 +974,8 @@ impl Changes {
         );
     }
 
-    fn commit_now(&mut self, stage_all: bool, cx: &mut Context<Self>) {
+    // `force` is the yes to a text with the marks of a conflict in it.
+    fn commit_now(&mut self, stage_all: bool, force: bool, cx: &mut Context<Self>) {
         if self.busy.is_some() {
             return;
         }
@@ -880,6 +983,7 @@ impl Changes {
         let sending = (text.clone(), amend.clone());
         let all: Vec<String> = self.files(false).iter().map(|f| f.path.clone()).collect();
         let (publish, upstream) = (self.publish.take(), self.upstream.is_some());
+        self.sent_publish = publish;
         self.publishes = publish.is_some();
         let done = if self.publishes {
             Done::CommittedAndPushed
@@ -896,7 +1000,7 @@ impl Changes {
                 if let Some(hash) = &amend {
                     amend::still_last(api, chat, hash)?;
                 }
-                api.commit(chat, &text, amend.is_some())?;
+                api.commit(chat, &text, amend.is_some(), force)?;
                 let step = |name: &'static str, route: &str| {
                     let sent = api.git_post(chat, route, json!({}));
                     sent.err().map(|e| After::Refused(name, e.to_string()))
@@ -995,12 +1099,12 @@ impl Changes {
         self.stage(vec![path], !staged, cx);
     }
 
-    fn discard_file(&mut self, _: &DiscardFile, _: &mut Window, cx: &mut Context<Self>) {
+    fn undo_file(&mut self, _: &UndoFile, _: &mut Window, cx: &mut Context<Self>) {
         if self.busy.is_some() {
             return;
         }
         if let Some((_, path)) = self.picked().filter(|(staged, path)| !staged && !path.is_empty()) {
-            self.ask_discard(vec![path], cx);
+            self.undo(vec![path], cx);
         }
     }
 

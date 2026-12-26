@@ -1,0 +1,86 @@
+{
+  "about": "What the day's brief still shows. rows are the lines of its rows of work and personal, by n; those without a key are from an older hub. open are the cards that still wait, chats the open chats that wait, by id and title.",
+  "cases": [
+    {
+      "name": "work and personal by their place, the chats once",
+      "rows": [
+        [
+          { "key": "task:work:ada", "n": 0, "section": "asks", "title": "Answer Ada about the vans", "why": "Ada books them at noon." },
+          { "key": "chats", "n": 2, "section": "chats", "title": "Two chats stopped at a question", "why": "Online booking and Gift cards can't go on without you.", "chats": ["c1", "c2"] }
+        ],
+        [
+          { "key": "task:personal:bill", "n": 1, "section": "tasks", "title": "Pay the garage", "why": "It is due today." },
+          { "key": "chats", "n": 2, "section": "chats", "title": "Two chats stopped at a question", "why": "Online booking and Gift cards can't go on without you.", "chats": ["c1", "c2"] }
+        ]
+      ],
+      "open": ["task:work:ada", "task:personal:bill"],
+      "chats": [["c1", "Online booking"], ["c2", "Gift cards"], ["c3", "Another"]],
+      "out": [
+        ["task:work:ada", "Answer Ada about the vans", "Ada books them at noon."],
+        ["task:personal:bill", "Pay the garage", "It is due today."],
+        ["chats", "Two chats stopped at a question", "Online booking and Gift cards can't go on without you."]
+      ]
+    },
+    {
+      "name": "what was answered or done since is gone",
+      "rows": [
+        [
+          { "key": "task:work:ada", "n": 0, "section": "asks", "title": "Answer Ada", "why": "" },
+          { "key": "after:work:m", "n": 1, "section": "left", "title": "See what came out of Planning", "why": "It ended yesterday." }
+        ]
+      ],
+      "open": ["after:work:m"],
+      "chats": [],
+      "out": [["after:work:m", "See what came out of Planning", "It ended yesterday."]]
+    },
+    {
+      "name": "of two chats one is left",
+      "rows": [
+        [{ "key": "chats", "n": 0, "section": "chats", "title": "Two chats stopped at a question", "why": "Online booking and Gift cards can't go on without you.", "chats": ["c1", "c2"] }]
+      ],
+      "open": [],
+      "chats": [["c2", "Gift cards"]],
+      "out": [["chats", "Gift cards waits for you", "It can't go on without you."]]
+    },
+    {
+      "name": "of three chats two are left",
+      "rows": [
+        [{ "key": "chats", "n": 0, "section": "chats", "title": "Three chats wait for you", "why": "", "chats": ["c1", "c2", "c3"] }]
+      ],
+      "open": [],
+      "chats": [["c3", "Prices"], ["c1", "Online booking"]],
+      "out": [["chats", "Two chats wait for you", "Online booking and Prices can't go on without you."]]
+    },
+    {
+      "name": "no chat is left",
+      "rows": [[{ "key": "chats", "n": 0, "section": "chats", "title": "Gift cards waits for you", "why": "", "chats": ["c1"] }]],
+      "open": [],
+      "chats": [],
+      "out": []
+    },
+    {
+      "name": "the brief of an older hub has nothing to show",
+      "rows": [[{ "section": "tasks", "title": "Pay the garage", "meta": "", "item": "bill" }]],
+      "open": ["task:work:bill"],
+      "chats": [],
+      "out": []
+    }
+  ],
+  "now": "2027-01-13T08:20:00",
+  "quiet": [
+    { "meetings": [], "out": "Nothing waits for you." },
+    { "meetings": [["Rollout review", "2027-01-13T10:30:00"], ["Stock count", "2027-01-13T15:00:00"]], "out": "Nothing waits for you. The first meeting is Rollout review at 10:30." },
+    { "meetings": [["Standup", "2027-01-13T08:00:00"], ["Stock count", "2027-01-13T15:00:00"]], "out": "Nothing waits for you. The next meeting is Stock count at 15:00." },
+    { "meetings": [["Standup", "2027-01-13T08:00:00"], ["Tomorrow's", "2027-01-14T10:00:00"]], "out": "Nothing waits for you." }
+  ],
+  "read": [
+    { "profile": "work", "at": "2027-01-12T17:00:00", "out": "Your work calendar was last read yesterday at 17:00." },
+    { "profile": "personal", "at": "2027-01-13T06:05:00", "out": "Your personal calendar was last read at 06:05." },
+    { "profile": "work", "at": "2027-01-08T17:00:00", "out": "Your work calendar was last read 5 days ago." }
+  ],
+  "together": [
+    { "titles": ["Online booking", "Gift cards"], "question": true, "at": ["2027-01-12T22:00:00", "2027-01-13T02:00:00"], "out": ["Online booking and Gift cards need you", "They stopped at a question last night."] },
+    { "titles": ["Prices", "Gift cards", "Labels"], "question": true, "at": ["2027-01-12T12:00:00", "2027-01-13T02:00:00", "2027-01-13T02:00:00"], "out": ["Prices, Gift cards and Labels need you", "They stopped at a question."] },
+    { "titles": ["Prices", "Gift cards", "Labels", "Vans"], "question": false, "at": ["2027-01-13T02:00:00", "2027-01-13T02:00:00", "2027-01-13T02:00:00", "2027-01-13T02:00:00"], "out": ["Prices, Gift cards and others need you", "They can't go on without you."] }
+  ]
+}

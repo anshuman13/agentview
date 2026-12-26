@@ -1,5 +1,5 @@
-// How the Meetings page draws: the list with its search field, filter and topics, and the shared header, row and group
-// pieces the meeting, series and person views use.
+// How the Meetings page draws: the list with its topics, and the shared header, row and group pieces the meeting and
+// person views use.
 use std::rc::Rc;
 
 use gpui_kit::component::input::Input;
@@ -10,19 +10,15 @@ use hubstore::sync::{Row, text};
 use super::decisions::who;
 use super::groups::{When, join_url, outcome};
 use super::modes::Mode;
-use super::rules::{
-    MEETING_CHIPS, display_name, fold_label, is_all_day, is_event, is_live_now, people_of, starts, time_span,
-};
+use super::rules::{display_name, fold_label, is_all_day, is_event, is_live_now, people_of, starts, time_span};
 use super::{ListRow, Meetings, SearchMeetings, Section, View, topics};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::rows::{key, meeting_title};
-use crate::hub::tasks::search::match_hits;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, now_ms, week_day};
-use crate::workspace::files::char_ranges;
 
 pub fn header(label: impl Into<String>, c: &Colors) -> Div {
     kit::section(label.into(), c)
@@ -190,27 +186,12 @@ impl Meetings {
         }))
     }
 
-    // A meeting row: the title with search hits, Live while it runs, and the time. Under the title stands what was said
-    // when the transcript has the words of the search, else what fits its place.
+    // A meeting row: the title, Live while it runs, and the time. Under the title stands what fits its place.
     pub fn meeting_row(&self, m: &Row, place: Place, cx: &mut Context<Self>) -> Part {
         let c = Theme::of(cx).c;
         let now = now_ms();
         let k = key(m);
-        let words = if self.view == View::List {
-            self.words(cx)
-        } else {
-            String::new()
-        };
-        let marked = |s: String| {
-            let marks = char_ranges(&s, &match_hits(&s, &words), c.accent);
-            StyledText::new(s).with_highlights(marks)
-        };
         let chosen = self.view == View::List && self.cursor.as_deref() == Some(k.as_str());
-        let title: kit::Title = if words.is_empty() {
-            meeting_title(m).into()
-        } else {
-            marked(meeting_title(m)).into()
-        };
         let made = outcome(m, self.counts(cx).get(&k).copied().unwrap_or_default());
         // A flight or a day out of office is no meeting that runs.
         let live = is_live_now(m, now) && !is_all_day(m) && !is_event(m);
@@ -226,19 +207,7 @@ impl Meetings {
             Place::Other => vec![starts(m).map(|s| week_day(s, now)).unwrap_or_default(), made],
         };
         let under: Vec<String> = under.into_iter().filter(|s| !s.is_empty()).collect();
-        let lines = match self.heard_line(m, cx) {
-            // On one line, as the snippet can hold line breaks.
-            Some(said) => {
-                let said = said.split_whitespace().collect::<Vec<_>>().join(" ");
-                let said = div()
-                    .truncate()
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg_muted)
-                    .child(marked(said));
-                div().flex_1().min_w_0().child(kit::lines(title, None, &c)).child(said)
-            }
-            None => kit::lines(title, Some(under.join(" \u{b7} ")), &c),
-        };
+        let lines = kit::lines(meeting_title(m), Some(under.join(" \u{b7} ")), &c);
         let join = match place {
             Place::Now { filled } => join_url(m, now).map(|url| (filled, url)),
             Place::Day | Place::Other => None,
@@ -263,7 +232,7 @@ impl Meetings {
             .when(live && !soon, |d| d.child(kit::pill("Live", c.ok)))
             .children(join)
             .child(kit::end(time_span(m), c.fg_muted))
-            .on_click(cx.listener(move |p, _, window, cx| p.open_found(&open, window, cx)));
+            .on_click(cx.listener(move |p, _, window, cx| p.open_meeting(&open, window, cx)));
         Part::with_menu(&format!("meeting-{k}"), row, self.meeting_menu(m, cx))
     }
 
@@ -325,67 +294,54 @@ impl Meetings {
             .children(add)
     }
 
-    // What narrows the list: the filters, the tracked topics with how much is new on each, and the way to track one.
-    fn filter_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    // The other pages, then the topics with how much is new on each, and the way to track one.
+    fn more_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let list = &self.topics.list;
         let hub = self.hub.read(cx);
         let fresh = self.fresh.get((hub.stamp(), list.clone()), || {
             topics::fresh(list, hub.rows("meetings"), hub.rows("facts"), now_ms())
         });
+        let mode = |mode: Mode| self.entry(mode.label(), "", move |p, _, cx| p.set_mode(mode, cx), cx);
+        let decisions = |p: &mut Self, window: &mut Window, cx: &mut Context<Self>| p.go(View::Decisions, window, cx);
+        let mut entries = vec![
+            self.entry("All meetings", "", Self::open_all, cx),
+            self.entry("Decisions", "", decisions, cx),
+            mode(Mode::Load),
+            mode(Mode::Week),
+        ];
         let me = cx.entity();
-        let chips = MEETING_CHIPS.iter().copied().map(|chip| {
-            let me = me.clone();
-            Entry::toggle(chip, self.chips.contains(&chip), move |_, cx| {
-                me.update(cx, |p, cx| p.toggle_chip(chip, cx));
-            })
-        });
-        let topics = list.iter().zip(fresh.iter()).map(|(t, new)| {
+        for (i, (t, new)) in list.iter().zip(fresh.iter()).enumerate() {
             let label = match new {
                 0 => t.name.clone(),
                 n => format!("{} \u{b7} {n} new", t.name),
             };
             let (me, name) = (me.clone(), t.name.clone());
-            Entry::toggle(label, self.topics.on.contains(&t.name), move |_, cx| {
+            let topic = Entry::toggle(label, self.topics.on.contains(&t.name), move |_, cx| {
                 me.update(cx, |p, cx| p.toggle_topic(&name, cx));
-            })
-        });
-        let mut entries: Vec<Entry> = chips.chain(topics).collect();
-        entries.push(Entry::new("Track a topic", "add", move |window, cx| {
-            me.update(cx, |p, cx| {
-                if !p.tracking {
-                    p.track(window, cx);
-                }
             });
-        }));
-        menu::filter("meetings-filter", entries)
+            entries.push(if i == 0 { topic.apart() } else { topic });
+        }
+        let track = |p: &mut Self, window: &mut Window, cx: &mut Context<Self>| {
+            if !p.tracking {
+                p.track(window, cx);
+            }
+        };
+        let track = self.entry("Track a topic", "", track, cx);
+        entries.push(if list.is_empty() { track.apart() } else { track });
+        menu::more("meetings-more", entries)
     }
 
     fn list_head(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        div()
-            .flex()
-            .flex_col()
-            .gap(tokens::SPACE_12)
-            .child(self.title_el(cx))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .child(kit::search(&self.search, &c))
-                    .child(self.filter_el(cx)),
-            )
-            .children(self.heard.read(cx).failed.clone().map(|e| {
-                let again = |p: &mut Self, _: &ClickEvent, _: &mut Window, cx: &mut Context<Self>| {
-                    p.heard.update(cx, crate::hub::heard::Heard::again);
-                };
-                let retry = kit::button("heard-retry", "Retry", &c).on_click(cx.listener(again));
-                kit::failed(format!("Could not search the transcripts: {e}"), Some(retry), &c)
-            }))
+        let find = kit::icon_button("meetings-find", "search", &c)
+            .debug_selector(|| "meetings-find".into())
+            .tip("All meetings")
+            .on_click(cx.listener(|p, _, window, cx| p.open_all(window, cx)));
+        kit::title_bar("Meetings", None, &c).child(find).child(self.more_el(cx))
     }
 
     fn list_el(&self, cx: &mut Context<Self>) -> List {
-        let plain = self.plain(cx);
+        let plain = self.topics.on.is_empty();
         let sections = self.rows(cx);
         let past = self.history(cx);
         let mut items: Vec<(Item, String, Option<FocusHandle>)> = vec![];
@@ -416,7 +372,8 @@ impl Meetings {
                 items.push((Item::Row(i, j), k, None));
             }
         }
-        if !self.hub.read(cx).tables.contains_key("meetings") {
+        let hub = self.hub.read(cx);
+        if hub.reading() || !hub.tables.contains_key("meetings") {
             items.push((Item::Loading, "loading".into(), None));
         } else if sections.is_empty() {
             let (item, k) = if plain {
@@ -466,14 +423,7 @@ impl Meetings {
                     let text = "The meetings of your calendar show here, with what was decided in them.";
                     in_column(p.hub.read(cx).empty_state("calendar", "No meetings", text, &c), gap)
                 }
-                Item::NoMatch => {
-                    let hint = if p.query(cx).is_empty() {
-                        "Try fewer filters"
-                    } else {
-                        "Search covers titles, people, notes, summaries, decisions and transcripts"
-                    };
-                    in_column(kit::empty(format!("No meetings match. {hint}"), &c), gap)
-                }
+                Item::NoMatch => in_column(kit::empty("No meetings on this topic", &c), gap),
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         }))
@@ -484,7 +434,6 @@ impl Render for Meetings {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let body = match self.view.clone() {
-            View::List if self.mode == Mode::Log => self.log_view(cx).into_any_element(),
             View::List if self.mode == Mode::Week => self.week_view(cx).into_any_element(),
             View::List if self.mode == Mode::Load => self.load_view(cx).into_any_element(),
             View::List => kit::held(self.list_head(cx), self.list_el(cx)).into_any_element(),
@@ -496,7 +445,13 @@ impl Render for Meetings {
                     kit::held(back_bar(self.back_label(), cx), page).into_any_element()
                 }
             },
-            View::Series { profile, title } => self.series_list(profile, title, cx).into_any_element(),
+            View::Series { profile, title } => self.series_page(&profile, &title, cx).into_any_element(),
+            View::Occurrences { profile, title } => self.occurrences_page(&profile, &title, cx).into_any_element(),
+            View::All => self.all_page(cx).into_any_element(),
+            View::Said(k) => self.said_page(&k, cx).into_any_element(),
+            View::Decisions => self.decisions_page(cx).into_any_element(),
+            View::AllDecisions => self.all_decisions_page(cx).into_any_element(),
+            View::Changed(k, said) => self.changed_page(&k, &said, cx).into_any_element(),
             View::Person(name) => self.person_list(name, cx).into_any_element(),
         };
         let close = cx.listener(|p, undo: &bool, _, cx| p.close_note(*undo, cx));
@@ -504,9 +459,13 @@ impl Render for Meetings {
         let paged = !matches!(self.view, View::List);
         let page = div().id(if paged { "meeting-page" } else { "meeting-list" });
         let page = if paged {
-            // The transcript's search is the only one here.
             keys::over(page, super::PAGE_CONTEXT, None).on_action(cx.listener(|p, _: &SearchMeetings, window, cx| {
-                keys::find(&p.transcript_query, window, cx);
+                let field = match p.view {
+                    View::All => &p.search,
+                    View::AllDecisions => &p.decisions,
+                    _ => &p.transcript_query,
+                };
+                keys::find(field, window, cx);
             }))
         } else {
             page.key_context(super::CONTEXT)
@@ -526,5 +485,6 @@ impl Render for Meetings {
             .size_full()
             .on_action(cx.listener(|p, _: &gpui_kit::component::input::Escape, window, cx| p.escape(window, cx)))
             .child(kit::noted(page, note))
+            .children(self.all.dating.as_ref().map(|d| d.0.clone()))
     }
 }

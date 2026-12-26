@@ -151,8 +151,15 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   card. With words in it, or while you speak, the box stays (`put_away` in `composer/mod.rs`). The phone does the same, and
   there a box you wrote in also stays until the keyboard closes (`boxAway` in `chat/composer/ComposerLogic.kt`)
 - A new permission takes the keys, unless you are typing: they scroll it, a typed letter brings the box back with it, and
-  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page. A key that answers does
-  nothing in the first 0.5 s of a card, so one that is held does not answer the next request too
+  Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page.
+- **A new card rests** for half a second: its buttons are grey and take no press or key, so the second press of a double one
+  does not answer it. Cards that move up after an answer rest too. The same holds for the questions of a build and the
+  memories to approve, in the Library too (`theme/rest.rs`, phone `ui/Buttons.kt`)
+- **Undo of an answer**: a permission, a plan, a question or another card of a build you answer becomes one line in its
+  place, such as "Allowed: Run the tests", with Undo for 5 seconds. Then the answer goes to the agent (`store/held.rs`, phone
+  `app/hub/HeldAnswers.kt`). Undo, or ⌘Z on the Mac, brings the card back with what you wrote. One that does not arrive
+  brings it back too. A message you send meanwhile goes after the answer, stopping the chat drops it, and it goes out at once
+  when you quit, use another Mac or leave the phone app. An answer from a notification has no Undo
 - **Deny in one click**: Deny and Keep planning end the request at once, in both apps. The box then says "Say why, or what it
   should do instead" (phone: "Why, or what to do instead"), and what you write is the chat's next message; you can leave it
   empty. The hint goes with your next message or answer, or when another request comes up (`asks_why` in
@@ -249,7 +256,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   mode, model, Keep, Undo, or opening a chat that fails says so on that line and leaves the card, choice or chat as it was
 - **Attach and paste** (`composer/files.rs`): each file is a row over the text with its name, state and a cross, in the order it was
   picked. Send is grey while one is Uploading or Not uploaded, which has the reason in its tooltip and Retry. A file over
-  50 MB says Too large at once and is not sent; the message goes without it. Three rows show at most, one that went wrong
+  100 MB says Too large at once and is not sent; the message goes without it. Three rows show at most, one that went wrong
   always among them, and All files opens the rest. The draft keeps the files that are there as marks after the words. The
   phone has the same rows (`composer/BoxFiles.kt`), and both follow `shared/fixtures/file-rows.json`
 - **Suggestions** (`composer/suggest.rs`): `/` lists the session's commands, `@` the folder's files and `@chat:` the other saved
@@ -311,7 +318,7 @@ the agents and memory lists, a running subagent's progress and the context panel
 - **Waiting messages** (`chat/waiting/`, `shared/fixtures/queue-strip.json`): the next one is a line between the running
   line and the box, as on the Mac, with Send now except while the chat compacts. A tap opens the page Waiting messages:
   a tap on one opens a sheet to read, change or remove it, and Remove all is at the top. Both removals offer Undo. A
-  message written offline waits here too, last, until the phone can send it
+  message written offline waits here too, last, until the Mac it was written for answers; it is never sent to another Mac
 - **All work** (`chat/allwork/`): every agent, command and side chat of the chat, and the builds it started, one row
   each with its state and time ([below](#all-work)). A chat on a coding job has the job's state under Run in Chat settings
   (`JobSheet.kt`)
@@ -336,6 +343,9 @@ the agents and memory lists, a running subagent's progress and the context panel
   while it works (`TaskFeed.kt`)
 - **Spec page**: Open spec shows a build's spec with Build all or Resume at the foot. A tap on a paragraph adds a comment,
   and Send comments sends them all to the build's chat as one message. Back asks before it drops comments
+- **Build all waits for your comments**: the server keeps the unsent ones on the build's run (`session/build/specComments.ts`)
+  and refuses to start while there is one, from every screen, both apps and `/build` in another chat. Build all is off
+  with the reason, and the Mac has Send in its place. Notes on a plan's drawings hold Build all in the same way
 - **Ask on the side**, on a reply's menu and in the + menu, sends a question to a copy of the chat (`/subtask`) and leaves
   the draft alone. In the side chat, Use in main chat puts its reply in the main composer
 - **Chats sheet**: the other open chats, from the right part of the running line: needs you (the longest wait first),
@@ -387,7 +397,7 @@ the agents and memory lists, a running subagent's progress and the context panel
   opens the text field. Next goes to the next question, Back shows what you chose, and Send sends all answers together. Later
   stands on the first question only
 - **Permission card on the phone**: a command stands alone in a grey block, and a long press selects it. The ⋯ menu has "Allow and switch to Auto", which sets the chat's mode to Auto and
-  then allows the request
+  then allows the request, both after the Undo
 - A hook that blocks a tool or fails shows in the chat in the error colour. Hooks that run fine show nothing
 - **Review each turn** (I check after each answer, under Permission) lets Claude edit freely, and after a turn that changed
   files the line over the box says "It changed 3 files". Look through them (Look on the phone) opens the first change
@@ -408,7 +418,7 @@ the agents and memory lists, a running subagent's progress and the context panel
   says the copies are too old (`shared/fixtures/undone.json`)
 - `@chat:<session id>` in a prompt adds that chat's transcript path, so Claude can read it. The phone composer lists the
   chats after `@chat:`
-- An upload is marked `[Image: path]` or `[File: path]` by its type; the server refuses files over 50 MB
+- An upload is marked `[Image: path]` or `[File: path]` by its type; the server refuses files over 100 MB
 
 ## A worktree per chat
 
@@ -431,8 +441,9 @@ compiles Rust, and for chats started with In the project. Chats from before this
 - **Uncommitted changes in the shared checkout** stay there; the chat is told how many files there are
 - **When the work is done** the chat commits, rebases onto the default branch, runs the checks and pushes the way the project's
   rules say. A finished build is asked to do the same
-- **Removed** once its work is on the default branch or its pull request has merged, nothing is uncommitted and the chat has been quiet for 30
-  minutes. The next edit makes a new one. Archiving the chat removes it at once: uncommitted files are
+- **Removed** once all its commits are on the default branch or in its merged pull request, nothing is uncommitted and the chat has been quiet for 30
+  minutes. The next edit makes a new one. With commits made after the merge it stays, and the chat says so once. It also stays while an untracked
+  setting such as `.env` differs from the main folder's, even when the chat is archived (`holds.ts`). Archiving the chat removes it at once: uncommitted files are
   committed to its branch first, and a branch that is not merged is kept, so a restored chat goes on from it.
   [Deleting it for good](delete.md) removes that branch too
 - **Forks and /subtask copies** get their own, from their parent's last commit
@@ -492,9 +503,16 @@ rule file, the global instructions and the memory files, from `/api/memory` (`co
   the files of every agent, and the folder's own CLAUDE.md or AGENTS.md (`rules`) can be saved but not removed
 - A memory row is marked Conflicts (like a Memory claim you rejected), In wiki (a current claim restates it) or Stale
   (over 90 days old), by `memoryMark` and `shared/fixtures/memory-marks.json`
-- On the desktop the files are on the Memory page ([hub.md](hub.md#memory-desktop))
-- **What a chat learned**: under the newest finished turn, "Remembered: ..." with Undo for a memory saved from
-  your words, or "Wants to remember: ..." with Approve and Reject. It comes from the synced claims by the chat's session id
+- On the desktop the files are on the Memory page ([hub.md](hub.md#memory-on-the-desktop))
+- **What it remembered**, in the menu of an answer, lists the memories the chat knew when it wrote it. No agent says which
+  ones it used, so those that share words with your message and the answer come first (`memory-told.json`). A press opens
+  the memory's page, where you correct it. An answer without memories has no such choice, nor does one from before this
+  was kept. The server keeps what each chat was told for 90 days in `~/.mekk/told.json` (`server/src/agent/told.ts`)
+- **A changed memory** reaches a new chat at once, and an open chat with your next message: which ones no longer hold, and
+  which ones hold from now on
+- **What a chat learned**: one memory right under the newest finished turn, which scrolls with it. "May every new chat remember this?" has Approve,
+  Reject and Open, with what it takes the place of; "Remembered." has Undo, also for one saved from your words. After an
+  answer it says how many more wait in Memory. It comes from the synced claims by the chat's session id
   (`chat-learned.json`, `desktop/app/src/chat/transcript/learned.rs`, `codex/memory/Learned.kt`) and goes when the next turn starts.
   The desktop shows it within a minute; the phone asks Mordin once when the chat opens and when a turn ends
 - The turn menu (long press on the task head) lists the claims a turn used and proposed and the memories it wrote

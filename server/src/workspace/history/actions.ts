@@ -2,12 +2,14 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { git } from '../git.js';
 import { execText } from '../../execText.js';
+import { changedSettings, holdsText, looseCommits } from '../holds.js';
 import { safeResolve } from '../paths.js';
 import { arg, type Body, commitHashes, exists, isAncestor, newRefName, pushed, text } from './actionArgs.js';
 import { CONFLICT_ACTIONS } from './conflicts.js';
 import { operation } from './graph.js';
 import { guardedGit, guardedRun } from './guard.js';
 import { LITERAL, writing } from './gitExec.js';
+import { refuseMarks } from './marks.js';
 import { applyPatch } from './patch.js';
 import { clearOriginTags } from './refs.js';
 import { REWRITE_ACTIONS } from './rewrite.js';
@@ -176,6 +178,7 @@ async function amendCommit(cwd: string, body: Body) {
   const parents = (await git(cwd, ['rev-list', '--parents', '-n', '1', 'HEAD'])).trim().split(' ').length - 1;
   if (parents > 1) throw new Error('A merge commit cannot be amended');
   if ((await git(cwd, ['branch', '-r', '--contains', 'HEAD'])).trim()) throw new Error('This commit is already pushed');
+  await refuseMarks(cwd, body);
   return guardedGit(cwd, ['commit', '--amend', '-q', '-m', message]);
 }
 
@@ -261,7 +264,8 @@ async function worktreeAdd(cwd: string, body: Body) {
   return dir;
 }
 
-// Remove a linked worktree; never the main or current one, never forced, so a dirty one keeps git's error.
+// Remove a linked worktree; never the main or current one, never forced, so a dirty one keeps git's error. git
+// itself says nothing of commits on no branch or a changed .env.
 async function worktreeRemove(cwd: string, body: Body) {
   const dir = path.resolve(arg(body, 'path', 'worktree'));
   const [main, ...linked] = await worktreePaths(cwd);
@@ -269,6 +273,13 @@ async function worktreeRemove(cwd: string, body: Body) {
   if (dir === main) throw new Error('The main worktree cannot be removed');
   if (dir === top) throw new Error('The current worktree cannot be removed');
   if (!linked.includes(dir)) throw new Error(`No worktree at ${dir}`);
+  if (existsSync(dir)) {
+    const [loose, settings] = await Promise.all([looseCommits(dir), changedSettings(main, dir)]);
+    if (loose.length || settings.length)
+      throw new Error(
+        holdsText({ ...(loose.length && { noBranch: loose.length }), ...(settings.length && { settings }) }),
+      );
+  }
   return guardedGit(cwd, ['worktree', 'remove', dir]);
 }
 
@@ -503,6 +514,14 @@ ACTIONS['rebase-continue'] = (cwd) =>
       throw new Error('Resolve the conflicts and stage the files, then continue');
     throw err;
   });
+// Each of them commits what is staged.
+for (const op of ['cherry-pick', 'revert', 'merge', 'rebase']) {
+  const goOn = ACTIONS[`${op}-continue`];
+  ACTIONS[`${op}-continue`] = async (cwd, body) => {
+    await refuseMarks(cwd, body);
+    return goOn(cwd, body);
+  };
+}
 ACTIONS['rebase-skip'] = (cwd) => guardedGit(cwd, ['rebase', '--skip'], undefined, { GIT_EDITOR: 'true' });
 
 // Actions after which the cached origin tag set is stale.

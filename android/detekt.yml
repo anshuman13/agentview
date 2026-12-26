@@ -60,9 +60,10 @@ Compose:
     # LocalOpenSaid tells a line of the conversation that a build's page lies under it, which the line opens.
     # LocalFoundQuery and LocalFoundBlock tell a text deep in a message that a search found it, so its line stands out.
     # LocalTellPage lets a page say what it shows, for a chat that asks which page was open.
+    # LocalRests tells the buttons of a new card that they rest for a moment.
     allowedCompositionLocals:
       ['LocalRowEnd', 'LocalSheetPadded', 'LocalFlatGroups', 'LocalRowFill', 'LocalMenuDot', 'LocalOpenSaid',
-       'LocalFoundQuery', 'LocalFoundBlock', 'LocalTellPage']
+       'LocalFoundQuery', 'LocalFoundBlock', 'LocalTellPage', 'LocalRests']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:

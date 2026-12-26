@@ -9,6 +9,7 @@ import {
   newCheck,
   readPlan,
   revOf,
+  unsentNotes,
   waitsFor,
   writePlanFile,
   type SavedPlan,
@@ -64,6 +65,8 @@ export class PlanPresses {
   private approve(chat: Chat, saved: SavedPlan, { rev, night }: Act<'approve'>) {
     if (rev !== revOf(saved)) throw new Error('The plan has changed. Look at it again before Build all');
     if (saved.asked) throw new Error('The change you asked for is being made. Wait for this turn to end, or stop it');
+    const unsent = unsentNotes(chat.cwd, saved);
+    if (unsent) throw new Error(unsent);
     const waits = waitsFor(chat.cwd, saved);
     if (waits) throw new Error(`${waits}. Ask the chat to write the plan again`);
     this.wire.build(chat, saved.plan.title, night && { until: untilAt(night.until), more: night.more });

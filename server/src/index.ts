@@ -9,6 +9,7 @@ import { ownProfile } from './chrome/launch.js';
 import { errText } from '../../shared/util.js';
 import { pushStatus } from '../../shared/node/ntfy.js';
 import { askFolder } from './workspace/files.js';
+import { startDroppingCopies } from './workspace/undone.js';
 import { onPrsChanged } from './integrations/github.js';
 import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
@@ -469,7 +470,8 @@ try {
       hostname,
       // Seconds a request may go without traffic; some routes wait on the agent host for up to a minute.
       idleTimeout: 255,
-      maxRequestBodySize: 64_000_000,
+      // Above the 100 MB of an upload, so its own limit answers.
+      maxRequestBodySize: 110_000_000,
       fetch: handle,
       websocket: {
         maxPayloadLength: 8_000_000,
@@ -518,4 +520,5 @@ if (PORT === 7777 && askPort > 0) {
   }
 }
 void pushStatus().then((line) => console.log(line));
+startDroppingCopies();
 void migrateSettings().then(applyAccountLabels);

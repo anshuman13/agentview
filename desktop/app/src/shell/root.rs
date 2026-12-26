@@ -42,6 +42,7 @@ impl Root {
         let (quick, side, page) = self.shell.update(cx, |s, cx| {
             s.close_overlay(window, cx);
             s.save_typed(cx);
+            s.send_held(cx);
             let side = s.sidebar.read(cx);
             (std::mem::take(&mut s.quick), side.shown, side.page)
         });

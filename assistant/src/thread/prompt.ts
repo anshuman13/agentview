@@ -17,6 +17,7 @@ export const rules = (profile: Profile, now: number, slackMe?: string) =>
   [
     `You are Mordin, my assistant. You answer one ${profile} question of mine in an app on my phone. It is ${localDate(now)}, ${hm(now)}.`,
     `Look things up before you answer. search, list and read give my ${profile} tasks, meetings, transcripts and Library. You may also read ${PLACES[profile]}.`,
+    'When I ask what else waits, list what_waits. Name what matters most in words, say when it comes up, and give no counts of the rest.',
     ...(slackMe ? [`My Slack user is <@${slackMe}>.`] : []),
     ...SAFETY,
     'Call name_sources once, just before you answer. Then answer in the language of the question, in a few plain sentences without headings, tables or links in the text.',

@@ -8,6 +8,7 @@ use jiff::{ToSpan, Zoned};
 use regex::{Captures, Regex};
 
 use super::when::{WEEKDAYS, hour_of, ms, on};
+use crate::format::capital;
 use crate::time::{at_time, local};
 
 static RULE: LazyLock<Regex> = LazyLock::new(|| {
@@ -41,14 +42,8 @@ pub enum Cadence {
     Custom,
 }
 
-// The choices of the sheet's Repeat row.
-pub const REPEATS: [(Cadence, &str); 5] = [
-    (Cadence::Never, "None"),
-    (Cadence::Daily, "Daily"),
-    (Cadence::Weekdays, "Weekdays"),
-    (Cadence::Weekly, "Weekly"),
-    (Cadence::Monthly, "Monthly"),
-];
+// How a task can repeat from its menu.
+pub const REPEATS: [Cadence; 4] = [Cadence::Daily, Cadence::Weekdays, Cadence::Weekly, Cadence::Monthly];
 
 fn ordinal(n: i8) -> String {
     let end = match (n % 100, n % 10) {
@@ -128,6 +123,8 @@ fn read(m: &Captures, now: &Zoned) -> Option<Rule> {
 
 pub struct Repeat {
     pub title: String,
+    // What was typed for the rule.
+    pub words: String,
     pub rule: String,
     pub at: i64,
 }
@@ -142,6 +139,7 @@ pub fn parse_repeat(typed: &str, now: &Zoned) -> Option<Repeat> {
     let at = rule.next_after(now)?;
     (!title.is_empty()).then(|| Repeat {
         title,
+        words: all.as_str().to_string(),
         rule: rule.line(),
         at,
     })
@@ -149,6 +147,30 @@ pub fn parse_repeat(typed: &str, now: &Zoned) -> Option<Repeat> {
 
 pub fn is_repeat(notes: &str) -> bool {
     notes.trim_start().starts_with("Repeats:")
+}
+
+// "every Monday 09:00", for a rule line.
+pub fn rule_words(rule: &str) -> String {
+    let words = rule.trim_start_matches("Repeats:").split_whitespace();
+    let words = words.map(|w| {
+        if WEEKDAYS.contains(&w) {
+            capital(w)
+        } else {
+            w.to_owned()
+        }
+    });
+    words.collect::<Vec<_>>().join(" ")
+}
+
+// "Every Wednesday", for the rule at the top of the notes.
+pub fn repeat_words(notes: &str) -> String {
+    static EVERY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bevery\s+(\w+)").unwrap());
+    let line = notes.trim_start().lines().next().unwrap_or_default();
+    let Some(word) = EVERY.captures(line).map(|c| c[1].to_lowercase()) else {
+        return "Repeats".into();
+    };
+    let day = WEEKDAYS.contains(&word.as_str());
+    format!("Every {}", if day { capital(&word) } else { word })
 }
 
 fn rule_of(notes: &str, now: &Zoned) -> Option<Rule> {
@@ -184,6 +206,18 @@ pub fn cadence_line(c: Cadence, at: Option<&Zoned>, now: &Zoned) -> Option<Strin
     };
     let time = at.map_or((9, 0), |a| (a.hour(), a.minute()));
     Some(Rule { on, time }.line())
+}
+
+// The same rule in words, without its time: "Every Wednesday", "Every month on the 13th".
+pub fn cadence_words(c: Cadence, at: Option<&Zoned>, now: &Zoned) -> String {
+    let d = at.unwrap_or(now);
+    match c {
+        Cadence::Daily => "Every day".into(),
+        Cadence::Weekdays => "Every weekday".into(),
+        Cadence::Weekly => format!("Every {}", d.strftime("%A")),
+        Cadence::Monthly => format!("Every month on the {}", ordinal(d.day())),
+        Cadence::Never | Cadence::Custom => String::new(),
+    }
 }
 
 pub fn cadence_of(notes: &str, at: Option<&Zoned>, now: &Zoned) -> Cadence {

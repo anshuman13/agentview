@@ -137,22 +137,18 @@ pub struct DiffFile {
     pub path: String,
     pub additions: usize,
     pub deletions: usize,
-}
-
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-pub struct ComparedCommit {
-    pub subject: String,
-    pub at: i64,
+    // The older side does not have it.
+    #[serde(default)]
+    pub new: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Compared {
     pub files: Vec<DiffFile>,
-    // What `b` has and `a` has not, newest first and at most 50.
-    #[serde(default)]
-    pub commits: Vec<ComparedCommit>,
     // The merge base a three-dot compare started from.
     pub from: Option<String>,
+    // The commit `b` names; none for the files on disk.
+    pub to: Option<String>,
 }
 
 // The user's own changes that git set aside for a pull and could not put back without conflicts.
@@ -163,6 +159,22 @@ pub struct Clash {
     pub said: String,
     // The hash of the stash entry that still has them, when the files have them too.
     pub kept: Option<String>,
+}
+
+// A copy the server kept before an undo, and the files in it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Undone {
+    pub id: String,
+    pub files: Vec<String>,
+}
+
+// What an undo, or bringing one back, answers. `undone` is missing when no file changed. `changed` names the files that
+// have other text by now, and then nothing was written.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct UndoReply {
+    pub undone: Option<Undone>,
+    pub changed: Vec<String>,
 }
 
 impl Api {
@@ -202,6 +214,17 @@ impl Api {
             .send(body.to_string());
         let text = reply_text(wrote(sent)?)?;
         Ok(serde_json::from_str(&text).unwrap_or(Value::Null))
+    }
+
+    // Undoes the changes of these files. The server keeps a copy first.
+    pub fn undo_changes(&self, chat: &str, paths: &[String]) -> NetResult<UndoReply> {
+        let said = self.git_post_value(chat, "discard", json!({ "paths": paths }))?;
+        Ok(serde_json::from_value(said)?)
+    }
+
+    pub fn bring_back(&self, chat: &str, id: &str, force: bool) -> NetResult<UndoReply> {
+        let said = self.git_post_value(chat, "bring-back", json!({ "id": id, "force": force }))?;
+        Ok(serde_json::from_value(said)?)
     }
 
     pub fn git_status(&self, chat: &str) -> NetResult<GitStatus> {
@@ -259,12 +282,8 @@ impl Api {
         )
     }
 
-    pub fn commit(&self, chat: &str, message: &str, amend: bool) -> NetResult<()> {
-        let body = if amend {
-            json!({ "message": message, "amend": true })
-        } else {
-            json!({ "message": message })
-        };
+    pub fn commit(&self, chat: &str, message: &str, amend: bool, force: bool) -> NetResult<()> {
+        let body = json!({ "message": message, "amend": amend, "force": force });
         self.git_post(chat, "commit", body)
     }
 

@@ -17,7 +17,8 @@ in `~/.mekk/travel` (`travel.json` and `files/`); a deleted trip's or receipt's 
 - **Ask the agent** sends a pre-trip brief to a new chat: getting to the airport, packing and weather, open items. It uses the
   Home address, and what is settled is written back with `mcp__agentview__travel`
 - **Receipts** are read by Claude (Haiku, work account, no tools, up to 90 s) for merchant, amount, currency, date and
-  category; a field you typed meanwhile wins, and an amount without a currency is NOK. A receipt added from the list is
+  category; a field you typed meanwhile wins, and an amount without a currency is NOK. On the phone a line
+  under such a field says what was read, with Use this. A receipt added from the list is
   filed under the trip whose dates include it, else the current one, else the nearest. A read still pending after 5
   minutes shows as failed
 
@@ -139,11 +140,11 @@ Budget. Income gives the newest year's net, compared with the year before only w
 - **Pension**: the balance with its date, and the employer's rate
 
 Edit on Home, Budget and Pension, and Add account on Cash, open a form in place of the page, only while the amounts show; a cash
-account opens its own form, which also removes it after a question. Enter or Save sends it, Escape or Cancel gives it up. In
+account opens its own form, whose menu has Remove. It asks first, with Cancel as the main button, as the phone does for an account and a payslip. Enter or Save sends it, Escape or Cancel gives it up. In
 kroner, here, in What if and in the phone's forms, a point before exactly three digits separates thousands: "2.500" and
 "1.234,50" are 2 500 and 1 234,50, while "2.5" and "1234.50" are decimals and "1234.500" is refused
-(`shared/fixtures/amounts.json`). In a rate and in years a point is always a decimal. Dates are YYYY-MM-DD. Typing over an amount sets its date to today,
-until you type another date. A refused save says why above the buttons and keeps what was typed, as does leaving the page;
+(`shared/fixtures/amounts.json`). In a rate and in years a point is always a decimal. Dates are YYYY-MM-DD. Typing over an amount sets its date to today
+(on the phone a line says so), and a date you typed yourself stays (`shared/fixtures/amount-day.json`). A refused save says why above the buttons and keeps what was typed, as does leaving the page;
 quitting the app drops it. Payslips are added on the phone or by an agent in a chat.
 
 The desktop page (`desktop/app/src/finance/`) refetches every 5 s while a sync runs, asks again for a stock without prices at
@@ -174,7 +175,11 @@ then Biggest companies, Movers and US sectors as pages. The Watchlist page sorts
   `server/src/agent/claude/sync/ibSync.ts`). A failure keeps the old data and records the error on the account
 - **Older history** comes from IB activity statement CSVs, added with Add IB statement in the header's … menu (several at a
   time, 20 MB each) and posted to `/api/finance/upload`. Each transaction has a stable
-  key, so repeated uploads and syncs add no duplicates (`mergeImport`)
+  key, so repeated uploads and syncs add no duplicates (`mergeImport`). A statement never lowers a synced total: the synced
+  holdings of the same day stay, and so do they when the newer holdings in the file are worth less or a currency has no rate.
+  Holdings in another currency count with the rate in the file, else the stored USD or EUR close of that day (`nokRate.ts`).
+  The answer says whether the total changed, by how much and why. A sync that runs before any account number is known
+  saves under "IB"; the next import with a number moves all of that to the real account (`shared/finance/ibAccount.ts`)
 - **Market**: on weekdays after 22:30 local, quotes, missing closes and earnings (at most once per 7 days per symbol)
   (`marketSync.ts`). Every IB query waits up to 60 s for the connector, aborts after 2 minutes and takes its numbers from
   the tool results, not from the model's reply

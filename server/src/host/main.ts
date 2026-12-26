@@ -26,17 +26,15 @@ import {
   restored,
   reviseRun,
 } from './chats.js';
-import { liveList, broadcastLive, flushLive, runs } from './listing.js';
+import { liveList, broadcastLive, flushLive, runs, whoWrote } from './listing.js';
 import { sketchDraws } from './cardSketches.js';
 import { buildOp, flow, stopBuild } from './builds.js';
 import { resumeEngineBuilds } from './engine.js';
-import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
-import { startMorningDigest } from '../integrations/morningDigest.js';
+import { busyList, cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { tellHeld } from './night/morning.js';
-import { isQuiet, night } from './night/night.js';
+import { night } from './night/night.js';
 import { newChatInfo } from './start/how.js';
 import { refreshMarks, sendMark, sendPins } from './seen.js';
-import { lastActive } from './summary.js';
 import { LAST, remember, saveAndExit } from './restore/persist.js';
 import { moveProjects } from './restore/moveProjects.js';
 import { restoreChats } from './restore/restoreChats.js';
@@ -85,14 +83,6 @@ if (await served()) process.exit(0);
 
 applyAccountLabels();
 sweepIdle();
-// A night build tells of itself at its stop time.
-startMorningDigest(
-  () => runs.list().filter((r) => !isQuiet(r)),
-  (r) => {
-    const chat = live.get(r.chatId)?.chat;
-    return chat && lastActive(chat);
-  },
-);
 process.on('SIGTERM', saveAndExit);
 process.on('SIGINT', saveAndExit);
 
@@ -225,6 +215,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id)
         .review.changedSince(req.review)
         .then((files) => ({ files }));
+    case 'wrote':
+      return whoWrote(req.file, req.mtime);
     case 'desktop':
       hub.desktopAt = req.at;
       return;
@@ -241,6 +233,8 @@ async function handle(req: HostRequest): Promise<unknown> {
       return restart(req.now, req.force, req.timeoutMs);
     case 'restart_status':
       return restartStatus();
+    case 'busy':
+      return { chats: busyList() };
     case 'restart_cancel':
       return cancelRestart();
   }

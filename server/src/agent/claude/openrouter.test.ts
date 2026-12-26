@@ -31,6 +31,7 @@ const build = (openrouter: OpenRouterSettings | null) =>
     beforeTool: vi.fn() as unknown as HookCallback,
     afterTool: vi.fn() as unknown as HookCallback,
     onStop: vi.fn() as unknown as HookCallback,
+    onPrompt: vi.fn() as unknown as HookCallback,
     openrouter,
   });
 

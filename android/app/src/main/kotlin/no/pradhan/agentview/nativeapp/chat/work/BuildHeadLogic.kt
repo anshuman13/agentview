@@ -42,7 +42,7 @@ fun buildMenu(run: ChatRun) = BuildMenu(
     design = hasDesign(run),
     pause = run.state != "done" && run.state != "paused" && !run.pausing,
     // Only an answer about the design lets that go on.
-    goOn = if (asksDesign(run)) null else buildState(run)?.action,
+    goOn = if (asksDesign(run)) null else buildState(run)?.takeIf { !it.off }?.action,
     stop = run.state != "done"
 )
 

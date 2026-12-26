@@ -1,7 +1,7 @@
 // The stub's code folder: 25 files in 6 folders, 3000 with STUB_LARGE=1. /api/files, /api/dir, /api/file and /api/search
 // answer from it as server/src/workspace/ does. A save, a new file, a rename and a delete stay in memory until the stub stops.
 import { matchRanges, searchRegex } from '../../shared/text/searchQuery';
-import type { SearchHit, SearchReply } from '../../shared/protocol';
+import type { PlacesReply, SearchHit, SearchReply } from '../../shared/protocol';
 import { globSpecs, hitText, searchOptions } from '../../server/src/workspace/search';
 
 // `head` is the text of the last commit; a file git does not track has none.
@@ -303,18 +303,36 @@ function hitsIn(path: string, re: RegExp): SearchHit[] {
   });
 }
 
-function search(u: URL): SearchReply {
+function found(u: URL): { hits: SearchHit[]; error?: string } {
   const o = searchOptions(u.searchParams);
   const query = u.searchParams.get('q') ?? '';
   const q = o.regex ? query : query.trim();
-  if (q.length < 2) return { hits: [], more: false };
+  if (q.length < 2) return { hits: [] };
   const re = searchRegex(q, o);
-  if ('error' in re) return { hits: [], more: false, error: re.error };
+  if ('error' in re) return { hits: [], error: re.error };
   const [only, not] = [globs(o.include), globs(o.exclude)];
   const hits = paths()
     .filter((p) => !(only.length && !only.some((g) => g.match(p))) && !not.some((g) => g.match(p)))
     .flatMap((p) => hitsIn(p, re));
-  return { hits: hits.slice(0, MAX_HITS), more: hits.length > MAX_HITS };
+  return { hits };
+}
+
+function search(u: URL): SearchReply {
+  const { hits, error } = found(u);
+  return { hits: hits.slice(0, MAX_HITS), more: hits.length > MAX_HITS, error };
+}
+
+const mtimeOf = (path: string) => files.get(path)?.mtime ?? 0;
+
+function places(u: URL): PlacesReply {
+  const { hits, error } = found(u);
+  const list = Object.entries(Object.groupBy(hits, (h) => h.path)).map(([path, on = []]) => ({
+    path,
+    mtime: mtimeOf(path),
+    lines: on.map((h) => h.line),
+    places: on.reduce((n, h) => n + (h.ranges?.length ?? 0), 0),
+  }));
+  return { files: list, error };
 }
 
 // A file the project never had, such as a sketch, gets `other`.
@@ -332,6 +350,7 @@ export const projectGet = (other: () => unknown): Record<string, (u: URL) => unk
   '/api/dir': dir,
   '/api/file': read(other),
   '/api/search': search,
+  '/api/search/places': places,
 });
 
 // What differs from the last commit, for the git status.

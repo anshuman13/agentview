@@ -1,10 +1,10 @@
 # Sourced by scripts/start.sh, and by scripts/barJob.test.ts with a fake launchctl on PATH.
-# bar_job_state JOB PROGRAM prints missing (not loaded), loaded (runs PROGRAM) or stale (runs another binary, after the
-# bundle was renamed, the repo moved or from another clone).
+# bar_job_state JOB PROGRAM PLIST prints missing (not loaded), loaded (runs PROGRAM) or stale (runs another binary, after
+# the bundle was renamed, the repo moved or from another clone, or its PLIST starts Mekk again after Quit).
 bar_job_state() {
   out=$(launchctl print "$1" 2>/dev/null) || { echo missing; return; }
   loaded=$(printf '%s\n' "$out" | sed -n 's/^[[:space:]]*program = //p' | head -n 1)
-  if [ "$loaded" = "$2" ]; then echo loaded; else echo stale; fi
+  if [ "$loaded" = "$2" ] && grep -q SuccessfulExit "$3" 2>/dev/null; then echo loaded; else echo stale; fi
 }
 
 # bar_job_load JOB PLIST OLD [PID...] stops the loaded job and the copies PID, loads PLIST and then deletes the bundle OLD.

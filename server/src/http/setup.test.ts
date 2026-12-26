@@ -119,6 +119,7 @@ describe('setup rows', () => {
     const rows = scans(
       [
         { scan: 'calendar:personal', ok: 1, failed: 2, error: 'connector not signed in\nat line 3' },
+        { scan: 'calendar:work', ok: 1, failed: 2, error: 'no answer' },
         { scan: 'gmail', ok: 3, failed: 2, error: 'old' },
         { scan: 'slack', ok: 1, stalled: 2 },
         { scan: 'donecheck:work', ok: 1, stalled: 2 },
@@ -129,9 +130,15 @@ describe('setup rows', () => {
     expect(rows).toEqual([
       {
         id: 'scan:calendar:personal',
+        state: 'expired',
+        text: 'The personal calendar needs you to sign in',
+        action: { label: 'Sign in', kind: 'connectors', value: 'main' },
+      },
+      {
+        id: 'scan:calendar:work',
         state: 'failing',
-        text: 'The personal calendar does not sync: connector not signed in',
-        action: { label: 'Reconnect', kind: 'connectors', value: 'main' },
+        text: 'The work calendar does not sync: no answer',
+        action: { label: 'Reconnect', kind: 'connectors', value: 'alt' },
       },
       {
         id: 'scan:slack',

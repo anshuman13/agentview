@@ -2,6 +2,7 @@ import { hashId } from '../../../shared/node/ids.js';
 import type { Database } from 'bun:sqlite';
 import { z } from 'zod';
 import { DRAFT_DESC, liveClaims } from './draft.js';
+import { AskFirst, Proof } from './truth.js';
 
 // Tag on an ask the bot should not answer for me: it needs my decision or is urgent.
 export const NEEDS_ME = 'needs-you';
@@ -92,6 +93,8 @@ export const Ask = z.object({
     .describe(
       'True when the channel is shared with another company (Slack Connect) or who asked is a guest or outside the company',
     ),
+  records: z.array(Proof).optional().describe('One for each thing the draft says was done'),
+  ask_first: AskFirst.optional().describe('Only when the reply waits on a question to one other person'),
   kind: z
     .enum(['access', 'limit', 'other'])
     .optional()
@@ -277,6 +280,7 @@ function askChanges(
         status: 'open',
         draft: a.draft?.trim() || a.solutions?.[0]?.draft.trim() || null,
         solutions: solutionsJson(a.draft, a.solutions),
+        ask_first: a.ask_first ? JSON.stringify(a.ask_first) : null,
         group_name: slackGroup(a.chat),
         tags: askTags(db, a),
       },

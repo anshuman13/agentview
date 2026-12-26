@@ -20,6 +20,7 @@ import no.pradhan.agentview.nativeapp.net.sendFailure
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import no.pradhan.agentview.nativeapp.ui.plural
+import java.io.IOException
 import java.util.UUID
 
 object NoticeOp {
@@ -30,6 +31,14 @@ object NoticeOp {
     const val ANSWER = "no.pradhan.agentview.native.ANSWER"
     const val CALL = "no.pradhan.agentview.native.CALL"
     const val BUILD = "no.pradhan.agentview.native.BUILD"
+
+    // No button of a notification: a stop of Mordin's Slack replies, kept like an answer while its Mac is away.
+    const val STOP_REPLIES = "no.pradhan.agentview.native.STOP_REPLIES"
+
+    // Of an answer whose Mac is away: the next try is due, Retry, and Take it back.
+    const val KEPT_DUE = "no.pradhan.agentview.native.KEPT_DUE"
+    const val KEPT_RETRY = "no.pradhan.agentview.native.KEPT_RETRY"
+    const val KEPT_BACK = "no.pradhan.agentview.native.KEPT_BACK"
 }
 
 // The server calls a notification action makes: read a chat's open requests and send it a command.
@@ -41,8 +50,12 @@ interface NoticeRemote {
 sealed interface ActionResult {
     data object Sent : ActionResult
     data object ReadOnly : ActionResult
-    data class Failed(val text: String) : ActionResult
+
+    // away: it never reached the server, so it can be sent again.
+    data class Failed(val text: String, val away: Boolean = false) : ActionResult
 }
+
+internal fun notSent(e: Exception) = ActionResult.Failed("Not sent: ${sendFailure(e).text}", away = e is IOException)
 
 private fun Pending.permission() = (this as? Pending.Permission)?.takeIf { it.toolName != "ExitPlanMode" }
 
@@ -299,7 +312,7 @@ suspend fun runNoticeAction(
         remote.send(chat, command.body)
         ActionResult.Sent
     } catch (e: Exception) {
-        ActionResult.Failed("Not sent: ${sendFailure(e).text}")
+        notSent(e)
     }
 }
 
@@ -311,7 +324,7 @@ suspend fun runCall(url: String, hub: String, readOnly: Boolean, post: suspend (
         post(url)
         ActionResult.Sent
     } catch (e: Exception) {
-        ActionResult.Failed("Not sent: ${sendFailure(e).text}")
+        notSent(e)
     }
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.chat.buildpage.Typed
 import no.pradhan.agentview.nativeapp.chat.buildpage.said
+import no.pradhan.agentview.nativeapp.chat.composer.unsentWait
 import no.pradhan.agentview.nativeapp.chat.design.Pin
 import no.pradhan.agentview.nativeapp.chat.design.Spot
 import no.pradhan.agentview.nativeapp.chat.design.nearNote
@@ -59,6 +60,12 @@ internal class PlanNotes(
 
     // The notes on a part's drawings that are not sent.
     fun unsent(part: PlanPart) = part.screens.sumOf { s -> s.at()?.let { on(it).size } ?: 0 }
+
+    // Why Build all has to wait. A note you are writing counts too.
+    fun waits(plan: BuildPlan): String? {
+        val now = writing?.takeIf { it.old == null && it.typed.text.isNotBlank() }
+        return unsentWait(plan.parts.sumOf(::unsent) + if (now == null) 0 else 1, "note") ?: plan.waits
+    }
 
     fun writingOn(part: PlanPart) = writing?.takeIf { w -> part.screens.any { it.id == w.at.screen } }
 

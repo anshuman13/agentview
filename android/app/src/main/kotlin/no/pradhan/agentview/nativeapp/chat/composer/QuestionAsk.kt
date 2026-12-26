@@ -44,21 +44,20 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.CodeBlock
 import no.pradhan.agentview.nativeapp.ui.RadioMark
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.TickMark
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.takesPress
 
-// The answers so far, whether they are on their way, and why they did not arrive.
+// The answers so far, and why they did not arrive.
 private class Asked(private val q: Pending.Question, private val hub: Hub) {
     var half by mutableStateOf(kept())
         private set
-    var sending by mutableStateOf(false)
-        private set
-    var failed by mutableStateOf<String?>(null)
-        private set
+    val failed get() = hub.answers.wrong(q.id)
     private val last get() = half.step + 1 >= q.questions.size
     val label get() = if (!last) "Next" else if (failed != null) "Retry" else "Send"
 
@@ -74,7 +73,6 @@ private class Asked(private val q: Pending.Question, private val hub: Hub) {
     fun goOn(chat: String?) = if (last) send(chat) else keep(half.copy(step = half.step + 1))
 
     private fun keep(next: Half) {
-        if (sending) return
         half = next
         hub.keptReplies.set(q, next)
     }
@@ -82,12 +80,7 @@ private class Asked(private val q: Pending.Question, private val hub: Hub) {
     private fun send(chat: String?) {
         // Retry also looks for the Mac again.
         if (failed != null && !hub.connected.value) hub.retry()
-        sending = true
-        failed = null
-        hub.sendReplies(q, half.replies, chat) { why ->
-            sending = why == null
-            failed = why
-        }
+        hub.sendReplies(q, half.replies, chat)
     }
 }
 
@@ -100,7 +93,7 @@ internal fun QuestionAsk(q: Pending.Question, hub: Hub) {
     val (step, replies) = asked.half
     val ask = q.questions.getOrNull(step) ?: return
     val total = q.questions.size
-    val ready = replies[step].ready(ask) && !asked.sending
+    val ready = replies[step].ready(ask)
     val next = { if (ready) asked.goOn(chat) }
     var later by remember(q.id) { mutableStateOf(false) }
     val retries = asked.failed != null
@@ -110,9 +103,12 @@ internal fun QuestionAsk(q: Pending.Question, hub: Hub) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         asked.failed?.let { KeptNote(notSent(it)) }
-        AskCard(ask.question, meta = if (total > 1) "${step + 1} of $total" else "") {
-            key(step) { Choices(ask, replies[step], next, asked::reply) }
-            Foot(asked.label, ready, next, { later = true }, onBack = if (step > 0) asked::back else null)
+        // The next question comes up in the same place.
+        Rests(step) {
+            AskCard(ask.question, meta = if (total > 1) "${step + 1} of $total" else "") {
+                key(step) { Choices(ask, replies[step], next, asked::reply) }
+                Foot(asked.label, ready, next, { later = true }, onBack = if (step > 0) asked::back else null)
+            }
         }
     }
     if (later) LaterSheet(q, hub) { later = false }
@@ -194,10 +190,11 @@ private fun AnswerField(text: String, focused: Boolean, onSend: () -> Unit, onTe
 @Composable
 internal fun PickRow(option: AskOption, multi: Boolean, on: Boolean, onPick: () -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
+    val takes = takesPress()
     val tap = if (multi) {
-        Modifier.toggleable(on, role = Role.Checkbox, onValueChange = { onPick() })
+        Modifier.toggleable(on, takes, Role.Checkbox, onValueChange = { onPick() })
     } else {
-        Modifier.selectable(on, role = Role.RadioButton, onClick = onPick)
+        Modifier.selectable(on, takes, Role.RadioButton, onClick = onPick)
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clip(shape)

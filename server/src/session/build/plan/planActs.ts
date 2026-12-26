@@ -16,6 +16,7 @@ import {
   readPlan,
   readyLine,
   revOf,
+  unsentNotes,
   waitsFor,
   writePlanFile,
   type SavedPlan,
@@ -48,7 +49,8 @@ export class PlanActs {
     this.next = undefined;
     this.wrote = saved.plan.slug;
     this.show(saved);
-    if (!saved.how?.auto) return promptOnDisk(this.s.cwd, reply);
+    // A note you did not send waits for you.
+    if (!saved.how?.auto || unsentNotes(this.s.cwd, saved)) return promptOnDisk(this.s.cwd, reply);
     if (newCheck(this.s.cwd, saved.plan)) this.s.system(`The build runs a new check command: ${saved.plan.check}`);
     // You asked for no approval, so the plan is approved as it was written.
     await this.approve(saved, revOf(saved));
@@ -172,6 +174,8 @@ export class PlanActs {
     if (rev !== revOf(saved)) throw new Error('The plan has changed. Look at it again before Build all');
     if (saved.asked && this.s.state.session.running)
       throw new Error('The change you asked for is being made. Wait for this turn to end, or stop it');
+    const unsent = unsentNotes(this.s.cwd, saved);
+    if (unsent) throw new Error(unsent);
     const waits = waitsFor(this.s.cwd, saved);
     if (waits) throw new Error(`${waits}. Ask the chat to write the plan again`);
     const [open] = night ? beforeNight(saved, newCheck(this.s.cwd, saved.plan)) : [];

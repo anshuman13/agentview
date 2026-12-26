@@ -10,10 +10,12 @@ use super::rules::{COLUMNS, column_label};
 use super::sketch::PartKind;
 use super::task::{TaskEvent, TaskPage};
 use super::view::{mark_of, titled};
+use crate::hub::rows::written;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
+use crate::time::now_ms;
 
 const TEXT_W: Pixels = px(680.);
 const RAIL_W: Pixels = px(216.);
@@ -101,12 +103,19 @@ impl TaskPage {
             .children((!self.is_new()).then_some(steps).into_iter().flatten())
     }
 
+    fn written(&self, field: &str) -> String {
+        let card = self.seen.card.as_ref();
+        card.map_or_else(String::new, |card| written(&card.row, field, now_ms()))
+    }
+
     fn title_el(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let row = self.seen.card.as_ref().map_or("", |card| &card.title);
+        let from = self.written("title");
         let changed = self.title.line(
             "task-title-line",
             row,
-            cx.listener(|p, mine, window, cx| p.settle(true, *mine, window, cx)),
+            &from,
+            cx.listener(|p, pick, window, cx| p.settle(true, *pick, window, cx)),
             c,
             cx,
         );
@@ -129,10 +138,12 @@ impl TaskPage {
 
     fn body_el(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let row = self.seen.card.as_ref().map_or("", |card| text(&card.row, "text"));
+        let from = self.written("text");
         let changed = self.body.line(
             "task-text-line",
             row,
-            cx.listener(|p, mine, window, cx| p.settle(false, *mine, window, cx)),
+            &from,
+            cx.listener(|p, pick, window, cx| p.settle(false, *pick, window, cx)),
             c,
             cx,
         );

@@ -7,7 +7,7 @@ import { log } from '../log.js';
 import { git, safeGit } from './git.js';
 
 // Untracked settings a project needs to run.
-const SETTINGS =
+export const SETTINGS =
   /(^|\/)(\.env(\..+)?|.+\.env|\.envrc|\.dev\.vars|\.npmrc|\.mcp\.json|local\.properties|settings\.local\.json)$/;
 const MEKK_DIRS = ['.mekk', '.agentview'];
 const UV_MS = 90_000;

@@ -1,8 +1,7 @@
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { isMuted } from '../agent/mutes.js';
 import { STEP_FROM } from '../../../shared/build/build.js';
+import { banner } from '../../../shared/node/banner.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
 import type { ChatRun, LiveChat, PendingPermission, ServerMessage } from '../../../shared/protocol.js';
@@ -10,7 +9,6 @@ import { stripRound } from '../../../shared/workspace/edits.js';
 import { providerLabel } from '../../../shared/workspace/providers.js';
 
 const last = new Map<string, { at: number; key: string }>();
-const FIFO = path.join(os.homedir(), '.mekk/notify.fifo');
 // biome-ignore lint/style/noProcessEnv: only the link in a notification; tests clear both ports
 export const APP = `http://localhost:${process.env.AGENTVIEW_PORT ?? process.env.PORT ?? 7777}`;
 
@@ -145,21 +143,6 @@ export function post(
     if (toPhone) void pushNtfy(title, subtitle, body, url, '', extra);
     banner(title, subtitle, body, url);
   });
-}
-
-// A macOS notification from the menu bar app, so it has Mekk's icon and a click opens Mekk.
-export function banner(title: string, subtitle: string, body: string, url = `${APP}/?view=chats`) {
-  if (process.platform !== 'darwin') return;
-  try {
-    const fd = fs.openSync(FIFO, fs.constants.O_WRONLY | fs.constants.O_NONBLOCK);
-    try {
-      fs.writeSync(fd, `${JSON.stringify({ title, subtitle, body, url })}\n`);
-    } finally {
-      fs.closeSync(fd);
-    }
-  } catch {
-    // The notifier app may not be running or its pipe may be missing: a push to the phone still goes out.
-  }
 }
 
 export const STALL_MS = 10 * 60_000;

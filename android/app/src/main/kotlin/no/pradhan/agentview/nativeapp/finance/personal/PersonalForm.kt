@@ -11,13 +11,28 @@ import java.math.BigDecimal
 
 private const val MAX_EXACT_WHOLE = 1e15
 private const val MAX_GROUP = 3
+private const val YEAR_CHARS = 4
 
 // The edit sheets' form logic.
 // Kroner: an amount, in which a point may separate thousands.
 enum class FieldKind { Text, Kroner, Number, Day, Month }
-data class FormField(val key: String, val label: String, val kind: FieldKind, val required: Boolean = false)
+
+// dated: the key of the day this amount has.
+data class FormField(
+    val key: String,
+    val label: String,
+    val kind: FieldKind,
+    val required: Boolean = false,
+    val dated: String? = null
+)
 data class FormLine(val id: String? = null, val name: String = "", val amount: String = "")
-data class PersonalForm(val values: Map<String, String>, val lines: List<FormLine>)
+
+// chosen: the days the user typed, by key.
+data class PersonalForm(
+    val values: Map<String, String>,
+    val lines: List<FormLine>,
+    val chosen: Set<String> = emptySet()
+)
 
 // What a sheet edits: one section, or one cash account or payslip month (null: a new one).
 sealed interface PersonalEdit {
@@ -31,7 +46,7 @@ sealed interface PersonalEdit {
 private val CASH = listOf(
     FormField("name", "Name", FieldKind.Text, true),
     FormField("bank", "Bank", FieldKind.Text),
-    FormField("balance", "Balance (NOK)", FieldKind.Kroner, true),
+    FormField("balance", "Balance (NOK)", FieldKind.Kroner, true, dated = "asOf"),
     FormField("asOf", "As of", FieldKind.Day),
 )
 private val PAYSLIP = listOf(
@@ -43,9 +58,9 @@ private val PAYSLIP = listOf(
     FormField("base", "Base salary (NOK)", FieldKind.Kroner),
 )
 private val MORTGAGE = listOf(
-    FormField("propertyValue", "Property value (NOK)", FieldKind.Kroner),
+    FormField("propertyValue", "Property value (NOK)", FieldKind.Kroner, dated = "valueAsOf"),
     FormField("valueAsOf", "Value as of", FieldKind.Day),
-    FormField("balance", "Balance (NOK)", FieldKind.Kroner),
+    FormField("balance", "Balance (NOK)", FieldKind.Kroner, dated = "asOf"),
     FormField("asOf", "Balance as of", FieldKind.Day),
     FormField("ratePct", "Yearly rate (%)", FieldKind.Number),
     FormField("termYears", "Years left", FieldKind.Number),
@@ -54,7 +69,7 @@ private val BUDGET =
     listOf(FormField("income", "Monthly income (NOK), empty for the payslip average", FieldKind.Kroner))
 private val PENSION = listOf(
     FormField("ratePct", "Employer rate (%)", FieldKind.Number),
-    FormField("balance", "Balance (NOK)", FieldKind.Kroner),
+    FormField("balance", "Balance (NOK)", FieldKind.Kroner, dated = "asOf"),
     FormField("asOf", "As of", FieldKind.Day),
 )
 
@@ -126,6 +141,31 @@ fun initialForm(edit: PersonalEdit, data: PersonalData): PersonalForm {
     }
     return PersonalForm(editFields(edit).associate { it.key to (src[it.key] ?: "") }, lines)
 }
+
+// The day beside an amount: today once the amount is another one, and the first one again when it is typed back. A day
+// the user chose stays (`shared/fixtures/amount-day.json`, desktop `finance/personal/edit.rs`).
+fun dayFor(shown: String, first: String, changed: Boolean, chosen: Boolean, today: String): String = when {
+    chosen -> shown
+    changed -> today
+    else -> first
+}
+
+// The form after `text` was typed in the field `f`. `first` is the form as it opened.
+fun typedIn(form: PersonalForm, first: PersonalForm, f: FormField, text: String, today: String): PersonalForm {
+    val next = form.copy(
+        values = form.values + (f.key to text),
+        chosen = if (f.kind == FieldKind.Day) form.chosen + f.key else form.chosen
+    )
+    val day = f.dated ?: return next
+    val changed = text != first.values[f.key]
+    val shown = dayFor(next.values[day] ?: "", first.values[day] ?: "", changed, day in next.chosen, today)
+    return next.copy(values = next.values + (day to shown))
+}
+
+// The line under a day that the app set, null for any other field.
+fun dayNote(form: PersonalForm, first: PersonalForm, f: FormField): String? =
+    "Set to today because you changed the amount"
+        .takeIf { f.kind == FieldKind.Day && f.key !in form.chosen && form.values[f.key] != first.values[f.key] }
 
 // A number as typed: spaces and nbsp ignored, comma or dot decimals. Empty is Result null; unreadable is a failure.
 private val SPACES = Regex("[\\s  ]")
@@ -288,6 +328,20 @@ fun removeChange(edit: PersonalEdit): JsonObject? = when {
         put("kind", "payslip")
         put("month", edit.payslip.month)
         put("remove", true)
+    }
+    else -> null
+}
+
+// What is asked before a remove.
+data class RemoveAsk(val title: String, val detail: String)
+
+fun removeAsk(edit: PersonalEdit): RemoveAsk? = when {
+    edit is PersonalEdit.Cash && edit.account != null ->
+        RemoveAsk("Remove ${edit.account.name}?", "Its balance leaves your net worth. This cannot be undone.")
+    edit is PersonalEdit.Slip && edit.payslip != null -> {
+        val month = edit.payslip.month
+        val detail = "${month.take(YEAR_CHARS)} then misses a month. You can add it again."
+        RemoveAsk("Remove the payslip for ${monthLabel(month)}?", detail)
     }
     else -> null
 }

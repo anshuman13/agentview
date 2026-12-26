@@ -79,6 +79,7 @@ object Tokens {
     val gapXs = 2.dp
     val buttonLg = 56.dp
     val emptyHint = 320.dp
+    val loadingTop = 230.dp
     val fab = 56.dp
     val leadWidth = 24.dp
     val ringText = 50.dp
@@ -98,6 +99,7 @@ object Tokens {
     val fileError = 140.dp
     val subIndent = 7.dp
     val spark = 120.dp
+    val rowLined = 50.dp
     val rowOne = 56.dp
     val rowTwo = 72.dp
     val rowThree = 88.dp

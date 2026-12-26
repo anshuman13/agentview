@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.app
 
+import no.pradhan.agentview.nativeapp.codex.overview.TODAY_ROUTE
+import no.pradhan.agentview.nativeapp.codex.plan.PLAN_ROUTE
+import no.pradhan.agentview.nativeapp.codex.tasks.OLD_ROUTE
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,7 +15,8 @@ class BottomBarLogicTest {
     }
 
     @Test fun aChatWithThePagesOverItAndATaskHaveNoBar() {
-        for (route in listOf(CHAT_ROUTE, PIECE_ROUTE, SPEC_ROUTE, DESIGN_ROUTE, NEW_CARD, "card:work:a")) {
+        val over = listOf(CHAT_ROUTE, PIECE_ROUTE, SPEC_ROUTE, DESIGN_ROUTE)
+        for (route in over + listOf(NEW_CARD, "card:work:a", OLD_ROUTE, TODAY_ROUTE, PLAN_ROUTE)) {
             assertFalse(route, barShown(route, hidden = false))
         }
     }

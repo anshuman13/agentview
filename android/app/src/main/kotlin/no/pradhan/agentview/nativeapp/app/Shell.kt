@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import no.pradhan.agentview.nativeapp.app.address.AddressHost
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatPlace
 import no.pradhan.agentview.nativeapp.app.hub.go
@@ -71,6 +72,7 @@ import no.pradhan.agentview.nativeapp.app.menu.STATUS
 import no.pradhan.agentview.nativeapp.app.menu.TOOLS_ROUTE
 import no.pradhan.agentview.nativeapp.app.menu.ToolsScreen
 import no.pradhan.agentview.nativeapp.app.menu.featureOf
+import no.pradhan.agentview.nativeapp.app.share.ShareSheet
 import no.pradhan.agentview.nativeapp.app.update.UpdateBanner
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.allwork.AllWorkPage
@@ -86,8 +88,10 @@ import no.pradhan.agentview.nativeapp.chat.waiting.WaitingPage
 import no.pradhan.agentview.nativeapp.chat.work.SpecPage
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.codex.memory.MemoryScreen
+import no.pradhan.agentview.nativeapp.codex.newTaskWaits
 import no.pradhan.agentview.nativeapp.codex.overview.StatusHost
 import no.pradhan.agentview.nativeapp.codex.rootOf
+import no.pradhan.agentview.nativeapp.codex.threadSaysOffline
 import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
@@ -104,6 +108,7 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.BadgedIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.ContentColor
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
@@ -181,7 +186,7 @@ private fun AppEffects(hub: Hub, snack: ToastState) {
     }
     LaunchedEffect(Unit) {
         hub.undoable.collectLatest { u ->
-            val action = if (u.undo != null) "Undo" else null
+            val action = if (u.undo != null) u.action else null
             if (show(u.text, action, u.ms) == ToastResult.ActionPerformed) u.undo?.invoke()
         }
     }
@@ -191,7 +196,18 @@ private fun AppEffects(hub: Hub, snack: ToastState) {
             hub.shell.spec.value = null
         }
     }
+    UndoQuestion(hub)
     FollowLinks(hub)
+}
+
+@Composable
+private fun UndoQuestion(hub: Hub) {
+    val ask by hub.undoAsk.collectAsStateWithLifecycle()
+    ask?.let {
+        // Closed first, as what runs may ask again.
+        val close = { hub.undoAsk.compareAndSet(it, null) }
+        ConfirmDialog(it.title, it.detail, it.action, it.run, danger = false) { close() }
+    }
 }
 
 @Composable
@@ -205,12 +221,18 @@ private fun FollowLinks(hub: Hub) {
         l.term?.let { hub.termId.value = it }
         if (l.action == Shortcut.NEW_CHAT) hub.openNew()
         taskOf(l)?.let { hub.shell.openTask.value = it }
-        if (l.action == Shortcut.ADD_TASK) hub.shell.addTask.value = true
+        openSheets(hub.shell, l)
         placeFor(l, hub.chatPlace(hub.store.wanted, l.transcript))?.let { to ->
             hub.move { if (l.starts) it.start(to) else it.go(to) }
         }
         hub.link.value = null
     }
+}
+
+// The sheets a link opens over the thread.
+private fun openSheets(shell: ShellState, l: DeepLink) {
+    if (l.view == "brief") shell.openBrief.value = true
+    if (l.action == Shortcut.ADD_TASK) shell.addTask.value = true
 }
 
 // A row of the menu or of Tools.
@@ -390,13 +412,14 @@ fun App(hub: Hub) {
     val back = { hub.goBack(twoPane) }
     // Before the pages, so what is open on one closes first.
     BackHandler(history.canGoBack, back)
-    val snack = remember { ToastState() }
+    val snack = hub.shell.snack
     val notify = remember(hub) { { text: String -> hub.notify(text) } }
     val connected by hub.connected.collectAsStateWithLifecycle()
     val shared by hub.shared.collectAsStateWithLifecycle()
     AppEffects(hub, snack)
     val offline = rememberOfflineBanner(connected) == OfflineState.Shown
     LaunchedEffect(offline) { hub.shell.offline.value = offline }
+    val said = saysOffline(hub, route, twoPane)
     val rail = width >= RAIL_MIN_DP
     LaunchedEffect(route, twoPane) { hub.shell.chatShows.value = showsChat(route, twoPane) }
     val navHidden by hub.shell.navHidden.collectAsStateWithLifecycle()
@@ -434,7 +457,7 @@ fun App(hub: Hub) {
                 ) {
                     if (rail) SideRail(dests)
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        if (offline && !saysOffline(route, twoPane)) OfflineBanner(hub)
+                        if (offline && !said) OfflineBanner(hub)
                         if (connected) ShellUpdateBanner(hub)
                         CompositionLocalProvider(
                             LocalNotice provides notify,
@@ -451,6 +474,7 @@ fun App(hub: Hub) {
     shared?.let { ShareSheet(hub, it) }
     if (macs) MacSheet(hub) { macs = false }
     StatusHost(hub) { hub.go(Place(it)) }
+    AddressHost(hub)
 }
 
 // The chat, beside Sessions in a wide window.
@@ -472,9 +496,20 @@ private fun ChatPanes(hub: Hub, history: History, twoPane: Boolean, states: Save
     }
 }
 
-// Tools and Sessions say it themselves, but not Sessions beside a chat.
-private fun saysOffline(route: String?, expanded: Boolean) =
-    route == TOOLS_ROUTE || (route == Tab.Sessions.route && !expanded)
+// Tools and Sessions say it themselves, but not Sessions beside a chat. So do the thread, and a new task that waits.
+@Composable
+private fun saysOffline(hub: Hub, route: String, expanded: Boolean): Boolean {
+    val threadSays by hub.codex.state.select(pick = ::threadSaysOffline)
+    val taskSays by hub.codex.state.select(pick = ::newTaskWaits)
+    val pageSays by hub.shell.pageSaysOffline.collectAsStateWithLifecycle()
+    return when (route) {
+        TOOLS_ROUTE -> true
+        Tab.Sessions.route -> !expanded
+        Tab.Codex.route -> threadSays
+        Tab.Tasks.route -> taskSays
+        else -> pageSays
+    }
+}
 
 @Composable
 private fun OfflineBanner(hub: Hub) {

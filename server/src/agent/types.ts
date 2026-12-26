@@ -21,6 +21,7 @@ import type {
   ServerMessage,
   ServerState,
   SessionInfo,
+  ToldAt,
 } from '../../../shared/protocol.js';
 
 export type PermissionDecision =
@@ -102,6 +103,8 @@ export interface AgentDriver {
   setOutputStyle?(style: string): Promise<void>;
   // Folders the agent may use besides the chat folder; only drivers with the addDir capability have them.
   readonly dirs?: string[];
+  // The memories the agent was told, and since when.
+  readonly told?: ToldAt[];
   setDirs?(dirs: string[]): void;
   // Adds one folder while the agent runs, without a restart.
   addDir?(dir: string): Promise<void>;

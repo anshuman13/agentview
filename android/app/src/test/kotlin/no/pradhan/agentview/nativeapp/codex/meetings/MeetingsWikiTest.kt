@@ -97,28 +97,6 @@ class MeetingsWikiTest {
         assertEquals(MState.Manual, meetingState(meeting("cal:a", "x", past, past + 1, "people" to "[]"), NOW))
     }
 
-    @Test fun searchRanksTitleThenNotesThenTranscript() {
-        val notes = meeting("cal:n", "Sync", at(2, 9), v = arrayOf("notes" to "Budget for Q3"))
-        val title = meeting("cal:t", "Budget review", at(2, 10))
-        val said = meeting("cal:s", "Standup", at(2, 11))
-        val all = listOf(notes, said, title)
-        val keys = setOf("${said.profile}:${said.id}", "${title.profile}:${title.id}")
-        assertEquals(listOf("cal:t", "cal:n", "cal:s"), searchMeetings(all, "budget", keys, NOW).map { it.id })
-        assertEquals(listOf("cal:t", "cal:n"), searchMeetings(all, "budget", emptySet(), NOW).map { it.id })
-    }
-
-    @Test fun searchHonoursAtPerson() {
-        val a = meeting("cal:a", "Budget review", at(6, 9), v = arrayOf("people" to "Mira Holm, Ola"))
-        val b = meeting("cal:b", "Mira 1:1", at(5, 9), v = arrayOf("people" to "Ola"))
-        val c = meeting("cal:c", "Sync", at(4, 9), v = arrayOf("people" to "Ola"))
-        val d = meeting("cal:d", "Standup", at(3, 9), v = arrayOf("people" to "Mira Holm"))
-        val all = listOf(a, b, c, d)
-        val keys = setOf("${c.profile}:${c.id}", "${d.profile}:${d.id}")
-        assertEquals(listOf("cal:a", "cal:d"), searchMeetings(all, "@mira", keys, NOW).map { it.id })
-        assertEquals(listOf("cal:a", "cal:d"), searchMeetings(all, "@mira budget", keys, NOW).map { it.id })
-        assertEquals(listOf("cal:a", "cal:c", "cal:d"), searchMeetings(all, "budget", keys, NOW).map { it.id })
-    }
-
     @Test fun unansweredTrimsRecipientSoMailGroupsWithTasks() {
         val a = item("a", "open", null, WORK, "title" to "waiting on Ana: contract").copy(updatedAt = NOW)
         val mail = Row(

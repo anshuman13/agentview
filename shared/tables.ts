@@ -10,6 +10,7 @@ export const TABLES: Record<string, string[]> = {
     'meeting_id',
     'rolls',
     'rolled_from',
+    'moves',
     'rank',
     'draft',
     'spent',
@@ -27,8 +28,11 @@ export const TABLES: Record<string, string[]> = {
     'spec',
     'chats',
     'solutions',
+    'ask_first',
     'group_name',
     'parent',
+    'focus',
+    'same_ask',
   ],
   facts: [
     'text',
@@ -48,6 +52,8 @@ export const TABLES: Record<string, string[]> = {
     'decided_at',
     'reject_reason',
     'pinned',
+    // What speaks against a memory and what you answered (shared/wiki/doubt.ts).
+    'doubt',
   ],
   pages: ['title', 'section', 'summary', 'sort', 'state'],
   meetings: [
@@ -79,4 +85,4 @@ export const TABLES: Record<string, string[]> = {
   thread: ['kind', 'text', 'at', 'state', 'step', 'answer', 'sources', 'error', 'until', 'tries', 'item_id'],
 };
 
-export const HUB_ONLY = ['rolls', 'rolled_from', 'rank'];
+export const HUB_ONLY = ['rolls', 'rolled_from', 'moves', 'rank'];

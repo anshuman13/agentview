@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'bun:test';
-import { openDb } from '../core/db.js';
+import { getMeta, openDb, setMeta } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
-import { TRIES, actionId, dropStaleUnassigned, dueMeetings, markTried, pruneTried, saveNotes } from './transcripts.js';
+import {
+  TRIES,
+  actionId,
+  dueMeetings,
+  markTried,
+  pruneTried,
+  saveNotes,
+  saveTranscripts,
+  searchTranscripts,
+  startTranscripts,
+} from './transcripts.js';
 
 const MIN = 60_000;
 const now = Date.parse('2026-10-26T16:00:00Z');
@@ -14,6 +24,47 @@ const meeting = (id: string, endedAgo: number, fields: Record<string, string> = 
 });
 
 describe('transcripts', () => {
+  it('finds a meeting by a word that was said and by its time, with the lines around it', () => {
+    const db = openDb(':memory:');
+    const at = (day: string) => new Date(`${day}T10:00:00`).getTime();
+    const held = { 'cal:spring': '2026-03-04', 'cal:rollout': '2026-10-13', 'cal:prices': '2026-10-21' };
+    applyChanges(
+      db,
+      Object.entries(held).map(([id, day]) => ({ ...meeting(id, 0), fields: { title: id, starts_at: at(day) } })),
+    );
+    const said = (id: string, text: string) => ({ id, doc: 'd', text });
+    saveTranscripts(db, 'work', [
+      said('cal:spring', '**Lin Chen:** The training was short.'),
+      said(
+        'cal:rollout',
+        [
+          'The training is planned.',
+          '### 00:01:05',
+          '**Ada Lovelace:** When do the shops get the vans?',
+          '',
+          '**Alan Turing:** On the 25th. The training is a week before.',
+          '',
+          '**Grace Hopper:** Then we need the trainer by Friday.',
+        ].join('\n'),
+      ),
+      said('cal:prices', '**Barbara Liskov:** Do we take the old voucher too?'),
+    ]);
+    const ids = (q: string, span = {}) => searchTranscripts(db, q, 'work', 50, span).map((h) => h.id);
+    expect(ids('training')).toEqual(['cal:rollout', 'cal:spring']);
+    expect(ids('training', { from: at('2026-10-01'), to: at('2026-11-01') })).toEqual(['cal:rollout']);
+    expect(ids('voucher', { from: at('2026-03-02'), to: at('2026-03-21') })).toEqual([]);
+    expect(searchTranscripts(db, 'TRAINING', 'work')[0].spot).toEqual({
+      who: 'Alan Turing',
+      sentence: 'The training is a week before.',
+      lines: [
+        { who: 'Ada Lovelace', text: 'When do the shops get the vans?' },
+        { who: 'Alan Turing', text: 'On the 25th. The training is a week before.' },
+        { who: 'Grace Hopper', text: 'Then we need the trainer by Friday.' },
+      ],
+      at: 1,
+    });
+  });
+
   it('gives a meeting fewer tries when the previous one had no transcript', () => {
     const db = openDb(':memory:');
     const day = 24 * 60 * MIN;
@@ -225,53 +276,35 @@ describe('transcripts', () => {
     });
   });
 
-  it('dismisses unassigned actions of meetings older than 14 days, once, and leaves restored ones', () => {
+  it('keeps the tasks of an old meeting, also when its summary is made again', async () => {
     const db = openDb(':memory:');
-    const day = 24 * 60 * MIN;
-    const m = (id: string, ago: number) => ({
-      table: 'meetings',
-      id,
-      profile: 'work' as const,
-      updated_at: 1,
-      fields: { title: id, starts_at: now - ago * day },
-    });
-    const a = (id: string, meeting_id: string, status: string, tags: string | null = null) => ({
-      table: 'items',
-      id,
-      profile: 'work' as const,
-      updated_at: now - 10 * day,
-      fields: { title: id, text: 'ctx', source: 'action', status, meeting_id, tags },
-    });
-    applyChanges(db, [
-      m('old', 15),
-      m('recent', 13),
-      a('stale', 'old', 'unassigned'),
-      a('fresh', 'recent', 'unassigned'),
-      a('kept', 'old', 'unassigned', 'keep-open'),
-      a('mine', 'old', 'open'),
-    ]);
-    expect(dropStaleUnassigned(db, now)).toBe(1);
-    const rows = () => db.prepare('SELECT id, status, tags, text FROM items ORDER BY id').all();
-    expect(rows()).toEqual([
-      { id: 'fresh', status: 'unassigned', tags: null, text: 'ctx' },
-      { id: 'kept', status: 'unassigned', tags: 'keep-open', text: 'ctx' },
-      { id: 'mine', status: 'open', tags: null, text: 'ctx' },
-      { id: 'stale', status: 'dismissed', tags: 'auto-done was-unassigned aged-out', text: 'ctx' },
-    ]);
-    expect(dropStaleUnassigned(db, now + MIN)).toBe(0);
+    const today = Date.now();
+    const old = today - 31 * 24 * 60 * MIN;
     applyChanges(db, [
       {
-        table: 'items',
-        id: 'stale',
-        profile: 'work',
-        updated_at: now + 2 * MIN,
-        fields: { status: 'unassigned', tags: 'keep-open' },
+        ...meeting('cal:old', 0),
+        fields: { title: 'Planning', starts_at: old - 30 * MIN, ends_at: old, transcript: 'done' },
       },
     ]);
-    expect(dropStaleUnassigned(db, now + 4 * day)).toBe(1);
-    expect(db.prepare("SELECT id, status, tags FROM items WHERE id IN ('fresh', 'stale') ORDER BY id").all()).toEqual([
-      { id: 'fresh', status: 'dismissed', tags: 'auto-done was-unassigned aged-out' },
-      { id: 'stale', status: 'unassigned', tags: 'keep-open' },
-    ]);
+    const actions = [
+      { title: 'Book the room', context: '', due: null, owner: 'maybe' as const },
+      { title: 'Write the FAQ', context: '', due: null, owner: 'nobody' as const },
+    ];
+    const notes = { id: 'cal:old', summary: 'Done.', doc_url: '', room: null, actions, others: [] };
+    const tasks = () => db.prepare('SELECT title, status, deleted FROM items ORDER BY title').all();
+    const kept = [
+      { title: 'Book the room', status: 'suggested', deleted: 0 },
+      { title: 'Write the FAQ', status: 'unassigned', deleted: 0 },
+    ];
+    saveNotes(db, 'work', [notes], old);
+    // The round also clears this mark, which tells that it ran.
+    setMeta(db, 'transcript:work:cal:old', `1,${old}`);
+    startTranscripts(() => db);
+    for (let i = 0; i < 100 && getMeta(db, 'transcript:work:cal:old'); i++) await Bun.sleep(10);
+    expect(getMeta(db, 'transcript:work:cal:old')).toBeFalsy();
+    expect(tasks()).toEqual(kept);
+    saveNotes(db, 'work', [{ ...notes, summary: 'Made again.', actions: [] }], today);
+    expect(db.prepare('SELECT summary FROM meetings').get()).toEqual({ summary: 'Made again.' });
+    expect(tasks()).toEqual(kept);
   });
 });

@@ -1,5 +1,5 @@
 [
   {"name": "title, notes and link", "task": {"title": "Fix the importer retry", "text": "It retries forever on 429.\nSee the Sentry issue.", "sourceUrl": "https://sentry.io/issues/1"}, "expected": "Fix the importer retry\n\nIt retries forever on 429.\nSee the Sentry issue.\n\nhttps://sentry.io/issues/1"},
-  {"name": "task with id", "task": {"id": "t1", "status": "open", "title": "Call the bank", "text": "About the card", "sourceUrl": "https://x.test", "sameProfile": true}, "expected": "Call the bank\n\nAbout the card\n\nhttps://x.test\n\nMekk task [t1]. When the work is done, set its status to done with mcp__agentview__data_write."},
+  {"name": "task with id", "task": {"id": "t1", "status": "open", "title": "Call the bank", "text": "About the card", "sourceUrl": "https://x.test", "sameProfile": true}, "expected": "Call the bank\n\nAbout the card\n\nhttps://x.test\n\nMekk task [t1]. Leave it open when the work is done: I decide whether it is done."},
   {"name": "no id", "task": {"id": null, "status": "open", "title": "Call the bank", "sameProfile": true}, "expected": "Call the bank"}
 ]

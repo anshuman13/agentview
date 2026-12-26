@@ -13,11 +13,11 @@ pub type Times = BTreeMap<String, i64>;
 static ALL_TABLES: LazyLock<Map<String, Value>> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../../shared/fixtures/tables.json")).expect("tables.json"));
 
-pub const WIKI_TABLES: [&str; 8] = [
-    "pages", "facts", "meetings", "actions", "jobs", "runs", "chats", "briefs",
+pub const WIKI_TABLES: [&str; 9] = [
+    "pages", "facts", "meetings", "actions", "jobs", "runs", "chats", "briefs", "thread",
 ];
-pub const TABLES: [&str; 9] = [
-    "items", "pages", "facts", "meetings", "actions", "jobs", "runs", "chats", "briefs",
+pub const TABLES: [&str; 10] = [
+    "items", "pages", "facts", "meetings", "actions", "jobs", "runs", "chats", "briefs", "thread",
 ];
 
 // Synced data columns of a table; tables only the hub holds have none.
@@ -145,6 +145,29 @@ pub fn row_to_change(row: &Row, table: &str) -> Change {
     change
 }
 
+// Takes over which app wrote a text ("text@phone", `assistant/src/core/sync.ts`).
+fn sign(times: &mut Times, incoming: &Times, field: &str) {
+    let of_field = |k: &str| k.strip_prefix(field).is_some_and(|k| k.starts_with('@'));
+    times.retain(|k, _| !of_field(k));
+    times.extend(
+        incoming
+            .iter()
+            .filter(|(k, _)| of_field(k))
+            .map(|(k, t)| (k.clone(), *t)),
+    );
+}
+
+// The app that wrote the text a field holds now, when the hub knows it, and when.
+pub fn wrote(row: &Row, field: &str) -> (Option<String>, i64) {
+    let times = parse_times(row.get("field_times"));
+    let at = times.get(field).copied().unwrap_or(0);
+    let app = times.iter().find_map(|(k, t)| {
+        let app = k.strip_prefix(field)?.strip_prefix('@')?;
+        (*t == at).then(|| app.to_owned())
+    });
+    (app, at)
+}
+
 // The local row after a pulled change, with `field_times` as JSON text as stored.
 pub fn merge_incoming(local: Option<&Row>, incoming: &PulledChange) -> Row {
     let in_times = &incoming.field_times;
@@ -172,6 +195,7 @@ pub fn merge_incoming(local: Option<&Row>, incoming: &PulledChange) -> Row {
             }
             _ => {
                 times.insert(f.into(), it);
+                sign(&mut times, in_times, f);
                 incoming.fields.get(f).cloned()
             }
         };
@@ -293,7 +317,7 @@ pub struct Reopen {
 }
 
 // Reopening or restoring a task the done check closed swaps its auto-done tag for keep-open, so the check leaves it
-// open for 14 days (`shared/build/autoDone.ts`).
+// open for good (`shared/build/autoDone.ts`).
 pub fn reopen_patch(tags: Option<&str>, status: &str) -> Reopen {
     let list: Vec<&str> = tags.unwrap_or("").split(' ').filter(|t| !t.is_empty()).collect();
     if !list.contains(&AUTO_DONE) {

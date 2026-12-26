@@ -5,7 +5,7 @@ import { readdir, readFile, rm } from 'node:fs/promises';
 import type { ChatEvent, SavedSession } from '../../../../shared/protocol.js';
 import { commitOf, snippetAround } from '../transcriptText.js';
 import type { MessageHit } from '../types.js';
-import { historyEvents, outputOf, rolloutPlan } from './events.js';
+import { historyEvents, MEMORY_NEWS, outputOf, rolloutPlan } from './events.js';
 import type { Thread, ThreadListResponse } from './protocol.js';
 import { errText } from '../../../../shared/util.js';
 import { codexBin } from './binary.js';
@@ -118,7 +118,7 @@ export function rolloutHit(line: string, words: string[], sessionId: string): Me
   )
     return null;
   const text = p.content
-    .map((c: { text?: unknown }) => (typeof c?.text === 'string' ? c.text : ''))
+    .map((c: { text?: unknown }) => (typeof c?.text === 'string' && !c.text.startsWith(MEMORY_NEWS) ? c.text : ''))
     .join('\n')
     .replace(/\s+/g, ' ')
     .trim();

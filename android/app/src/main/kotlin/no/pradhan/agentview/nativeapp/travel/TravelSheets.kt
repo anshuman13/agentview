@@ -19,6 +19,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -30,12 +31,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
@@ -67,13 +68,26 @@ internal fun checkJson(trip: String, id: String, done: Boolean) = buildJsonObjec
     put("done", done)
 }.toString()
 
-internal fun tripJson(t: Trip, notes: String? = null, plan: List<PlanItem>? = null) = buildJsonObject {
-    if (t.id.isNotEmpty()) put("id", t.id)
-    put("name", t.name)
-    put("from", t.from)
-    put("to", t.to)
-    notes?.let { put("notes", it) }
-    plan?.let { put("plan", protocolJson.encodeToJsonElement(ListSerializer(PlanItem.serializer()), it)) }
+// What the form changed, so a change made elsewhere to the rest of the trip stays.
+internal fun tripJson(old: Trip, new: Trip) = buildJsonObject {
+    if (old.id.isNotEmpty()) put("id", old.id)
+    if (old.id.isEmpty() || new.name != old.name) put("name", new.name)
+    if (new.from != old.from || new.to != old.to) {
+        put("from", new.from)
+        put("to", new.to)
+    }
+}.toString()
+
+internal fun notesJson(id: String, notes: String, was: String) = buildJsonObject {
+    put("id", id)
+    put("notes", notes)
+    put("was", was)
+}.toString()
+
+internal fun planItemJson(trip: String, item: PlanItem, again: Boolean) = buildJsonObject {
+    put("trip", trip)
+    put("item", protocolJson.encodeToJsonElement(PlanItem.serializer(), item))
+    put("again", again)
 }.toString()
 
 // The text fields of a form, at the page's edge like its rows.
@@ -175,7 +189,7 @@ fun TripSheet(hub: Hub, trip: Trip?, onDismiss: () -> Unit, onSaved: (String) ->
     val save = {
         var id = ""
         saving.run("Could not save the trip", { onSaved(id) }) {
-            id = travel.saveTrip(form.copy(name = form.name.trim(), to = form.to.ifEmpty { form.from })).id
+            id = travel.saveTrip(from, form.copy(name = form.name.trim(), to = form.to.ifEmpty { form.from })).id
         }
     }
     val title = if (trip == null) "New trip" else "Edit trip"
@@ -230,31 +244,33 @@ fun HomeSheet(hub: Hub, home: String, onDismiss: () -> Unit, onSaved: () -> Unit
     }
 }
 
-// Adds or edits one plan item, or deletes it; an item save sends the whole plan.
+// Adds or edits one plan item, or deletes it. One that was taken out elsewhere meanwhile can be added again.
 @Composable
 fun PlanItemSheet(hub: Hub, trip: Trip, item: PlanItem?, today: String, onDismiss: () -> Unit, onSaved: () -> Unit) {
     val from = remember { item ?: newItem(trip, today) }
     var form by remember { mutableStateOf(from) }
     val saving = rememberSaving(hub)
-    val write = { plan: List<PlanItem>, failure: String, done: () -> Unit ->
-        saving.run(failure, {
-            done()
-            onSaved()
-            onDismiss()
-        }) { travel.saveTrip(trip, plan = plan) }
-    }
+    var gone by remember { mutableStateOf(false) }
     val save = {
         val next = form.copy(title = form.title.trim(), place = form.place.trim(), ref = form.ref.trim())
-        val plan = if (item == null) trip.plan + next else trip.plan.map { if (it.id == item.id) next else it }
-        write(plan, "Could not save the item. Your text is still here.") {}
+        val again = gone
+        saving.run("Could not save the item. Your text is still here.", {
+            onSaved()
+            if (!gone) onDismiss()
+        }) { gone = !travel.savePlanItem(trip.id, next, again) }
     }
     val ready = !saving.busy && form.title.isNotBlank() && form.day.isNotEmpty()
-    FormSheet(if (item == null) "Add item" else "Edit item", "Save", ready, form != from, save, onDismiss) {
+    val title = if (item == null) "Add item" else "Edit item"
+    FormSheet(title, if (gone) "Add again" else "Save", ready, form != from, save, onDismiss) {
         PlanFields(form, item == null) { form = it }
-        SheetError(saving.error)
-        if (item != null) {
+        SheetError(saving.error ?: if (gone) "This item was taken out of the plan elsewhere." else null)
+        if (item != null && !gone) {
             DeleteButton("Delete ${item.title}?", "It leaves the plan. This cannot be undone.", !saving.busy) {
-                write(trip.plan.filter { it.id != item.id }, "Could not delete the item") { hub.notify("Item deleted") }
+                saving.run("Could not delete the item", {
+                    hub.notify("Item deleted")
+                    onSaved()
+                    onDismiss()
+                }) { travel.removePlanItem(trip.id, item.id) }
             }
         }
     }
@@ -309,31 +325,44 @@ private fun DeleteButton(question: String, detail: String, enabled: Boolean, onD
 
 @Composable
 fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit, onSaved: () -> Unit) {
-    var form by remember(r.id, r.read) { mutableStateOf(r) }
-    val read = r.amount?.let(::formatAmount).orEmpty()
-    var amount by remember(r.id, r.read) { mutableStateOf(read) }
+    var form by remember(r.id) { mutableStateOf(ReceiptForm(r)) }
+    LaunchedEffect(r) { form = form.follow(r) }
+    val type = { field: ReceiptField, value: String -> form = form.type(field, value) }
     val saving = rememberSaving(hub)
     val done = {
         onSaved()
         onDismiss()
     }
     val save = {
-        val body = receiptJson(form, amount)
+        val body = form.json(r.id)
         saving.run("Could not save the receipt", done) { travel.updateReceipt(body) }
     }
     val title = if (r.read == "pending") "Reading this receipt…" else r.merchant.ifEmpty { r.name }
-    FormSheet(title, "Save", !saving.busy, form != r || amount != read, save, onDismiss) {
+    FormSheet(title, "Save", !saving.busy, form.changed, save, onDismiss) {
         ReceiptFile(hub, r, onOpen)
         Fields {
-            TextField(form.merchant, { form = form.copy(merchant = it) }, label = "Merchant", singleLine = true)
-            AmountFields(form, amount, { amount = it }) { form = form.copy(currency = it) }
+            TextField(
+                form[ReceiptField.Merchant],
+                { type(ReceiptField.Merchant, it) },
+                label = "Merchant",
+                singleLine = true
+            )
+            ReadAs(form, ReceiptField.Merchant, type)
+            AmountFields(form, type)
+            ReadAs(form, ReceiptField.Amount, type)
+            ReadAs(form, ReceiptField.Currency, type)
         }
-        DayRow("Date", form.date) { form = form.copy(date = it) }
-        PickRow("Category", form.category, CATEGORIES) { form = form.copy(category = it) }
+        DayRow("Date", form[ReceiptField.Date]) { type(ReceiptField.Date, it) }
+        if (form.offer(ReceiptField.Date) != null) Fields { ReadAs(form, ReceiptField.Date, type) }
+        PickRow("Category", form[ReceiptField.Category], CATEGORIES) { type(ReceiptField.Category, it) }
         Fields {
-            TextField(form.note, {
-                form = form.copy(note = it)
-            }, label = "Note", placeholder = "Dinner with the Bergen team")
+            ReadAs(form, ReceiptField.Category, type)
+            TextField(
+                form[ReceiptField.Note],
+                { type(ReceiptField.Note, it) },
+                label = "Note",
+                placeholder = "Dinner with the Bergen team"
+            )
         }
         SheetError(saving.error)
         DeleteButton("Delete this receipt?", "Its file is deleted too. This cannot be undone.", !saving.busy) {
@@ -345,15 +374,20 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
     }
 }
 
-private fun receiptJson(r: Receipt, amount: String) = buildJsonObject {
-    put("id", r.id)
-    put("merchant", r.merchant)
-    put("amount", amount)
-    put("currency", r.currency)
-    put("date", r.date)
-    put("category", r.category)
-    put("note", r.note)
-}.toString()
+// What Mekk read in a field that was typed in meanwhile.
+@Composable
+private fun ReadAs(form: ReceiptForm, field: ReceiptField, type: (ReceiptField, String) -> Unit) {
+    val read = form.offer(field) ?: return
+    Row(
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp8),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val shown = if (field == ReceiptField.Date) dayLabel(read, "") else read
+        Text("Mekk read $shown", Modifier.weight(1f, fill = false), style = Type.label, color = av.fgMuted)
+        Button("Use this", { type(field, read) }, size = ButtonSize.Sm)
+    }
+}
 
 // The photo of a receipt, or a button that opens its file.
 @Composable
@@ -374,20 +408,20 @@ private fun ReceiptFile(hub: Hub, r: Receipt, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun AmountFields(r: Receipt, amount: String, onAmount: (String) -> Unit, onCurrency: (String) -> Unit) = Row(
+private fun AmountFields(form: ReceiptForm, type: (ReceiptField, String) -> Unit) = Row(
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
     TextField(
-        amount,
-        onAmount,
+        form[ReceiptField.Amount],
+        { type(ReceiptField.Amount, it) },
         Modifier.weight(1f),
         label = "Amount",
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     )
     TextField(
-        r.currency,
-        { onCurrency(it.uppercase().take(CURRENCY_CHARS)) },
+        form[ReceiptField.Currency],
+        { type(ReceiptField.Currency, it.uppercase().take(CURRENCY_CHARS)) },
         Modifier.width(Tokens.sp2 * CURRENCY_W_STEPS),
         label = "Currency",
         placeholder = "NOK",

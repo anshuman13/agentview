@@ -6,7 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
 
-use super::list::{Part, group, header, icon_line};
+use super::list::{Part, back_bar, group, header, icon_line, titled};
 use super::rules::people_of;
 use super::topics::{self, Kind};
 use super::{Meetings, View};
@@ -14,7 +14,7 @@ use crate::hub::home::OpenTask;
 use crate::hub::long::in_column;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::search::{self, Open};
-use crate::hub::tasks::actions;
+use crate::hub::tasks::actions::{self, Shift};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::wiki::index::ago;
 use crate::hub::wiki::rules::page_of;
@@ -29,18 +29,16 @@ const RAISE_TO: usize = 6;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
     List,
-    Log,
     Load,
     Week,
 }
 
 impl Mode {
-    pub const ALL: [Self; 4] = [Self::List, Self::Log, Self::Load, Self::Week];
+    pub const ALL: [Self; 3] = [Self::List, Self::Load, Self::Week];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::List => "List",
-            Self::Log => "Decisions",
             Self::Load => "Load",
             Self::Week => "Week",
         }
@@ -230,10 +228,10 @@ impl Meetings {
         }
         if text(r, "status") != "done" {
             let row = r.clone();
-            let snooze = move |p: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
-                p.run(actions::snooze(&row, now_ms()), cx);
+            let later = move |p: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
+                p.run(Shift::Tomorrow.deed(std::slice::from_ref(&row), now_ms()), cx);
             };
-            out.push(self.entry("Snooze", "history", snooze, cx));
+            out.push(self.entry("Move to tomorrow", "calendar", later, cx));
         }
         let row = r.clone();
         out.push(
@@ -250,7 +248,7 @@ impl Meetings {
             .id(SharedString::from(format!("done-{id}")))
             .flex_none()
             .cursor_pointer()
-            .child(kit::check(done, c))
+            .child(kit::done_check(done, c))
             .on_click(cx.listener(move |p, _, _, cx| {
                 cx.stop_propagation();
                 let deed = if done {
@@ -337,21 +335,9 @@ impl Meetings {
         in_column(header(b.label.clone(), &Theme::of(cx).c), px(28.))
     }
 
+    // The title over Load and Week, under the way back to the list.
     pub(super) fn title_el(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let items = Mode::ALL.map(|m| {
-            kit::seg_item(
-                SharedString::from(format!("mode-{}", m.label())),
-                m.label(),
-                self.mode == m,
-                &c,
-            )
-            .on_click(cx.listener(move |p, _, window, cx| {
-                p.set_mode(m, cx);
-                // The arrows go on in the view that was picked.
-                p.focus.focus(window, cx);
-            }))
-        });
-        kit::title_bar("Meetings", None, &c).child(kit::segmented(items, &c))
+        titled(back_bar("Meetings", cx), kit::title_bar(self.mode.label(), None, &c))
     }
 }

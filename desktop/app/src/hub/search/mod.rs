@@ -155,7 +155,7 @@ impl HubSearch {
             self.scope = "all";
         }
         let words = parse_query(&q).words.join(" ");
-        self.heard.update(cx, |h, cx| h.ask(words, cx));
+        self.heard.update(cx, |h, cx| h.ask(words, None, cx));
         // A query that found something is remembered once it has stood for 2 seconds.
         self._remembering = (!q.trim().is_empty()).then(|| {
             cx.spawn(async move |this, cx| {
@@ -180,9 +180,9 @@ impl HubSearch {
 
     fn results(&self, caps: &HashMap<&str, usize>, cx: &App) -> Results {
         let (hub, now) = (self.hub.read(cx), now_ms());
-        let decided = self.decided.get((hub.rev, day_start(now)), || {
-            decisions::groups(hub.rows("meetings"), now)
-        });
+        let decided = self
+            .decided
+            .get((hub.rev, day_start(now)), || decisions::groups(hub.rows("meetings")));
         let data = Data {
             items: hub.rows("items"),
             meetings: hub.rows("meetings"),

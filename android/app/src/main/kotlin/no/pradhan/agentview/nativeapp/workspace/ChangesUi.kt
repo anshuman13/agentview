@@ -40,19 +40,21 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.branchDiff
 import no.pradhan.agentview.nativeapp.app.hub.branches
 import no.pradhan.agentview.nativeapp.app.hub.changesStatus
+import no.pradhan.agentview.nativeapp.app.hub.commit
 import no.pradhan.agentview.nativeapp.app.hub.commitDiff
 import no.pradhan.agentview.nativeapp.app.hub.git
 import no.pradhan.agentview.nativeapp.app.hub.readFile
-import no.pradhan.agentview.nativeapp.app.hub.saveFile
+import no.pradhan.agentview.nativeapp.app.hub.undoChange
+import no.pradhan.agentview.nativeapp.app.hub.undoFiles
 import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.codex.autopilot.GitCommit
-import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.sessions.metaLine
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
+import no.pradhan.agentview.nativeapp.ui.Dialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.GROUP_ROWS
@@ -132,16 +134,18 @@ private class ChangesPlace(
     val file: MutableState<String?>,
     val line: MutableState<Int?>,
     val pager: MutableState<List<String>?>,
-    val kept: MutableState<List<String>>
+    val kept: MutableState<List<String>>,
+    // Why the last commit was refused, while its dialog is open.
+    val marked: MutableState<ConflictMarks?>
 ) {
     fun review(files: List<GitFile>, f: GitFile) {
         val paths = files.map { it.path }.distinct()
         pager.value = listOf(paths.indexOf(f.path).toString()) + paths
     }
 
-    fun show(f: Finding) {
-        line.value = f.line
-        file.value = f.file
+    fun show(path: String, at: Int) {
+        line.value = at
+        file.value = path
     }
 }
 
@@ -150,7 +154,8 @@ private fun rememberPlace(chat: String?) = ChangesPlace(
     rememberSaveable(chat) { mutableStateOf<String?>(null) },
     rememberSaveable(chat) { mutableStateOf<Int?>(null) },
     rememberSaveable(chat) { mutableStateOf<List<String>?>(null) },
-    rememberSaveable(chat) { mutableStateOf(listOf<String>()) }
+    rememberSaveable(chat) { mutableStateOf(listOf<String>()) },
+    remember(chat) { mutableStateOf<ConflictMarks?>(null) }
 )
 
 private class GitOps(
@@ -160,11 +165,14 @@ private class GitOps(
     private val choice: DiffChoice,
     private val place: ChangesPlace,
     private val reload: () -> Unit,
-    val onDiscard: (List<GitFile>) -> Unit
+    val onUndoAll: () -> Unit
 ) {
     val files = status?.files.orEmpty()
     val staged = files.filter { it.staged }
     val changes = files.filter { !it.staged }
+
+    // Git goes back on nothing in a file with a conflict.
+    val canUndo = changes.filter { !it.conflict }
     val alsoCommits = status?.let { alsoCommits(it.outside.staged, it.operation != null) }
     private val hashes = status?.hashes.orEmpty()
     private val viewed = choice.viewed(hashes)
@@ -180,6 +188,15 @@ private class GitOps(
     fun stage(list: List<GitFile>) = run("stage", pathsBody(list))
 
     fun unstage(list: List<GitFile>) = run("unstage", pathsBody(list))
+
+    fun undo(list: List<GitFile>) = hub.undoFiles("discard", list) { reload() }
+
+    fun commit(message: MutableState<String>, force: Boolean = false) = hub.commit(message.value, force, {
+        place.marked.value = it
+    }) {
+        if (it) message.value = ""
+        reload()
+    }
 
     fun run(action: String, body: String, done: () -> Unit = {}) = hub.git(action, body, "Could not $action") {
         if (it) done()
@@ -284,8 +301,8 @@ private fun ChangesPage(
         hub.branchDiff(choice.base, choice.hideWs, choice.scope)
     }
     val since = rememberCommitted(hub, branch, status?.branch, choice)
-    var ask by remember { mutableStateOf<List<GitFile>?>(null) }
-    val ops = GitOps(hub, cwd, status, choice, place, reload) { ask = it }
+    var asksAll by remember { mutableStateOf(false) }
+    val ops = GitOps(hub, cwd, status, choice, place, reload) { asksAll = true }
     val counts = lines.data?.files.orEmpty().associateBy { it.path }
     val groups = rememberSaveable(chat) { mutableStateOf(listOf<String>()) }
 
@@ -306,14 +323,40 @@ private fun ChangesPage(
                     item { NoChanges(ops.files.isEmpty() && since == null) }
                     if (since != null) committedSection(since)
                     item { BranchProblem(branch, reloadBranch) }
-                    item { Column { Findings(hub, "local") { place.show(it) } } }
+                    item { Column { Findings(hub, "local") { place.show(it.file, it.line) } } }
                 }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
             }
         }
     }
-    ask?.let { list -> DiscardDialog(list, { ops.run("discard", pathsBody(list)) }) { ask = null } }
+    if (asksAll) UndoAllDialog(ops) { asksAll = false }
+    place.marked.value?.let { m ->
+        MarkedDialog(m, { place.show(m.file, m.line) }, { ops.commit(message, force = true) }) {
+            place.marked.value = null
+        }
+    }
 }
+
+// The commit was refused for a mark of a conflict: go to it, or commit a text that only looks like one.
+@Composable
+private fun MarkedDialog(m: ConflictMarks, onOpen: () -> Unit, onCommit: () -> Unit, onDismiss: () -> Unit) = Dialog(
+    "Not committed",
+    onDismiss,
+    detail = "${m.text}. Commit anyway only when the text just looks like such marks, as in a manual.",
+    actions = {
+        if (!m.opens) Button("Cancel", onDismiss)
+        Button("Commit anyway", {
+            onDismiss()
+            onCommit()
+        })
+        if (m.opens) {
+            Button("Go to line ${m.line}", {
+                onDismiss()
+                onOpen()
+            }, variant = ButtonVariant.Filled)
+        }
+    }
+)
 
 // The lines each changed file gained and lost; not asked for while nothing is changed.
 private suspend fun Hub.uncommittedOf(files: List<GitFile>) =
@@ -332,13 +375,10 @@ private fun BranchProblem(load: Loaded<BranchDiff>, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun DiscardDialog(list: List<GitFile>, onConfirm: () -> Unit, onDismiss: () -> Unit) = ConfirmDialog(
-    discardTitle(list),
-    discardDetail(list),
-    if (list.any { it.status == "?" }) "Discard and Delete" else "Discard",
-    onConfirm,
-    onDismiss = onDismiss
-)
+private fun UndoAllDialog(ops: GitOps, onDismiss: () -> Unit) {
+    val (title, detail) = undoAllAsk(ops.canUndo.size, ops.canUndo.any { it.status == "?" })
+    ConfirmDialog(title, detail, "Undo all", { ops.undo(ops.canUndo) }, danger = false, onDismiss = onDismiss)
+}
 
 private fun LazyListScope.workingFiles(
     place: String,
@@ -376,9 +416,9 @@ private fun ChangesMenu(ops: GitOps, close: () -> Unit, refresh: () -> Unit) {
     if (ops.files.isNotEmpty()) item("Review the changes", "sparkle", false) { ops.hub.askChat(REVIEW_LOCAL) }
     item("Refresh", "refresh", false, refresh)
     if (ops.staged.isNotEmpty()) item("Unstage all changes", "remove", false) { ops.unstage(ops.staged) }
-    if (ops.changes.isNotEmpty()) {
+    if (ops.canUndo.isNotEmpty()) {
         MenuSeparator()
-        item("Discard all changes", "discard", true) { ops.onDiscard(ops.changes) }
+        item("Undo all changes", "discard", false, ops.onUndoAll)
     }
 }
 
@@ -400,7 +440,7 @@ private fun CommitBox(message: MutableState<String>, ops: GitOps) {
         )
         Button(
             "Commit",
-            { ops.run("commit", commitBody(message.value)) { message.value = "" } },
+            { ops.commit(message) },
             variant = if (written) ButtonVariant.Filled else ButtonVariant.Outlined,
             enabled = ops.staged.isNotEmpty() && written
         )
@@ -470,12 +510,12 @@ private fun ChangeMenu(f: GitFile, ops: GitOps, swipes: List<RowSwipe>, close: (
         ops.hub.draftPrompt(mentionOf(f.path, ops.cwd) + " ")
     })
     CopyPathItems(f.path, ops.cwd, name = false, close)
-    if (!f.staged) {
+    if (!f.staged && !f.conflict) {
         MenuSeparator()
-        MenuItem("Discard changes", "discard", {
+        MenuItem("Undo changes", "discard", {
             close()
-            ops.onDiscard(listOf(f))
-        }, danger = true)
+            ops.undo(listOf(f))
+        })
     }
 }
 
@@ -656,7 +696,7 @@ private fun ColumnScope.CommittedMenu(s: Committed, close: () -> Unit) {
 // A line of a file that was held, and what puts its block back, or null where nothing can.
 private class LineComment(val path: String, val row: DiffRow, val revert: (() -> Unit)?)
 
-// The changed files, one per page to swipe between, each a line diff with Keep and Discard below.
+// The changed files, one per page to swipe between, each a line diff with Keep and Undo below.
 @Composable
 fun ChangesPager(
     hub: Hub,
@@ -669,7 +709,6 @@ fun ChangesPager(
 ) {
     BackHandler(onBack = onBack)
     val pager = rememberPagerState(initialPage = start.coerceIn(0, maxOf(0, paths.size - 1))) { paths.size }
-    var ask by remember { mutableStateOf<String?>(null) }
     var comment by remember { mutableStateOf<LineComment?>(null) }
     if (paths.isEmpty()) {
         LaunchedEffect(Unit) { onBack() }
@@ -687,16 +726,7 @@ fun ChangesPager(
         PagerButtons(path in reviewed, !hub.readOnly, {
             onKeep(path)
             if (at < paths.lastIndex) scope.launch { pager.animateScrollToPage(at + 1) }
-        }) { ask = path }
-    }
-    ask?.let { p ->
-        ConfirmDialog(
-            revertTitle(p),
-            REVERT_DETAIL,
-            "Discard",
-            { hub.git("revert", pathsBody(listOf(GitFile(p))), "Could not revert") { if (it) onRevert(p) } },
-            onDismiss = { ask = null }
-        )
+        }) { hub.undoFiles("revert", listOf(GitFile(path))) { if (it) onRevert(path) } }
     }
     comment?.let { c ->
         CommentSheet(
@@ -710,12 +740,12 @@ fun ChangesPager(
 }
 
 @Composable
-private fun PagerButtons(kept: Boolean, canDiscard: Boolean, onKeep: () -> Unit, onDiscard: () -> Unit) = ButtonRow(
+private fun PagerButtons(kept: Boolean, canUndo: Boolean, onKeep: () -> Unit, onUndo: () -> Unit) = ButtonRow(
     Modifier.padding(vertical = Tokens.sp4)
 ) {
     Button(if (kept) "Kept" else "Keep", onKeep, Modifier.weight(1f), fill = true)
-    if (canDiscard) {
-        Button("Discard", onDiscard, Modifier.weight(1f), variant = ButtonVariant.Plain, fill = true)
+    if (canUndo) {
+        Button("Undo", onUndo, Modifier.weight(1f), variant = ButtonVariant.Plain, fill = true)
     }
 }
 
@@ -733,15 +763,14 @@ private fun ReviewPage(hub: Hub, path: String, onComment: (LineComment) -> Unit)
             val rows = remember(lines) { diffRows(lines, true) }
             NumberedDiffView(rows, langOf(path), true) { row ->
                 val k = blockOf(lines, row.line)
-                val revert = { hub.saveFile(path, revertBlock(lines, k)) { if (it) reload() } }
+                val revert = { hub.undoChange(path, revertBlock(lines, k), file.mtime) { reload() } }
                 onComment(LineComment(path, row, revert.takeIf { k >= 0 && file.original.isNotEmpty() }))
             }
         }
     }
 }
 
-// A comment on one line. What the line can do besides stands beside the send button, and putting a change back asks
-// first.
+// A comment on one line. What the line can do besides stands beside the send button.
 @Composable
 fun CommentSheet(
     title: String,
@@ -754,7 +783,6 @@ fun CommentSheet(
     onRemove: (() -> Unit)? = null
 ) {
     var text by rememberSaveable { mutableStateOf(initial) }
-    var asking by remember { mutableStateOf(false) }
     Sheet(onDismiss, title, padded = false) {
         Column(
             Modifier.padding(horizontal = Tokens.listPad),
@@ -770,23 +798,16 @@ fun CommentSheet(
                     onDismiss()
                 }, Modifier.weight(1f), fill = true)
             }
-            if (onRevert != null) Button("Revert", { asking = true }, Modifier.weight(1f), fill = true)
+            if (onRevert != null) {
+                Button("Undo", {
+                    onRevert()
+                    onDismiss()
+                }, Modifier.weight(1f), fill = true)
+            }
             Button(sendLabel, {
                 onSend(text)
                 onDismiss()
             }, Modifier.weight(1f), variant = ButtonVariant.Filled, enabled = text.isNotBlank(), fill = true)
         }
-    }
-    if (asking && onRevert != null) {
-        ConfirmDialog(
-            "Revert this change?",
-            "These lines go back to the last commit. This cannot be undone.",
-            "Revert",
-            {
-                onRevert()
-                onDismiss()
-            },
-            onDismiss = { asking = false }
-        )
     }
 }

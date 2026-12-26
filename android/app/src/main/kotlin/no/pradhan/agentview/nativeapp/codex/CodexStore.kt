@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.codex.overview.FullAccounts
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.SyncScan
 import no.pradhan.agentview.nativeapp.net.ApiError
@@ -56,10 +58,18 @@ data class CodexState(
     val paused: List<SyncPaused> = emptyList(),
     val reconnecting: Boolean = false,
     val lastSync: Long = 0,
+    val full: FullAccounts? = null,
 ) {
     // The last sync got through.
     val reached get() = error == null && !reconnecting
 }
+
+// Made on this phone, and the hub does not have it.
+internal fun onlyHere(row: Row) = row.dirty && row.version == 0L
+
+// An open task waits like that while Mordin is out of reach. The line under it says so, so the page does not.
+internal fun newTaskWaits(st: CodexState) =
+    st.loaded && !st.reached && st.items.any { onlyHere(it) && !it.deleted && it.status == "open" }
 
 // Nothing to show: the first sync failed, and nothing was added here since.
 fun neverSynced(st: CodexState) = st.error != null && st.lastSync == 0L && st.items.isEmpty()
@@ -104,6 +114,7 @@ private fun parkedNotice(count: Int) =
 private const val RETRY_FIRST_MS = 2_000L
 private const val RETRY_SECOND_MS = 5_000L
 private const val RETRY_THIRD_MS = 15_000L
+private const val ANSWER_MS = 10_000L
 private val RETRY_AFTER_MS = listOf(RETRY_FIRST_MS, RETRY_SECOND_MS, RETRY_THIRD_MS)
 
 const val CANT_REACH = "Can't reach Mordin"
@@ -131,11 +142,11 @@ private fun syncErrorText(error: Throwable) =
 
 // The hub's items, meetings and chats: pulled over
 // /api/assistant/changes, edited here with per-column times and pushed over /api/assistant/sync.
-private const val DONE_KEEP_MS = 60 * 86_400_000L
-private val DONE_STATES = setOf("done", "raised")
+private const val RAISED_KEEP_MS = 60 * 86_400_000L
 
-// The synced columns, so a cache written with other columns is pulled again in full.
-private val COLUMNS = SYNCED_FIELDS.entries.joinToString(";") { (t, f) -> "$t:${f.joinToString(",")}" }
+// The synced columns, so a cache written with other columns is pulled again in full. The first word does the same for a
+// cache that was written while tasks finished over 60 days ago were dropped.
+private val COLUMNS = "finished;" + SYNCED_FIELDS.entries.joinToString(";") { (t, f) -> "$t:${f.joinToString(",")}" }
 
 class CodexStore(
     private val scope: CoroutineScope,
@@ -146,6 +157,8 @@ class CodexStore(
     private val now: () -> Long = System::currentTimeMillis,
     private val parsing: CoroutineContext = Dispatchers.Default,
     private val cache: File? = null,
+    // An edit that could not be written to the phone; what it gets tries again.
+    private val unsaved: (() -> Unit) -> Unit = {},
 ) {
     val state = MutableStateFlow(CodexState())
     private val tables = SYNCED_FIELDS.keys.associateWith { LinkedHashMap<String, Row>() }
@@ -159,6 +172,7 @@ class CodexStore(
     private var hub: String? = null
     private var scans = emptyList<SyncScan>()
     private var paused = emptyList<SyncPaused>()
+    private var full: FullAccounts? = null
     private var timer: Job? = null
     private val rejects = HashMap<String, Int>()
 
@@ -224,8 +238,9 @@ class CodexStore(
     // An edit still to send is stored as unsent, so it is sent after a restart. A parked row is tried again then.
     private suspend fun save() = disk.withLock { write() }
 
-    private suspend fun write() {
-        val file = cache ?: return
+    // Whether all of it is written.
+    private suspend fun write(): Boolean {
+        val file = cache ?: return true
         val rows = tables.mapValues { it.value.values.toList() }
         // Rows are immutable, so a table whose rows are the same objects as last time is unchanged.
         val changed = rows.filter { (t, l) ->
@@ -249,13 +264,14 @@ class CodexStore(
             runCatching {
                 fun put(to: File, body: String) = File(to.path + ".tmp").let {
                     it.writeText(body)
-                    it.renameTo(to)
+                    if (!it.renameTo(to)) throw IOException("Not renamed")
                 }
                 for ((t, body) in bodies) put(tableFile(file, t), body)
                 put(file, head)
             }
         }
         if (written.isSuccess) saved.putAll(changed)
+        return written.isSuccess
     }
 
     private fun publish(
@@ -282,6 +298,7 @@ class CodexStore(
             paused,
             reconnecting,
             lastSync,
+            full,
         )
     }
 
@@ -294,11 +311,11 @@ class CodexStore(
         prune()
     }
 
-    // Synced tombstones and items done over 60 days ago are not kept (web RemoteStore.prune).
+    // Synced tombstones and items raised over 60 days ago are not kept.
     private fun prune() {
-        val cutoff = now() - DONE_KEEP_MS
+        val cutoff = now() - RAISED_KEEP_MS
         for ((table, map) in tables) map.values.removeAll { r ->
-            val old = table == "items" && r.str("status") in DONE_STATES && r.updatedAt <= cutoff
+            val old = table == "items" && r.str("status") == "raised" && r.updatedAt <= cutoff
             !r.dirty && ((r.deleted && r.version > 0) || old)
         }
     }
@@ -310,7 +327,9 @@ class CodexStore(
         val refused: List<JsonObject>,
         val scans: List<SyncScan>?,
         val paused: List<SyncPaused>?,
-        val hub: String?
+        val hub: String?,
+        // Null while an account has room.
+        val full: FullAccounts?
     )
 
     private suspend fun parse(body: String): Page = withContext(parsing) {
@@ -338,7 +357,10 @@ class CodexStore(
                     )
                 }.getOrNull()
             },
-            (reply["hub"] as? JsonPrimitive)?.contentOrNull
+            (reply["hub"] as? JsonPrimitive)?.contentOrNull,
+            (reply["full"] as? JsonObject)?.let {
+                runCatching { protocolJson.decodeFromJsonElement(FullAccounts.serializer(), it) }.getOrNull()
+            }
         )
     }
 
@@ -349,6 +371,11 @@ class CodexStore(
     // One sync owns the retry loop; a sync that starts meanwhile asks it to go round once more and returns.
     private var syncing = false
     private var again = false
+
+    private data class Tried(val count: Int = 0, val answered: Boolean = false)
+
+    // How many times the hub was asked, and whether it answered the last time.
+    private val tried = MutableStateFlow(Tried())
 
     suspend fun sync() {
         if (syncing) {
@@ -362,6 +389,7 @@ class CodexStore(
             while (true) {
                 again = false
                 val error = attempt()
+                tried.value = Tried(tried.value.count + 1, error == null)
                 if (error == null) {
                     if (again) {
                         failures = 0
@@ -384,6 +412,16 @@ class CodexStore(
         }
     }
 
+    // Whether the hub answers now, for a save that must not wait. What `reached` says can be half a minute old, so a
+    // sync asks. While the hub is known to be away it waits a little for it to come back.
+    suspend fun answers(): Boolean {
+        val waits = !state.value.reached
+        val before = tried.value.count
+        scope.launch { sync() }
+        val got = withTimeoutOrNull(ANSWER_MS) { tried.first { it.count > before && (it.answered || !waits) } }
+        return got?.answered == true
+    }
+
     private suspend fun attempt(): Exception? = lock.withLock {
         try {
             var queue = tables.values.flatMap { t -> t.values.filter { it.dirty && !parked(it) } }
@@ -394,9 +432,13 @@ class CodexStore(
                 val batch = queue.take(PUSH_BATCH)
                 queue = queue.drop(batch.size)
                 val body = if (batch.isEmpty() && queue.isEmpty()) pull(since, since == 0L) else push(pushBody(batch))
-                val (version, changes, hasMore, refused, health, held, from) = parse(body)
-                if (health != null) scans = health
-                if (held != null) paused = held
+                val page = parse(body)
+                val (version, changes, hasMore) = page
+                val refused = page.refused
+                val from = page.hub
+                full = page.full
+                page.scans?.let { scans = it }
+                page.paused?.let { paused = it }
                 for (r in refused) {
                     val sent = batch.find {
                         it.table == r["table"]?.jsonPrimitive?.contentOrNull &&
@@ -462,13 +504,18 @@ class CodexStore(
             "since" to JsonPrimitive(since),
             "changes" to JsonArray(batch.map(::rowToChange)),
             "full" to JsonPrimitive(since == 0L),
+            "app" to JsonPrimitive("phone"),
         )
     ).toString()
+
+    private fun keep() {
+        scope.launch { if (!save()) unsaved(::keep) }
+    }
 
     // Saved before it is sent, so an edit made offline is still there when the app is killed.
     private fun afterEdit() {
         publish()
-        scope.launch { save() }
+        keep()
         timer?.cancel()
         timer = scope.launch {
             delay(SYNC_DELAY_MS)

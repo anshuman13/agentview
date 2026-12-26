@@ -84,7 +84,8 @@ class PushPayloadTest {
             assertTrue(type, isGone(link.row!!, CodexState(loaded = true)))
         }
         assertEquals("work:x", taskOf(opens(PushTarget("task", "x", "work"))))
-        val views = mapOf("tasks" to "tasks", "sessions" to "sessions", "mordin" to "assistant", "new" to "assistant")
+        val thread = listOf("mordin", "brief", "new").associateWith { "assistant" }
+        val views = mapOf("tasks" to "tasks", "sessions" to "sessions") + thread
         for ((id, to) in views) assertEquals(id, to, route(opens(PushTarget("view", id))))
         assertEquals("assistant", route(opens(null)))
     }

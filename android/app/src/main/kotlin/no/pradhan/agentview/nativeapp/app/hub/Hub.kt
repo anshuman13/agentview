@@ -31,7 +31,6 @@ import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.History
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
-import no.pradhan.agentview.nativeapp.app.SharedItem
 import no.pradhan.agentview.nativeapp.app.ShellState
 import no.pradhan.agentview.nativeapp.app.WaitingSnapshot
 import no.pradhan.agentview.nativeapp.app.alarmFailure
@@ -41,7 +40,11 @@ import no.pradhan.agentview.nativeapp.app.answeredChats
 import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.historyOf
+import no.pradhan.agentview.nativeapp.app.keptOf
 import no.pradhan.agentview.nativeapp.app.push.pushOf
+import no.pradhan.agentview.nativeapp.app.share.SharedItem
+import no.pradhan.agentview.nativeapp.app.share.clearLeft
+import no.pradhan.agentview.nativeapp.app.share.outboxOf
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.app.update.UpdateInstaller
 import no.pradhan.agentview.nativeapp.app.update.UpdateState
@@ -70,8 +73,11 @@ import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.board.BoardPlace
 import no.pradhan.agentview.nativeapp.codex.board.SketchChanges
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
+import no.pradhan.agentview.nativeapp.codex.overview.AskSend
+import no.pradhan.agentview.nativeapp.codex.plan.DayPlan
 import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
 import no.pradhan.agentview.nativeapp.codex.setup.SetupState
+import no.pradhan.agentview.nativeapp.codex.tasks.KeptWords
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.BinnedSession
@@ -81,7 +87,6 @@ import no.pradhan.agentview.nativeapp.net.EventStream
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.NOT_CONNECTED
-import no.pradhan.agentview.nativeapp.net.Outbox
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.net.ProviderOption
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_OPEN
@@ -126,7 +131,9 @@ private const val LIVE_WAIT_MS = 10_000L
 private const val SWITCH_WAIT_MS = 15_000L
 private const val STALE_STREAM_MS = 25_000L
 
-class Undoable(val text: String, val ms: Long, val undo: (() -> Unit)?) {
+private const val NOT_ON_PHONE = "The change could not be saved on this phone."
+
+class Undoable(val text: String, val ms: Long, val undo: (() -> Unit)?, val action: String = "Undo") {
     constructor(text: String, undo: (() -> Unit)?) : this(text, SNACK_MS, undo)
 }
 
@@ -152,13 +159,15 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val savedPrompts = SavedPrompts(PrefsKeyValue(prefs))
 
-    val outbox = Outbox(PrefsKeyValue(prefs))
-
     val portfolio = no.pradhan.agentview.nativeapp.finance.PortfolioPref()
     val companiesView = no.pradhan.agentview.nativeapp.finance.CompaniesPref(PrefsKeyValue(prefs))
     val priceScale = no.pradhan.agentview.nativeapp.finance.ScalePref(PrefsKeyValue(prefs))
 
     val board = BoardPlace(PrefsKeyValue(prefs))
+
+    val dayPlan = DayPlan(PrefsKeyValue(prefs))
+
+    val newWords = KeptWords(PrefsKeyValue(prefs))
 
     val sketchChanges = SketchChanges(drafts)
 
@@ -225,6 +234,12 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val origin = MutableStateFlow(prefs.getString("origin", null) ?: DEFAULT_ORIGIN)
 
+    val outbox = outboxOf(app)
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) { attempt { clearLeft(app, outbox.items.value.flatMap { it.files }) } }
+    }
+
     internal val _connected = MutableStateFlow(false)
 
     val connected: StateFlow<Boolean> = _connected
@@ -249,6 +264,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val link = MutableStateFlow<DeepLink?>(null)
     internal var following: Job? = null
+    internal var lookingUp: Job? = null
     val sketchSlug = MutableStateFlow<String?>(null)
 
     // finance?symbol= and finance?view=markets: the Finance page opens that stock page or that tab.
@@ -291,6 +307,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     fun setCodexDraft(text: String) { saved["codexDraft"] = text }
 
     val codexUploads = MutableStateFlow(0)
+    val askSend = MutableStateFlow(AskSend())
 
     val api = Api({ origin.value }, client)
 
@@ -301,7 +318,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             api::assistantSync,
             { !readOnly },
             { notify(it) },
-            cache = File(app.filesDir, "codex-rows.json")
+            cache = File(app.filesDir, "codex-rows.json"),
+            unsaved = { retry -> undoable.tryEmit(Undoable(NOT_ON_PHONE, SNACK_MS, retry, "Retry")) }
         )
 
     init { viewModelScope.launch { codex.restore() } }
@@ -316,6 +334,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val shared = MutableStateFlow<SharedItem?>(null)
 
     val undoable = MutableSharedFlow<Undoable>(extraBufferCapacity = 1)
+    val undoAsk = MutableStateFlow<UndoAsk?>(null)
 
     val showTurn = MutableStateFlow<String?>(null)
 
@@ -351,7 +370,11 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         set(v) {
             foregroundNow.value = v
             AppState.foreground = v
+            // Android can stop the app before the seconds of an Undo are over.
+            if (!v) answers.sendAll()
         }
+
+    val answers = HeldAnswers(viewModelScope) { if (!replies.last.wrong(it)) notify(it) }
 
     // In the background the stream still carries the open chat's tokens; the transcript is rebuilt only while the app
     // shows.
@@ -448,8 +471,12 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                         viewModelScope.launch { refreshSettings() }
                         viewModelScope.launch { refreshWorkspace(force = true) }
                         refreshMcpGroups()
+                        viewModelScope.launch { learnMac() }
                     },
-                    flush = ::flushOutbox,
+                    flush = {
+                        flushOutbox()
+                        if (!readOnly) viewModelScope.launch(Dispatchers.IO) { keptOf(app).sendAll() }
+                    },
                     server = origin.value,
                 )
             }
@@ -471,7 +498,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     override fun onCleared() {
         runCatching { app.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(netWatch) }
         notifier.waiting(WaitingSnapshot())
-        notifier.running(emptyList())
+        notifier.running(emptyList(), origin.value)
         super.onCleared()
     }
 
@@ -563,7 +590,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             val closed = open.any { c -> c.sessionId != null && m.chats.none { it.id == c.id } }
             if (closed || (unlistedBuild(m.chats, workspace.value.saved) && retryDue)) refreshWorkspace(force = true)
             val flushDue = System.currentTimeMillis() - flushFailedAt > FLUSH_RETRY_MS
-            if (outbox.items.value.isNotEmpty() && flushDue) flushOutbox()
+            if (outbox.waits(origin.value) && flushDue) flushOutbox()
         }
     }
 
@@ -620,12 +647,15 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     internal fun flushOutbox() {
         if (readOnly || flushing?.isActive == true) return
         flushing = viewModelScope.launch {
-            liveLoaded.first { it }
-            val errs = outbox.flush(::sendQueued)
-            if (errs.isNotEmpty()) {
-                notify(errs.joinToString("\n"))
-                flushFailedAt = System.currentTimeMillis()
-            }
+            do {
+                liveLoaded.first { it }
+                val mac = origin.value
+                val errs = outbox.flush(origin::value, ::sendQueued)
+                if (errs.isNotEmpty()) notify(errs.joinToString("\n"))
+                // Another Mac was picked meanwhile, and its messages wait too.
+                val moved = mac != origin.value
+                flushFailedAt = if (errs.isEmpty() || moved) 0L else System.currentTimeMillis()
+            } while (moved)
         }
     }
 

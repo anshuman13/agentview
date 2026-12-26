@@ -404,6 +404,15 @@ for (const [mine, other] of [
     });
   });
 
+it('finds a task that was finished long ago', () => {
+  const at = new Date(2024, 2, 5, 9).getTime();
+  put('items', 'old', 'work', { title: 'Order the winter jackets', status: 'done' }, at);
+  put('items', 'new', 'work', { title: 'Order brake pads', status: 'done' }, at + 900 * DAY);
+  const line = 'task old: Order the winter jackets (done, done 2024-03-05 09:00)';
+  expect(search(db, 'work', 'winter jackets')).toBe(line);
+  expect(list(db, 'work', 'done_tasks', { from: '2024-03-01', to: '2024-03-31' })).toBe(line);
+});
+
 it('lists tasks and meetings by day and reads a long transcript on', () => {
   const at = new Date(2026, 10, 2, 9).getTime();
   put('items', 'a', 'work', { title: 'Call Ada', status: 'open', at });

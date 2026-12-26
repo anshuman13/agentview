@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +48,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.chat.composer.Attach
 import no.pradhan.agentview.nativeapp.chat.composer.rememberAttach
+import no.pradhan.agentview.nativeapp.codex.ChangedElsewhere
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -522,36 +525,45 @@ private fun ReceiptList(
 
 private val NOW = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
 
+// Outlives the page, since leaving it saves too.
+private fun Hub.saveNote(trip: String, note: TripNote, saved: () -> Unit) {
+    if (!note.waits) return
+    viewModelScope.launch {
+        var mine = true
+        val sent = travelWrite("Could not save the notes") {
+            mine = note.save { text, was -> travel.saveNotes(trip, text, was) }
+        }
+        if (!sent) return@launch
+        notify(if (mine) "Notes saved" else "The note was changed on the Mac too. Notes shows both.")
+        saved()
+    }
+}
+
 @Composable
 private fun Notes(hub: Hub, trip: Trip, reload: () -> Unit) {
-    var text by rememberSaveable(trip.id, trip.notes) { mutableStateOf(trip.notes) }
-    val scope = rememberCoroutineScope()
-    val write =
-        suspend {
-            if (hub.travelWrite("Could not save the notes") {
-                    travel.saveTrip(trip, notes = text)
-                }
-            ) {
-                hub.notify("Notes saved")
-                reload()
-            }
-        }
-    // Leaving the page saves unsaved notes, as the web saves on blur.
-    val latest by rememberUpdatedState(text to trip.notes)
-    DisposableEffect(trip.id) {
-        onDispose { if (latest.first != latest.second && !hub.readOnly) hub.viewModelScope.launch { write() } }
-    }
+    val again by rememberUpdatedState(reload)
+    val save = { note: TripNote -> hub.saveNote(trip.id, note) { again() } }
+    val note = rememberSaveable(
+        trip.id,
+        saver = listSaver<TripNote, String>(
+            { listOf(it.typed, it.base) },
+            { (typed, base) -> TripNote(hub.unsaved, trip.id, trip.notes, typed to base, save) }
+        )
+    ) { TripNote(hub.unsaved, trip.id, trip.notes, onChoice = save) }
+    LaunchedEffect(trip.notes) { note.follow(trip.notes) }
+    DisposableEffect(note) { onDispose { if (!hub.readOnly) save(note) } }
     Column {
         TextField(
-            text,
-            { text = it },
+            note.typed,
+            note::type,
             Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             placeholder = "Booking codes, addresses",
             minLines = 8
         )
-        if (text != trip.notes) {
+        ChangedElsewhere(note, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
+        if (note.waits) {
             Row(Modifier.padding(horizontal = Tokens.listPad)) {
-                Button("Save", { scope.launch { write() } }, variant = ButtonVariant.Filled)
+                Button("Save", { save(note) }, variant = ButtonVariant.Filled)
             }
         }
     }

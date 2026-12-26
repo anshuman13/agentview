@@ -1,0 +1,6 @@
+[
+  { "name": "the day of the version", "to": "2026-01-06T09:48:00", "runs": "2026-01-08T10:12:00", "now": "2026-01-08T12:00:00", "skipped": [], "button": "Put back 6 Jan", "note": "" },
+  { "name": "two versions of one day are told apart by the time", "to": "2026-01-08T09:48:00", "runs": "2026-01-08T10:12:00", "now": "2026-01-08T12:00:00", "skipped": [], "button": "Put back 8 Jan 09:48", "note": "" },
+  { "name": "last year has its year", "to": "2025-12-18T09:00:00", "runs": "2026-01-06T10:12:00", "now": "2026-01-08T12:00:00", "skipped": ["2026-01-04T11:00:00"], "button": "Put back 18 Dec 2025", "note": "The version of 4 Jan was taken back once, so it is left out." },
+  { "name": "more than one was taken back", "to": "2026-01-02T09:00:00", "runs": "2026-01-06T10:12:00", "now": "2026-01-08T12:00:00", "skipped": ["2026-01-04T11:00:00", "2026-01-05T11:00:00"], "button": "Put back 2 Jan", "note": "2 versions were taken back once, so they are left out." }
+]

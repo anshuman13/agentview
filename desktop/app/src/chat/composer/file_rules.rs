@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 // What the server takes (`server/src/http/body.ts`).
-pub const MAX_FILE: u64 = 50_000_000;
+pub const MAX_FILE: u64 = 100_000_000;
 const ROWS: usize = 3;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

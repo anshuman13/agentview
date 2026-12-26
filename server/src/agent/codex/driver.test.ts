@@ -17,6 +17,7 @@ function setup(running: boolean, steer: () => Promise<unknown>) {
     turnStarted: (why: string) => void started.push(why),
     turnResult: (r: unknown) => void results.push(r),
     system: () => undefined,
+    setSession: () => undefined,
   };
   const d: any = new CodexDriver(host);
   d.ready = Promise.resolve();

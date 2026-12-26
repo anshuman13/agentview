@@ -1,4 +1,4 @@
-// After this many weekday rolls an open task goes back to review.
+// After this many weekday rolls an open task stays, and both apps ask about it.
 export const STALE_ROLLS = 3;
 
 // No reminders from 17:00 to 08:00.

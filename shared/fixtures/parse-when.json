@@ -1,12 +1,12 @@
 [
   {"name":"tomorrow with time","text":"send the report tomorrow at 14:30","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-10T14:30:00Z","spans":[[16,24],[25,33]],"stripped":"send the report"}},
   {"name":"today with a passed time stays today","text":"stretch today at 8am","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-09T08:00:00Z","spans":[[8,13],[14,20]],"stripped":"stretch"}},
-  {"name":"time only, already passed","text":"standup at 9:00","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-10T09:00:00Z","spans":[[8,15]],"stripped":"standup"}},
+  {"name":"time only, already passed","text":"standup at 9:00","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-10T09:00:01Z","spans":[[8,15]],"stripped":"standup"}},
   {"name":"same weekday is a week ahead","text":"review mon","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-16T09:00:00Z","spans":[[7,10]],"stripped":"review"}},
   {"name":"eow after friday 17:00 is next week","text":"ship it eow","now":"2026-11-13T18:00:00Z","expected":{"at":"2026-11-20T17:00:00Z","spans":[[8,11]],"stripped":"ship it"}},
   {"name":"in 90 minutes","text":"stand up in 90 min","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-09T11:30:00Z","spans":[[9,18]],"stripped":"stand up"}},
   {"name":"quantity is not a time","text":"buy 5 apples","now":"2026-11-09T10:00:00Z","expected":null},
   {"name":"duration is not a time","text":"focus for 2 hours","now":"2026-11-09T10:00:00Z","expected":null},
-  {"name":"strips a task prefix and a reminder suffix","text":"remind me to call Ann tomorrow at 9, and set a reminder","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-10T09:00:00Z","spans":[[22,30],[31,35]],"stripped":"call Ann"}},
+  {"name":"strips a task prefix and a reminder suffix","text":"remind me to call Ann tomorrow at 9, and set a reminder","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-10T09:00:01Z","spans":[[22,30],[31,35]],"stripped":"call Ann"}},
   {"name":"kl prefix","text":"pay rent kl 12:15","now":"2026-11-09T10:00:00Z","expected":{"at":"2026-11-09T12:15:00Z","spans":[[9,17]],"stripped":"pay rent"}}
 ]

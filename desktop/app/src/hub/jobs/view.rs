@@ -15,7 +15,7 @@ use super::rules::{
 use super::{Back, CONTEXT, EditPrompt, Jobs, New, PAGE, Part, Remove, RunNow, Switch, time_of};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{line, muted};
-use crate::hub::rows::key;
+use crate::hub::rows::{key, written};
 use crate::hub::tasks::parts::task_title;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
@@ -223,12 +223,21 @@ impl Jobs {
     fn line(&self, part: Part, j: &Row, cx: &mut Context<Self>) -> Option<Div> {
         let c = Theme::of(cx).c;
         let schedule = text(j, "schedule");
-        let pick = cx.listener(move |p, mine, window, cx| p.settle(part, *mine, window, cx));
+        let pick = cx.listener(move |p, pick, window, cx| p.settle(part, *pick, window, cx));
+        let from = |field| written(j, field, now_ms());
         match part {
-            Part::Name => self.name.line("job-name-line", text(j, "name"), pick, &c, cx),
-            Part::Prompt => self.prompt.line("job-prompt-line", text(j, "prompt"), pick, &c, cx),
-            Part::Time => self.time.line("job-time-line", &time_of(schedule), pick, &c, cx),
-            Part::Custom => self.custom.line("job-custom-line", schedule, pick, &c, cx),
+            Part::Name => self
+                .name
+                .line("job-name-line", text(j, "name"), &from("name"), pick, &c, cx),
+            Part::Prompt => self
+                .prompt
+                .line("job-prompt-line", text(j, "prompt"), &from("prompt"), pick, &c, cx),
+            Part::Time => self
+                .time
+                .line("job-time-line", &time_of(schedule), &from("schedule"), pick, &c, cx),
+            Part::Custom => self
+                .custom
+                .line("job-custom-line", schedule, &from("schedule"), pick, &c, cx),
         }
     }
 

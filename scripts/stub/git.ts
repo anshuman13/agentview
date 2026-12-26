@@ -15,6 +15,7 @@
 // Each starts with the first changed files again. `slow-stage` lets the next stage take one step of /stub/pace, and
 // `failing-stage` refuses it after that. A message, a fetch, a pull and a push take one step of /stub/pace.
 // On /stub/fail the body `hook` stands for 30 lines of a failing hook.
+import { plural } from '../../shared/util';
 import { commitFiles, discardFiles, projectChanges, refillProject, setText, textOf } from './project';
 import { paceMs } from './prompt';
 
@@ -429,6 +430,7 @@ export const gitGet: Record<string, (u: URL) => unknown> = {
 };
 
 interface Sent {
+  id?: string;
   paths?: string[];
   message?: string;
   amend?: boolean;
@@ -452,8 +454,39 @@ function stage(paths: string[], staged: boolean) {
 function discard(paths: string[]) {
   const torn = repo.changed.find((f) => f.conflict && paths.includes(f.path));
   if (torn) throw new Error(`error: path '${torn.path}' is unmerged`);
-  repo.changed = allChanged().filter((f) => f.staged || !paths.includes(f.path));
-  discardFiles(paths);
+  return keepCopy(paths, () => {
+    repo.changed = allChanged().filter((f) => f.staged || !paths.includes(f.path));
+    discardFiles(paths);
+  });
+}
+
+// The copies kept before an undo: the texts of its files and their rows, and the texts right after it.
+interface Copy {
+  files: string[];
+  texts: (string | undefined)[];
+  rows: Change[];
+  after: (string | undefined)[];
+}
+const copies = new Map<string, Copy>();
+
+function keepCopy(files: string[], undo: () => void) {
+  const texts = files.map(textOf);
+  const rows = allChanged().filter((f) => files.includes(f.path));
+  undo();
+  const id = `copy-${copies.size + 1}`;
+  copies.set(id, { files, texts, rows, after: files.map(textOf) });
+  return { undone: { id, files } };
+}
+
+function bringBack({ id = '', force }: Sent) {
+  const copy = copies.get(id);
+  if (!copy) throw new Error('That copy is gone. Mekk keeps copies for 7 days');
+  const changed = copy.files.filter((p, i) => ![copy.after[i], copy.texts[i]].includes(textOf(p)));
+  if (changed.length && !force) return { changed };
+  return keepCopy(copy.files, () => {
+    for (const [i, p] of copy.files.entries()) setText(p, copy.texts[i]);
+    repo.changed = [...repo.changed.filter((f) => !copy.files.includes(f.path)), ...copy.rows];
+  });
 }
 
 let made = 0;
@@ -465,13 +498,27 @@ function addCommit(c: Pick<Commit, 'parents' | 'subject' | 'message' | 'files'>)
   repo.head = hash;
 }
 
-function makeCommit({ message = '', amend }: Sent) {
+// The server's sentence, server/src/workspace/history/marks.ts.
+function refuseMarks(force?: boolean) {
+  if (force) return;
+  const at = (path: string) =>
+    (textOf(path) ?? '').split('\n').findIndex((l) => l.startsWith('<<<<<<< ') || l.startsWith('>>>>>>> ')) + 1;
+  const marked = allChanged().filter((f) => f.staged && at(f.path));
+  const more = marked.length - 1;
+  if (marked.length)
+    throw new Error(
+      `${marked[0].path} still has the marks of a conflict on line ${at(marked[0].path)}${more ? `, and ${plural(more, 'other file')} too` : ''}`,
+    );
+}
+
+function makeCommit({ message = '', amend, force }: Sent) {
   if (!message.trim()) throw new Error('Commit message is empty');
   const staged = allChanged().filter((f) => f.staged);
   const last = byHash().get(repo.head);
   if (amend && (last?.parents.length ?? 0) > 1) throw new Error('A merge commit cannot be amended');
   if (amend && reach(repo.upstream ?? MAIN).has(repo.head)) throw new Error('This commit is already pushed');
   if (!amend && !staged.length) throw new Error('Command failed: git commit -q -m ...');
+  refuseMarks(force);
   const files = staged.map((f) => ({ path: f.path, status: f.status, add: 6, del: f.status === 'A' ? 0 : 2 }));
   repo.changed = allChanged().filter((f) => !f.staged);
   repo.stagedOutside = undefined;
@@ -584,10 +631,11 @@ function mergeCommit(files: Commit['files'] = []) {
   });
 }
 
-function finishMerge() {
+function finishMerge({ force }: Sent) {
   if (!repo.stopped) throw new Error('fatal: There is no merge in progress (MERGE_HEAD missing).');
   if (repo.stopped.outside || repo.changed.some((f) => f.conflict))
     throw new Error('error: Committing is not possible because you have unmerged files.');
+  refuseMarks(force);
   const staged = allChanged().filter((f) => f.staged);
   repo.changed = allChanged().filter((f) => !f.staged);
   commitFiles(staged.map((f) => f.path));
@@ -682,6 +730,12 @@ const ACTIONS: Record<string, (sent: Sent) => unknown> = {
   },
   unstage: ({ paths = [] }) => stage(paths, false),
   discard: ({ paths = [] }) => discard(paths),
+  revert: ({ paths = [] }) =>
+    keepCopy(paths, () => {
+      repo.changed = allChanged().filter((f) => !paths.includes(f.path));
+      discardFiles(paths);
+    }),
+  'bring-back': bringBack,
   commit: makeCommit,
   'commit-message': (sent) => slow(() => describe(sent)),
   fetch: () => slow(fetchRemote),

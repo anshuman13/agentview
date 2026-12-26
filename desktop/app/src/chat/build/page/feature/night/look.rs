@@ -47,7 +47,7 @@ impl BuildPage {
             .flex_col()
             .gap(tokens::SPACE_24)
             .child(Self::page_top(LOOKING, text.into(), c).children(prompt))
-            .children(self.question_panel(view, false, 0, c, cx))
+            .children(self.question_panel(view, c, cx))
             .child(section("What it looked at", None, c).child(div().flex().flex_col().children(places)))
             .children(did)
             .into_any_element()

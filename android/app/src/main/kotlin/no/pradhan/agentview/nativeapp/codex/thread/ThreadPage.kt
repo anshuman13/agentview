@@ -3,10 +3,8 @@ package no.pradhan.agentview.nativeapp.codex.thread
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -22,15 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import no.pradhan.agentview.nativeapp.codex.CANT_REACH
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.syncedAt
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // So many messages from the oldest one shown, the ones before it are added.
 private const val NEAR_OLDEST = 10
@@ -43,7 +34,6 @@ fun ThreadPage(
     profile: String?,
     now: Long,
     does: ThreadDoes,
-    onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     foot: @Composable (last: Message?) -> Unit = {}
 ) {
@@ -60,7 +50,6 @@ fun ThreadPage(
     }
     ShowNewest(list, messages.lastOrNull())
     Column(modifier.fillMaxSize()) {
-        if (st.error != null) CantReach(st, now, onRetry)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             list,
@@ -87,17 +76,4 @@ private fun ShowNewest(list: LazyListState, newest: Message?) {
         // The foot is the first item from the bottom. A request holds until the new rows are laid out.
         list.requestScrollToItem(0)
     }
-}
-
-@Composable
-private fun CantReach(st: CodexState, now: Long, onRetry: () -> Unit) = Row(
-    Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad).padding(top = Tokens.sp2, bottom = Tokens.sp6),
-    horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
-    verticalAlignment = Alignment.CenterVertically
-) {
-    Column(Modifier.weight(1f)) {
-        Text(if (st.error == CANT_REACH) CANT_REACH else "Not synced with Mordin", style = Type.body, color = av.fg)
-        Text(syncedAt(st.lastSync, now, "updated"), style = Type.meta, color = av.fgMuted)
-    }
-    Button("Try again", onRetry, variant = ButtonVariant.Filled)
 }

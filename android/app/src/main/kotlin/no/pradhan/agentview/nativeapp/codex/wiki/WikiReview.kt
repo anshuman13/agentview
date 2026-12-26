@@ -43,6 +43,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuEntry
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.RowSwipe
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -249,35 +250,38 @@ fun ReviewListPage(
     }
     val shown = lists.shown(filter)
     val chosen = lists.waiting(shown).filter { it.key in picked }
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxWidth()) {
-            if (lists.chips.size > 1) item { ReviewChips(lists.chips, shown) { filter = it } }
-            when (shown) {
-                STALE -> staleClaims(lists.stale, lists.titles, now, actions, readOnly, nav.claim)
-                CHANGED -> changedClaims(lists.changed, lists.titles, now, nav.claim)
-                RECENT -> recentClaims(lists.recent, lists.pages, now, nav.claim)
-                else -> proposalSections(lists.proposed.sections, readOnly, { picked = picked + it }) { f ->
-                    ReviewClaimRow(st, f, ops, readOnly, f.key in picked, {
-                        picked = if (f.key in picked) picked - f.key else picked + f.key
-                    }, nav.claim, nav.chat)
+    // An answer moves the ones after it up under the finger.
+    Rests(remember(lists, shown) { lists.waiting(shown).map { it.key } }) {
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxWidth()) {
+                if (lists.chips.size > 1) item { ReviewChips(lists.chips, shown) { filter = it } }
+                when (shown) {
+                    STALE -> staleClaims(lists.stale, lists.titles, now, actions, readOnly, nav.claim)
+                    CHANGED -> changedClaims(lists.changed, lists.titles, now, nav.claim)
+                    RECENT -> recentClaims(lists.recent, lists.pages, now, nav.claim)
+                    else -> proposalSections(lists.proposed.sections, readOnly, { picked = picked + it }) { f ->
+                        ReviewClaimRow(st, f, ops, readOnly, f.key in picked, {
+                            picked = if (f.key in picked) picked - f.key else picked + f.key
+                        }, nav.claim, nav.chat)
+                    }
                 }
+                // Always clear the page's end, as the other Mordin lists do, and the selection bar while it shows.
+                item { Spacer(Modifier.padding(bottom = Tokens.sp16 + if (chosen.isNotEmpty()) Tokens.fab else 0.dp)) }
             }
-            // Always clear the page's end, as the other Mordin lists do, and the selection bar while it shows.
-            item { Spacer(Modifier.padding(bottom = Tokens.sp16 + if (chosen.isNotEmpty()) Tokens.fab else 0.dp)) }
-        }
-        if (!readOnly && chosen.isNotEmpty()) {
-            val decide = { act: (List<Row>) -> Unit ->
-                act(chosen)
-                picked = emptySet()
+            if (!readOnly && chosen.isNotEmpty()) {
+                val decide = { act: (List<Row>) -> Unit ->
+                    act(chosen)
+                    picked = emptySet()
+                }
+                ReviewSelectionBar(
+                    chosen.size,
+                    { picked = picked + lists.proposed.sections.flatMap { s -> s.claims.map { it.key } } },
+                    { decide(ops::approve) },
+                    { reason -> decide { ops.reject(it, reason) } },
+                    { picked = emptySet() },
+                    Modifier.align(Alignment.BottomCenter),
+                )
             }
-            ReviewSelectionBar(
-                chosen.size,
-                { picked = picked + lists.proposed.sections.flatMap { s -> s.claims.map { it.key } } },
-                { decide(ops::approve) },
-                { reason -> decide { ops.reject(it, reason) } },
-                { picked = emptySet() },
-                Modifier.align(Alignment.BottomCenter),
-            )
         }
     }
 }

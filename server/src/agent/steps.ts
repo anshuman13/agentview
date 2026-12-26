@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { toolWords } from '../../../shared/chat/toolWords.js';
 import { BIG_BRO, type ChatEvent } from '../../../shared/protocol.js';
 
@@ -37,6 +38,26 @@ export const editedPath = (input: unknown) => {
   const file = file_path ?? notebook_path;
   return typeof file === 'string' ? file : undefined;
 };
+
+// A file system may round the time of a write.
+const ROUNDED = 1000;
+
+// When these events have a tool that wrote `file` at `mtime`, or undefined. A write by a command or another program is in
+// none, so nobody is named for it.
+export function wroteAt(events: ChatEvent[], cwd: string, file: string, mtime: number): number | undefined {
+  const ends = new Map<string, { at: number; isError: boolean }>();
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.kind === 'tool_result') ends.set(e.toolUseId, e);
+    if (e.kind !== 'tool_use' || !EDIT_TOOLS.includes(e.name) || e.at > mtime + ROUNDED) continue;
+    const named = editedPath(e.input);
+    const end = ends.get(e.id);
+    if (!named || path.resolve(cwd, named) !== file || end?.isError) continue;
+    // One without an end still runs.
+    return end && end.at + ROUNDED < mtime ? undefined : e.at;
+  }
+  return undefined;
+}
 
 export function clipInput(v: unknown): unknown {
   if (typeof v === 'string') {

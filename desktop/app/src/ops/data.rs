@@ -187,9 +187,9 @@ pub struct PullDetail {
     pub diff: String,
 }
 
-// The folder and prompt of a chat that fixes one failed check.
+// The folder and prompt of a chat for a pull request.
 #[derive(Debug, Clone, Deserialize)]
-pub struct PullFix {
+pub struct PullChat {
     pub cwd: String,
     pub text: String,
 }
@@ -217,11 +217,38 @@ pub struct DeployRecord {
 pub struct DeployEnv {
     pub name: String,
     pub label: String,
+    // Customers use it, so only main goes there.
+    #[serde(default)]
+    pub production: bool,
     #[serde(default)]
     pub default_branch_only: bool,
     pub deployed: Option<DeployRecord>,
     pub latest: Option<DeployRecord>,
     pub rollback_to: Option<DeployRecord>,
+    // When the later versions went out that were taken back, so they are not the one to put back.
+    #[serde(default)]
+    pub skipped: Vec<String>,
+    // How many changes main has that are not out here, and the newest of them; none when GitHub cannot say.
+    pub behind: Option<usize>,
+    #[serde(default)]
+    pub changes: Vec<DeployChange>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct DeployChange {
+    pub title: String,
+    #[serde(default)]
+    pub at: String,
+}
+
+// What a deploy would send, and the question before it.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct DeployVersion {
+    #[serde(rename = "ref")]
+    pub reference: String,
+    pub sha: String,
+    pub question: String,
+    pub detail: String,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

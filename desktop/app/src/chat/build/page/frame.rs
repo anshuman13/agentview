@@ -14,8 +14,6 @@ use crate::theme::menu::{self, Entry};
 use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::now_ms;
 
-const HEADER: Pixels = px(52.);
-
 impl Render for BuildPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("build page", cx);
@@ -173,7 +171,7 @@ impl BuildPage {
                 .debug_selector(move || name.into())
                 .on_click(cx.listener(|p, _, _, cx| p.close_side(cx)))
         };
-        let bar = bar(c).gap(tokens::SPACE_8);
+        let bar = kit::bar(c).gap(tokens::SPACE_8);
         let bar = match side {
             _ if wide.is_none() => bar
                 .child(close(kit::icon_button(name, "arrow-left", c).tip("Back")))
@@ -238,7 +236,7 @@ impl BuildPage {
             None => Vec::new(),
         };
         let menu = shown.map(|s| menu::more("build-page-more", self.entries_of(s, cx)));
-        bar(c)
+        kit::bar(c)
             .px(tokens::SPACE_24)
             .gap(tokens::SPACE_8)
             .child(head)
@@ -443,15 +441,4 @@ impl BuildPage {
         )
         .deletes()
     }
-}
-
-fn bar(c: &Colors) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .h(HEADER)
-        .px(tokens::SPACE_16)
-        .border_b_1()
-        .border_color(c.border)
 }

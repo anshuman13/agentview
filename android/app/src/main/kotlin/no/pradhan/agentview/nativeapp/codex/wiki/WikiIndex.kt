@@ -21,7 +21,6 @@ import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.search.parseQuery
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -61,10 +60,13 @@ private class LibraryRows(
 )
 
 @Composable
-private fun rememberLibraryRows(st: CodexState, profile: String?, now: Long): LibraryRows {
+private fun rememberLibraryRows(st: CodexState, profile: String?): LibraryRows {
     val pages = remember(st.pages, profile) { st.pages.filter { matchesProfile(profile, it) } }
     val facts = remember(st.facts, profile) { st.facts.filter { matchesProfile(profile, it) } }
-    val notes = remember(st.items, profile) { split(st.items, profile, now).notes }
+    val notes = remember(st.items, profile) {
+        st.items.filter { !it.deleted && it.status == "note" && matchesProfile(profile, it) }
+            .sortedByDescending { it.updatedAt }
+    }
     return remember(pages, facts, notes) {
         LibraryRows(pages, facts, notes, wikiSections(pages), latestClaims(facts))
     }
@@ -85,7 +87,7 @@ fun WikiIndexPage(
     var query by rememberSaveable { mutableStateOf("") }
     var opened by rememberSaveable(query.isBlank()) { mutableStateOf(emptyList<String>()) }
     var note by remember { mutableStateOf<Row?>(null) }
-    val rows = rememberLibraryRows(st, profile, now)
+    val rows = rememberLibraryRows(st, profile)
     val folds = Folds(opened) { opened += it }
     val found = remember(rows, query) { findInLibrary(rows, query) }
     val ask = nav.ask?.let { send -> { q: String -> send(wikiAskText(q, rows.pages, rows.facts, null, now)) } }

@@ -3,6 +3,8 @@ package no.pradhan.agentview.nativeapp.codex
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -12,16 +14,24 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import no.pradhan.agentview.nativeapp.codex.plan.DayPlan
+import no.pradhan.agentview.nativeapp.codex.plan.On
+import no.pradhan.agentview.nativeapp.codex.plan.Slot
+import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
+import no.pradhan.agentview.nativeapp.codex.tasks.Shift
 import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.time.ZoneId
 import kotlin.coroutines.EmptyCoroutineContext
 
 private fun change(id: String, title: String, status: String, t: Long, version: Int, table: String = "items") =
@@ -33,6 +43,8 @@ private fun reply(version: Int, vararg changes: String, more: Boolean = false, r
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CodexStoreTest {
+    @Before fun zone() { codexZone = ZoneId.of("UTC") }
+
     class Fake(var pulls: MutableList<String>, var pushes: MutableList<String> = mutableListOf()) {
         val pulled = mutableListOf<Pair<Long, Boolean>>()
         var pushReply = reply(9)
@@ -46,7 +58,8 @@ class CodexStoreTest {
             true
         },
         notices: MutableList<String> = mutableListOf(),
-        cache: File? = null
+        cache: File? = null,
+        clock: Long = 5000L
     ) = CodexStore(
         scope,
         { since, full ->
@@ -61,7 +74,7 @@ class CodexStoreTest {
         },
         writable,
         { notices.add(it) },
-        { 5000L },
+        { clock },
         EmptyCoroutineContext,
         cache,
     )
@@ -220,6 +233,33 @@ class CodexStoreTest {
         assertEquals(1, s.state.value.items.size)
     }
 
+    // The last sync got through, and then the connection was lost.
+    @Test fun aSaveAsksWhetherTheHubAnswersNow() = runTest {
+        val fake = Fake(MutableList(5) { reply(5) })
+        val s = store(this, fake)
+        s.sync()
+        assertTrue(s.answers())
+        fake.down = true
+        assertTrue(s.state.value.reached)
+        assertFalse(s.answers())
+        // Retry waits for it to come back.
+        val again = async { s.answers() }
+        runCurrent()
+        fake.down = false
+        assertTrue(again.await())
+    }
+
+    @Test fun aNewTaskSaysItWaitsBeforeTheSyncGivesUp() = runTest {
+        val down = { throw ApiError("Assistant hub unreachable", 502) }
+        val s = CodexStore(this, { _, _ -> down() }, { down() }, { true }, {}, { 5000L }, EmptyCoroutineContext, null)
+        s.capture("Call the bank", "open", "work")
+        launch { s.sync() }
+        runCurrent()
+        assertNull(s.state.value.error)
+        assertTrue(newTaskWaits(s.state.value.copy(loaded = true)))
+        coroutineContext.cancelChildren()
+    }
+
     @Test fun aSyncCancelledDuringTheRetryWaitLeavesTheNextSyncFree() = runTest {
         var calls = 0
         val s = flaky(this) {
@@ -269,14 +309,17 @@ class CodexStoreTest {
     @Test fun parkedRowsDoNotStopTheCacheBeingWritten() = runTest {
         val file = File.createTempFile("codex", ".json").also { it.delete() }
         val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1))))
-        val s = store(this, fake, cache = file)
-        s.sync()
-        s.update(s.state.value.items[0], mapOf("title" to "new"))
-        fake.pushReply = reply(6, rejected = """[{"table":"items","id":"a","reason":"bad"}]""")
-        advanceUntilIdle()
-        s.sync()
-        s.sync()
-        assertEquals(1, s.state.value.pending)
+        // The scope ends when the edit is on disk.
+        coroutineScope {
+            val s = store(this, fake, cache = file)
+            s.sync()
+            s.update(s.state.value.items[0], mapOf("title" to "new"))
+            fake.pushReply = reply(6, rejected = """[{"table":"items","id":"a","reason":"bad"}]""")
+            testScheduler.advanceUntilIdle()
+            s.sync()
+            s.sync()
+            assertEquals(1, s.state.value.pending)
+        }
         val again = store(this, Fake(mutableListOf()), cache = file)
         again.restore()
         assertEquals(listOf("new"), again.state.value.items.map { it.title })
@@ -331,6 +374,13 @@ class CodexStoreTest {
         s.sync()
         assertEquals(setOf("Buy milk"), sentTitles(fake.pushes.single()))
         file.parentFile.listFiles { f -> f.name.startsWith(file.name) }?.forEach { it.delete() }
+    }
+
+    @Test fun aTaskFinishedLongAgoIsKept() = runTest {
+        val fake = Fake(mutableListOf(reply(5, change("a", "one", "done", 100, 1))))
+        val s = store(this, fake, clock = 400 * 86_400_000L)
+        s.sync()
+        assertEquals(listOf("one"), s.state.value.items.map { it.title })
     }
 
     @Test fun aRestartShowsTheCachedRowsAndPullsOnlyWhatChanged() = runTest {
@@ -423,5 +473,175 @@ class CodexStoreTest {
         assertEquals(listOf(true, false), s.state.value.items.map { it.deleted })
         snacks[1].second!!()
         assertEquals(listOf(false, false), s.state.value.items.map { it.deleted })
+    }
+
+    @Test fun aMoveTakesTheRuleAlongAndOneUndoTakesItBack() = runTest {
+        val pulled = reply(5, change("a", "one", "suggested", 100, 1), change("b", "two", "open", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)))
+        s.sync()
+        val rows = s.state.value.items
+        s.update(rows[0], mapOf("at" to ms(2026, 11, 7, 9), "text" to "Repeats: every saturday 09:00"))
+        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
+        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { NOW })
+        actions.reschedule(s.state.value.items.filter { it.id == "a" }, ms(2026, 11, 9, 15))
+        val moved = s.state.value.items.first { it.id == "a" }
+        assertEquals("Moved to Monday 15:00", snacks[0].first)
+        assertEquals("Repeats: every monday 15:00", moved.text)
+        assertEquals("open", moved.status)
+        snacks[0].second!!()
+        val back = s.state.value.items.first { it.id == "a" }
+        assertEquals("suggested" to ms(2026, 11, 7, 9), back.status to back.at)
+        assertEquals("Repeats: every saturday 09:00", back.text)
+        actions.reschedule(s.state.value.items, null)
+        assertEquals("2 tasks have no date now", snacks[1].first)
+    }
+
+    @Test fun anAnswerAboutTasksThatKeptSlidingIsKeptAndHasOneUndo() = runTest {
+        val pulled = reply(5, change("a", "one", "suggested", 100, 1), change("b", "two", "suggested", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)))
+        s.sync()
+        val slid = mapOf("rolls" to 3, "at" to ms(2026, 10, 30, 9), "rolled_from" to ms(2026, 10, 27, 9))
+        s.state.value.items.forEach { s.update(it, slid) }
+        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
+        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { NOW })
+        fun said() = s.state.value.items.map { listOf(it.status, it.at, it.long("rolls"), it.long("rolled_from")) }
+        val before = said()
+        val rows = s.state.value.items
+
+        assertEquals(emptyList<Row>(), actions.answerOld(rows, OldAnswer.Drop) { "$it dropped" })
+        assertEquals(before.map { listOf("dismissed") + it.drop(1) }, said())
+        assertTrue(s.state.value.items.all(::isFinished))
+        snacks[0].second!!()
+        assertEquals(before, said())
+
+        actions.answerOld(rows, OldAnswer.Today) { "$it today" }
+        assertEquals(List(2) { listOf("open", sameTimeToday(rows[0].at, NOW), null, null) }, said())
+        actions.answerOld(rows, OldAnswer.Another(Shift.NextWeek)) { "$it moved" }
+        assertEquals(List(2) { listOf("open", Shift.NextWeek.at(NOW), null, null) }, said())
+        assertEquals(listOf("2 dropped", "2 today", "2 moved"), snacks.map { it.first })
+    }
+
+    @Test fun undoOfAPlannedDayGivesEveryTaskTheTimeItHad() = runTest {
+        val pulled = reply(5, change("a", "one ~15m", "open", 100, 1), change("b", "two ~1h", "open", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)))
+        s.sync()
+        s.update(s.state.value.items.first { it.id == "b" }, mapOf("at" to ms(2026, 11, 6, 9), "rolls" to 1))
+        fun said() = s.state.value.items.associate { it.id to listOf(it.at, it.long("rolls")) }
+        val before = said()
+        val rows = s.state.value.items.associateBy { it.key }
+        val (a, b) = s.state.value.items.map { it.key }
+        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
+        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { NOW })
+        val kept = HashMap<String, String?>()
+        val kv = object : KeyValue {
+            override fun get(key: String) = kept[key]
+            override fun put(key: String, value: String?) { kept[key] = value }
+        }
+        val desk = DayPlan(kv) { NOW }
+
+        desk.leaveOut(rows.getValue(b), On.Today)
+        desk.put(listOf(Slot(a, NOW, 15)), rows, On.Today, actions)
+        assertEquals("1 task has a time now, and 1 is for tomorrow", snacks.single().first)
+        assertEquals(mapOf("a" to listOf(NOW, null), "b" to listOf(ms(2026, 11, 8, 9), null)), said())
+        assertTrue(DayPlan(kv) { NOW }.isPlanned(s.state.value.items))
+        snacks.single().second!!()
+        assertEquals(before, said())
+        assertFalse(desk.isPlanned(s.state.value.items))
+    }
+
+    @Test fun undoOfAnEmptyPlanBringsThePlanBeforeBack() = runTest {
+        val s = store(this, Fake(mutableListOf(reply(5, change("a", "one ~4h", "open", 100, 1)))))
+        s.sync()
+        val rows = { s.state.value.items.associateBy { it.key } }
+        val a = rows().keys.single()
+        var undo: (() -> Unit)? = null
+        val actions = TaskActions(s, { _, u -> undo = u }, { NOW })
+        val kept = HashMap<String, String?>()
+        val kv = object : KeyValue {
+            override fun get(key: String) = kept[key]
+            override fun put(key: String, value: String?) { kept[key] = value }
+        }
+        val desk = DayPlan(kv) { NOW }
+        desk.takeHour(a, On.Today)
+        desk.put(listOf(Slot(a, NOW, 60)), rows(), On.Today, actions)
+        desk.leaveOut(rows().getValue(a), On.Today)
+        desk.put(emptyList(), rows(), On.Today, actions)
+        assertFalse(desk.isPlanned(s.state.value.items))
+        undo!!()
+        for (plan in listOf(desk, DayPlan(kv) { NOW })) {
+            assertTrue(plan.isPlanned(s.state.value.items) && plan.hasHour(rows().getValue(a)))
+        }
+    }
+
+    @Test fun undoOfAPlanLeavesATaskThatHadItsTimeOutOfIt() = runTest {
+        val pulled = reply(5, change("a", "one ~4h", "open", 100, 1), change("b", "two ~1h", "open", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)))
+        s.sync()
+        val (nine, ten) = ms(2026, 11, 7, 11) to ms(2026, 11, 7, 12)
+        s.update(s.state.value.items.first { it.id == "b" }, mapOf("at" to ten))
+        val rows = s.state.value.items.associateBy { it.key }
+        val (a, b) = s.state.value.items.map { it.key }
+        val snacks = mutableListOf<(() -> Unit)?>()
+        val actions = TaskActions(s, { _, u -> snacks.add(u) }, { NOW })
+        val kept = HashMap<String, String?>()
+        val kv = object : KeyValue {
+            override fun get(key: String) = kept[key]
+            override fun put(key: String, value: String?) { kept[key] = value }
+        }
+        val desk = DayPlan(kv) { NOW }
+        desk.takeHour(a, On.Today)
+        desk.put(listOf(Slot(a, nine, 60), Slot(b, ten, 60)), rows, On.Today, actions)
+        // After a restart the hour is still an hour.
+        val again = DayPlan(kv) { NOW }
+        assertEquals(listOf(true, false), s.state.value.items.map(again::hasHour))
+        assertTrue(again.isPlanned(s.state.value.items))
+        snacks.single()!!()
+        assertFalse(again.isPlanned(s.state.value.items))
+        assertFalse(s.state.value.items.any(again::hasHour))
+    }
+
+    @Test fun anEditThePhoneCouldNotWriteDownIsSaid() = runTest {
+        val dir = File.createTempFile("codex", "")
+        val file = File(dir, "rows.json")
+        val retries = mutableListOf<() -> Unit>()
+        coroutineScope {
+            val offline = CodexStore(
+                this, { _, _ -> throw IOException("offline") }, { reply(9) }, { true }, {}, { 5000L },
+                EmptyCoroutineContext, file, { retries.add(it) }
+            )
+            offline.capture("Call the bank", "open", "work")
+        }
+        assertFalse(file.exists())
+        assertTrue(dir.delete() && dir.mkdir())
+        coroutineScope {
+            val s = CodexStore(
+                this, { _, _ -> throw IOException("offline") }, { reply(9) }, { true }, {}, { 5000L },
+                EmptyCoroutineContext, file, { retries.add(it) }
+            )
+            s.capture("Call the bank", "open", "work")
+        }
+        assertEquals(true to 1, file.exists() to retries.size)
+        dir.deleteRecursively()
+    }
+
+    @Test fun aTimeThatCouldNotBeSavedIsTriedAgain() = runTest {
+        var writes = false
+        val pulled = reply(5, change("a", "one ~15m", "open", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)), { writes })
+        s.sync()
+        val rows = s.state.value.items.associateBy { it.key }
+        val said = mutableListOf<String>()
+        val actions = TaskActions(s, { t, _ -> said.add(t) }, { NOW })
+        val none = object : KeyValue {
+            override fun get(key: String): String? = null
+            override fun put(key: String, value: String?) = Unit
+        }
+        val desk = DayPlan(none) { NOW }
+        desk.put(listOf(Slot(rows.keys.single(), NOW, 15)), rows, On.Today, actions)
+        assertEquals(rows.keys.toList() to emptyList<String>(), desk.failed.map { it.first.key } to said)
+        writes = true
+        desk.retry(actions)
+        assertEquals(emptyList<Pair<Row, Long>>() to listOf("1 task has a time now"), desk.failed to said)
+        assertEquals(NOW, s.state.value.items.single().at)
     }
 }

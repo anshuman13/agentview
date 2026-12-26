@@ -19,13 +19,14 @@ export const sh = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-C', cwd, ...args], { stdio: 'pipe', env: gitEnv() }).toString();
 
 // Runs a test file as on a Mac without Paseo or any command but git, so it never starts the real ones. Call it at the
-// top of the file.
-export function withoutPaseo() {
+// top of the file. `gh` answers the GitHub CLI's calls; without it that is missing too.
+export function withoutPaseo(gh?: () => string) {
   const real = { ...execModule };
   vi.mock('../../../shared/node/exec.js', () => ({
     ...real,
     exec: async (...args: Parameters<typeof real.exec>) => {
       if (args[0] === 'git') return real.exec(...args);
+      if (args[0] === 'gh' && gh) return { stdout: gh(), stderr: '' };
       throw Object.assign(new Error(`Executable not found in $PATH: "${args[0]}"`), { code: 'ENOENT' });
     },
   }));

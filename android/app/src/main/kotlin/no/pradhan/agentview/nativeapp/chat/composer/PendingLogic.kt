@@ -115,6 +115,12 @@ fun planFeedback(paragraphs: List<String>, notes: Map<Int, String>, on: String =
     return if (parts.isEmpty()) "" else "Comments on $on:\n\n" + parts.joinToString("\n\n")
 }
 
+// shared/build/comments.ts unsentWait: why Build all waits, null when nothing is unsent.
+fun unsentWait(n: Int, word: String = "comment"): String? {
+    if (n == 0) return null
+    return "Build all waits until your ${if (n == 1) "$word is" else "${word}s are"} sent or removed"
+}
+
 // The quiet line under a request: how many wait behind it.
 internal fun moreAfter(more: Int) = when {
     more <= 0 -> null
@@ -149,6 +155,16 @@ internal data class Reply(val picked: Set<String> = emptySet(), val other: Boole
 // After Deny the box asks why, until a request comes up that was not open yet (desktop pending.rs asks_why).
 // `known` has the ids of those that were, null when nothing was denied.
 fun asksWhy(known: Set<String>?, open: List<String>) = known != null && known.containsAll(open)
+
+// Desktop chat/composer/pending.rs decided_line: what you answered to a permission or a plan, beside its Undo.
+fun decidedLine(tool: String, title: String, allow: Boolean, always: Boolean = false): String = when {
+    tool == "ExitPlanMode" -> if (allow) "Plan approved" else "Plan sent back"
+    always -> "Always allowed: $title"
+    allow -> "Allowed: $title"
+    else -> "Denied: $title"
+}
+
+fun answeredLine(answers: Collection<String>) = "Answered: ${answers.joinToString(", ")}"
 
 // web blockedRule: the command of a blocked Bash rule, unescaped; any other rule as it is.
 fun blockedRule(rule: String): String =

@@ -1,9 +1,0 @@
-{
-  "cases": [
-    { "name": "undated", "now": "2026-12-03T18:10:00", "at": null, "out": "nodate" },
-    { "name": "yesterday is overdue", "now": "2026-12-03T18:10:00", "at": "2026-12-02T09:00:00", "out": "overdue" },
-    { "name": "midnight today is today", "now": "2026-12-03T18:10:00", "at": "2026-12-03T00:00:00", "out": "today" },
-    { "name": "midnight tonight is tomorrow", "now": "2026-12-03T08:00:00", "at": "2026-12-04T00:00:00", "out": "2026-12-04T00:00:00" },
-    { "name": "day 8 is later", "now": "2026-12-03T18:10:00", "at": "2026-12-11T00:00:00", "out": "later" }
-  ]
-}

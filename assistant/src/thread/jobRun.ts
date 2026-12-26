@@ -11,6 +11,7 @@ import { type AnswerDeps, atLimit, checkAccount, Failure, options, readAssistant
 import type { JobCard } from './card.js';
 import { sessionTool } from './handoff.js';
 import { lookupTools } from './lookup.js';
+import { withPhotos } from './photos.js';
 import { PLACES, questionPrompt, SAFETY } from './prompt.js';
 import { history, type Question } from './rows.js';
 import { checkedSources, type Named, type Source, sourcesTool } from './sources.js';
@@ -134,8 +135,9 @@ export async function workOn(work: Work, deps: AnswerDeps, onCard: () => void): 
     onCard();
   };
   try {
+    const prompt = await withPhotos(jobPrompt(db, row, card));
     const opts = jobOptions(work, named, await deps.servers(account), onCard);
-    for await (const m of deps.ask(account, jobPrompt(db, row, card), opts, left, undefined, signal)) {
+    for await (const m of deps.ask(account, prompt, opts, left, undefined, signal)) {
       if (m.type === 'user') results += JSON.stringify(m.message.content);
       if (card.ask) {
         card.links = linksIn(card.notes).filter(linkCheck(results));

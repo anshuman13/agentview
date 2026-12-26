@@ -99,6 +99,19 @@ class SetupState(private val scope: CoroutineScope, private val api: SetupApi) {
         }
     }
 
+    // The rest is done on the Mac, so the row stays until it is read again.
+    fun connectors(id: String, account: String, opened: () -> Unit) {
+        failed = null
+        busy = id
+        val n = reads
+        scope.launch {
+            val done = api.connectors(account)
+            if (n != reads) return@launch
+            busy = null
+            done.onSuccess { opened() }.onFailure { failed = id to failure(it) }
+        }
+    }
+
     // Starts the sign-in on the Mac and opens its page here. The page approves the account the browser is signed in
     // to, so SignInPage also offers the link for another browser. Only one runs, so another one ends.
     fun signIn(id: String, open: (String) -> Unit) {

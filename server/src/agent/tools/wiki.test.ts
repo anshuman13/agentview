@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'bun:test';
 import { givenPreferences, type Preference } from '../../../../shared/workspace/preferences.js';
-import { preferencesText, WIKI_RULES, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
+import { preferences, WIKI_RULES, wikiProposeTool, wikiRetireTool, wikiSearchTool } from './wiki.js';
 import { hubRows } from '../../integrations/assistant.js';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing.js';
 
@@ -147,7 +147,7 @@ test('givenPreferences follows the shared cases', () => {
     expect(givenPreferences(c.facts, c.profile).left, c.name).toBe(c.expected);
 });
 
-test('preferencesText ends with how many claims did not fit', async () => {
+test('preferences ends with how many claims did not fit', async () => {
   const now = Date.now();
   const fact = (id: string, text: string, at: number) => ({
     table: 'facts',
@@ -168,19 +168,19 @@ test('preferencesText ends with how many claims did not fit', async () => {
     vi.fn(async () => json(200, { version: 0, hasMore: false, changes })),
   );
   await hubRows('facts');
-  expect(preferencesText('/tmp')).toBe(
+  expect(preferences('/tmp').text).toBe(
     "The user's approved preferences:\n- Use tabs\n- Write plainly\n1 more: use wiki_search",
   );
 });
 
-test('preferencesText is empty and does not throw while the hub is unreachable', async () => {
+test('preferences is empty and does not throw while the hub is unreachable', async () => {
   stubGlobal(
     'fetch',
     vi.fn(async () => {
       throw new Error('offline');
     }),
   );
-  expect(() => preferencesText('/tmp')).not.toThrow();
+  expect(() => preferences('/tmp')).not.toThrow();
 });
 
 test('wiki_retire retires only a live or proposed claim of the profile', async () => {

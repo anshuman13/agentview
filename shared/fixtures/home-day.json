@@ -1,0 +1,104 @@
+{
+  "about": "The rows of today on Home and on All of today. A task at 00:00 or 09:00 has only its day. rows is what Home shows under the first thing, first the key of a meeting that stands there. all is every row of the page All of today, untimed the line under the first four without a time.",
+  "now": "2027-01-13T09:42:00",
+  "cases": [
+    { "name": "nothing", "tasks": [], "meetings": [], "rows": [], "all": { "late": [], "before": [], "after": [], "any": [] }, "untimed": null },
+    {
+      "name": "two late tasks, the oldest first, then the day by time",
+      "tasks": [
+        ["plan", "2027-01-13T14:00:00"],
+        ["landlord", "2027-01-12T15:00:00"],
+        ["brakes", "2027-01-11T10:00:00"],
+        ["labels", "2027-01-13T11:30:00"],
+        ["photos", "2027-01-13T00:00:00"]
+      ],
+      "meetings": [
+        ["grace", "2027-01-13T13:00:00", "2027-01-13T13:30:00"],
+        ["review", "2027-01-13T10:30:00", "2027-01-13T11:00:00"]
+      ],
+      "rows": ["brakes", "landlord", "review"],
+      "all": {
+        "late": ["brakes", "landlord"],
+        "before": ["review", "labels"],
+        "after": ["grace", "plan"],
+        "any": ["photos"]
+      },
+      "untimed": null
+    },
+    {
+      "name": "the meeting at the top is not among the rows, but on the page",
+      "first": "review",
+      "tasks": [["labels", "2027-01-13T11:30:00"]],
+      "meetings": [["review", "2027-01-13T10:00:00", "2027-01-13T11:00:00"]],
+      "rows": ["labels"],
+      "all": { "late": [], "before": ["review", "labels"], "after": [], "any": [] },
+      "untimed": null
+    },
+    {
+      "name": "more late tasks leave room for the day, those without a time wait",
+      "tasks": [
+        ["l1", "2027-01-08T10:00:00"],
+        ["l2", "2027-01-09T10:00:00"],
+        ["l3", "2027-01-10T10:00:00"],
+        ["any", "2027-01-13T09:00:00"],
+        ["plan", "2027-01-13T14:00:00"]
+      ],
+      "meetings": [],
+      "rows": ["l1", "l2", "plan"],
+      "all": { "late": ["l1", "l2", "l3"], "before": [], "after": ["plan"], "any": ["any"] },
+      "untimed": null
+    },
+    {
+      "name": "a meeting that is over is only on the page, and a task whose time passed today stays",
+      "tasks": [["early", "2027-01-13T08:15:00"]],
+      "meetings": [
+        ["over", "2027-01-13T08:00:00", "2027-01-13T09:42:00"],
+        ["runs", "2027-01-13T09:30:00", "2027-01-13T10:00:00"]
+      ],
+      "rows": ["early", "runs"],
+      "all": { "late": [], "before": ["over", "early", "runs"], "after": [], "any": [] },
+      "untimed": null
+    },
+    {
+      "name": "tomorrow and tasks without a date are not today",
+      "tasks": [
+        ["tomorrow", "2027-01-14T10:00:00"],
+        ["none", null]
+      ],
+      "meetings": [["next", "2027-01-14T10:00:00", "2027-01-14T11:00:00"]],
+      "rows": [],
+      "all": { "late": [], "before": [], "after": [], "any": [] },
+      "untimed": null
+    },
+    {
+      "name": "only tasks without a time",
+      "tasks": [
+        ["a", "2027-01-13T09:00:00"],
+        ["b", "2027-01-13T09:00:00"]
+      ],
+      "meetings": [],
+      "rows": ["a", "b"],
+      "all": { "late": [], "before": [], "after": [], "any": ["a", "b"] },
+      "untimed": null
+    },
+    {
+      "name": "the page has the first four without a time, a line has the rest",
+      "tasks": [
+        ["a", "2027-01-13T09:00:00"],
+        ["b", "2027-01-13T09:00:00"],
+        ["c", "2027-01-13T00:00:00"],
+        ["d", "2027-01-13T09:00:00"],
+        ["e", "2027-01-13T09:00:00"],
+        ["f", "2027-01-13T09:00:00"]
+      ],
+      "meetings": [],
+      "rows": ["a", "b", "c"],
+      "all": { "late": [], "before": [], "after": [], "any": ["a", "b", "c", "d", "e", "f"] },
+      "untimed": "2 more without a time"
+    }
+  ],
+  "late": [
+    ["2027-01-12T23:00:00", "1 day"],
+    ["2027-01-11T10:00:00", "2 days"]
+  ]
+}

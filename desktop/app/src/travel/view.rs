@@ -9,7 +9,7 @@ use gpui_kit::*;
 use super::data::{PlanItem, Receipt, Trip};
 use super::rules;
 use super::{CONTEXT, FOLD, Sheet, Travel, notes_key, today};
-use crate::held::Unsaved;
+use crate::held::{ELSEWHERE, Unsaved};
 use crate::theme::dialog::Dialog;
 use crate::theme::menu::{self, Entry};
 use crate::theme::tokens::Colors;
@@ -195,10 +195,10 @@ impl Travel {
             .zip(rows)
             .enumerate()
             .map(|(i, (field, row))| {
-                let settle = cx.listener(move |t, mine, window, cx| t.settle_sheet(i, *mine, window, cx));
+                let settle = cx.listener(move |t, pick, window, cx| t.settle_sheet(i, *pick, window, cx));
                 div()
                     .child(Input::new(&field.input))
-                    .children(field.line(LINES[i], &row, settle, &c, cx))
+                    .children(field.line(LINES[i], &row, ELSEWHERE, settle, &c, cx))
             })
             .collect();
         kit::card(&c)
@@ -646,7 +646,8 @@ impl Travel {
                 .children(self.notes.line(
                     "tv-notes-line",
                     &trip.notes,
-                    cx.listener(|t, mine, window, cx| t.settle_notes(*mine, window, cx)),
+                    ELSEWHERE,
+                    cx.listener(|t, pick, window, cx| t.settle_notes(*pick, window, cx)),
                     &c,
                     cx,
                 )),

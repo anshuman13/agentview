@@ -22,7 +22,7 @@ import no.pradhan.agentview.nativeapp.net.TurnTokens
 import org.robolectric.RuntimeEnvironment
 import java.net.InetSocketAddress
 import java.net.URI
-import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 
 const val CHAT = "fx"
 const val CWD = "/repo"
@@ -40,8 +40,8 @@ class ChatFixture(
     readOnly: Boolean = true,
     private val files: (URI) -> ByteArray? = { null }
 ) {
-    // The commands and the answers to a design the app posted.
-    val sent: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    // The commands and the answers to a design the app posted. The server adds to it while a test reads it.
+    val sent = CopyOnWriteArrayList<String>()
 
     // While this is on every call fails, as without a connection.
     @Volatile var down = false

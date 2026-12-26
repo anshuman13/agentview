@@ -28,6 +28,7 @@ val ITEM_FIELDS = listOf(
     "meeting_id",
     "rolls",
     "rolled_from",
+    "moves",
     "rank",
     "draft",
     "spent",
@@ -45,8 +46,11 @@ val ITEM_FIELDS = listOf(
     "spec",
     "chats",
     "solutions",
+    "ask_first",
     "group_name",
     "parent",
+    "focus",
+    "same_ask",
 )
 val SYNCED_FIELDS = mapOf(
     "items" to ITEM_FIELDS,
@@ -55,7 +59,7 @@ val SYNCED_FIELDS = mapOf(
     "pages" to listOf("title", "section", "summary", "sort", "state"),
     "facts" to listOf(
         "text", "item_id", "superseded_by", "page_id", "heading", "sources", "at", "contested", "state", "replaces",
-        "added_by", "used_count", "used_at", "why", "decided_at", "reject_reason", "pinned"
+        "added_by", "used_count", "used_at", "why", "decided_at", "reject_reason", "pinned", "doubt"
     ),
     "jobs" to listOf("name", "schedule", "prompt", "enabled", "next_run_at", "tools", "repo", "quiet", "account", "provider"),
     "runs" to listOf("job_id", "started_at", "finished_at", "status", "output", "cost"),
@@ -101,6 +105,8 @@ data class Row(
     val goal get() = str("goal")
     val priority get() = long("priority")?.toInt() ?: 0
     val tags get() = str("tags")
+    val focus get() = str("focus")
+    val sameAsk get() = str("same_ask")
     val snoozedUntil get() = long("snoozed_until")
     val rolls get() = long("rolls")
     val startsAt get() = long("starts_at")
@@ -155,6 +161,9 @@ fun mergeIncoming(local: Row?, inc: Row): Row {
         if (local == null || it > lt || (it == lt && inc.times.containsKey(k))) {
             merged[k] = inc.f[k] ?: JsonNull
             times[k] = it
+            // Which app wrote a text ("text@phone", assistant/src/core/sync.ts).
+            times.keys.removeAll { t -> t.startsWith("$k@") }
+            times += inc.times.filterKeys { t -> t.startsWith("$k@") }
         } else {
             merged[k] = local.f[k] ?: JsonNull
             if (lt > it) localNewer = true
@@ -269,5 +278,8 @@ fun rowFromCache(c: JsonObject): Row? =
 fun moved(row: Row, there: Row?, profile: String, now: Long, goal: String? = null): Row {
     val base = there ?: row.copy(profile = profile, version = 0, times = emptyMap(), deleted = false)
     val values = ITEM_FIELDS.associateWith { row.f[it] } + ("goal" to goal) + ("deleted" to false)
-    return edited(base, values, now)
+    // When it was written goes along, so No date still knows how old it is.
+    val made = row.times["source"]
+    val copy = edited(base, values, now)
+    return if (there == null && made != null) copy.copy(times = copy.times + ("source" to made)) else copy
 }

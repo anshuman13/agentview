@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::rules::{display_name, ends, first_name, people_of, same_name, starts};
 use crate::hub::rows::{key, live, meeting_title, shown_title};
-use crate::hub::tasks::actions::Deed;
+use crate::hub::tasks::actions::{Deed, with_rolls};
 use crate::hub::tasks::parts::task_title;
 use crate::hub::tasks::when::{parse_when, strip_when};
 use crate::hub::undo::Change;
@@ -18,8 +18,6 @@ use crate::time::{at_time, local, when};
 const POINT: &str = "point";
 const RAISED: &str = "raised";
 const RAISE_TO: usize = 6;
-// Moved this often, a task to review starts over when it is accepted.
-const STALE_ROLLS: i64 = 3;
 
 fn one(row: &Row, patch: Value, said: impl Into<String>) -> Deed {
     Deed {
@@ -126,12 +124,11 @@ pub fn add_unmade(lines: &[String], m: &Row, now: i64) -> Deed {
 }
 
 pub fn accept(row: &Row) -> Deed {
-    let patch = if num(row, "rolls") >= STALE_ROLLS {
-        json!({ "status": "open", "rolls": null, "rolled_from": null })
-    } else {
-        json!({ "status": "open" })
-    };
-    one(row, patch, "Added to your actions")
+    one(
+        row,
+        with_rolls(row, json!({ "status": "open" })),
+        "Added to your actions",
+    )
 }
 
 pub fn not_mine(row: &Row) -> Deed {

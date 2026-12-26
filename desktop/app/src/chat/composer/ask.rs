@@ -8,7 +8,6 @@ mod put_off;
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -18,9 +17,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
+use super::held::held_line;
 use super::pending::{
-    Reply, answers, asked, changes, danger, more_after, not_sent, paged, plan_line, plan_paragraphs, plan_room,
-    read_first, reply_key, sends_on_click,
+    Reply, answered_line, answers, asked, changes, danger, decided_line, more_after, not_sent, paged, plan_line,
+    plan_paragraphs, plan_room, read_first, reply_key, sends_on_click,
 };
 use crate::chat::above::SHARE;
 use crate::chat::build::PANEL_W;
@@ -29,8 +29,9 @@ use crate::chat::transcript::timeline;
 use crate::chat::{Transcript, note};
 use crate::diff::Snippet;
 use crate::protocol::{ClientMessage, PendingQuestion, PendingRequest};
-use crate::store::{Chats, Drafts, Half, Store};
+use crate::store::{Changed, Chats, Drafts, Go, Half, Stage, Store};
 use crate::theme::kit::Tip as _;
+use crate::theme::rest::Rest;
 use crate::theme::{Colors, Theme, icons, kit, menu, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 
@@ -39,9 +40,6 @@ actions!(ask, [Allow, AlwaysAllow, Deny]);
 const LINE_H: Pixels = px(18.);
 // What shows of a command before Show all: 8 lines.
 const SHORT: Pixels = px(144.);
-// A click or a key that answers does nothing on a card this new, and each such press starts the time again: a double
-// click, or a key that is held, would answer the next request unread. The phone waits as long (`TAP_GUARD_MS`).
-const UNREAD: Duration = Duration::from_millis(500);
 const PLAN: &str = "ExitPlanMode";
 // The most of a text before its card is laid out, and of the files of a change.
 const TEXT_H: Pixels = px(240.);
@@ -91,8 +89,9 @@ pub struct AskCard {
     fresh: bool,
     // What got the keys without a key press. It has no outline, which would look picked.
     handed: Option<FocusHandle>,
-    // When it came up, or was last pressed too early to answer.
-    since: Instant,
+    // It came up or moved just now, or was pressed too early: a double click, or a key that is held, would answer the next
+    // request unread.
+    rest: Rest,
     // How many requests of the chat wait behind it.
     behind: usize,
     // It asks for more than 8 lines, and Show all was clicked.
@@ -117,9 +116,12 @@ pub struct AskCard {
     // The scroll place of the text or the questions, and the most of a whole text or the questions that shows.
     scroll: ScrollHandle,
     room: Pixels,
-    // An answer is on its way, and why the last one did not arrive.
-    sent: bool,
-    failed: Option<String>,
+    // Later was pressed and is on its way.
+    putting_off: bool,
+    // What was answered shows in its place, as the list of cards last saw it.
+    put_by: bool,
+    // Hears whether the reason written beside the page went out.
+    told: Option<async_channel::Sender<bool>>,
     // The field of Pick a time, and why it was not put off.
     picking: Option<put_off::Picking>,
     pub(super) unset: Option<String>,
@@ -177,10 +179,18 @@ impl AskCard {
                 })
             })
             .collect();
+        subs.push(cx.subscribe(&store, |a, _, changed: &Changed, cx| {
+            if changed.pending {
+                a.went_out(cx);
+                cx.notify();
+            }
+        }));
         // Before the bindings: the chat takes Page Up, Page Down and End, wherever the keys are on its page.
         let this = cx.weak_entity();
         subs.push(cx.intercept_keystrokes(move |e, window, cx| {
-            let read = this.update(cx, |a, cx| a.permission_asked() && a.read_key(&e.keystroke, window, cx));
+            let read = this.update(cx, |a, cx| {
+                a.asks_permission(cx) && a.read_key(&e.keystroke, window, cx)
+            });
             if read.unwrap_or(false) {
                 cx.stop_propagation();
             }
@@ -221,6 +231,8 @@ impl AskCard {
             PendingRequest::Permission { changes, .. } => *changes,
             PendingRequest::Question { .. } => None,
         };
+        let rest = Rest::default();
+        rest.start(cx);
         let list = page::list_of(&files, parts.len(), why_of(&request).is_some());
         Self {
             page,
@@ -244,7 +256,7 @@ impl AskCard {
             reader: cx.focus_handle().tab_index(0).tab_stop(true),
             fresh: true,
             handed: None,
-            since: Instant::now(),
+            rest,
             behind: 0,
             long: false,
             whole: false,
@@ -254,17 +266,23 @@ impl AskCard {
             over: None,
             scroll: ScrollHandle::new(),
             room: TEXT_H,
-            sent: false,
-            failed: None,
+            putting_off: false,
+            put_by: false,
+            told: None,
             picking: None,
             unset: None,
             _subs: subs,
         }
     }
 
+    // Its answer waits for the Undo or is on its way.
+    pub(super) fn given(&self, cx: &App) -> bool {
+        self.store.read(cx).held(self.request.id()).is_some()
+    }
+
     // Until the answer has arrived, also when the app closes.
     fn keep(&mut self, cx: &mut Context<Self>) {
-        if self.sent {
+        if self.given(cx) {
             return;
         }
         for (reply, field) in self.replies.iter_mut().zip(&self.fields) {
@@ -295,6 +313,9 @@ impl AskCard {
 
     // The keys that allow. False when this card has no such answer. They do nothing on one that is read first.
     pub fn allow(&mut self, always: bool, cx: &mut Context<Self>) -> bool {
+        if self.given(cx) {
+            return false;
+        }
         let PendingRequest::Permission { can_always_allow, .. } = &self.request else {
             return false;
         };
@@ -310,7 +331,7 @@ impl AskCard {
 
     // A click on Allow or Always allow.
     fn press(&mut self, always: bool, cx: &mut Context<Self>) {
-        if !self.waits() && !self.early() {
+        if !self.waits() && !self.early(cx) {
             self.decide(true, always, cx);
         }
     }
@@ -344,7 +365,7 @@ impl AskCard {
         if self.waits() && ended {
             self.seen = true;
             // Allow comes up where the button to the end was.
-            self.since = Instant::now();
+            self.rest.start(cx);
             cx.notify();
         }
     }
@@ -360,10 +381,10 @@ impl AskCard {
     }
 
     // It took the place of another so recently that a press may be meant for that one.
-    fn early(&mut self) -> bool {
-        let early = self.since.elapsed() < UNREAD;
+    fn early(&self, cx: &Context<Self>) -> bool {
+        let early = self.rest.now(cx);
         if early {
-            self.since = Instant::now();
+            self.rest.start(cx);
         }
         early
     }
@@ -381,13 +402,13 @@ impl AskCard {
 
     // Deny and Keep planning, which sends the comments on a plan along. False when this card has no such answer.
     pub fn refuse(&mut self, cx: &mut Context<Self>) -> bool {
-        let asked = self.permission_asked();
-        if asked && !self.early() {
+        let asked = self.asks_permission(cx);
+        if asked && !self.early(cx) {
             let comments = self.comments();
             if comments.is_empty() {
                 self.decide(false, false, cx);
             } else {
-                self.say(&comments, cx).detach();
+                self.deny_with(Some(comments), cx);
             }
         }
         asked
@@ -468,7 +489,7 @@ impl AskCard {
         let first = self.first(cx);
         first.focus(window, cx);
         self.handed = Some(first);
-        self.since = Instant::now();
+        self.rest.start(cx);
         cx.notify();
     }
 
@@ -506,14 +527,20 @@ impl AskCard {
             "left" | "up" => all[at.saturating_sub(1)].focus(window, cx),
             "right" | "down" => all[(at + 1).min(all.len() - 1)].focus(window, cx),
             // Held since the question before: letting go must not click a choice of this one.
-            "enter" if e.is_held && self.gathers() => self.since = Instant::now(),
-            "enter" if self.gathers() && self.ready() => self.go_on(window, cx),
+            "enter" if e.is_held && self.gathers() => self.rest.start(cx),
+            "enter" if self.gathers() && self.ready() => {
+                if !self.early(cx) {
+                    self.go_on(window, cx);
+                }
+            }
             key => {
                 let nth = key.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
                 let Some(o) = nth.filter(|o| *o < all.len()) else {
                     return;
                 };
-                self.take(o, window, cx);
+                if !self.early(cx) {
+                    self.take(o, window, cx);
+                }
             }
         }
         cx.stop_propagation();
@@ -539,7 +566,7 @@ impl AskCard {
 
     // Next, or Send on the last question.
     fn go_on(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.sent || !self.ready() {
+        if self.given(cx) || !self.ready() {
             return;
         }
         if self.step + 1 < self.questions().len() {
@@ -552,7 +579,7 @@ impl AskCard {
     fn turn_to(&mut self, step: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.step = step;
         // A second click, or letting go of Enter, must not answer the question that came.
-        self.since = Instant::now();
+        self.rest.start(cx);
         self.over = None;
         self.scroll.set_offset(Point::default());
         let first = self.first(cx);
@@ -563,16 +590,30 @@ impl AskCard {
     }
 
     fn decide(&mut self, allow: bool, always: bool, cx: &mut Context<Self>) {
-        let id = self.request.id().to_owned();
+        self.answer(allow, always, None, cx);
+    }
+
+    fn deny_with(&mut self, note: Option<String>, cx: &mut Context<Self>) {
+        self.answer(false, false, note, cx);
+    }
+
+    fn answer(&mut self, allow: bool, always: bool, note: Option<String>, cx: &mut Context<Self>) {
+        let PendingRequest::Permission {
+            id, tool_name, title, ..
+        } = &self.request
+        else {
+            return;
+        };
+        let line = decided_line(tool_name, title, allow, always);
         let msg = ClientMessage::Permission {
-            id,
+            id: id.clone(),
             allow,
             always,
-            note: None,
+            note,
             read: allow && read_first(&self.request) && self.seen,
             changes: self.changes.filter(|_| allow),
         };
-        self.send(msg, cx).detach();
+        self.send(line, msg, cx);
     }
 
     // The choice at `o`, or Something else after the last one.
@@ -584,7 +625,7 @@ impl AskCard {
             return;
         }
         let several = question.multi_select;
-        if self.sent {
+        if self.given(cx) {
             return;
         }
         self.replies[q].pick_other(several);
@@ -597,7 +638,7 @@ impl AskCard {
 
     pub(super) fn choose(&mut self, q: usize, option: usize, cx: &mut Context<Self>) {
         // Letting go of the Enter that sent the picks clicks the choice too.
-        if self.sent {
+        if self.given(cx) {
             return;
         }
         let question = &self.questions()[q];
@@ -616,17 +657,17 @@ impl AskCard {
         };
         if let Some(answers) = answers(questions, &self.replies) {
             let id = id.clone();
-            self.send(ClientMessage::Answer { id, answers }, cx).detach();
+            let said = questions.iter().filter_map(|q| answers.get(&q.question));
+            let line = answered_line(said.map(String::as_str));
+            self.send(line, ClientMessage::Answer { id, answers }, cx);
         }
     }
 
-    // True once the server has it.
-    fn send(&mut self, msg: ClientMessage, cx: &mut Context<Self>) -> Task<bool> {
-        if std::mem::replace(&mut self.sent, true) {
-            return Task::ready(false);
+    // It goes out once its Undo is over. The box asks why at once: what is written there goes after it.
+    fn send(&mut self, line: String, msg: ClientMessage, cx: &mut Context<Self>) {
+        if self.given(cx) {
+            return;
         }
-        self.failed = None;
-        cx.notify();
         let denies = matches!(
             msg,
             ClientMessage::Permission {
@@ -635,32 +676,64 @@ impl AskCard {
                 ..
             }
         );
-        let reply = self.store.update(cx, |s, cx| {
-            s.ask_why(&self.chat, denies, cx);
-            s.tell_chat(self.chat.clone(), msg, cx)
+        let (id, chat) = (self.request.id(), self.chat.clone());
+        self.store.update(cx, |s, cx| {
+            s.ask_why(&chat, denies, cx);
+            s.hold(id, chat, line, Go::Chat(msg), cx);
         });
-        let (drafts, key) = (self.drafts.clone(), self.key.clone());
-        cx.spawn(async move |this, cx| {
-            let Err(e) = reply.await else {
-                // The card may be gone by now.
-                drafts.update(cx, |d, cx| {
-                    if d.forget_half(&key) {
-                        d.save_soon(cx);
-                    }
-                });
-                return true;
-            };
-            let _ = this.update(cx, |a, cx| {
-                a.sent = false;
-                a.failed = Some(if a.permission_asked() {
-                    format!("Not sent: {e}")
-                } else {
-                    not_sent(&e)
-                });
-                a.store.update(cx, |s, cx| s.ask_why(&a.chat, false, cx));
-                cx.notify();
+        self.reading = false;
+        // Undo comes up under the pointer.
+        self.rest.start(cx);
+        cx.notify();
+    }
+
+    // The server has the answer, so what was filled in goes.
+    fn went_out(&mut self, cx: &mut Context<Self>) {
+        let sent = self
+            .store
+            .read(cx)
+            .held(self.request.id())
+            .map(|h| h.stage == Stage::Sent);
+        if sent == Some(false) {
+            return;
+        }
+        if let Some(told) = self.told.take() {
+            let _ = told.try_send(sent == Some(true));
+        }
+        if sent == Some(true) {
+            self.drafts.update(cx, |d, cx| {
+                if d.forget_half(&self.key) {
+                    d.save_soon(cx);
+                }
             });
-            false
+        }
+    }
+
+    fn take_back(&mut self, cx: &mut Context<Self>) {
+        self.store.update(cx, |s, cx| s.take_back(self.request.id(), cx));
+        self.rest.start(cx);
+        cx.notify();
+    }
+
+    // Whether the list of cards has to follow what became of the answer. The card asks again after an Undo.
+    fn follow(&mut self, cx: &mut Context<Self>) -> bool {
+        let given = self.given(cx);
+        let moved = std::mem::replace(&mut self.put_by, given) != given;
+        if moved && !given {
+            self.fresh = true;
+            self.store.update(cx, |s, cx| s.ask_why(&self.chat, false, cx));
+        }
+        moved
+    }
+
+    // Why the last answer did not arrive.
+    fn failed(&self, cx: &App) -> Option<String> {
+        let store = self.store.read(cx);
+        let why = store.not_sent(self.request.id())?;
+        Some(if self.permission_asked() {
+            format!("Not sent: {why}")
+        } else {
+            not_sent(why)
         })
     }
 
@@ -745,6 +818,11 @@ impl AskCard {
 
     fn permission_asked(&self) -> bool {
         matches!(&self.request, PendingRequest::Permission { .. })
+    }
+
+    // A permission that has no answer yet.
+    fn asks_permission(&self, cx: &App) -> bool {
+        self.permission_asked() && !self.given(cx)
     }
 
     fn is_plan(&self) -> bool {
@@ -917,11 +995,13 @@ impl AskCard {
         } else {
             (!self.text.is_empty()).then(|| self.asked(id, plan, c, cx).into_any_element())
         };
+        let rests = self.rest.now(cx);
         let button = |label: &'static str, keys: &str| {
             Button::new(ElementId::Name(format!("{label}-{id}").into()))
                 .label(label)
                 .tooltip(format!("{label} ({keys})"))
                 .debug_selector(|| format!("ask-{label}"))
+                .disabled(rests)
                 .h(tokens::H_CONTROL)
         };
         let first = read_first(req) && !self.page && !opens;
@@ -955,7 +1035,7 @@ impl AskCard {
                 .h(tokens::H_CONTROL)
                 .danger()
                 .outline()
-                .disabled(waits)
+                .disabled(waits || rests)
                 // Plain grey, not a paler red.
                 .when(waits, |b| {
                     b.bg(c.field).border_color(transparent_black()).text_color(c.fg_muted)
@@ -1072,8 +1152,9 @@ impl AskCard {
                     }
                 }))
             })
+            .when(self.rest.now(cx), |d| d.opacity(0.4).cursor_default())
             .on_click(cx.listener(move |a, _, window, cx| {
-                if !a.early() {
+                if !a.early(cx) {
                     a.take(o, window, cx);
                 }
             }))
@@ -1161,7 +1242,7 @@ impl AskCard {
         let more = -self.scroll.offset().y + px(1.) < self.scroll.max_offset().y;
         let fade = more.then(|| fade(c.lane_card));
         let list = div().relative().child(list).children(fade);
-        let ready = self.ready() && !self.sent;
+        let ready = self.ready();
         let shown = self.gathers() || self.replies[self.step].other || ready;
         let foot = self
             .foot(questions.len(), shown.then_some(ready), cx)
@@ -1175,7 +1256,7 @@ impl AskCard {
     fn foot(&self, count: usize, ready: Option<bool>, cx: &mut Context<Self>) -> Div {
         let label = if self.step + 1 < count {
             "Next"
-        } else if self.failed.is_some() {
+        } else if self.failed(cx).is_some() {
             "Retry"
         } else {
             "Send"
@@ -1187,9 +1268,9 @@ impl AskCard {
                 .debug_selector(|| "ask-go".into())
                 .h(tokens::H_CONTROL)
                 .primary()
-                .disabled(!ready)
+                .disabled(!ready || self.rest.now(cx))
                 .on_click(cx.listener(|a, _, window, cx| {
-                    if !a.early() {
+                    if !a.early(cx) {
                         a.go_on(window, cx);
                     }
                 }))
@@ -1201,7 +1282,6 @@ impl AskCard {
                 .h(tokens::H_CONTROL)
                 .ghost()
                 .text_color(Theme::of(cx).c.fg_muted)
-                .disabled(self.sent)
                 .on_click(cx.listener(|a, _, window, cx| a.turn_to(a.step.saturating_sub(1), window, cx)))
         });
         div()
@@ -1247,7 +1327,7 @@ fn pass_unless(done: bool, cx: &mut App) {
 // The keys that answer, from anywhere on the chat's page: they take the request that shows.
 impl Transcript {
     fn first_ask(&self, cx: &App) -> Option<Entity<AskCard>> {
-        self.asks.cards().find(|c| c.read(cx).permission_asked())
+        self.asks.cards().find(|c| c.read(cx).asks_permission(cx))
     }
 
     pub fn allow(&mut self, always: bool, cx: &mut Context<Self>) {
@@ -1320,6 +1400,11 @@ fn field(input: &Entity<InputState>) -> Div {
 impl Render for AskCard {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
+        let id = self.request.id().to_owned();
+        if let Some(held) = self.store.read(cx).held(&id) {
+            let undo = cx.listener(|a, _, _, cx| a.take_back(cx));
+            return held_line(&id, held, self.rest.now(cx), &c, undo);
+        }
         if self.reading {
             return self.draw_page(&c, cx);
         }
@@ -1334,7 +1419,7 @@ impl Render for AskCard {
             req @ PendingRequest::Permission { .. } => self.permission(&req, &c, cx),
         };
         let asked = self.permission_asked();
-        let failed = self.failed.clone();
+        let failed = self.failed(cx);
         let card = div()
             .track_focus(&self.keys)
             .on_key_down(cx.listener(Self::key))
@@ -1405,8 +1490,14 @@ impl Asks {
     ) -> bool {
         let went = self.cards.iter().any(|(card, _)| {
             let card = card.read(cx);
-            wanted.iter().all(|w| w.1 != card.request) && card.keys.contains_focused(window, cx)
+            let gone = card.given(cx) || wanted.iter().all(|w| w.1 != card.request);
+            gone && card.keys.contains_focused(window, cx)
         });
+        let mut moved = false;
+        for (card, _) in &self.cards {
+            moved |= card.update(cx, |a, cx| a.follow(cx));
+        }
+        let before: Vec<EntityId> = self.cards.iter().map(|c| c.0.entity_id()).collect();
         // The same request came again, as after Retry: its page stays open.
         let reads = self.cards.iter().find(|(card, _)| card.read(cx).reading);
         let reads = reads.map(|(card, _)| card.read(cx).request.id().to_owned());
@@ -1447,6 +1538,12 @@ impl Asks {
             });
             self.cards.insert(at, card);
         }
+        // The ones that stay move, so another one can be under the pointer.
+        if moved || before != self.cards.iter().map(|c| c.0.entity_id()).collect::<Vec<_>>() {
+            for (card, _) in &self.cards {
+                card.update(cx, |a, cx| a.rest.start(cx));
+            }
+        }
         went
     }
 
@@ -1454,11 +1551,16 @@ impl Asks {
     pub fn fresh(&self, cx: &mut App) -> Option<Entity<AskCard>> {
         let mut found = None;
         for (card, _) in &self.cards {
-            if card.update(cx, |a, _| std::mem::take(&mut a.fresh)) && found.is_none() {
+            if card.update(cx, |a, cx| !a.given(cx) && std::mem::take(&mut a.fresh)) && found.is_none() {
                 found = Some(card.clone());
             }
         }
         found
+    }
+
+    // The one that asks, over which stands what was answered before it.
+    pub fn open(&self, cx: &App) -> Option<Entity<AskCard>> {
+        self.cards().find(|c| !c.read(cx).given(cx))
     }
 
     #[cfg(test)]

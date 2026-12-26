@@ -17,7 +17,7 @@ use crate::hub::Hub;
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::rules::starts;
 use crate::hub::plan::split_estimate;
-use crate::hub::rows::{live, meeting_title, shown_title};
+use crate::hub::rows::{finished, live, meeting_title, shown_title};
 use crate::hub::search::rules::{Kind as Hit, is_task};
 use crate::hub::tasks::capture::parse_capture;
 use crate::hub::wiki::rules::page_title;
@@ -94,6 +94,7 @@ pub fn commands(projects: Vec<(String, String)>, chats: Vec<ChatName>) -> Vec<Co
         act("terminal", "Toggle terminal", "⌘J"),
         act("sidebar", "Toggle sidebar", "⌘B"),
         cmd(Kind::Action, "addTask", "Add task", None),
+        cmd(Kind::Action, "told", "What to tell you about", None),
         act("back", "Back", "⌘["),
         act("forward", "Forward", "⌘]"),
     ]);
@@ -126,7 +127,7 @@ pub fn hub_commands(hub: &Hub) -> Vec<Command> {
         found(kind, id, label, more)
     };
     let tasks = hub.rows("items").iter();
-    let tasks = tasks.filter(|r| is_task(r) && text(r, "status") != "done");
+    let tasks = tasks.filter(|r| is_task(r) && !finished(r));
     let mut out: Vec<Command> = tasks
         .map(|r| hit(Kind::Task, Hit::Task, r, task_label(r), String::new()))
         .collect();
@@ -208,7 +209,7 @@ impl Palette {
                 hits: vec![],
             });
             let now = crate::time::now_ms();
-            let reads = parse_capture(query, &local(now)).reads(now).join(" · ");
+            let reads = parse_capture(query, None, &local(now)).reads(now).join(" · ");
             self.shown.push(Row {
                 cmd: found(Kind::Add, format!("{ADD}{query}"), format!("Add task: {query}"), reads),
                 hits: vec![],

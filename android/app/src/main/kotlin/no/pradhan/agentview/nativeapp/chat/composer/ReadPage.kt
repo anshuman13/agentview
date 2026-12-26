@@ -38,12 +38,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import no.pradhan.agentview.nativeapp.chat.chats.rememberAskReady
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.DialogBars
+import no.pradhan.agentview.nativeapp.ui.DialogBarIcons
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -51,11 +50,11 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.OneLine
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
@@ -100,7 +99,7 @@ private fun FullScreen(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) = Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-    DialogBars()
+    DialogBarIcons()
     Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
         ReadHead(name, chat, onBack)
         content()
@@ -123,8 +122,9 @@ private fun ReadHead(name: String, chat: String, onBack: () -> Unit) = Row(
 // The main button at the foot, once it is another one than Go to the end. It takes no taps at first: a double tap
 // must not allow.
 @Composable
-internal fun EndButton(label: String, onClick: () -> Unit) =
-    Button(label, onClick, Modifier.noTaps(!rememberAskReady()), ButtonVariant.Filled, ButtonSize.Lg, fill = true)
+internal fun EndButton(label: String, onClick: () -> Unit) = Rests(label) {
+    Button(label, onClick, variant = ButtonVariant.Filled, size = ButtonSize.Lg, fill = true)
+}
 
 // The changed lines of one place in a file, under the file's path or the place.
 internal class ReadPart(val title: String, val path: String, val lines: List<DiffLine>)

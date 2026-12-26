@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import no.pradhan.agentview.nativeapp.codex.AskFirst
 import no.pradhan.agentview.nativeapp.codex.AskMode
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.FakeRemote
@@ -24,6 +25,7 @@ import no.pradhan.agentview.nativeapp.codex.SendTo
 import no.pradhan.agentview.nativeapp.codex.SendWait
 import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.Unsaved
+import no.pradhan.agentview.nativeapp.codex.askFirstOf
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.at
@@ -119,6 +121,55 @@ class DraftReplyTest {
         assertEquals("Not sent, the app was closed: your reply to Ada", next.cutOff())
         assertNull(next.cutOff())
         assertEquals(emptyList<String>(), p.remote.calls)
+    }
+
+    private val posters = slack.copy(
+        f = slack.f + mapOf(
+            "draft" to toJson("The files are under Shared. I will ask Alan for the posters."),
+            "ask_first" to toJson(
+                """{"who":"Alan","id":"U0ALAN","question":"Do you have the posters?","will":"I will ask Alan",""" +
+                    """"did":"I asked Alan"}"""
+            )
+        )
+    )
+
+    @Test fun askAlanFirstSendsTheQuestionAndKeepsTheReply() = phone(posters) { p ->
+        assertEquals("Ask Alan first", p.reply.toAsk(p.shown)!!.label)
+        p.reply.ask(p.ops, p.shown)
+        runCurrent()
+        assertEquals("Asking Alan", p.reply.asking!!.sending)
+        assertEquals(emptyList<String>(), p.remote.calls)
+        p.reply.undo()
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), p.remote.calls)
+
+        p.remote.asks = { error("Slack is away") }
+        p.reply.ask(p.ops, p.shown)
+        advanceUntilIdle()
+        assertTrue(p.reply.error.isNotEmpty())
+        assertTrue("I will ask Alan" in p.reply.text(p.shown))
+
+        p.remote.asks = { """{"status":"asked","at":1}""" }
+        p.reply.ask(p.ops, p.shown)
+        advanceUntilIdle()
+        assertEquals("ask:rollout:${p.reply.text(p.shown)}", p.remote.calls.last())
+        assertNull(p.reply.sending)
+        assertNull(p.wait.sent)
+    }
+
+    @Test fun onceAskedTheReplySaysSoAndNobodyIsAskedAgain() {
+        val asked = askFirstOf(posters)!!.copy(at = at("09:44"))
+        assertEquals("I asked Alan at 09:44, so the reply can say so.", asked.askedLine(now))
+        assertNull(AskFirst("Alan", "?", "a", "b").askedLine(now))
+    }
+
+    @Test fun onlyTheHubsOwnWordSaysThatAReplyWasSent() = phone { p ->
+        p.remote.reply = "{}"
+        p.send()
+        advanceUntilIdle()
+        assertNull(p.wait.sent)
+        assertEquals("Reply not sent", p.reply.error)
+        assertFalse("Reply sent" in p.notices)
     }
 
     @Test fun aReplyThatWentOutIsNotSaidAtTheNextStart() = phone { p ->
@@ -349,7 +400,8 @@ class DraftReplyTest {
             .filter { f -> f.readLines().any { call.containsMatchIn(it) && "fun " !in it } }
             .map { it.name }.toSortedSet().toList()
         assertEquals(listOf("ReplyLogic.kt"), callers(Regex("""\b(sendReply|sendMail)\b""")))
-        assertEquals(listOf("ReplyEdit.kt"), callers(Regex("""replies\.send\(""")))
+        assertEquals(listOf("ReplyEdit.kt", "SameSend.kt"), callers(Regex("""replies\.send\(""")))
+        assertEquals(listOf("SamePage.kt"), callers(Regex("""\bSameSend\(""")) - "SameSend.kt")
         assertEquals(listOf("CardDoes.kt", "DraftedReply.kt"), callers(Regex("""\.send\(replies""")))
         val routes = Regex("""assistant/(slack|gmail)/reply""")
         assertEquals(listOf("Api.kt"), callers(routes))

@@ -1,0 +1,24 @@
+[
+  {
+    "name": "one file",
+    "text": "src/login.ts still has the marks of a conflict on line 5",
+    "file": "src/login.ts",
+    "line": 5,
+    "others": 0
+  },
+  {
+    "name": "two files",
+    "text": "a b.ts still has the marks of a conflict on line 12, and 1 other file too",
+    "file": "a b.ts",
+    "line": 12,
+    "others": 1
+  },
+  {
+    "name": "more files, the first outside the chat's folder",
+    "text": "../a.ts still has the marks of a conflict on line 1, and 3 other files too",
+    "file": "../a.ts",
+    "line": 1,
+    "others": 3
+  },
+  { "name": "another refusal", "text": "Commit message is empty", "file": null, "line": null, "others": 0 }
+]

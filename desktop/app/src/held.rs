@@ -1,6 +1,7 @@
 // A field filled from a row that another device can change while the field is open. It remembers the text it was filled
 // with, so an untouched field follows the row and is never written, a typed one is written, and when both changed the
-// typed text stays, unwritten, under a line with "Keep mine" and "Use the other". Text that cannot be written yet waits
+// typed text stays, unwritten, over both texts next to each other with "Keep the other" and "Keep this one". The text
+// that was not kept stays with the field until it shows another row, so Undo can bring it back. Text that cannot be written yet waits
 // in `gpui-unsaved.json`, also over a restart. So does the text of a form with its own Save or Enter, which is never
 // written by itself: `stash` when the form is left, `clear` on Save, Escape or Cancel.
 use std::path::{Path, PathBuf};
@@ -15,6 +16,17 @@ use crate::theme::{Colors, kit};
 
 const FILE: &str = "gpui-unsaved.json";
 const MAX_KEPT: usize = 30;
+
+// Where the other text was written, when nothing says so.
+pub const ELSEWHERE: &str = "Elsewhere";
+
+// The answer to a clash, and Undo of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pick {
+    Mine,
+    Other,
+    Undo,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Step {
@@ -151,6 +163,19 @@ impl Unsaved {
         }
     }
 
+    // What was chosen beside a kept text.
+    pub fn beside(key: &str, cx: &App) -> Option<String> {
+        let kept = cx.try_global::<Self>()?.get(key)?;
+        Some(kept.typed.clone())
+    }
+
+    pub fn set_beside(key: &str, chosen: Option<&str>, cx: &mut App) {
+        match chosen {
+            Some(text) => cx.default_global::<Self>().put(key, text, ""),
+            None => Self::forget(key, cx),
+        }
+    }
+
     pub fn has(key: &str, cx: &App) -> bool {
         cx.try_global::<Self>().is_some_and(|u| u.get(key).is_some())
     }
@@ -193,6 +218,8 @@ pub struct Field<S> {
     pub input: Entity<S>,
     key: String,
     held: Held,
+    // The text that was not kept in the last clash, and what was.
+    passed: Option<(String, Pick)>,
 }
 
 impl<S: TextInput> Field<S> {
@@ -201,6 +228,7 @@ impl<S: TextInput> Field<S> {
             input,
             key: String::new(),
             held: Held::default(),
+            passed: None,
         }
     }
 
@@ -225,6 +253,7 @@ impl<S: TextInput> Field<S> {
     // Shows the row's text, or what was typed over it before and never written.
     pub fn fill(&mut self, key: String, row: &str, window: &mut Window, cx: &mut App) {
         self.key = key;
+        self.passed = None;
         let kept = cx.try_global::<Unsaved>().and_then(|u| u.get(&self.key)).cloned();
         match kept {
             Some(k) if k.typed != row => {
@@ -248,6 +277,8 @@ impl<S: TextInput> Field<S> {
         let typed = self.text(cx);
         self.held.settle(&typed, row);
         if self.held.step(&typed, row) == Step::Follow {
+            // Undo never runs over a newer change.
+            self.passed = None;
             self.show(row, window, cx);
         }
     }
@@ -269,6 +300,7 @@ impl<S: TextInput> Field<S> {
     // Empties a form's field that was saved or given up.
     pub fn clear(&mut self, window: &mut Window, cx: &mut App) {
         Unsaved::forget(&self.key, cx);
+        self.passed = None;
         self.show("", window, cx);
     }
 
@@ -322,38 +354,74 @@ impl<S: TextInput> Field<S> {
         }
     }
 
-    // Settles a clash: the typed text is written by the next save, or the row's text takes its place.
-    pub fn settle(&mut self, row: &str, mine: bool, window: &mut Window, cx: &mut App) {
-        if mine {
-            self.held.keep_mine(row);
-        } else {
-            self.show(row, window, cx);
+    // Shows the row's text again and gives up what was typed.
+    pub fn reset(&mut self, row: &str, window: &mut Window, cx: &mut App) {
+        self.show(row, window, cx);
+        Unsaved::forget(&self.key, cx);
+    }
+
+    // Settles a clash: the typed text is written by the next save, or the row's text takes its place. Undo puts the text
+    // that was not kept in the field, which the next save writes, and holds on to the one it replaces.
+    pub fn settle(&mut self, row: &str, pick: Pick, window: &mut Window, cx: &mut App) {
+        let typed = self.text(cx);
+        match pick {
+            Pick::Mine => {
+                self.passed = Some((row.to_owned(), pick));
+                self.held.keep_mine(row);
+            }
+            Pick::Other => {
+                self.passed = Some((typed, pick));
+                self.show(row, window, cx);
+            }
+            Pick::Undo => {
+                let Some((text, kept)) = self.passed.take() else { return };
+                self.input.update(cx, |i, cx| i.fill(text, window, cx));
+                let now = if kept == Pick::Mine { Pick::Other } else { Pick::Mine };
+                self.passed = Some((typed, now));
+            }
         }
         Unsaved::forget(&self.key, cx);
     }
 
-    // The line under a field whose row changed too; `pick` gets whether the typed text is kept.
+    // Under a field whose row changed too: both texts and the choice, and after it Undo. `from` says where and when the
+    // row's text was written.
     pub fn line(
         &self,
         id: &'static str,
         row: &str,
-        pick: impl Fn(&bool, &mut Window, &mut App) + 'static,
+        from: &str,
+        pick: impl Fn(&Pick, &mut Window, &mut App) + 'static,
         c: &Colors,
         cx: &App,
     ) -> Option<Div> {
         let pick = Rc::new(pick);
-        let button = |mine: bool, label: &'static str| {
+        let button = |p: Pick, label: &'static str| {
             let pick = pick.clone();
-            kit::button((id, usize::from(mine)), label, c).on_click(move |_, window, cx| pick(&mine, window, cx))
+            kit::button((id, p as usize), label, c).on_click(move |_, window, cx| pick(&p, window, cx))
         };
-        self.clash(row, cx)
-            .then(|| kit::changed(row, button(true, "Keep mine"), button(false, "Use the other"), c))
+        if self.clash(row, cx) {
+            let buttons = [
+                button(Pick::Other, "Keep the other"),
+                button(Pick::Mine, "Keep this one"),
+            ];
+            return Some(kit::changed(&self.text(cx), row, from, buttons, c));
+        }
+        let (_, kept) = self.passed.as_ref()?;
+        let said = if *kept == Pick::Mine {
+            "Kept this text"
+        } else {
+            "Kept the other text"
+        };
+        Some(kit::chosen(said, button(Pick::Undo, "Undo"), c))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Held, Step, Unsaved};
+    use gpui_kit::component::input::InputState;
+    use gpui_kit::{AppContext, TestAppContext};
+
+    use super::{Field, Held, Pick, Step, Unsaved};
 
     fn filled(row: &str) -> Held {
         Held::new(row, row.to_owned())
@@ -468,5 +536,39 @@ mod tests {
             Some(("typed more", "old"))
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    // The text is typed here while the phone changes it, and the one that was not kept is still there for Undo.
+    #[gpui_kit::test]
+    fn undo_brings_back_the_text_that_was_not_kept(cx: &mut TestAppContext) {
+        cx.update(gpui_kit::init);
+        let cx = cx.add_empty_window();
+        cx.update(|window, cx| {
+            for (pick, kept, undone) in [(Pick::Mine, "mine", "theirs"), (Pick::Other, "theirs", "mine")] {
+                let input = cx.new(|cx| InputState::new(window, cx));
+                let mut f = Field::new(input);
+                f.fill(String::new(), "old", window, cx);
+                f.input.update(cx, |i, cx| i.set_value("mine", window, cx));
+                f.follow("theirs", window, cx);
+                assert!(f.clash("theirs", cx));
+                assert_eq!(f.text(cx), "mine");
+
+                let mut row = "theirs".to_string();
+                f.settle(&row, pick, window, cx);
+                row = f.take(&row, str::to_owned, cx).unwrap_or(row);
+                assert_eq!(row, kept);
+                f.follow(&row, window, cx);
+
+                f.settle(&row, Pick::Undo, window, cx);
+                row = f.take(&row, str::to_owned, cx).unwrap_or(row);
+                assert_eq!(row, undone);
+                f.follow(&row, window, cx);
+
+                // A newer change from another device ends Undo.
+                f.follow("newer", window, cx);
+                f.settle("newer", Pick::Undo, window, cx);
+                assert_eq!(f.text(cx), "newer");
+            }
+        });
     }
 }

@@ -86,7 +86,7 @@ function personContext(db: Database, from: string) {
   const replies = (
     db
       .prepare(
-        "SELECT text, COALESCE(sent_at, at) AS at FROM replies WHERE profile = ? AND who = ? AND status IN ('sent', 'dry') AND text IS NOT NULL ORDER BY COALESCE(sent_at, at) DESC LIMIT 3",
+        "SELECT text, COALESCE(sent_at, at) AS at FROM replies WHERE profile = ? AND who = ? AND status = 'sent' AND text IS NOT NULL ORDER BY COALESCE(sent_at, at) DESC LIMIT 3",
       )
       .all(PROFILE, from) as { text: string; at: number }[]
   ).map((r) => `${ymd(r.at)}: ${r.text.length > 140 ? r.text.slice(0, 140) : r.text}`);

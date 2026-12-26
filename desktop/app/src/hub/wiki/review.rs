@@ -2,6 +2,7 @@
 // decides on it, or on the picked ones (with a reason).
 use std::rc::Rc;
 
+use gpui_kit::component::Disableable;
 use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -104,7 +105,19 @@ impl Wiki {
         self.list.ask();
     }
 
+    // The press before this one just decided on a claim, so this one was not meant for what stands there now.
+    fn early(&self, cx: &Context<Self>) -> bool {
+        let early = self.rest.now(cx);
+        if !early {
+            self.rest.start(cx);
+        }
+        early
+    }
+
     pub fn decide(&mut self, list: &[Row], approve: bool, reason: Option<&str>, cx: &mut Context<Self>) {
+        if self.early(cx) {
+            return;
+        }
         self.move_past(list, cx);
         self.act(cx, |d, cx| {
             if approve {
@@ -116,12 +129,18 @@ impl Wiki {
     }
 
     pub fn replace_similar(&mut self, f: &Row, old: &Row, cx: &mut Context<Self>) {
+        if self.early(cx) {
+            return;
+        }
         self.move_past(std::slice::from_ref(f), cx);
         self.act(cx, |d, cx| d.replace(f, old, cx));
     }
 
     // Decides on what the bar at the foot stands for: the picked claims, else the one with the focus.
     fn decide_shown(&mut self, approve: bool, reason: Option<&str>, cx: &mut Context<Self>) {
+        if self.rest.now(cx) {
+            return;
+        }
         let mut list = self.chosen(cx);
         if list.is_empty() {
             let at = self.review_focus(&self.review_order(cx));
@@ -394,6 +413,7 @@ impl Wiki {
         if picked > 0 {
             return self.picked_bar(picked, cx);
         }
+        let rests = self.rest.now(cx);
         foot(&c)
             .justify_center()
             .child(
@@ -406,18 +426,21 @@ impl Wiki {
                 kit::button("review-reject-one", "Reject", &c)
                     .gap(tokens::SPACE_8)
                     .child(hint("R", c.fg_muted))
+                    .when(rests, |b| b.opacity(0.4))
                     .on_click(cx.listener(|w, _, _, cx| w.decide_shown(false, None, cx))),
             )
             .child(
                 kit::primary("review-approve-one", "Approve", "check", &c)
                     .gap(tokens::SPACE_8)
                     .child(hint("A", c.on_primary))
+                    .when(rests, |b| b.opacity(0.4))
                     .on_click(cx.listener(|w, _, _, cx| w.decide_shown(true, None, cx))),
             )
     }
 
     fn picked_bar(&self, picked: usize, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
+        let rests = self.rest.now(cx);
         let mut bar = foot(&c)
             .child(
                 div()
@@ -433,11 +456,13 @@ impl Wiki {
         if self.reasons {
             bar = bar.child(
                 small("review-reject-plain", "Reject")
+                    .disabled(rests)
                     .on_click(cx.listener(|w, _, _, cx| w.decide_shown(false, None, cx))),
             );
             for r in REJECT_REASONS {
                 bar = bar.child(
                     small(format!("reason-{r}"), r)
+                        .disabled(rests)
                         .on_click(cx.listener(move |w, _, _, cx| w.decide_shown(false, Some(r), cx))),
                 );
             }
@@ -450,6 +475,7 @@ impl Wiki {
         bar.child(
             small("review-approve", "Approve")
                 .primary()
+                .disabled(rests)
                 .on_click(cx.listener(|w, _, _, cx| w.decide_shown(true, None, cx))),
         )
     }

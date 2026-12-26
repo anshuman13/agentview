@@ -253,6 +253,9 @@ export type ChatTreeInfo = { branch: string; shared?: true; dirty?: number; ahea
 
 export type AgentRuntime = 'claude-sdk' | 'codex-app-server' | 'openrouter-native';
 
+// The memories a chat was told from `at` on, by id. An answer had those of the last one before it.
+export type ToldAt = { at: number; ids: string[] };
+
 export type SessionInfo = {
   runtime?: AgentRuntime;
   id: string;
@@ -308,6 +311,7 @@ export type SessionInfo = {
   contextUsage?: ContextUsage | null;
   // Folders the agent may use besides the chat folder.
   dirs?: string[];
+  told?: ToldAt[];
   // The chat's folder is gone or the chat is archived: the transcript shows, nothing can be sent.
   readOnly?: boolean;
   // Set while the chat is archived. until: when it is deleted for good, not there for one that stays.
@@ -341,7 +345,8 @@ export type BackgroundShell = {
   stays?: true;
 };
 
-export type SessionUpdate = Omit<SessionInfo, 'commands' | 'mcp'> & Partial<Pick<SessionInfo, 'commands' | 'mcp'>>;
+export type SessionUpdate = Omit<SessionInfo, 'commands' | 'mcp' | 'told'> &
+  Partial<Pick<SessionInfo, 'commands' | 'mcp' | 'told'>>;
 
 // What the agent behind a chat supports.
 export type Capabilities = {
@@ -395,6 +400,9 @@ export type FinalCheck = {
 };
 
 // One build or scheduled coding job: sessionId is the Claude session (stable across restarts), chatId the live chat now running it.
+// A comment on a paragraph of a spec.
+export type SpecComment = { about: string; text: string };
+
 export type ChatRun = {
   id: string;
   kind: 'job' | 'build';
@@ -463,6 +471,9 @@ export type ChatRun = {
   setHelpers?: number;
   // A build on the engine. Its chat is the one that started it, and GET /api/build/run has all of it.
   engine?: true;
+  // Your comments on the spec that are not sent yet, and why Build all waits for them.
+  comments?: SpecComment[];
+  waits?: string;
 };
 
 // What a task or a build asks you, with what each answer leads to. Without answers you write one.
@@ -1212,6 +1223,8 @@ export type SpawnedBuild = {
   round?: string;
   // What a build that needs you waits for.
   why?: string;
+  // Why Build all has to wait.
+  waits?: string;
   // The full path of the build's spec, for Open spec.
   spec?: string;
   provider?: Provider;
@@ -1228,8 +1241,6 @@ export const COMPACT_AT = 200_000;
 
 export const compactAt = (contextWindow?: number | null) =>
   contextWindow ? Math.round(contextWindow * 0.8) : COMPACT_AT;
-
-export const STALE_MS = 12 * 60 * 60 * 1000;
 
 export const BIN_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -1264,6 +1275,17 @@ export type Repo = {
   paseo: boolean;
 };
 
+// What a worktree still holds that is nowhere else, each left out when there is none. settings names files like .env that
+// differ from the main folder's.
+export type WorktreeHolds = {
+  inUse?: true;
+  files?: number;
+  // Commits only on this Mac, and those that are on no branch at all.
+  commits?: number;
+  noBranch?: number;
+  settings?: string[];
+};
+
 export type Worktree = {
   id: string;
   project: string;
@@ -1272,8 +1294,10 @@ export type Worktree = {
   cwd: string;
   dirty: number;
   lastActive: number;
-  // The number of the merged pull request from this worktree's branch, if any.
+  // The number of the merged pull request that has this worktree's last commit, if any.
   merged?: number;
+  // Not set when git could not say, and the worktree then stays.
+  holds?: WorktreeHolds;
   removable: boolean;
 };
 
@@ -1343,6 +1367,8 @@ export type ClientMessage =
   // Brings the undone changes of a review back. over: the files changed since that may be written over.
   | { type: 'bring_back'; id: string; over?: string[] }
   | { type: 'run'; run: string; op: RunOp }
+  // Your unsent comments on the spec of a build, in place of those kept before. send: they go to its chat as one message.
+  | { type: 'comments'; run: string; comments?: SpecComment[]; send?: boolean }
   | { type: 'interrupt' }
   // Takes the chat and its files back to before the prompt `id`, and undo_rewind undoes that.
   | { type: 'rewind'; id: string }
@@ -1452,6 +1478,9 @@ export type GitRevTree = { paths: string[]; truncated: boolean };
 // One `git reflog` line of HEAD: its commit, selector (`HEAD@{3}`), action (`reset: moving to ...`) and commit time.
 export type GitReflogEntry = { hash: string; selector: string; action: string; at: number };
 export type GitReflog = { entries: GitReflogEntry[]; more: boolean };
+// A copy the server kept before an undo, for 7 days, and the files in it. `/api/git/bring-back` takes its id.
+export type Undone = { id: string; files: string[] };
+
 // One git run in a repo, kept in memory by the server; output is the last 4 KB. `write` marks a command that changes the repo.
 export type GitRun = {
   id: number;
@@ -1552,6 +1581,8 @@ export type PullRequest = {
 };
 
 export type PullRequestDetail = {
+  // The newest commit in it. Approve and Merge send it back, and are refused once there is a newer one.
+  sha: string;
   body: string;
   checks: Array<{ name: string; state: CheckState; url: string }>;
   reviews: Array<{ author: string; state: string; body: string; at: string }>;
@@ -1574,18 +1605,32 @@ export type DeployRecord = {
 export type DeployEnv = {
   name: string;
   label: string;
+  // Customers use it, so only main goes there.
+  production: boolean;
   defaultBranchOnly: boolean;
   deployed: DeployRecord | null;
   latest: DeployRecord | null;
+  // The version to put back: never one that was taken back. `skipped` is when those left out for that went out.
   rollbackTo: DeployRecord | null;
+  skipped: string[];
   history: DeployRecord[];
+  // How many changes main has that are not out here, and the newest 50 of them. Null when GitHub cannot say.
+  behind: number | null;
+  changes: DeployChange[];
 };
+
+export type DeployChange = { title: string; by: string; at: string };
+
+// What a deploy would send, and what to ask before it. The run sends `ref` and `sha` back, and is refused once `ref`
+// names another commit.
+export type DeployVersion = { ref: string; sha: string; question: string; detail: string };
 
 export type DeployStatus = {
   apps: string[];
   app: string;
   repo: string;
   serviceUrl: string;
+  // The newest commit of main on GitHub.
   head: { sha: string; branch: string };
   envs: DeployEnv[];
 };
@@ -1595,6 +1640,8 @@ export type DeployJob = { id: string; lines: string[]; done: boolean; ok: boolea
 // Wire types the server sends and the clients read, one copy each.
 export type AppState = 'ready' | 'building' | 'current' | 'none';
 export type Mac = { name: string; url: string; running: number; self: boolean };
+// GET /api/connect/who?address=: a Mac in your NetBird that runs Mekk, a machine that is not in it, or no answer.
+export type AddressOwner = { who: 'mac'; name: string; url: string } | { who: 'stranger' | 'nobody' };
 // GET /api/search: lines matching the query, ranges the [from, to] of the matches in text; more when the cap cut it.
 export type SearchHit = { path: string; line: number; text: string; ranges?: [number, number][] };
 export type SearchOptions = {
@@ -1605,6 +1652,10 @@ export type SearchOptions = {
   exclude?: string;
 };
 export type SearchReply = { hits: SearchHit[]; more: boolean; error?: string };
+// GET /api/search/places: every file with a match, for a replace; lines hold a match each, places counts the matches.
+// mtime is the file's as it was searched, 0 when it changed during the search.
+export type FilePlaces = { path: string; mtime: number; lines: number[]; places: number };
+export type PlacesReply = { files: FilePlaces[]; error?: string };
 // POST /api/format: the formatted text, or the formatter error; none when no formatter fits the file.
 // With formatter, that formatter (an id from the list) when it fits; {path, list: true} answers {formatters}.
 export type FormatReply = { text: string } | { error: string; none?: true };

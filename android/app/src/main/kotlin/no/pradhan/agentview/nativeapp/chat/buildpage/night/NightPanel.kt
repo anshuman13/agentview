@@ -16,10 +16,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import no.pradhan.agentview.nativeapp.app.hub.answerPlan
 import no.pradhan.agentview.nativeapp.chat.buildpage.Answering
 import no.pradhan.agentview.nativeapp.chat.buildpage.AskPanel
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
@@ -34,7 +35,9 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.CardFoot
 import no.pradhan.agentview.nativeapp.chat.buildpage.Choice
 import no.pradhan.agentview.nativeapp.chat.buildpage.Question
+import no.pradhan.agentview.nativeapp.chat.buildpage.UnderGiven
 import no.pradhan.agentview.nativeapp.chat.buildpage.WriteField
+import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.NightQuestion
 import no.pradhan.agentview.nativeapp.net.PlanActs
@@ -44,6 +47,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.PillTabs
+import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.TabItem
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TimeDialog
@@ -67,21 +71,33 @@ private val ALWAYS = listOf(
 @Composable
 internal fun NightPanel(page: BuildPage, plan: BuildPlan) {
     if (!page.place.night || plan.started) return
-    val question = plan.before.firstOrNull()
-    if (question == null) SetNight(page, plan) else key(question.id) { Before(page, plan, question) }
+    val (given, open) = plan.before.partition { page.hub.answers.of(nightKey(plan, it)) != null }
+    val question = open.firstOrNull()
+    // What you wrote is there again after an Undo.
+    val kept = rememberSaveableStateHolder()
+    UnderGiven(page, given.map { nightKey(plan, it) }) {
+        kept.SaveableStateProvider(question?.id.orEmpty()) {
+            if (question == null) SetNight(page, plan) else Rests(Unit) { Before(page, plan, question, open.size - 1) }
+        }
+    }
 }
 
+private fun nightKey(plan: BuildPlan, q: NightQuestion) = "${plan.slug} ${q.id}"
+
 @Composable
-private fun Before(page: BuildPage, plan: BuildPlan, q: NightQuestion) {
-    val more = plan.before.size - 1
-    val settle = { answer: String, done: (Boolean) -> Unit -> page.tellPlan(PlanActs.settle(q.id, answer), done) }
+private fun Before(page: BuildPage, plan: BuildPlan, q: NightQuestion, more: Int) {
+    val settle = { answer: String ->
+        val line = answeredLine(listOf(answer))
+        page.hub.answerPlan(nightKey(plan, q), page.chat, plan.slug, line, PlanActs.settle(q.id, answer))
+    }
     // The command itself says what Allow does.
-    val two = if (q.kind == "command") q.needs.answers.reversed() else emptyList()
+    val said = if (q.kind == "command") q.needs.answers.reversed() else emptyList()
+    val two = said.map { a -> Choice(a.text) { settle(a.text) } }
     AskPanel(
         page,
         plan,
         Question(q.task, askedBy(plan, q), q.needs),
-        Answering(two.map { a -> Choice(a.text) { settle(a.text, it) } }, own = q.kind == "question", settle),
+        Answering(two, own = q.kind == "question") { text, _ -> settle(text) },
         after = if (more > 0) "$more more before the night" else null,
         onFrom = q.task?.let { n -> { page.open(Body.Task, "$n") } }
     )
@@ -133,7 +149,7 @@ private fun StartNight(page: BuildPage, plan: BuildPlan, night: NightSet) = Card
             if (taken) page.pick("") else sending = false
         }
     }
-    val free = plan.waits == null && !page.hub.readOnly
+    val free = page.notes.waits(plan) == null && !page.hub.readOnly
     Button("Cancel", { page.night(false) }, enabled = !sending)
     Button(
         "Start",

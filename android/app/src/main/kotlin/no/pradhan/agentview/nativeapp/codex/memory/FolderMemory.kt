@@ -1,10 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex.memory
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -27,29 +25,27 @@ import no.pradhan.agentview.nativeapp.app.hub.Undoable
 import no.pradhan.agentview.nativeapp.chat.transcript.isMemoryIndex
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.sessions.segmentOf
-import no.pradhan.agentview.nativeapp.sessions.since
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Markdown
+import no.pradhan.agentview.nativeapp.ui.MenuEntries
+import no.pradhan.agentview.nativeapp.ui.MenuEntry
+import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.ToastCard
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val NEEDS_MAC = "Needs the Mac"
 private const val EDIT_LINES = 6
@@ -62,10 +58,18 @@ internal fun rememberOffline(hub: Hub): Boolean {
     return !connected && !rememberSettled(connected, OFFLINE_DELAY_MS)
 }
 
-// Draws the shown page of a folder: a file's title and its Back, or null for the list of files.
-internal typealias MemoryFrame =
-    @Composable (title: String?, onBack: (() -> Unit)?, scroll: ScrollState, body: @Composable ColumnScope.() -> Unit)
-    -> Unit
+// The shown page of a folder: a file with its title and its Back, or the list of files without them. menu and foot:
+// what can be done with the file.
+internal class MemoryShown(
+    val title: String?,
+    val onBack: (() -> Unit)?,
+    val scroll: ScrollState,
+    val menu: List<MenuEntry> = emptyList(),
+    val foot: (@Composable ColumnScope.() -> Unit)? = null,
+    val body: @Composable ColumnScope.() -> Unit
+)
+
+internal typealias MemoryFrame = @Composable (MemoryShown) -> Unit
 
 // The Memory sheet of a chat: what its folder tells an agent. `initial` opens that file once the list has loaded.
 @Composable
@@ -77,16 +81,30 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
         onDismiss()
     }
     val rules = ruleFile(cwd, instructionFiles)
-    FolderMemory(hub, cwd, initial, rules, offer = { undo = it }) { title, onBack, scroll, body ->
+    FolderMemory(hub, cwd, initial, rules, offer = { undo = it }) { shown ->
+        val menu: (@Composable () -> Unit)? = if (shown.menu.isEmpty()) {
+            null
+        } else {
+            { MoreButton { MenuEntries(shown.menu, it) } }
+        }
+        val body = withFoot(shown)
         Sheet(
             close,
-            title ?: "Memory",
+            shown.title ?: "Memory",
             padded = false,
-            full = title != null,
-            onBack = onBack,
-            scroll = scroll,
+            full = shown.title != null,
+            action = menu,
+            onBack = shown.onBack,
+            scroll = shown.scroll,
             content = undo?.let { underUndo(it, { undo = null }, body) } ?: body
         )
+    }
+}
+
+private fun withFoot(shown: MemoryShown): @Composable ColumnScope.() -> Unit = {
+    shown.body(this)
+    shown.foot?.let { foot ->
+        Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) { foot() }
     }
 }
 
@@ -133,9 +151,9 @@ internal fun FolderMemory(
     LaunchedEffect(offline) { if (!offline && files.data == null && !files.busy) load() }
     val open = state.open
     if (open != null) {
-        FileMemory(hub, folder, open, state, frame)
+        FileMemory(hub, folder, open, files.data ?: listOf(open), state, frame)
     } else {
-        frame(null, null, listScroll) { FileList(hub, folder, files, load, offline, newRules, state) }
+        frame(MemoryShown(null, null, listScroll) { FileList(hub, folder, files, load, offline, newRules, state) })
     }
 }
 
@@ -161,26 +179,20 @@ private fun FileList(
                     "Add a rule to create one".takeIf { newRules != null }
                 )
             }
-            if (list.isNotEmpty()) FileRows(hub, list, folder) { state.open = it }
+            if (list.isNotEmpty()) FileRows(list, folder) { state.open = it }
             if (!hub.readOnly && canAddRule(list, newRules)) AddRule(newRules, state)
         }
     }
 }
 
 @Composable
-private fun FileRows(hub: Hub, list: List<MemoryFile>, folder: String, onOpen: (MemoryFile) -> Unit) {
-    val now = remember(list) { System.currentTimeMillis() }
-    Group {
-        list.forEach { f ->
-            val mark = rememberMark(hub, f, folder, now)?.mark
-            val about = f.description.ifEmpty { memoryWhere(f, folder) }
-            ItemRow(
-                f.name,
-                { onOpen(f) },
-                RowLead.None,
-                line = mark?.let { stateLine(it, if (it == "Conflicts") av.needsYou else av.fgMuted, about) } ?: about
-            )
-        }
+private fun FileRows(list: List<MemoryFile>, folder: String, onOpen: (MemoryFile) -> Unit) {
+    Column(Modifier.padding(horizontal = Tokens.listPad)) { Muted("Told to every chat in this folder.") }
+    val (memory, rules) = list.partition { "/memory/" in it.path && !it.rules }
+    (rules + memory).forEach { f ->
+        ItemRow(memoryTitle(f, folder, list), { onOpen(f) }, RowLead.None, lined = true, trailing = {
+            AvIcon("chevron-right", null, Tokens.iconMd, tint = av.fgMuted)
+        })
     }
 }
 
@@ -211,61 +223,72 @@ private fun AddRule(newRules: String?, state: FolderState) {
     )
 }
 
-private fun changedText(f: MemoryFile, now: Long) = if (f.at > 0) " · ${since(f.at, now)}" else ""
-
-// One file: its text, with Edit when it can be written and Forget when it is a memory.
+// One file: its text with Edit, or the field with Save. Back gives up what is typed, after a question.
 @Composable
-private fun FileMemory(hub: Hub, folder: String, f: MemoryFile, state: FolderState, frame: MemoryFrame) {
+private fun FileMemory(
+    hub: Hub,
+    folder: String,
+    f: MemoryFile,
+    all: List<MemoryFile>,
+    state: FolderState,
+    frame: MemoryFrame
+) {
     var draft by rememberSaveable(f.path) { mutableStateOf<String?>(null) }
     var discard by remember(f.path) { mutableStateOf(false) }
     val now = remember(f) { System.currentTimeMillis() }
     val mark = rememberMark(hub, f, folder, now)
-    val close = { state.open = null }
+    val title = memoryTitle(f, folder, all)
+    val text = draft
+    val end = {
+        draft = null
+        state.failed = false
+    }
     if (discard) {
-        ConfirmDialog("Discard the edit?", "Your changes to ${f.name} are not saved.", "Discard", close) {
-            discard = false
+        ConfirmDialog("Discard the edit?", "Your changes to $title are not saved.", "Discard", end) { discard = false }
+    }
+    val back = {
+        when (text) {
+            null -> state.open = null
+            f.text -> end()
+            else -> discard = true
         }
     }
-    val edited = draft != null && draft != f.text
-    frame(f.name, { if (edited) discard = true else close() }, rememberScrollState()) {
-        Column(
-            Modifier.padding(horizontal = Tokens.listPad),
-            verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
-        ) {
-            Text("${memoryWhere(f, folder)}${changedText(f, now)}", style = Type.footnote, color = av.fgMuted)
-            mark?.let { Text(markLine(it, f.at, now), style = Type.footnote, color = av.fgMuted) }
-            val text = draft
-            if (text != null) {
-                FileDraft(text, state.saving, { draft = it }, { state.save(f, text) { draft = null } })
-            } else {
-                if (f.editable && !hub.readOnly) FileButtons(f, state) { draft = f.text }
-                Markdown(f.text.ifBlank { "Empty" })
+    val writes = f.editable && !hub.readOnly
+    val forgets = writes && text == null && !f.rules && !isMemoryIndex(f.path)
+    val forget = MenuEntry("Forget", "trash", danger = true, enabled = !state.saving) { state.forget(f) }
+    val foot: (@Composable ColumnScope.() -> Unit)? = if (writes) {
+        { FileButton(f, text, state, end) { draft = it } }
+    } else {
+        null
+    }
+    frame(
+        MemoryShown(title, back, rememberScrollState(), listOfNotNull(forget.takeIf { forgets }), foot) {
+            Column(Modifier.padding(horizontal = Tokens.listPad)) {
+                if (text != null) {
+                    TextField(text, { draft = it }, minLines = EDIT_LINES)
+                } else {
+                    mark?.let { Muted(markLine(it, f.at, now)) }
+                    Markdown(f.text.ifBlank { "This file is empty." })
+                }
             }
         }
-    }
+    )
 }
 
 @Composable
-private fun ColumnScope.FileDraft(text: String, saving: Boolean, onText: (String?) -> Unit, onSave: () -> Unit) {
-    TextField(text, onText, minLines = EDIT_LINES)
-    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        Button(
-            "Save",
-            onSave,
-            enabled = text.isNotBlank() && !saving,
-            variant = ButtonVariant.Filled,
-            size = ButtonSize.Sm
-        )
-        Button("Cancel", { onText(null) }, size = ButtonSize.Sm)
-    }
-}
-
-@Composable
-private fun FileButtons(f: MemoryFile, state: FolderState, onEdit: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        Button("Edit", onEdit, size = ButtonSize.Sm, icon = "edit")
-        if (!f.rules && !isMemoryIndex(f.path)) {
-            Button("Forget", { state.forget(f) }, size = ButtonSize.Sm, icon = "trash", enabled = !state.saving)
-        }
-    }
+private fun FileButton(
+    f: MemoryFile,
+    text: String?,
+    state: FolderState,
+    onEnd: () -> Unit,
+    onText: (String) -> Unit
+) {
+    if (text == null) return Button("Edit", { onText(f.text) }, variant = ButtonVariant.Raised, fill = true)
+    Button(
+        if (state.failed) "Retry" else "Save",
+        { state.save(f, text, onEnd) },
+        enabled = text.isNotBlank() && !state.saving,
+        variant = ButtonVariant.Filled,
+        fill = true
+    )
 }

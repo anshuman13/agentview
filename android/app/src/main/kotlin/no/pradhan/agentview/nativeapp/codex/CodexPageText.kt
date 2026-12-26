@@ -14,8 +14,11 @@ import no.pradhan.agentview.nativeapp.codex.board.column
 import no.pradhan.agentview.nativeapp.codex.jobs.jobsOf
 import no.pradhan.agentview.nativeapp.codex.meetings.jsonList
 import no.pradhan.agentview.nativeapp.codex.meetings.peopleOf
-import no.pradhan.agentview.nativeapp.codex.tasks.TaskGroup
-import no.pradhan.agentview.nativeapp.codex.tasks.taskGroups
+import no.pradhan.agentview.nativeapp.codex.tasks.TASKS_ROUTE
+import no.pradhan.agentview.nativeapp.codex.tasks.TaskView
+import no.pradhan.agentview.nativeapp.codex.tasks.taskPage
+import no.pradhan.agentview.nativeapp.codex.tasks.titleOf
+import no.pradhan.agentview.nativeapp.codex.tasks.viewOf
 import no.pradhan.agentview.nativeapp.codex.wiki.pageClaims
 import no.pradhan.agentview.nativeapp.codex.wiki.pageProposals
 
@@ -77,8 +80,13 @@ private class CodexLists(val st: CodexState, val profile: String?, val board: Bo
 
     // Mordin's own page is a thread; what it is about are these tasks too.
     fun tasks(page: CodexPage) = pageText(if (page == CodexPage.Tasks) "Tasks" else "Mordin") {
-        val groups = taskGroups(st.items, profile, now)
-        TaskGroup.entries.forEach { g -> list(g.title, groups[g].orEmpty().map(::taskLine)) }
+        taskParts(viewOf(null))
+    }
+
+    private fun PageWriter.taskParts(view: TaskView) {
+        val shown = taskPage(st.items, profile, view, now)
+        fact("Says", shown.note)
+        shown.parts.forEach { p -> list(p.label.ifEmpty { "Tasks" }, p.rows.map(::taskLine)) }
     }
 
     fun board(): PageText {
@@ -103,6 +111,7 @@ private class CodexLists(val st: CodexState, val profile: String?, val board: Bo
             route.startsWith("meeting:") -> opened("Meetings", "a meeting", st.meetings, key) { meeting(it) }
             route.startsWith("wiki:") -> opened("Library", "a page", st.pages, key) { wikiPage(it) }
             route.startsWith("job:") -> opened("Routines", "a routine", st.jobs, key) { job(it) }
+            route.startsWith(TASKS_ROUTE) -> viewOf(route).let { pageText(titleOf(it, now)) { taskParts(it) } }
             route.startsWith("person:") -> pageText("Meetings", key) { fact("Open person", key) }
             else -> list(route)
         }

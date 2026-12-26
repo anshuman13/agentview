@@ -52,6 +52,9 @@ sealed interface Opens {
     data class Link(val url: String) : Opens
 
     data object Finance : Opens
+
+    // What you told Mordin to bring up.
+    data object Told : Opens
 }
 
 // What an answer rests on. One whose row is gone, or whose link is not a web address, is left out.

@@ -1,5 +1,5 @@
 // The stub's pull requests: #6 has a failed check and a long review, #8 passes and #9 has no checks.
-import { fixPrompt } from '../../server/src/integrations/github';
+import { fixPrompt, openPrompt } from '../../server/src/integrations/github';
 import type { CheckState, PullRequest, PullRequestDetail } from '../../shared/protocol';
 
 const HOUR = 3_600_000;
@@ -16,7 +16,7 @@ const pull = (number: number, title: string, branch: string, checks: CheckState,
   checks,
   updatedAt: new Date(Date.now() - hours * HOUR).toISOString(),
   url: `https://github.com/o/r/pull/${number}`,
-  sha: '',
+  sha: oid('def5678'),
   additions: 12,
   deletions: 4,
   mine: true,
@@ -81,6 +81,7 @@ What I would change:
 The rest looks good to me.`;
 
 const DETAIL: PullRequestDetail = {
+  sha: oid('def5678'),
   body: 'The suite waited for a fixed second after each click. It now waits for the page.\n\n- One helper for all waits\n- No fixed sleeps left',
   checks: [
     { name: 'lint', state: 'success', url: `${RUN}/1` },
@@ -117,7 +118,29 @@ const DETAILS: Record<number, PullRequestDetail> = {
   9: { ...DETAIL, body: '', checks: [], reviews: [] },
 };
 
-export const pullDetail = (n: number) => DETAILS[n];
+// #9 gets a commit when you approve or merge it the first time, so the page has something new to read.
+let pushed = false;
+const later = (d: PullRequestDetail): PullRequestDetail => ({
+  ...d,
+  sha: oid('fed9876'),
+  commits: [...d.commits, { oid: oid('fed9876'), message: 'Wait twice as long', author: 'grace' }],
+  diff: d.diff.replace('limit = 5000', 'limit = 10000'),
+});
+
+export const pullDetail = (n: number) => (n === 9 && pushed ? later(DETAILS[n]) : DETAILS[n]);
+
+// Approve and Merge answer as the server does: only for the newest commit.
+export function pullAct(method: string, path: string, body: string) {
+  const [, id, action] = /^\/api\/gh\/pr\/(\d+)\/(review|merge)$/.exec(path) ?? [];
+  const n = Number(id);
+  if (method !== 'POST' || !DETAILS[n]) return null;
+  const { event, sha } = JSON.parse(body || '{}') as { event?: string; sha?: string };
+  if (action === 'review' && event !== 'approve') return { body: { ok: true }, status: 200 };
+  if (n === 9) pushed = true;
+  if (sha === pullDetail(n).sha) return { body: { ok: true }, status: 200 };
+  const done = action === 'merge' ? 'merged' : 'approved';
+  return { body: { error: `Nothing was ${done}: there are commits you have not read` }, status: 500 };
+}
 
 const LOG = `wait.test.ts > settled > waits for a slow page
 Error: The page never came to rest
@@ -127,11 +150,12 @@ Error: The page never came to rest
 1 failed, 41 passed
 Process completed with exit code 1.`;
 
-// The answer to `fix`: the folder and the prompt of a chat, as the server writes it.
+// The answer to `fix` and `open`: the folder and the prompt of a chat, as the server writes it.
 export function pullFix(method: string, path: string, body: string) {
-  const n = /^\/api\/gh\/pr\/(\d+)\/fix$/.exec(path)?.[1];
+  const [, n, action] = /^\/api\/gh\/pr\/(\d+)\/(fix|open)$/.exec(path) ?? [];
   const pr = pulls().find((p) => p.number === Number(n));
   if (method !== 'POST' || !pr) return null;
+  if (action === 'open') return { cwd: `/repo-${pr.branch}`, text: openPrompt(pr) };
   const { name } = JSON.parse(body || '{}') as { name?: string };
-  return { cwd: `/repo-${pr.branch}`, text: fixPrompt(pr, name ?? '', LOG, true) };
+  return { cwd: `/repo-${pr.branch}`, text: fixPrompt(pr, name ?? '', LOG) };
 }

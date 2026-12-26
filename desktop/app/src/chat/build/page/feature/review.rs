@@ -50,7 +50,7 @@ impl BuildPage {
             .flex_col()
             .gap(tokens::SPACE_24)
             .child(top)
-            .children(self.question_panel(view, false, 0, c, cx))
+            .children(self.question_panel(view, c, cx))
             .children(tests)
             .children(screens)
             .into_any_element()

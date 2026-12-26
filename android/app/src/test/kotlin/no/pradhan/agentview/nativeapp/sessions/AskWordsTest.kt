@@ -104,8 +104,8 @@ class AskWordsTest {
             assertEquals(c.elsewhere.first() == "Allow", ask.allow)
             assertEquals(c.question, c.live.askText())
             val card = Card.Waits(Need.Chat(c.live))
-            assertEquals(c.elsewhere.toSet(), buttonsOf(card, false).map { it.label }.toSet())
-            assertEquals(c.question, cardWords(card, 0, false) { null }.text?.lines()?.first())
+            assertEquals(c.elsewhere.toSet() + "Later", buttonsOf(card, false).map { it.label }.toSet())
+            assertEquals(c.question, cardWords(card, 0, false) { null }?.text?.lines()?.first())
         }
     }
 

@@ -118,4 +118,69 @@ class PersonalFormTest {
             formChange(PersonalEdit.BudgetEdit, initialForm(PersonalEdit.BudgetEdit, stored)).change,
         )
     }
+
+    @Test fun theDayBesideAnAmount() {
+        for (c in json(File("../../shared/fixtures/amount-day.json").readText()).jsonArray) {
+            fun text(key: String) = c.jsonObject.getValue(key).jsonPrimitive.content
+            fun on(key: String) = text(key) == "true"
+            val got = dayFor(text("shown"), text("first"), on("changed"), on("chosen"), "2026-12-16")
+            assertEquals(text("name"), text("expected"), got)
+        }
+    }
+
+    @Test fun aNewAmountGetsTodayInAllFour() {
+        val old = "2026-11-02"
+        val today = "2026-12-16"
+        val stored = PersonalData(
+            mortgage = Mortgage(propertyValue = 5000.0, valueAsOf = old, balance = 3000.0, asOf = old),
+            pension = Pension(balance = 100.0, asOf = old),
+        )
+        val account = PersonalEdit.Cash(CashAccount("a1", "Buffer", "Example Bank", 15000.0, old))
+        val amounts = listOf(
+            Triple(account, "balance", "asOf"),
+            Triple(PersonalEdit.MortgageEdit, "propertyValue", "valueAsOf"),
+            Triple(PersonalEdit.MortgageEdit, "balance", "asOf"),
+            Triple(PersonalEdit.PensionEdit, "balance", "asOf"),
+        )
+        for ((edit, amount, day) in amounts) {
+            val first = initialForm(edit, stored)
+            fun field(key: String) = editFields(edit).single { it.key == key }
+            fun PersonalForm.type(key: String, text: String) = typedIn(this, first, field(key), text, today)
+            val typed = first.type(amount, "7000")
+            // Only the day of this amount changes.
+            assertEquals(first.values + (amount to "7000") + (day to today), typed.values)
+            assertEquals(today, formChange(edit, typed).change?.get(day)?.jsonPrimitive?.content)
+            assertEquals("Set to today because you changed the amount", dayNote(typed, first, field(day)))
+            assertNull(dayNote(typed, first, field(amount)))
+            assertNull(dayNote(first, first, field(day)))
+            assertEquals(first, typed.type(amount, first.values.getValue(amount)))
+            // The old day, typed on purpose, stays.
+            val chosen = typed.type(day, old).type(amount, "8000")
+            assertEquals(old, chosen.values[day])
+            assertNull(dayNote(chosen, first, field(day)))
+        }
+    }
+
+    @Test fun removingAsksFirst() {
+        val account = PersonalEdit.Cash(data.cash.single())
+        assertEquals(
+            RemoveAsk("Remove Buffer?", "Its balance leaves your net worth. This cannot be undone."),
+            removeAsk(account)
+        )
+        assertEquals(
+            RemoveAsk("Remove the payslip for Jun 2026?", "2026 then misses a month. You can add it again."),
+            removeAsk(PersonalEdit.Slip(Payslip(month = "2026-06")))
+        )
+        // What can be removed has a question, and nothing else has one.
+        val edits = listOf(
+            account,
+            PersonalEdit.Slip(Payslip(month = "2026-06")),
+            PersonalEdit.Cash(),
+            PersonalEdit.Slip(),
+            PersonalEdit.MortgageEdit,
+            PersonalEdit.BudgetEdit,
+            PersonalEdit.PensionEdit
+        )
+        for (e in edits) assertEquals(removeChange(e) == null, removeAsk(e) == null)
+    }
 }

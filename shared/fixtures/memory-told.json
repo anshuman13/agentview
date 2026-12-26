@@ -1,0 +1,47 @@
+{
+  "told": [
+    { "at": 100, "ids": ["tax", "short", "till"] },
+    { "at": 200, "ids": ["tax", "short"] }
+  ],
+  "facts": [
+    {
+      "id": "short",
+      "text": "Write the shop texts in short sentences.",
+      "at": 5
+    },
+    { "id": "tax", "text": "Show prices without tax in the shop.", "at": 4 },
+    {
+      "id": "till",
+      "text": "The old till is in the back room.",
+      "at": 3,
+      "state": "retired"
+    },
+    { "id": "port", "text": "The test shop runs on port 4100.", "at": 6 }
+  ],
+  "cases": [
+    {
+      "name": "before the chat was told anything",
+      "at": 50,
+      "said": "The page shows 400 kr.",
+      "want": []
+    },
+    {
+      "name": "the ones about the same words come first, then as they are told",
+      "at": 250,
+      "said": "Add the price to the gift card page. The page shows prices without tax.",
+      "want": ["tax", "short"]
+    },
+    {
+      "name": "an older answer had the one that is retired since",
+      "at": 150,
+      "said": "The till is in the back room.",
+      "want": ["till", "short", "tax"]
+    },
+    {
+      "name": "words of no memory leave them in order",
+      "at": 250,
+      "said": "Done.",
+      "want": ["short", "tax"]
+    }
+  ]
+}

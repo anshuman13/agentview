@@ -335,7 +335,7 @@ impl Board {
         let Some(name) = self.projects.open.clone() else { return };
         if self.free_name(&name, cx).is_none() {
             let typed = one_line(&self.projects.title.text(cx));
-            self.projects.title.settle(&name, false, window, cx);
+            self.projects.title.reset(&name, window, cx);
             if !typed.is_empty() {
                 self.note.say(format!("There is already a project {typed}"), Vec::new());
             }

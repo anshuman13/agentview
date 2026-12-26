@@ -19,10 +19,10 @@ mod workspace;
 pub use api::{
     Api, NO_ANSWER, NO_SERVER, NOT_CONNECTED, NetResult, Part, ROW_WINDOW, by_reason, enc, in_flight, local, server_of,
 };
-pub use files::{FileText, Saved, SearchHit, SearchQuery, SearchReply, SketchFile, TreeEntry};
+pub use files::{FileText, Places, Saved, SearchHit, SearchQuery, SearchReply, SketchFile, TreeEntry};
 pub use git::{
-    BlameCommit, BlameHunk, Clash, Compared, ComparedCommit, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus,
-    GraphCommit, GraphPage,
+    BlameCommit, BlameHunk, Clash, Compared, DiffFile, GitBlame, GitFile, GitRevFile, GitStatus, GraphCommit,
+    GraphPage, UndoReply, Undone,
 };
 pub use language::{
     TsCompletion, TsDetails, TsDiagnostic, TsEdit, TsInfo, TsReply, TsSignature, TsSpan, TsSymbol, has_language,

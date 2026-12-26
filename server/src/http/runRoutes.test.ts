@@ -1,5 +1,5 @@
 import { gitEnv } from '../../../testing.js';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
@@ -121,6 +121,54 @@ describe('nested repositories', () => {
     expect(await approve()).toEqual({ status: 409, body: { error: 'The worktree holds a nested repository' } });
     expect(existsSync(marker)).toBe(false);
     expect(calling('commit')).toEqual([]);
+  });
+});
+
+describe('changes that could not be shown', () => {
+  const diff = async () => (await call('GET /api/runs/diff')).body as { diff: string; hidden: string[] };
+  const refused = async (names: string) => {
+    expect(await approve()).toEqual({
+      status: 409,
+      body: { error: `Nothing was pushed. These can't be shown: ${names}` },
+    });
+    expect([calling('commit'), calling('push')]).toEqual([[], []]);
+    expect(run.review).toBe('pending');
+  };
+
+  it('names the new files after the first 200 and does not approve them', async () => {
+    const names = Array.from({ length: 300 }, (_, i) => `n${String(i).padStart(3, '0')}.txt`);
+    for (const n of names) writeFileSync(path.join(fixture.dir, n), 'x\n');
+    expect((await diff()).hidden).toEqual(names.slice(200));
+    await refused('n200.txt, n201.txt, n202.txt and 97 more');
+  });
+
+  it('names only the file that is too large, and still shows the others', async () => {
+    writeFileSync(path.join(fixture.dir, 'prices.csv'), '1,2,3\n'.repeat(400_000));
+    writeFileSync(path.join(fixture.dir, 'z.txt'), 'small\n');
+    const r = await diff();
+    expect(r.hidden).toEqual(['prices.csv']);
+    expect(r.diff).toContain('+small');
+    expect(r.diff).not.toContain('prices.csv');
+    await refused('prices.csv');
+  });
+
+  it('shows a file that became a link, which git lists as two patches', async () => {
+    writeFileSync(path.join(fixture.dir, 'f.txt'), 'old\n');
+    sh(fixture.dir, 'add', '.');
+    sh(fixture.dir, 'commit', '-qm', 'f');
+    sh(fixture.repo, 'update-ref', 'refs/remotes/origin/main', fixture.branch);
+    rmSync(path.join(fixture.dir, 'f.txt'));
+    symlinkSync('elsewhere', path.join(fixture.dir, 'f.txt'));
+    const r = await diff();
+    expect(r.hidden).toEqual([]);
+    expect(r.diff).toContain('+elsewhere');
+  });
+
+  it('names a file that is not text, not one that only says so', async () => {
+    writeFileSync(path.join(fixture.dir, 'logo.bin'), Buffer.from([1, 0, 2, 0]));
+    writeFileSync(path.join(fixture.dir, 'note.txt'), 'Binary files a and b differ\ndiff --git a/x b/x\n');
+    expect((await diff()).hidden).toEqual(['logo.bin']);
+    await refused('logo.bin');
   });
 });
 

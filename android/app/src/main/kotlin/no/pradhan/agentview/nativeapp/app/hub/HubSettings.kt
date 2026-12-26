@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import no.pradhan.agentview.nativeapp.app.macUrl
 import no.pradhan.agentview.nativeapp.app.shouldTrack
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
@@ -70,7 +71,7 @@ fun Hub.setQuietHours(value: String) {
 }
 
 fun Hub.saveOrigin(value: String) {
-    val v = value.trim().trimEnd('/').let { if (it.isEmpty() || "://" in it) it else "http://$it" }
+    val v = macUrl(value)
     if (v.isEmpty()) return
     prefs.edit().putString("origin", v).apply()
     origin.value = v

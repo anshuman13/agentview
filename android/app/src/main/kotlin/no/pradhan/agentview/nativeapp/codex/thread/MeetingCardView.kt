@@ -34,8 +34,7 @@ internal fun AfterView(card: Card.After, now: Long, readOnly: Boolean, does: Car
     val chosen = picked
     val tap = if (chosen == null) Modifier.clickable { does.openCard(card) } else Modifier
     Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).then(tap)) {
-        val words = cardWords(card, now, readOnly, LocalMeetingTitles.current)
-        CardHead(words.title, words.line)
+        cardWords(card, now, readOnly, LocalMeetingTitles.current)?.let { CardHead(it.title, it.line) }
         if (chosen == null) {
             card.actions.forEach { Step(actionStep(it, now)) }
         } else {

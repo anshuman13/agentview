@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { errText } from '../../../shared/util.js';
 import { z } from 'zod';
 import { closeTerminal, createTerminal, listTerminals } from '../workspace/terminal.js';
@@ -14,6 +15,7 @@ import {
   writeFileText,
 } from '../workspace/files.js';
 import { github } from '../integrations/github.js';
+import { pullFolder } from '../integrations/pullFolder.js';
 import { attention, refreshAttention } from '../integrations/attention.js';
 import { findingsOf, getFindings } from '../session/build/findings.js';
 import { deployRoute } from '../integrations/deploy.js';
@@ -21,10 +23,12 @@ import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
 import { formatFile, listFormatters } from '../workspace/language/format.js';
+import { safeResolve } from '../workspace/paths.js';
+import { keepingCopy } from '../workspace/undone.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/language/tsserver.js';
 import { PY_FILE, pyRequest } from '../workspace/language/pyright.js';
-import { searchFiles, searchOptions } from '../workspace/search.js';
+import { searchFiles, searchOptions, searchPlaces } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
@@ -60,6 +64,7 @@ const COMMANDS: Record<ClientMessage['type'], true> = {
   review: true,
   bring_back: true,
   run: true,
+  comments: true,
   interrupt: true,
   rewind: true,
   undo_rewind: true,
@@ -193,6 +198,14 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
       const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
       return d.host.req({ op: 'state', id: chat.id, ...(!Number.isNaN(limit) && { limit }) });
     }),
+    // Which chat wrote the file at the time it has now; null when none did.
+    'GET /api/file/writer': entry(({ url, chat }) =>
+      d.host.req({
+        op: 'wrote',
+        file: path.resolve(codeDir(chat), url.searchParams.get('path') ?? ''),
+        mtime: Number(url.searchParams.get('mtime')),
+      }),
+    ),
     'ANY /api/rewind/preview': entry(({ url, chat }) =>
       d.host.req({ op: 'rewind_preview', id: chat.id, prompt: url.searchParams.get('id') ?? '' }),
     ),
@@ -229,6 +242,9 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     'ANY /api/search': entry(({ url, chat }) =>
       searchFiles(codeDir(chat), url.searchParams.get('q') ?? '', searchOptions(url.searchParams)),
     ),
+    'GET /api/search/places': entry(({ url, chat }) =>
+      searchPlaces(codeDir(chat), url.searchParams.get('q') ?? '', searchOptions(url.searchParams)),
+    ),
     'ANY /api/dir': entry(({ url, chat }) => listDir(codeDir(chat), url.searchParams.get('path') ?? '')),
     'POST /api/fs/create': entry(
       ({ body, chat }) => createPath(codeDir(chat), body.path, !!body.dir),
@@ -244,12 +260,19 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     ),
     'PUT /api/file': entry(async ({ req, url, chat }) => {
       const q = url.searchParams;
-      const r = await writeFileText(codeDir(chat), q.get('path') ?? '', await readBody(req, MAX_FILE_BODY), {
-        mtime: Number(q.get('mtime')) || undefined,
-        force: q.has('force'),
-        encoding: q.get('encoding'),
-      });
-      return 'conflict' in r ? failed(409, 'Changed on disk') : r;
+      const [dir, file, text] = [codeDir(chat), q.get('path') ?? '', await readBody(req, MAX_FILE_BODY)];
+      const opts = { mtime: Number(q.get('mtime')) || undefined, force: q.has('force'), encoding: q.get('encoding') };
+      const save = () => writeFileText(dir, file, text, opts);
+      // The save takes a change back, so what it takes away is kept.
+      let r: Awaited<ReturnType<typeof save>> | undefined;
+      const undone = q.has('undo')
+        ? await keepingCopy(dir, [path.relative(dir, safeResolve(dir, file))], async () => {
+            // A throw here would put the copy back over what was written since.
+            r = await save();
+          })
+        : undefined;
+      r ??= await save();
+      return 'conflict' in r ? failed(409, 'Changed on disk') : (undone ?? r);
     }),
     'POST /api/format': entry(
       ({ body, chat }) =>
@@ -408,7 +431,10 @@ export const chatPrefixes: Prefix<ChatCtx>[] = [
     },
     body: 'POST',
   },
-  { prefix: '/api/gh/', run: ({ req, method, url, chat }) => github(chat.cwd, method, url, () => readBody(req)) },
+  {
+    prefix: '/api/gh/',
+    run: ({ req, method, url, chat }) => github(chat.cwd, method, url, () => readBody(req), pullFolder),
+  },
   {
     prefix: '/api/deploy/',
     run: ({ req, method, url, chat }) =>

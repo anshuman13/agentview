@@ -137,6 +137,7 @@ A chat with a plan or a build on the engine shows one page with the conversation
 - A task of the plan opens its own page (`plan/task.rs`): its text, its drawings, its subtasks by name, Done when and Starts after. A click on a subtask unfolds what is to be done in it (`subtasks.rs`).
 - A click on a drawing there makes it large (`large.rs`), with a choice of screen and state in the header. It is the drawing itself, so its steps and choices can be clicked. The right and left arrows go a step further or back in it and then to the next or previous drawing, and Escape goes back to the page. It covers the conversation, and the field under it sends your change to the chat. Notes pinned on the phone can be removed or sent there, but not added.
 - A new check command, and why Build all has to wait, stand whole above the header with Build all.
+- A note on a drawing that is not sent holds Build all and Build overnight (`unsentNotes`), also for a plan that starts by itself.
 - Build overnight stands beside Build all (`plan/evening.rs`). Its card first asks what `before` holds, one question at a time, and then for the stop time and whether to stop or find more work when all is built, as on the phone. The header has no buttons while the card is open.
 - "The plan is ready" in the conversation has Read the plan, which opens the page. It is only there for the chat's newest plan.
 - A build with one feature opens on that feature (`feature/mod.rs`): its title and goal, How it looks with the real screens in place of the drawings as they come, a row per task, and How it behaves. Each row has a mark and a word: grey is not started, yellow is in progress, green is done. The rules are those of the phone (`shared/fixtures/build-feature.json`), but a row without a word there says Waiting or Done here. A click on a picture makes it large (`large.rs`), and one on a row opens the task.
@@ -149,7 +150,7 @@ A chat with a plan or a build on the engine shows one page with the conversation
 - A permission shows its whole command with Deny and Allow, and is answered in the chat's `pending`. It leaves the conversation while the page shows it, and the keys that answer a permission do not reach it there. Several questions at once, or one with several answers, stay in the conversation's own card.
 - Review opens its own page (`feature/review.rs`): what it does, the integration tests, then each screen with how it stands. A screen opens its task. The rules are those of the phone (`shared/fixtures/build-review.json`), and so is what goes back and what Open it tells.
 - The page of a task that is fixed says what the review found or what you sent back, with the drawing beside the built screen.
-- A finished feature and a finished build keep their page. While the build goes on its agents fix what they find, and nothing asks you about it. What is still wrong at the end stands in one line per feature after the questions, with Show, Leave it and Fix it (`feature/problem.rs`).
+- A finished feature and a finished build keep their page. While the build goes on its agents fix what they find, and nothing asks you about it. What is still wrong at the end stands in one line per feature after the questions, with Show, Leave it and Fix it (`feature/problem.rs`). Those and the cards of what was not built have the Undo of an answer (`chats.md`), and Build the rest answers all that was not built at once.
 - Open it is the main button of a finished feature and a finished build (`feature/open_it.rs`). A build knows no address of the built app, so it says in the place of the conversation what you can do now and how to try it, and for a whole build what is left for you and what was not checked.
 - A finished task with a built screen has Send back in the header (`feature/send_back.rs`). It asks what is wrong, and with which screen when it has several. At the weekly limit and in a stopped build there is no Send back or Try again.
 - Review changes in the menu of a build that ended shows everything since the commit before the first task.
@@ -168,7 +169,7 @@ A build with a stop time has the same page, with what is in `feature/night/`. Th
 A chat with a plan or a build on the engine shows its page (`chat/buildpage/`). The message box at the foot opens the conversation in its place, and Back returns to where you were on the page.
 
 - A plan with several features opens on their list, and each opens its own page (`PlanPartBody`). What was decided stands under the list.
-- Build overnight stands beside Build all (`night/NightPanel.kt`). It first asks what `before` holds, one question at a time, and then for the stop time and whether to stop or find more work when all is built. Find more work shows its prompt, which you can change, and what a search always does. The card says when the Mac runs on its battery.
+- Build overnight stands beside Build all (`night/NightPanel.kt`). It first asks what `before` holds, one question at a time and each with Undo, and then for the stop time and whether to stop or find more work when all is built. Find more work shows its prompt, which you can change, and what a search always does. The card says when the Mac runs on its battery.
 - The plan of a feature has its goal, How it looks, How it behaves and Tasks (`plan/PlanBody.kt`). With screens of both apps a switch shows those of the Mac or the phone. A screen without a drawing shows how it is today, and says so. A press on a picture makes it large, here and on the page of a feature that is built.
 - How it behaves lists what each part does, every decision with its reason, the note and what stays as it is. A tap on a decision opens the conversation with the start of your change in the box. An older plan's choices stand there as decisions, without their options.
 - A task opens its own page (`plan/PlanTask.kt`): its text, its drawings, its subtasks by name, Done when and Starts after. A subtask opens what is to be done in it (`task/Subtasks.kt`).
@@ -221,6 +222,9 @@ or a message from you in that chat (the server decides this, so both clients agr
 a run shows in its chat, and a Mordin job's failed runs on its job page. On the phone a coding job's run that waits for review
 shows a review card above the composer: the last round, branch, size and age, the first 3 changed files with Show all, and
 Commit, push and open a PR with Approve (behind a confirm) and a menu with Revise… and Discard.
+Nothing is pushed that could not be read. The server names the changes it can't show in `hidden` (`reviewDiff` in
+`server/src/workspace/git.ts`): new files after the first 200, files that are not text, and the largest files of a patch over
+2 million characters. Those stand first in the card, Approve is not offered, and the server refuses it too.
 
 ## The old loop
 

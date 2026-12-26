@@ -210,7 +210,9 @@ data class BuildState(
     val title: String,
     val meta: String? = null,
     val action: String? = null,
-    val waits: Boolean = false
+    val waits: Boolean = false,
+    // The action has to wait for what meta says.
+    val off: Boolean = false
 )
 
 fun buildState(run: ChatRun): BuildState? {
@@ -218,7 +220,8 @@ fun buildState(run: ChatRun): BuildState? {
     val reset = RESET.matchEntire(run.why)
     return when {
         run.state != "paused" -> null
-        run.why == BUILD_APPROVE -> BuildState("The spec waits for your approval", action = "Build all")
+        run.why == BUILD_APPROVE ->
+            BuildState("The spec waits for your approval", run.waits, "Build all", off = run.waits != null)
         retry != null -> BuildState(
             "Tries again at ${retry.groupValues[1]}",
             retry.groupValues[2].replaceFirstChar { it.uppercase() },
@@ -283,6 +286,11 @@ private fun SubChat.isOf(i: Int, tasks: List<FlowTask>): Boolean {
     val brief = parseBrief(title)
     return brief?.of == tasks.size && brief.n == i + 1 && tasks.take(i).all { it.merged }
 }
+
+// How many comments on the spec at this full path are not sent, in the open build that has it.
+fun unsentOn(runs: List<ChatRun>, path: String): Int = runs.filter { it.state != "done" && !it.spec.isNullOrEmpty() }
+    .filter { r -> path == r.spec || path == "${r.cwd}/${r.spec}" }
+    .sumOf { it.comments.size }
 
 // The chat's build run, also when it is done.
 fun buildRun(runs: List<ChatRun>, chat: String): ChatRun? =

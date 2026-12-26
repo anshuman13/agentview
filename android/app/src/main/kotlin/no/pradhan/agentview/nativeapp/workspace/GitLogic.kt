@@ -13,7 +13,12 @@ import no.pradhan.agentview.nativeapp.ui.lineDiff
 
 // shared/protocol.ts GitStatus.
 @Serializable
-data class GitFile(val path: String, val status: String = "M", val staged: Boolean = false)
+data class GitFile(
+    val path: String,
+    val status: String = "M",
+    val staged: Boolean = false,
+    val conflict: Boolean = false
+)
 
 // Files outside the chat's folder, named from it (`../a.ts`).
 @Serializable
@@ -57,14 +62,63 @@ fun stateWord(f: GitFile) = when (f.status) {
 fun pathsBody(files: List<GitFile>) = buildJsonObject {
     put("paths", JsonArray(files.map { JsonPrimitive(it.path) }))
 }.toString()
-fun commitBody(message: String) = buildJsonObject { put("message", message) }.toString()
+fun commitBody(message: String, force: Boolean = false) = buildJsonObject {
+    put("message", message)
+    if (force) put("force", true)
+}.toString()
 
-fun discardTitle(files: List<GitFile>) =
-    if (files.size == 1) "Discard changes in ${files[0].path}?" else "Discard changes in ${files.size} files?"
-fun discardDetail(files: List<GitFile>) = if (files.any { it.status == "?" }) {
-    "Untracked files are deleted, other files go back to their last staged or committed version. This cannot be undone."
-} else {
-    "The files go back to their last staged or committed version. This cannot be undone."
+// Where the server found a mark of a conflict in what is staged, with its sentence.
+data class ConflictMarks(val file: String, val line: Int, val text: String) {
+    // The app opens no file outside the chat's folder.
+    val opens get() = !file.startsWith("../")
+}
+
+private val MARKS = Regex("^(.+) still has the marks of a conflict on line (\\d+)(,.*)?$")
+
+// shared: conflict-marks.json, the desktop's `marks_in`.
+fun marksIn(error: String) = MARKS.find(error)?.let {
+    ConflictMarks(it.groupValues[1], it.groupValues[2].toInt(), error)
+}
+
+// A copy the server kept before an undo, and the files in it.
+@Serializable
+data class Undone(val id: String, val files: List<String>)
+
+// `undone` is missing when no file changed. `changed` names files with other text by now; then nothing was written.
+@Serializable
+data class UndoReply(val undone: Undone? = null, val changed: List<String> = emptyList())
+
+private const val NAMED = 3
+
+private fun nameOf(path: String) = path.substringAfterLast('/')
+
+// What a page says after an undo, or after it was brought back, and the button that takes that back.
+// shared: undo-text.json, the desktop's `undone_text`.
+fun undoneLine(files: List<String>, back: Boolean): Pair<String, String> {
+    val one = files.singleOrNull()
+    val what = if (one != null) "${nameOf(one)} is" else "${files.size} files are"
+    return when {
+        back -> "$what back" to "Undo"
+        one != null -> "$what as it was" to "Bring it back"
+        else -> "$what undone" to "Bring them back"
+    }
+}
+
+// shared: undo-text.json, the desktop's `undo_all_ask`.
+fun undoAllAsk(files: Int, new: Boolean): Pair<String, String> {
+    val removes = if (new) ", and new files are removed" else ""
+    return "Undo the changes in $files ${if (files == 1) "file" else "files"}?" to
+        "They go back to what is staged or committed$removes. A copy is kept for 7 days."
+}
+
+// shared: undo-text.json, the desktop's `changed_ask`.
+fun changedAsk(files: List<String>): Pair<String, String> {
+    val one = files.singleOrNull()
+    val title = if (one != null) "${nameOf(one)} has changed since" else "${files.size} files have changed since"
+    val more = if (files.size > NAMED) " and ${files.size - NAMED} more" else ""
+    val whose = if (one != null) "it has" else "they have"
+    return title to "This replaces the text in ${files.take(NAMED).joinToString()}$more. " +
+        "A copy of the text $whose now is kept for 7 days."
 }
 
 fun fileDiff(original: String, content: String): List<DiffLine> {
@@ -105,13 +159,18 @@ fun changesOnly(lines: List<DiffLine>, context: Int = 3): List<DiffLine> {
 
 @Serializable data class PrFile(val path: String, val additions: Int = 0, val deletions: Int = 0)
 
-fun splitDiff(diff: String): Map<String, String> {
+fun splitDiff(diff: String): Map<String, String> = diffParts(diff).mapValues { (_, part) ->
+    val at = part.indexOf("\n@@")
+    if (at >= 0) part.substring(at + 1) else ""
+}
+
+// Each file's part of the diff with its header, which also tells two versions of a picture apart.
+fun diffParts(diff: String): Map<String, String> {
     val out = LinkedHashMap<String, String>()
     val head = Regex("^diff --git a/.* b/(.*)$", RegexOption.MULTILINE)
     for (part in diff.split(Regex("(?m)^(?=diff --git )"))) {
         val m = head.find(part) ?: continue
-        val at = part.indexOf("\n@@")
-        out[m.groupValues[1]] = if (at >= 0) part.substring(at + 1) else ""
+        out[m.groupValues[1]] = part
     }
     return out
 }
@@ -201,9 +260,6 @@ fun revertBlock(lines: List<DiffLine>, k: Int): String {
     }
     return out.joinToString("\n")
 }
-
-fun revertTitle(path: String) = "Discard the changes in ${path.substringAfterLast('/')}?"
-const val REVERT_DETAIL = "The file goes back to its last commit, or is deleted when it is new. This cannot be undone."
 
 fun commentPrompt(path: String, row: DiffRow, comment: String): String {
     val where = if (row.line.mark == '-') "$path:${row.no} (removed line)" else "$path:${row.no}"

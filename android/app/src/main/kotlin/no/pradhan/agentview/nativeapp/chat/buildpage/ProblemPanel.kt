@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import no.pradhan.agentview.nativeapp.app.hub.answerBuild
+import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
 import no.pradhan.agentview.nativeapp.chat.composer.moreAfter
 import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildActs
@@ -25,14 +27,18 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
 // What is still wrong with a feature, in one line until you open it. from: names its task or feature, which opens.
+private const val LEAVE = "Leave it"
+private const val FIX = "Fix it"
+
+internal fun problemKey(build: EngineBuild, problem: BuildProblem) = "${build.id} problem ${problem.id}"
+
 @Composable
 internal fun ProblemPanel(page: BuildPage, build: EngineBuild, problem: BuildProblem, more: Int, from: Boolean) {
-    // Until the next read of the build.
-    var sending by remember(build) { mutableStateOf(false) }
     var shown by remember(problem.id) { mutableStateOf(false) }
     val answer = { again: Boolean ->
-        sending = true
-        page.tellBuild(BuildActs.problem(problem.id, again)) { taken -> if (!taken) sending = false }
+        val line = answeredLine(listOf(if (again) FIX else LEAVE))
+        val act = BuildActs.problem(problem.id, again)
+        page.hub.answerBuild(problemKey(build, problem), page.chat, build.id, line, act)
     }
     Panel(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
@@ -45,7 +51,7 @@ internal fun ProblemPanel(page: BuildPage, build: EngineBuild, problem: BuildPro
             )
             if (shown) problem.texts.forEach { Text(it, style = Type.body, color = av.fg) }
         }
-        Foot(more, shown, { shown = !shown }, answer.takeIf { !sending && !page.hub.readOnly }, takesWork(build))
+        Foot(more, shown, { shown = !shown }, answer.takeIf { !page.hub.readOnly }, takesWork(build))
     }
 }
 
@@ -54,8 +60,8 @@ internal fun ProblemPanel(page: BuildPage, build: EngineBuild, problem: BuildPro
 private fun Foot(more: Int, shown: Boolean, show: () -> Unit, answer: ((Boolean) -> Unit)?, fixes: Boolean) =
     CardFoot(moreAfter(more)) {
         Button(if (shown) "Hide" else "Show", show)
-        Button("Leave it", { answer?.invoke(false) }, enabled = answer != null)
-        if (fixes) Button("Fix it", { answer?.invoke(true) }, enabled = answer != null)
+        Button(LEAVE, { answer?.invoke(false) }, enabled = answer != null)
+        if (fixes) Button(FIX, { answer?.invoke(true) }, enabled = answer != null)
     }
 
 @Composable
