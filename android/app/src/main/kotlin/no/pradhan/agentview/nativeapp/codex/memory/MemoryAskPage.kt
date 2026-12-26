@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -87,11 +88,24 @@ private fun AskHeader(v: MemoryView, onBack: (() -> Unit)?) {
 @Composable
 internal fun AwayBox(v: MemoryView) {
     val scope = rememberCoroutineScope()
+    SaysOffline(v.hub)
     val last = v.st.lastSync
     val day = if (daysFrom(last, v.now) == 0L) "" else "${dayIn(last, v.now)} "
     val at = if (last == 0L) "" else " As it was at $day${clock(last)}."
     val line = "${usedMac(v.hub)} does not answer.$at"
-    RetryBox(line, { scope.launch { v.hub.codex.sync() } }, Modifier.padding(bottom = Tokens.sp6))
+    val retry = {
+        if (!v.hub.connected.value) v.hub.retry()
+        scope.launch { v.hub.codex.sync() }
+        Unit
+    }
+    RetryBox(line, retry, Modifier.padding(bottom = Tokens.sp6))
+}
+
+// Its caller says that the Mac does not answer and has Retry, so the shell leaves out its own Offline line.
+@Composable
+internal fun SaysOffline(hub: Hub) = DisposableEffect(hub) {
+    hub.shell.pageSaysOffline.value = true
+    onDispose { hub.shell.pageSaysOffline.value = false }
 }
 
 @Composable
@@ -144,23 +158,28 @@ private fun Answers(v: MemoryView, ask: MemoryAsk, words: Words) {
 
         is MemoryAsk.Suggested -> BottomButtons(v.hub) {
             Button("Approve", { v.ops.approve(ask.fact) }, variant = ButtonVariant.Filled, fill = true)
-            Button("Edit", { edit(ask.fact) }, fill = true)
-            Button("Reject", { v.ops.reject(ask.fact) }, fill = true)
+            Button("Edit", { edit(ask.fact) }, variant = ButtonVariant.Raised, fill = true)
+            Button("Reject", { v.ops.reject(ask.fact) }, variant = ButtonVariant.Raised, fill = true)
         }
 
         is MemoryAsk.Disagree -> BottomButtons(v.hub) {
             Button("Write it again", {
                 page.open(MemoryPlace.Again, listOf(ask.new.key, ask.old.key))
-            }, fill = true)
-            Button("Keep both", { v.ops.run(listOf(keepBoth(ask.new, ask.old)), "Saved") }, fill = true)
+            }, variant = ButtonVariant.Raised, fill = true)
+            Button(
+                "Keep both",
+                { v.ops.run(listOf(keepBoth(ask.new, ask.old)), "Saved") },
+                variant = ButtonVariant.Raised,
+                fill = true
+            )
         }
 
         is MemoryAsk.Old -> BottomButtons(v.hub) {
             Button("Still true", {
                 v.ops.run(listOf(stillTrue(ask.fact, System.currentTimeMillis())), "Saved")
             }, variant = ButtonVariant.Filled, fill = true)
-            Button("Edit", { edit(ask.fact) }, fill = true)
-            Button("Retire", { v.ops.retire(ask.fact) }, fill = true)
+            Button("Edit", { edit(ask.fact) }, variant = ButtonVariant.Raised, fill = true)
+            Button("Retire", { v.ops.retire(ask.fact) }, variant = ButtonVariant.Raised, fill = true)
         }
     }
 }
@@ -189,6 +208,7 @@ private fun OneOfTwo(v: MemoryView, kept: Fact, other: Fact) {
             "Keep this one",
             { v.ops.run(keepOne(kept, other, now), "Saved") },
             Modifier.padding(top = Tokens.sp6),
+            variant = ButtonVariant.Raised,
             fill = true
         )
     }
@@ -237,14 +257,15 @@ internal fun FromBlock(v: MemoryView, f: Fact, modifier: Modifier = Modifier.pad
 
 @Composable
 private fun FindLine(v: MemoryView) = Row(
-    Modifier.fillMaxWidth().clip(CircleShape).background(av.sunken)
+    Modifier.fillMaxWidth().clip(CircleShape).background(av.raised)
+        .border(Tokens.hairline, av.borderCard, CircleShape)
         .clickable { v.list(search = true) }.heightIn(min = Tokens.touch)
         .padding(horizontal = Tokens.sp6),
     Arrangement.spacedBy(Tokens.sp4),
     Alignment.CenterVertically
 ) {
     AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted)
-    Text("Search what chats remember", style = Type.body, color = av.fgMuted)
+    Text("Search what chats remember", style = Type.body, color = av.fg)
 }
 
 @Composable

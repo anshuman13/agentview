@@ -475,12 +475,13 @@ private fun ChatPanes(hub: Hub, history: History, twoPane: Boolean, states: Save
 private fun saysOffline(hub: Hub, route: String, expanded: Boolean): Boolean {
     val threadSays by hub.codex.state.select(pick = ::threadSaysOffline)
     val taskSays by hub.codex.state.select(pick = ::newTaskWaits)
+    val pageSays by hub.shell.pageSaysOffline.collectAsStateWithLifecycle()
     return when (route) {
         TOOLS_ROUTE -> true
         Tab.Sessions.route -> !expanded
         Tab.Codex.route -> threadSays
         Tab.Tasks.route -> taskSays
-        else -> false
+        else -> pageSays
     }
 }
 

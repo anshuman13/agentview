@@ -80,7 +80,7 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.LoadingText
 import no.pradhan.agentview.nativeapp.ui.LocalDiagramCard
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -175,6 +175,9 @@ fun Transcript(
         }
     }
     val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled, nearTop)
+    // Nothing to show yet.
+    val waits = rows.isEmpty() &&
+        !(settled && noEvents == view.events.isEmpty() && !(blank && (loading || earlierDue)))
     val open = remember(items, newId, newKey) { if (openAtNew(items, newId) != null) newKey else null }
     val pin = remember(chatId) { mutableStateOf(false) }
     val lead = (if (failed != null) 1 else 0) + (if (running) 1 else 0)
@@ -254,7 +257,7 @@ fun Transcript(
                 onOpenSteps,
                 learned
             )
-            if (earlier > 0) {
+            if (earlier > 0 && !waits) {
                 item(key = "earlier") {
                     Box(
                         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(enabled = !loading) {
@@ -271,20 +274,17 @@ fun Transcript(
                 }
             }
             if (subChats.subs.isNotEmpty()) item(key = "subchats") { SubChatRows(hub, subChats, chatId, cwd) }
-            if (rows.isEmpty()) {
+            if (rows.isEmpty() && !waits) {
                 item(key = "empty") {
-                    if (settled && noEvents == view.events.isEmpty() && !(blank && (loading || earlierDue))) {
-                        EmptyState(
-                            "No messages yet",
-                            "Your prompts, the agent's steps and replies show up here",
-                            icon = "comment-discussion"
-                        )
-                    } else {
-                        Loading("Loading the chat…")
-                    }
+                    EmptyState(
+                        "No messages yet",
+                        "Your prompts, the agent's steps and replies show up here",
+                        icon = "comment-discussion"
+                    )
                 }
             }
         }
+        if (waits) LoadingText()
         ScrollDayPill(listState, view.dayOf, Modifier.align(Alignment.TopCenter).padding(top = Tokens.sp4))
         if (!atBottom) {
             JumpButton(replies, Modifier.align(Alignment.BottomEnd).padding(end = Tokens.sp4, bottom = Tokens.sp4)) {

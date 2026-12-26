@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -25,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -139,15 +136,14 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.LoadingText
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PageHeading
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.openLink
@@ -333,22 +329,13 @@ private fun saysItself(nav: CodexNav, st: CodexState) = when {
 internal fun threadSaysOffline(st: CodexState) = st.loaded && st.error != null
 
 @Composable
-private fun TextLoading() = Text(
-    "Loading…",
-    Modifier.fillMaxWidth().padding(top = Tokens.loadingTop),
-    style = Type.body,
-    color = av.fgMuted,
-    textAlign = TextAlign.Center
-)
-
-@Composable
 private fun PageLoading(nav: CodexNav, st: CodexState) = when {
     titledBelow(nav) -> Column(Modifier.fillMaxSize()) {
         PageHeader("", nav.pop)
         PageHeading(if (nav.route == OLD_ROUTE) WAITING else routeTitle(nav.extra.orEmpty(), st))
-        TextLoading()
+        LoadingText()
     }
-    onThread(nav) || onTaskPages(nav) -> TextLoading()
+    onThread(nav) || onTaskPages(nav) -> LoadingText()
     else -> Loading(loadingText(nav))
 }
 

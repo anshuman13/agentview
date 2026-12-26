@@ -179,6 +179,7 @@ internal fun WordsButton(v: MemoryView, words: Words) {
         }
         Unit
     }
+    if (words.away) SaysOffline(v.hub)
     BottomButtons(v.hub) {
         val why = words.why ?: "Not saved. $mac does not answer. Your words stay here.".takeIf { words.away }
         why?.let { NotSaved(it) }

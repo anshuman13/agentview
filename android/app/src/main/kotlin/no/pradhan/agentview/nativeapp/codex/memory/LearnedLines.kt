@@ -130,12 +130,12 @@ private fun CardButtons(hub: Hub, learned: LearnedTurn, card: MemoryCard) = Flow
     val open = { route: String -> hub.link.value = DeepLink(codexRoute = route) }
     if (card.asks) {
         if (!hub.readOnly) {
-            Button("Approve", { learned.answer(card, true) })
-            Button("Reject", { learned.answer(card, false) })
+            Button("Approve", { learned.answer(card, true) }, variant = ButtonVariant.Raised)
+            Button("Reject", { learned.answer(card, false) }, variant = ButtonVariant.Raised)
         }
         Button("Open", { open(claimRoute(card.fact)) }, variant = ButtonVariant.Plain)
     } else {
-        if (!hub.readOnly) Button("Undo", { learned.undo(card) })
+        if (!hub.readOnly) Button("Undo", { learned.undo(card) }, variant = ButtonVariant.Raised)
         card.more?.let { Button(it, { open(MEMORY_ROUTE) }, variant = ButtonVariant.Plain) }
     }
 }

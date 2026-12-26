@@ -283,7 +283,7 @@ private fun FileButton(
     onEnd: () -> Unit,
     onText: (String) -> Unit
 ) {
-    if (text == null) return Button("Edit", { onText(f.text) }, fill = true)
+    if (text == null) return Button("Edit", { onText(f.text) }, variant = ButtonVariant.Raised, fill = true)
     Button(
         if (state.failed) "Retry" else "Save",
         { state.save(f, text, onEnd) },

@@ -48,6 +48,9 @@ class ShellState {
     // The Mac has been out of reach long enough to say so.
     val offline = MutableStateFlow(false)
 
+    // The page says it itself, with Retry (Memory).
+    val pageSaysOffline = MutableStateFlow(false)
+
     // The Status sheet, opened from the thread's fault line and Tools.
     val status = MutableStateFlow(false)
     val snackFloor = SnackFloor()

@@ -105,8 +105,8 @@ enum class ButtonVariant { Filled, Outlined, Raised, Danger, Plain }
 enum class ButtonSize { Sm, Slim, Md, Lg }
 
 // Button: a pill, filled with ink for the one action the user most likely wants and outlined in the text colour for
-// every other. Raised is an outlined one that is lighter than the grey box or sheet it is on, Danger is outlined with
-// its label in red, and Plain is only its text in grey, beside another one.
+// every other. Raised is an outlined one that is lighter than what it is on, with a card's faint edge. Danger is
+// outlined with its label in red, and Plain is only its text in grey, beside another one.
 @Composable
 fun Button(
     text: String,
@@ -155,6 +155,7 @@ private fun coloursOf(variant: ButtonVariant, c: AvColors): Pair<Color, Color> =
 @Composable
 private fun outline(variant: ButtonVariant, shape: Shape): Modifier = when (variant) {
     ButtonVariant.Filled, ButtonVariant.Plain -> Modifier
+    ButtonVariant.Raised -> Modifier.border(Tokens.hairline, av.borderCard, shape)
     else -> Modifier.border(Tokens.hairline, av.fg.copy(alpha = OUTLINE_ALPHA), shape)
 }
 

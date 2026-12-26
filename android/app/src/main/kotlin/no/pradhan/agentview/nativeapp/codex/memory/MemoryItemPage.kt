@@ -74,15 +74,22 @@ private fun OneButtons(v: MemoryView, f: Fact) {
         when (stands) {
             Stands.Waits -> {
                 Button("Approve", then { v.ops.approve(f) }, variant = ButtonVariant.Filled, fill = true)
-                Button("Reject", then { v.ops.reject(f) }, fill = true)
+                Button("Reject", then { v.ops.reject(f) }, variant = ButtonVariant.Raised, fill = true)
             }
 
-            Stands.Retired -> Button("Restore", then { v.ops.restore(f) }, fill = true)
+            Stands.Retired -> Button("Restore", then { v.ops.restore(f) }, variant = ButtonVariant.Raised, fill = true)
 
             Stands.Told -> {
-                Button("Edit", { v.page.edit(f.key) }, fill = true)
-                if (v.answers) Button("Retire", then { v.ops.retire(f) }, fill = true)
-                if (v.answers && contestOf(f) != null) Button("It is right", { v.ops.resolve(f) }, fill = true)
+                Button("Edit", { v.page.edit(f.key) }, variant = ButtonVariant.Raised, fill = true)
+                if (v.answers) Button("Retire", then { v.ops.retire(f) }, variant = ButtonVariant.Raised, fill = true)
+                if (v.answers && contestOf(f) != null) {
+                    Button(
+                        "It is right",
+                        { v.ops.resolve(f) },
+                        variant = ButtonVariant.Raised,
+                        fill = true
+                    )
+                }
             }
         }
     }

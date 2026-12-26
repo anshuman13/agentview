@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
@@ -96,8 +99,24 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
     if (session?.readOnly == true) {
         EmptyState("Folder missing: this chat is read-only")
     } else {
-        Composer(hub, live.id, live.sessionId, session, talk.running, pending.isNotEmpty(), panels)
+        Box(if (rememberLoads(hub, talk.view)) Modifier.unseen() else Modifier) {
+            Composer(hub, live.id, live.sessionId, session, talk.running, pending.isNotEmpty(), panels)
+        }
     }
+}
+
+// The chat has nothing to show yet. Without the Mac that can last, so the box stays and takes your words.
+@Composable
+private fun rememberLoads(hub: Hub, view: ChatView): Boolean {
+    val settled by hub.store.state.select { it.settled }
+    val connected by hub.connected.collectAsStateWithLifecycle()
+    return connected && !settled && view.rows.isEmpty()
+}
+
+// Takes no room and is not drawn, but keeps an upload or a dictation that goes on in it.
+private fun Modifier.unseen() = layout { box, limits ->
+    box.measure(limits)
+    layout(0, 0) {}
 }
 
 // Between the messages and the box: what stands still, what runs and what waits to be sent.

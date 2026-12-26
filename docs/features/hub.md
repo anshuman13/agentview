@@ -712,6 +712,7 @@ same question in the same words (`shared/fixtures/memory-ask.json`, `memory-from
 More > Memory (`codex/memory/`). The same pages as on the desktop, with the answers at the bottom.
 
 - The list starts with the side the app shows. Back leaves a field without saving; there is no Cancel
+- While the Mac does not answer the page says so itself, with Retry, and the Offline line at the top stays away
 - A folder in the Memory sheet of a chat also has Add a rule
 
 The card a chat shows about what it learned is in [chats.md](chats.md#memory).

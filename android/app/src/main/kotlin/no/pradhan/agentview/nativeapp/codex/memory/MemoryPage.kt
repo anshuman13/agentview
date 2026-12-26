@@ -241,7 +241,9 @@ fun MemoryScreen(hub: Hub, asked: String, onBack: () -> Unit, modifier: Modifier
         saver = listSaver({ it.saved() }, { MemoryPageState(hub.drafts).restored(it) })
     ) { MemoryPageState(hub.drafts) }
     AskedMemory(hub, asked, page)
-    WhileStarted(hub) { hub.codex.sync() }
+    // Read again once the Mac is out of reach, as the page then says itself how old it is.
+    val offline by hub.shell.offline.collectAsStateWithLifecycle()
+    WhileStarted(hub, offline) { hub.codex.sync() }
     val folder = page.folder
     if (folder != null) return FolderPage(hub, folder, load) { page.folder = null }
     val view = rememberView(hub, page)

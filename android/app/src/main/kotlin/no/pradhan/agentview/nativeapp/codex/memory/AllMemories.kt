@@ -165,7 +165,7 @@ private fun NoRows(page: MemoryPageState) {
     if (page.query.isBlank()) return EmptyState(page.show.none)
     Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) {
         Muted("No memories with those words.")
-        Button("Clear search", { page.search("") })
+        Button("Clear search", { page.search("") }, variant = ButtonVariant.Raised)
     }
 }
 
@@ -178,7 +178,7 @@ private fun MemorySearch(page: MemoryPageState) {
         Alignment.CenterVertically
     ) {
         SearchField(page.query, page::search, "Search", Modifier.weight(1f), focus = page.searches)
-        Button(page.show.label, { filtering = true }, size = ButtonSize.Sm)
+        Button(page.show.label, { filtering = true }, variant = ButtonVariant.Raised, size = ButtonSize.Sm)
     }
     if (!filtering) return
     Sheet({ filtering = false }, "Show", padded = false, full = false) {
