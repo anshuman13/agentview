@@ -146,7 +146,7 @@ fun Hub.readWithRoomMic(m: Row, done: (Boolean) -> Unit) = transcriptSync(done) 
 fun Hub.readNow(m: Row, done: (Boolean) -> Unit) = transcriptSync(done) {
     val saved = api.readTranscript(m.profile, m.id)
     codex.sync()
-    notify(if (saved > 0) "Read the transcript" else "No transcript found yet")
+    notify(if (saved > 0) "Read the transcript" else "No notes were found for this meeting")
 }
 
 private const val SUMMARY_PICKS_KEY = "codex.summaryPicks"

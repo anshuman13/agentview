@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.End
 import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
 import no.pradhan.agentview.nativeapp.codex.tasks.isLive
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
+import no.pradhan.agentview.nativeapp.codex.thread.decisionsOf
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Markdown
@@ -41,13 +45,28 @@ internal fun LazyListScope.summarySection(m: Row) {
     }
 }
 
-internal fun LazyListScope.decisionSection(m: Row) = bulletSection("Decisions", jsonList(m.str("decisions")))
+// marked is the decision the meeting was opened at.
+internal fun LazyListScope.decisionSection(m: Row, marked: Int?) {
+    val said = decisionsOf(m)
+    if (marked == null || marked !in said.indices) return bulletSection("Decisions", said)
+    item(key = "group-Decisions") { GroupHeading("Decisions") }
+    item(key = DECISIONS_KEY) {
+        Column {
+            said.forEachIndexed { i, text ->
+                val fill = if (i == marked) Modifier.background(av.selected) else Modifier
+                Markdown(bullet(text), Modifier.fillMaxWidth().then(fill).padding(horizontal = Tokens.listPad))
+            }
+        }
+    }
+}
+
+private fun bullet(line: String) = "- ${line.trim().replace("\n", " ")}"
 
 // Lines to read, as one list without rows to tap.
 internal fun LazyListScope.bulletSection(title: String, lines: List<String>) {
     item(key = "group-$title") { GroupHeading(title) }
     item(key = "text-$title") {
-        val text = lines.joinToString("\n") { "- ${it.trim().replace("\n", " ")}" }
+        val text = lines.joinToString("\n", transform = ::bullet)
         Markdown(text, Modifier.padding(horizontal = Tokens.listPad))
     }
 }
@@ -115,14 +134,14 @@ private fun actionTitle(r: Row): AnnotatedString {
 }
 
 @Composable
-internal fun ActionRow(r: Row, c: MeetingCtx, from: String? = null) {
+internal fun ActionRow(r: Row, c: MeetingCtx) {
     val act = !c.hub.readOnly
     val main = mainStep(r, c.actions)?.takeIf { act }
     ItemRow(
         actionTitle(r),
         { c.to.task(r) },
         RowLead.Ring(actionRing(r)),
-        line = from ?: actionLine(r),
+        line = actionLine(r),
         time = if (isLive(r)) endText(r, End.Day, c.now) else null,
         onRing = main?.run,
         ringLabel = main?.label.orEmpty(),

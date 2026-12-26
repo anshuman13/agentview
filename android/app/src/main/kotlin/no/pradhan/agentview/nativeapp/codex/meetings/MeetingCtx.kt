@@ -23,12 +23,12 @@ import no.pradhan.agentview.nativeapp.codex.HeldField
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 
-// Where a tap on a meeting's row leads. said opens the meeting at the words of its transcript.
+// Where a tap on a meeting's row leads. all is the page with every meeting.
 internal class MeetingRoutes(
     val open: (Row) -> Unit,
     val notes: (Row) -> Unit,
-    val said: (Row, String) -> Unit,
-    val person: (String) -> Unit
+    val person: (String) -> Unit,
+    val all: () -> Unit
 )
 
 // What the parts of a meeting's page share.
@@ -146,6 +146,7 @@ internal fun rememberNotesShown(m: Row, notes: HeldField): MutableState<Boolean>
 }
 
 internal const val NOTES_KEY = "my-notes"
+internal const val DECISIONS_KEY = "text-Decisions"
 
 internal class MeetingScroll(
     val list: LazyListState,
@@ -155,6 +156,13 @@ internal class MeetingScroll(
     // k counts back from the last item, the space at the end of the page.
     fun fromEnd(k: Int) {
         scope.launch { list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1 - k) }
+    }
+
+    fun toDecisions() {
+        scope.launch {
+            withFrameNanos { }
+            list.scrollToKey(DECISIONS_KEY)
+        }
     }
 
     fun toNotes() {

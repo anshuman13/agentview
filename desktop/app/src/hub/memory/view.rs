@@ -7,9 +7,9 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 
 use super::groups::{Folder, Groups, name_of};
-use super::page::COLUMN_W;
 use super::rules::twins;
 use super::{Filter, Memory, Place, ROWS};
+use crate::hub::long::{in_text, ruled_row};
 use crate::hub::rows::key;
 use crate::hub::tasks::actions::profile_label;
 use crate::shell::history::Top;
@@ -19,7 +19,6 @@ use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 
 const GAP: Pixels = px(24.);
-const ROW_H: Pixels = px(42.);
 
 #[derive(Clone, Copy, PartialEq)]
 enum Group {
@@ -78,35 +77,9 @@ impl Filter {
     }
 }
 
-// One line of text with a rule under it, for what opens on a press.
+// A memory or a folder on one line.
 pub(super) fn line_row(id: String, words: String, c: &Colors) -> Stateful<Div> {
-    let name = id.clone();
-    div()
-        .id(SharedString::from(id))
-        .debug_selector(|| name)
-        .role(Role::ListItem)
-        .aria_label(words.clone())
-        .flex()
-        .items_center()
-        .gap(tokens::SPACE_16)
-        .min_h(ROW_H)
-        .px(tokens::SPACE_8)
-        .border_b_1()
-        .border_color(c.border)
-        .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
-        .child(kit::cut(words).flex_1().min_w_0().text_color(c.fg_strong))
-}
-
-fn in_page(row: impl IntoElement, above: Pixels) -> Div {
-    let row = div()
-        .w_full()
-        .max_w(COLUMN_W)
-        .mx_auto()
-        .px(px(32.))
-        .pt(above)
-        .child(row);
-    div().child(row)
+    ruled_row(id, words.clone(), c).child(kit::cut(words).flex_1().min_w_0().text_color(c.fg_strong))
 }
 
 impl Memory {
@@ -140,7 +113,7 @@ impl Memory {
             .flex()
             .flex_col()
             .size_full()
-            .child(in_page(head, px(32.)).flex_none().pb(tokens::SPACE_16))
+            .child(in_text(head, px(32.)).flex_none().pb(tokens::SPACE_16))
             .child(list)
             .into_any_element()
     }
@@ -324,10 +297,10 @@ impl Memory {
             let c = Theme::of(cx).c;
             // The first of its rows has a rule over it too.
             let first = i == 0 || !items[i - 1].is_row();
-            let line = |el: Stateful<Div>| in_page(el.when(first, |d| d.border_t_1()), px(0.));
+            let line = |el: Stateful<Div>| in_text(el.when(first, |d| d.border_t_1()), px(0.));
             let el = match items[i] {
-                Item::Empty => in_page(m.empty_el(&q, &c, cx), tokens::SPACE_16),
-                Item::Section(title) => in_page(kit::section(title, &c), GAP),
+                Item::Empty => in_text(m.empty_el(&q, &c, cx), tokens::SPACE_16),
+                Item::Section(title) => in_text(kit::section(title, &c), GAP),
                 Item::Claim(group, i) => {
                     let rows = match group {
                         Group::Waiting => &g.waiting,
@@ -350,9 +323,9 @@ impl Memory {
                             cx.notify();
                         },
                     );
-                    in_page(div().flex().ml(-tokens::SPACE_12).child(more), tokens::SPACE_12)
+                    in_text(div().flex().ml(-tokens::SPACE_12).child(more), tokens::SPACE_12)
                 }
-                Item::Folders => in_page(m.folders_el(cx), tokens::SPACE_16),
+                Item::Folders => in_text(m.folders_el(cx), tokens::SPACE_16),
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         };

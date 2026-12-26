@@ -32,15 +32,12 @@ import no.pradhan.agentview.nativeapp.codex.tasks.shiftsAt
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.shownRows
@@ -51,7 +48,7 @@ internal val TimeText = Tokens.listPad + Tokens.timeW + Tokens.sp6
 // What an empty Meetings page offers.
 internal class MeetingStart(val takeNotes: () -> Unit, val retry: () -> Unit)
 
-// The meeting that is on or comes next and the coming days, or what the filter picked instead (MeetingList.kt).
+// The meeting that is on or comes next and the coming days, or what the menu picked instead (MeetingList.kt).
 @Composable
 internal fun MeetingsListPage(
     hub: Hub,
@@ -73,23 +70,17 @@ internal fun MeetingsListPage(
             val wait = remember(list, st.briefs) {
                 list.card?.takeUnless(::isSolo)?.let { cardWait(waitsOf(it, mine, st.items, st.briefs, now)) }
             }
-            val earlier = { hub.shell.meetingView.value = MeetingShow.Earlier }
-            ComingUp(list, to, list.overToday(now), earlier, none) { m ->
+            ComingUp(list, to, none) { m ->
                 val prepare: () -> Unit = { hub.askCodex(askIn(st, prepText(m, now), m.profile), m.profile) }
                 NextMeeting(m, now, wait, prepare) { to.open(m) }
             }
         }
-        MeetingShow.Earlier -> Earlier(hub, list, to, none)
         MeetingShow.Questions -> {
             val resolved by hub.resolvedQuestions.collectAsStateWithLifecycle()
             val questions = remember(mine, resolved, minute) { visibleQuestions(openQuestions(mine, now), resolved) }
             Picked(hub, view, questions, ::questionKey, none) { q ->
                 QuestionRow(q, now, to.open, RowLead.None) { hub.resolveQuestion(it, st.meetings, now) }
             }
-        }
-        MeetingShow.Decisions -> {
-            val decided = remember(mine, minute) { allDecisions(mine, now) }
-            Picked(hub, view, decided, { it.key }, none) { DecisionRow(it, now, to.open) }
         }
         MeetingShow.People -> {
             val people = remember(st.items, st.briefs, profile, minute) {
@@ -104,8 +95,6 @@ internal fun MeetingsListPage(
 private fun ComingUp(
     list: MeetingList,
     to: MeetingRoutes,
-    over: Int,
-    onEarlier: () -> Unit,
     none: @Composable () -> Unit,
     card: @Composable (Row) -> Unit
 ) {
@@ -116,23 +105,10 @@ private fun ComingUp(
         list.card?.let { m -> item(key = "card") { card(m) } }
         dayRows(list.days, shown, list::comingLine, to)
         if (shown < total) more("Show ${total - shown} more") { all = true }
-        if (over > 0) {
-            item(key = "over") { MoreRow("Show $over earlier today", onEarlier, start = Tokens.listPad) }
+        if (list.overToday > 0) {
+            item(key = "over") { MoreRow("Show ${list.overToday} earlier today", to.all, start = Tokens.listPad) }
         }
         if (!list.coming) item(key = "none") { none() }
-    }
-}
-
-@Composable
-private fun Earlier(hub: Hub, list: MeetingList, to: MeetingRoutes, none: @Composable () -> Unit) {
-    var all by rememberSaveable { mutableStateOf(false) }
-    val total = list.earlier.sumOf { it.rows.size }
-    val shown = shownRows(total, all, EARLIER_ROWS)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
-        pickedChip(hub, MeetingShow.Earlier)
-        dayRows(list.earlier, shown, list::earlierLine, to)
-        if (shown < total) more("Show more") { all = true }
-        if (total == 0) item(key = "none") { none() }
     }
 }
 
@@ -150,7 +126,7 @@ private fun <T> Picked(
     if (rows.isEmpty()) item(key = "none") { none() }
 }
 
-// Names what the filter picked; a tap goes back to Coming up.
+// Names what the menu picked; a tap goes back to Coming up.
 private fun LazyListScope.pickedChip(hub: Hub, view: MeetingShow) = item(key = "picked") {
     Box(Modifier.padding(horizontal = Tokens.listPad)) {
         val clear = { hub.shell.meetingView.value = MeetingShow.Coming }
@@ -187,34 +163,30 @@ private fun NoRows(view: MeetingShow, noMeetings: Boolean, onNotes: () -> Unit) 
     } else {
         EmptyState("No meetings coming up", small = false)
     }
-    MeetingShow.Earlier -> EmptyState("No earlier meetings", small = false)
     MeetingShow.Questions -> EmptyState("No open questions", small = false)
-    MeetingShow.Decisions -> EmptyState("No decisions yet", small = false)
     MeetingShow.People -> EmptyState("You wait for nobody", small = false)
 }
 
 @Composable
-private fun NotLoaded(onRetry: () -> Unit) = EmptyState(
+internal fun NotLoaded(onRetry: () -> Unit) = EmptyState(
     "Could not load the meetings",
     "Notes you wrote are kept on this phone",
     small = false
 ) { Button("Try again", onRetry, variant = ButtonVariant.Filled) }
 
-// The header's filter icon and the sheet it opens.
+// The header's menu: the pages behind Meetings, and what is open from all of them.
 @Composable
-internal fun MeetingFilter(hub: Hub) {
-    val view by hub.shell.meetingView.collectAsStateWithLifecycle()
-    var open by remember { mutableStateOf(false) }
-    val close = { open = false }
-    IconBtn("list-filter", "Filter", { open = true }, on = view != MeetingShow.Coming)
-    if (!open) return
-    Sheet(close, "Show", padded = false, full = false, action = { IconBtn("close", "Close", close) }) {
-        MeetingShow.entries.forEach { v ->
-            ChoiceRow(v.label, checked = v == view, onClick = {
-                close()
-                hub.shell.meetingView.value = v
-            })
+internal fun MeetingsMenu(hub: Hub, push: (String) -> Unit, close: () -> Unit) {
+    val go = { run: () -> Unit ->
+        {
+            close()
+            run()
         }
+    }
+    MenuItem("All meetings", "list-unordered", go { push(ALL_MEETINGS) })
+    MenuItem("Decisions", "checklist", go { push(DECISIONS_ROUTE) })
+    listOf(MeetingShow.Questions to "question", MeetingShow.People to "person").forEach { (v, icon) ->
+        MenuItem(v.label, icon, go { hub.shell.meetingView.value = v })
     }
 }
 

@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 import { getMeta, openDb, setMeta } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
-import { TRIES, actionId, dueMeetings, markTried, pruneTried, saveNotes, startTranscripts } from './transcripts.js';
+import {
+  TRIES,
+  actionId,
+  dueMeetings,
+  markTried,
+  pruneTried,
+  saveNotes,
+  saveTranscripts,
+  searchTranscripts,
+  startTranscripts,
+} from './transcripts.js';
 
 const MIN = 60_000;
 const now = Date.parse('2026-10-26T16:00:00Z');
@@ -14,6 +24,47 @@ const meeting = (id: string, endedAgo: number, fields: Record<string, string> = 
 });
 
 describe('transcripts', () => {
+  it('finds a meeting by a word that was said and by its time, with the lines around it', () => {
+    const db = openDb(':memory:');
+    const at = (day: string) => new Date(`${day}T10:00:00`).getTime();
+    const held = { 'cal:spring': '2026-03-04', 'cal:rollout': '2026-10-13', 'cal:prices': '2026-10-21' };
+    applyChanges(
+      db,
+      Object.entries(held).map(([id, day]) => ({ ...meeting(id, 0), fields: { title: id, starts_at: at(day) } })),
+    );
+    const said = (id: string, text: string) => ({ id, doc: 'd', text });
+    saveTranscripts(db, 'work', [
+      said('cal:spring', '**Lin Chen:** The training was short.'),
+      said(
+        'cal:rollout',
+        [
+          'The training is planned.',
+          '### 00:01:05',
+          '**Ada Lovelace:** When do the shops get the vans?',
+          '',
+          '**Alan Turing:** On the 25th. The training is a week before.',
+          '',
+          '**Grace Hopper:** Then we need the trainer by Friday.',
+        ].join('\n'),
+      ),
+      said('cal:prices', '**Barbara Liskov:** Do we take the old voucher too?'),
+    ]);
+    const ids = (q: string, span = {}) => searchTranscripts(db, q, 'work', 50, span).map((h) => h.id);
+    expect(ids('training')).toEqual(['cal:rollout', 'cal:spring']);
+    expect(ids('training', { from: at('2026-10-01'), to: at('2026-11-01') })).toEqual(['cal:rollout']);
+    expect(ids('voucher', { from: at('2026-03-02'), to: at('2026-03-21') })).toEqual([]);
+    expect(searchTranscripts(db, 'TRAINING', 'work')[0].spot).toEqual({
+      who: 'Alan Turing',
+      sentence: 'The training is a week before.',
+      lines: [
+        { who: 'Ada Lovelace', text: 'When do the shops get the vans?' },
+        { who: 'Alan Turing', text: 'On the 25th. The training is a week before.' },
+        { who: 'Grace Hopper', text: 'Then we need the trainer by Friday.' },
+      ],
+      at: 1,
+    });
+  });
+
   it('gives a meeting fewer tries when the previous one had no transcript', () => {
     const db = openDb(':memory:');
     const day = 24 * 60 * MIN;

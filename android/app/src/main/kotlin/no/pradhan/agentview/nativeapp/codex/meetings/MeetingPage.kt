@@ -11,8 +11,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -56,7 +58,7 @@ private fun prepOf(c: MeetingCtx, resolved: List<String>): MeetingPrep {
 
 // onFocusNotes is set when the page was opened to write notes; it is told once the page takes over.
 @Composable
-internal fun MeetingPage(c: MeetingCtx, onFocusNotes: (() -> Unit)?, said: String? = null) {
+internal fun MeetingPage(c: MeetingCtx, onFocusNotes: (() -> Unit)?, said: String? = null, decided: Int? = null) {
     val m = c.m
     val state = meetingState(m, c.now)
     val ahead = state == MState.Upcoming || state == MState.Live
@@ -87,14 +89,23 @@ internal fun MeetingPage(c: MeetingCtx, onFocusNotes: (() -> Unit)?, said: Strin
         }
     }
     LaunchedEffect(v.transcript.text) { showSaid(v, scroll, c.hub.readOnly) }
+    var leads by rememberSaveable(m.key) { mutableStateOf(decided != null) }
+    LaunchedEffect(m.key) {
+        if (leads) {
+            leads = false
+            snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
+            scroll.toDecisions()
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         PageHeader(meetingTitle(m), c.to.back) { MoreButton { close -> MeetingMenu(c, v, toNotes, close) } }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), list) {
             item(key = "head") { MeetingHead(c, v) }
             val parts = meetingParts(state, isEvent(m), filled(c, v, showNotes))
-            parts.forEach { meetingPart(it, c, v, scroll) }
+            parts.forEach { meetingPart(it, c, v, scroll, decided) }
             item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
         }
+        if (!ahead && hasSeries(c)) PageFoot("The whole series") { c.to.series(seriesKeyOf(m)) }
     }
     if (folds.isOpen(PIN)) PinSheet(m, c.ops) { folds.toggle(PIN) }
 }
@@ -111,14 +122,26 @@ private suspend fun showSaid(v: MeetingView, scroll: MeetingScroll, readOnly: Bo
     scroll.fromEnd(marked.fromEnd(0) + if (readOnly) 0 else 1)
 }
 
-private fun LazyListScope.meetingPart(part: MeetingPart, c: MeetingCtx, v: MeetingView, scroll: MeetingScroll) {
+// Whether the series it is of was held more than once.
+@Composable
+private fun hasSeries(c: MeetingCtx) = remember(c.st.meetings, c.m.key, c.now / MINUTE_MS) {
+    seriesMeetings(c.st.meetings, c.m.profile, seriesTitle(c.m.title), c.now).size > 1
+}
+
+private fun LazyListScope.meetingPart(
+    part: MeetingPart,
+    c: MeetingCtx,
+    v: MeetingView,
+    scroll: MeetingScroll,
+    decided: Int?
+) {
     val folds = v.folds
     when (part) {
         MeetingPart.Waits -> v.prep?.let { waitSections(c, it.waits, folds) }
         MeetingPart.Notes -> notesSection(c, v, scroll)
         MeetingPart.Summary -> summarySection(c.m)
         MeetingPart.Actions -> actionSection("Your actions", yourActions(v.all), c, folds)
-        MeetingPart.Decisions -> decisionSection(c.m)
+        MeetingPart.Decisions -> decisionSection(c.m, decided)
         MeetingPart.Room -> item(key = "room") { v.room?.let { RoomQuestion(c, it) } }
         MeetingPart.NewAction -> item(key = "new-action") { NewActionField(c, folds) }
         MeetingPart.Links -> linkSection(linksOf(c.m))

@@ -1,136 +1,101 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.app.hub.notesTemplatePicks
-import no.pradhan.agentview.nativeapp.app.hub.rememberNotesTemplate
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.weekdayDate
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.LeadLine
+import no.pradhan.agentview.nativeapp.ui.QuietHeading
+import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.itemGroup
-import no.pradhan.agentview.nativeapp.ui.plural
 
-private const val OPEN = "open"
-private const val HELD = "held"
+// A meeting that comes back, on one page: how often and with whom, what is still to do, what was decided last and the
+// way to all its meetings.
 
-// What the series page shows of its meetings.
-private class Series(st: CodexState, key: String, now: Long) {
-    private val parts = parseSeriesKey(key)
-    val members = seriesMeetings(st.meetings, parts.first, parts.second, now)
-    val open = openAcrossSeries(st.items, members)
-    val next = nextInSeries(st.meetings, parts.first, parts.second, now)
-    val title = members.firstOrNull()?.let(::meetingTitle) ?: "Series"
-    val calendar = safeHref(next?.str("calendar_url") ?: members.firstOrNull()?.str("calendar_url"))
-
-    val line = listOfNotNull(
-        cadenceOf(members),
-        seriesPeople(members).size.takeIf { it > 0 }?.let { plural(it, "person", "people") }
-    ).joinToString(" · ")
-
-    // What a held meeting decided and left open: "2 decisions, 1 open".
-    fun left(m: Row): String? {
-        val decisions = jsonList(m.str("decisions")).size
-        val undone = open.count { it.first.key == m.key }
-        return listOfNotNull(
-            if (decisions > 0) plural(decisions, "decision") else null,
-            if (undone > 0) "$undone open" else null
-        ).joinToString(", ").ifEmpty { null }
-    }
+// The meetings of the series that were held, newest first. One that was held once and comes back has no series among
+// the held.
+private fun membersOf(meetings: List<Row>, key: String, now: Long): List<Row> {
+    val (profile, title) = parseSeriesKey(key)
+    return seriesMeetings(heldMeetings(meetings, now), profile, title, now)
+        .ifEmpty { seriesMeetings(meetings, profile, title, now) }
 }
 
-// A series of meetings: the way to the next one, what is still open from all of them, and the ones that were held.
-// context makes what an action's row needs for the meeting it is from.
+private class Series(st: CodexState, key: String, now: Long) {
+    val members = membersOf(st.meetings, key, now)
+    val next = parseSeriesKey(key).let { (profile, title) -> nextInSeries(st.meetings, profile, title, now) }
+    val title = (members.firstOrNull() ?: next)?.let(::meetingTitle)
+    val rhythm = rhythmOf(members, next)
+    val todos = seriesTodos(members, st.items)
+
+    // The first decision of the newest meetings that decided something.
+    val decided = loggedDecisions(members).filter { it.at == 0 }.take(SERIES_ROWS)
+}
+
 @Composable
 internal fun SeriesPage(
-    hub: Hub,
     st: CodexState,
     key: String,
     now: Long,
+    actions: TaskActions?,
     to: MeetingMoves,
-    context: (Row) -> MeetingCtx
+    links: FindLinks
 ) {
     val s = remember(st.meetings, st.items, key, now / MINUTE_MS) { Series(st, key, now) }
-    var opened by rememberSaveable(key) { mutableStateOf(emptyList<String>()) }
-    Column(Modifier.fillMaxSize()) {
-        PageHeader(s.title, to.back) {
-            val uri = LocalUriHandler.current
-            s.calendar?.let { url -> IconBtn("calendar", "Open calendar", { uri.openUri(url) }) }
-        }
-        if (s.members.isEmpty()) return EmptyState("No meetings", small = false)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
-            if (s.line.isNotEmpty()) item(key = "line") { HeadLine(s.line) }
-            s.next?.let { m ->
-                item(key = "next") {
-                    ButtonRow(Modifier.padding(top = Tokens.sp4)) {
-                        Button("Open next", { to.meeting(m) }, Modifier.weight(1f), variant = ButtonVariant.Filled)
-                    }
-                }
-            }
-            itemGroup("Still open", s.open, { "action:${it.second.key}" }, OPEN in opened, { opened += OPEN }) {
-                ActionRow(it.second, context(it.first), from = weekdayDate(it.first.startsAt!!))
-            }
-            itemGroup("Meetings", s.members, { it.key }, HELD in opened, { opened += HELD }, start = Tokens.listPad) {
-                HeldRow(it, s.left(it)) { to.meeting(it) }
-            }
-            item(key = "template") { TemplateFact(hub, s.members[0]) }
+    val title = s.title ?: return GonePage(to.back)
+    TitledPage(title, s.rhythm, to.back, s.next?.let { m -> "Open the next one" to { to.meeting(m) } }) {
+        if (s.todos.isNotEmpty()) item(key = "to-do") { GroupHeading("Still to do") }
+        itemsIndexed(s.todos, key = { i, t -> "to-do-${t.task?.key ?: i}" }) { _, t -> TodoRow(t, actions, to) }
+        if (s.decided.isNotEmpty()) item(key = "decided") { GroupHeading("Decided") }
+        items(s.decided, key = { "decided-${it.key}" }) { DecisionRow(it, now, links, named = false) }
+        if (s.members.isNotEmpty()) {
+            item(key = "all") { LeadLine("All its meetings", { links.ofSeries(key) }) }
         }
     }
 }
 
-// The muted line under the header of a series or a person.
+// The ring finishes one of mine. What someone else took on opens its meeting.
+@Composable
+private fun TodoRow(t: SeriesTodo, actions: TaskActions?, to: MeetingMoves) = ItemRow(
+    t.text,
+    { if (t.task != null) to.task(t.task) else to.meeting(t.meeting) },
+    RowLead.Ring(RingState.Task),
+    time = t.who,
+    onRing = if (t.task != null && actions != null) ({ actions.done(t.task) }) else null,
+    lined = true
+)
+
+// Its meetings by month, each with a line on what it was about.
+@Composable
+internal fun OccurrencesPage(meetings: List<Row>, key: String, now: Long, links: FindLinks) {
+    var open by rememberSaveable(key) { mutableIntStateOf(MONTHS) }
+    val months = remember(meetings, key, now / MINUTE_MS) {
+        byMonth(membersOf(meetings, key, now), now) { it.startsAt ?: 0L }
+    }
+    TitledPage("Its meetings", "", links.pop) {
+        monthRows(months, open, { it.key }, { QuietHeading(it) }, { open++ }) { m ->
+            HeldRow(m, aboutMeeting(m), links::notes) { links.meeting(m) }
+        }
+    }
+}
+
+// The muted line under the title of a page.
 @Composable
 internal fun HeadLine(text: String) =
     Text(text, Modifier.padding(horizontal = Tokens.listPad), style = Type.subheadline, color = av.fgMuted)
-
-@Composable
-private fun HeldRow(m: Row, left: String?, onOpen: () -> Unit) {
-    val at = m.startsAt!!
-    ItemRow("${weekdayDate(at)}, ${clock(at)}", onOpen, RowLead.None, line = left)
-}
-
-// The headings that notes of the series start with. A tap takes the next set.
-@Composable
-private fun TemplateFact(hub: Hub, m: Row) {
-    var pick by remember(m.key) {
-        mutableStateOf(notesTemplateChips(m, hub.notesTemplatePicks()).firstOrNull { it.selected }?.key)
-    }
-    FactRow(
-        "Notes template",
-        pick?.let { NOTES_TEMPLATES.getValue(it).label } ?: "None",
-        Modifier.padding(top = Tokens.sp8),
-        onClick = {
-            val next = nextNotesTemplate(notesTemplateChips(m, hub.notesTemplatePicks()))
-            hub.rememberNotesTemplate(m, next)
-            pick = next
-        }
-    )
-}

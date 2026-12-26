@@ -850,7 +850,7 @@ impl Shell {
             self.tasks.read(cx).takes_keys(cx).focus(window, cx);
         }
         if page == Page::Meetings {
-            self.meetings.read(cx).focus.clone().focus(window, cx);
+            self.meetings.read(cx).takes_keys(cx).focus(window, cx);
         }
         if page == Page::Wiki {
             self.wiki.read(cx).focus.clone().focus(window, cx);
@@ -1276,7 +1276,7 @@ impl Shell {
         let focus = match self.page {
             Page::Home => &self.home.read(cx).focus,
             Page::Tasks => return Some(self.tasks.read(cx).takes_keys(cx)),
-            Page::Meetings => &self.meetings.read(cx).focus,
+            Page::Meetings => return Some(self.meetings.read(cx).takes_keys(cx)),
             Page::Wiki => &self.wiki.read(cx).focus,
             Page::Memory => return Some(self.memory.read(cx).takes_keys(cx)),
             Page::Board | Page::Projects => &self.board.read(cx).focus,

@@ -8,12 +8,13 @@ use jiff::tz::TimeZone;
 
 use super::moves::date as date_words;
 use super::when::ms;
+use crate::theme::tokens::Colors;
 use crate::theme::{Theme, dialog, kit, tokens};
 use crate::time::{MORNING, local, now_ms};
 
 actions!(task_date, [Left, Right, Up, Down, Take, Leave]);
 
-const CONTEXT: &str = "TaskDate";
+pub const CONTEXT: &str = "TaskDate";
 const DAY_W: Pixels = px(36.);
 const TIMES: [i8; 5] = [8, 10, 13, 15, 19];
 const NO_TIME: &str = "No time";
@@ -57,6 +58,34 @@ fn clock_of(hour: Option<i8>) -> String {
 fn due(day: Date, hour: Option<i8>) -> Option<i64> {
     let at = day.at(hour.unwrap_or(MORNING), 0, 0, 0);
     at.to_zoned(TimeZone::system()).ok().map(|z| ms(&z))
+}
+
+// "March 2026" with the arrows to the months beside it.
+pub fn month_bar(month: Date, arrows: impl IntoIterator<Item = Stateful<Div>>, c: &Colors) -> Div {
+    let name = month.strftime("%B %Y").to_string();
+    div()
+        .flex()
+        .items_center()
+        .pb(tokens::SPACE_4)
+        .child(div().flex_1().px(tokens::SPACE_8).text_color(c.fg_strong).child(name))
+        .children(arrows)
+}
+
+// The days of a month under their weekdays. `day` finishes the cell of one.
+pub fn grid(month: Date, mut day: impl FnMut(Date, Div) -> AnyElement, c: &Colors) -> Div {
+    let cell = || div().flex().items_center().justify_center().w(DAY_W).h(px(32.));
+    let names = ["M", "T", "W", "T", "F", "S", "S"];
+    let names = names.map(|n| cell().text_color(c.fg_muted).child(n).into_any_element());
+    let lead = month.weekday().to_monday_zero_offset();
+    let blank = (0..lead).map(|_| cell().into_any_element());
+    let days = (1..=month.days_in_month()).filter_map(|n| month.with().day(n).build().ok());
+    let days: Vec<AnyElement> = days.map(|d| day(d, cell().child(d.day().to_string()))).collect();
+    div()
+        .flex()
+        .flex_wrap()
+        .w(DAY_W * 7.)
+        .text_size(tokens::TEXT_SMALL)
+        .children(names.into_iter().chain(blank).chain(days))
 }
 
 impl DateDialog {
@@ -110,54 +139,32 @@ impl DateDialog {
     fn head(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let back = self.month > today().first_of_month();
-        div()
-            .flex()
-            .items_center()
-            .pb(tokens::SPACE_4)
-            .child(
-                div()
-                    .flex_1()
-                    .px(tokens::SPACE_8)
-                    .text_color(c.fg_strong)
-                    .child(self.month.strftime("%B %Y").to_string()),
-            )
-            .children(back.then(|| {
-                kit::icon_button("date-before", "chevron-left", &c).on_click(cx.listener(|t, _, _, cx| t.turn(-1, cx)))
-            }))
-            .child(
-                kit::icon_button("date-after", "chevron-right", &c).on_click(cx.listener(|t, _, _, cx| t.turn(1, cx))),
-            )
+        let back = back.then(|| {
+            kit::icon_button("date-before", "chevron-left", &c).on_click(cx.listener(|t, _, _, cx| t.turn(-1, cx)))
+        });
+        let on = kit::icon_button("date-after", "chevron-right", &c).on_click(cx.listener(|t, _, _, cx| t.turn(1, cx)));
+        month_bar(self.month, back.into_iter().chain([on]), &c)
+    }
+
+    fn day_el(&self, d: Date, cell: Div, cx: &mut Context<Self>) -> AnyElement {
+        let (c, now, on) = (Theme::of(cx).c, today(), self.day == Some(d));
+        let el = cell.rounded(tokens::R_CONTROL);
+        if d < now {
+            return el.text_color(c.fg_muted).opacity(0.5).into_any_element();
+        }
+        el.id(SharedString::from(d.to_string()))
+            .debug_selector(|| format!("date-{d}"))
+            .cursor_pointer()
+            .when(d == now && !on, |e| e.text_color(c.accent))
+            .when(on, |e| e.bg(c.primary).text_color(c.on_primary))
+            .when(!on, |e| e.hover(|e| e.bg(c.card_hover)))
+            .on_click(cx.listener(move |t, _, _, cx| t.choose(d, cx)))
+            .into_any_element()
     }
 
     fn days(&self, cx: &mut Context<Self>) -> Div {
-        let (c, now) = (Theme::of(cx).c, today());
-        let cell = || div().flex().items_center().justify_center().w(DAY_W).h(px(32.));
-        let names = ["M", "T", "W", "T", "F", "S", "S"];
-        let names = names.map(|n| cell().text_color(c.fg_muted).child(n).into_any_element());
-        let lead = self.month.weekday().to_monday_zero_offset();
-        let blank = (0..lead).map(|_| cell().into_any_element());
-        let days = (1..=self.month.days_in_month()).filter_map(|n| self.month.with().day(n).build().ok());
-        let days = days.map(|d| {
-            let on = self.day == Some(d);
-            let el = cell().rounded(tokens::R_CONTROL).child(d.day().to_string());
-            if d < now {
-                return el.text_color(c.fg_muted).opacity(0.5).into_any_element();
-            }
-            el.id(SharedString::from(d.to_string()))
-                .debug_selector(|| format!("date-{d}"))
-                .cursor_pointer()
-                .when(d == now && !on, |e| e.text_color(c.accent))
-                .when(on, |e| e.bg(c.primary).text_color(c.on_primary))
-                .when(!on, |e| e.hover(|e| e.bg(c.card_hover)))
-                .on_click(cx.listener(move |t, _, _, cx| t.choose(d, cx)))
-                .into_any_element()
-        });
-        div()
-            .flex()
-            .flex_wrap()
-            .w(DAY_W * 7.)
-            .text_size(tokens::TEXT_SMALL)
-            .children(names.into_iter().chain(blank).chain(days))
+        let c = Theme::of(cx).c;
+        grid(self.month, |d, cell| self.day_el(d, cell, cx), &c)
     }
 
     // The chosen day, and the time it may have.

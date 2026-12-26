@@ -9,7 +9,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 use serde_json::{Value, json};
 
-use super::list::{header, muted};
+use super::list::header;
 use super::rules::{DAY, display_name, ends, is_event, list_of, people_of, series_title, starts};
 use super::{Meetings, View};
 use crate::format::plural;
@@ -26,7 +26,7 @@ const HOUR: i64 = 3_600_000;
 const MAX_MS: i64 = 8 * HOUR;
 // The bars.
 const WEEKS: i64 = 8;
-// How far back the list, the people and the recorded meetings go.
+// How far back the list and the people go.
 const LIST_WEEKS: i64 = 4;
 const PEOPLE: usize = 5;
 // Series until Show all.
@@ -85,8 +85,6 @@ pub struct Load {
     // Most time first.
     pub series: Vec<SeriesTime>,
     pub people: Vec<(String, i64)>,
-    pub recorded: usize,
-    pub held: usize,
 }
 
 pub fn load(meetings: &[Row], items: &[Row], now: i64) -> Load {
@@ -109,7 +107,6 @@ pub fn load(meetings: &[Row], items: &[Row], now: i64) -> Load {
     let mut with: HashMap<String, i64> = HashMap::new();
     // With how often each met in twice the time, so that a monthly meeting is a series too.
     let mut series: HashMap<String, (usize, SeriesTime)> = HashMap::new();
-    let (mut recorded, mut held) = (0, 0);
     for m in live(meetings) {
         let Some((s, ms)) = timed(m).filter(|_| !is_event(m)) else {
             continue;
@@ -124,8 +121,6 @@ pub fn load(meetings: &[Row], items: &[Row], now: i64) -> Load {
         }
         let recent = s >= now - span;
         if recent {
-            held += 1;
-            recorded += usize::from(num(m, "recorded_ms") > 0);
             let names: HashSet<String> = people_of(m).iter().map(|p| display_name(p)).collect();
             for name in names {
                 *with.entry(name).or_default() += ms;
@@ -167,13 +162,7 @@ pub fn load(meetings: &[Row], items: &[Row], now: i64) -> Load {
     let mut people: Vec<(String, i64)> = with.into_iter().collect();
     people.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     people.truncate(PEOPLE);
-    Load {
-        weeks,
-        series,
-        people,
-        recorded,
-        held,
-    }
+    Load { weeks, series, people }
 }
 
 // What the weeks before the running one took on average. A week without meetings, as in a holiday, does not count.
@@ -260,7 +249,6 @@ enum Item {
     All,
     People,
     Person(usize),
-    Recorded,
     Empty,
 }
 
@@ -372,9 +360,6 @@ impl Meetings {
                 let who = load.people.iter().enumerate();
                 out.extend(who.map(|(i, (name, _))| (Item::Person(i), format!("person:{name}"))));
             }
-        }
-        if load.held > 0 {
-            out.push((Item::Recorded, "recorded".into()));
         }
         out
     }
@@ -495,11 +480,6 @@ impl Meetings {
                         .child(hours_el(*ms, &c));
                     card(row, j == 0, j + 1 == load.people.len())
                 }
-                Item::Recorded => {
-                    let part = (load.recorded as f64 / load.held as f64 * 100.).round();
-                    let said = format!("{} of {} meetings recorded ({part}%)", load.recorded, load.held);
-                    in_column(muted(said, &c).px(tokens::SPACE_4), px(28.))
-                }
                 Item::Empty => in_column(
                     p.hub.read(cx).empty_state(
                         "calendar",
@@ -562,7 +542,7 @@ mod tests {
     fn hours_are_summed_by_local_week() {
         let now = parse("2026-10-29T12:00").unwrap();
         let all = [
-            meeting("sun", "2026-10-25T10:00", 1., json!({ "recorded_ms": 60000 })),
+            meeting("sun", "2026-10-25T10:00", 1., json!({})),
             meeting(
                 "mon",
                 "2026-10-26T00:30",
@@ -584,7 +564,6 @@ mod tests {
         assert_eq!(days, [7, 14, 21, 28, 5, 12, 19, 26]);
         let hours: Vec<f64> = got.weeks.iter().map(|w| w.hours).collect();
         assert_eq!(hours, [1., 0., 0., 0., 0., 0., 1., 13.]);
-        assert_eq!((got.recorded, got.held), (1, 4));
         assert_eq!(got.people[0], ("Ann".to_string(), 11 * HOUR));
     }
 

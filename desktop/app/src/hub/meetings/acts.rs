@@ -307,7 +307,7 @@ impl Meetings {
         let mut out = vec![self.entry(
             "Open",
             "arrow-right",
-            move |p, window, cx| p.open_found(&open, window, cx),
+            move |p, window, cx| p.open_meeting(&open, window, cx),
             cx,
         )];
         let url = text(m, "calendar_url").to_string();

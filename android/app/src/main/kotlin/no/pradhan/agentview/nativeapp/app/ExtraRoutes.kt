@@ -18,20 +18,23 @@ import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.JobPageView
 import no.pradhan.agentview.nativeapp.codex.jobs.RoutineNav
 import no.pradhan.agentview.nativeapp.codex.jobs.RoutinesPage
+import no.pradhan.agentview.nativeapp.codex.meetings.ALL_MEETINGS
+import no.pradhan.agentview.nativeapp.codex.meetings.FIND_ROUTES
+import no.pradhan.agentview.nativeapp.codex.meetings.FindLinks
+import no.pradhan.agentview.nativeapp.codex.meetings.FindPages
 import no.pradhan.agentview.nativeapp.codex.meetings.GoneMeeting
-import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingCtx
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingMoves
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingRoutes
-import no.pradhan.agentview.nativeapp.codex.meetings.MeetingSearchPage
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonDoes
 import no.pradhan.agentview.nativeapp.codex.meetings.PersonPage
 import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
+import no.pradhan.agentview.nativeapp.codex.meetings.decidedOf
+import no.pradhan.agentview.nativeapp.codex.meetings.findTitle
 import no.pradhan.agentview.nativeapp.codex.overview.DAY_ROUTES
 import no.pradhan.agentview.nativeapp.codex.overview.dayTitle
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
-import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
 import no.pradhan.agentview.nativeapp.codex.plan.NEXT_ROUTE
 import no.pradhan.agentview.nativeapp.codex.plan.On
 import no.pradhan.agentview.nativeapp.codex.plan.PLAN_ROUTE
@@ -49,14 +52,15 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 
 // The pages the Mordin tab shows beyond Overview, Tasks and Board: Meetings, Wiki and Jobs with the pages under them.
 // Meetings, Wiki and Jobs are tab roots, passed as the page value. A pushed route is "meeting:<key>" (ending in #notes
-// to focus My notes, or #said=<query> to open the transcript searched for it), "person:<name>", "wiki:<key>" (ending in
-// #<claim id> to open a claim), "job:<key>", "series:<key>" or "review".
+// to focus My notes, #said=<query> to open the transcript searched for it, or #decided=<n> to mark a decision),
+// "person:<name>", "wiki:<key>" (ending in #<claim id> to open a claim), "job:<key>", "series:<key>", "review" or a
+// page of meetings/FindPages.kt.
 
 private fun keyOf(route: String) = route.substringAfter(':')
 
 fun routeTitle(route: String, st: CodexState): String = when {
     route == "meetings" -> "Meetings"
-    route == MEETING_SEARCH -> "Search"
+    route.startsWith(FIND_ROUTES) -> findTitle(route)
     route.startsWith("meeting:") -> "Meeting"
     route == "review" -> "Review"
     route == "wiki" || route.startsWith("wiki:") -> "Library"
@@ -92,8 +96,8 @@ fun claimRoute(f: Row): String = (
 internal fun meetingRoutes(push: (String) -> Unit) = MeetingRoutes(
     { push("meeting:${it.key}") },
     { push("meeting:${it.key}#notes") },
-    { m, words -> push(saidRoute(m.key, words)) },
-    { push("person:$it") }
+    { push("person:$it") },
+    { push(ALL_MEETINGS) }
 )
 
 @Composable
@@ -105,8 +109,6 @@ fun ExtraContent(
     now: Long,
     actions: TaskActions,
     ops: CodexOps,
-    chips: Set<String>,
-    onChip: (String) -> Unit,
     push: (String) -> Unit,
     pop: () -> Unit,
     onTask: (Row) -> Unit,
@@ -123,8 +125,7 @@ fun ExtraContent(
         }
     }
     when {
-        route == MEETING_SEARCH ->
-            MeetingSearchPage(hub, st, profile, now, chips, onChip, meetingRoutes(push))
+        route.startsWith(FIND_ROUTES) -> FindPages(route, hub, st, profile, now, FindLinks(push, pop))
         route.startsWith("meeting:") -> {
             val m = st.meetings.firstOrNull { it.key == keyOf(wikiRoute) && !it.deleted }
             if (m == null) {
@@ -134,13 +135,13 @@ fun ExtraContent(
                 MeetingPage(
                     MeetingCtx(hub, st, m, now, actions, ops, to),
                     toNotes.takeIf { anchor == "notes" },
-                    saidOf(route)
+                    saidOf(route),
+                    decidedOf(anchor)
                 )
             }
         }
-        route.startsWith("series:") -> SeriesPage(hub, st, key, now, to) { m ->
-            MeetingCtx(hub, st, m, now, actions, ops, to)
-        }
+        route.startsWith("series:") ->
+            SeriesPage(st, key, now, actions.takeUnless { hub.readOnly }, to, FindLinks(push, pop))
         route == "review" -> ReviewListPage(
             st,
             profile,

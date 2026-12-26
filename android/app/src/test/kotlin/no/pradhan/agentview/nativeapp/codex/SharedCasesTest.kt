@@ -125,9 +125,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.FoldEntry
 import no.pradhan.agentview.nativeapp.codex.meetings.FoldFacts
 import no.pradhan.agentview.nativeapp.codex.meetings.actionCount
 import no.pradhan.agentview.nativeapp.codex.meetings.displayName
-import no.pradhan.agentview.nativeapp.codex.meetings.filterMeetings
 import no.pradhan.agentview.nativeapp.codex.meetings.foldMeetings
-import no.pradhan.agentview.nativeapp.codex.meetings.groupMeetings
 import no.pradhan.agentview.nativeapp.codex.meetings.inSeries
 import no.pradhan.agentview.nativeapp.codex.meetings.isEvent
 import no.pradhan.agentview.nativeapp.codex.meetings.isLate
@@ -776,7 +774,7 @@ class SharedCasesTest {
             val rows = c.getValue("rows").jsonArray.map { it.jsonObject }
             val flag = { r: JsonObject, k: String -> r[k]?.jsonPrimitive?.booleanOrNull == true }
             val got = foldMeetings(rows) {
-                val f = listOf("series", "notes", "recorded", "actions", "live").map { k -> flag(it, k) }
+                val f = listOf("series", "notes", "summary", "actions", "live").map { k -> flag(it, k) }
                 FoldFacts(f[0], f[1], f[2], f[3], f[4])
             }.map { e ->
                 when (e) {
@@ -2336,22 +2334,6 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun meetingGroups() {
-        val now = 1_800_000_000_000
-        for (c in meetingCases.getValue("groups").jsonArray.map { it.jsonObject }) {
-            val groups = groupMeetings(c.getValue("meetings").jsonArray.map { specMeeting(it.jsonObject, now) }, now)
-            val expected = c.getValue("expected").jsonArray.map { it.jsonObject }
-            assertEquals(
-                c.str("name"),
-                expected.map {
-                    it.getValue("today").jsonPrimitive.boolean to
-                        it.getValue("ids").jsonArray.map { id -> id.jsonPrimitive.content }
-                },
-                groups.map { (it.label == "Today") to it.rows.map { m -> m.id } }
-            )
-        }
-    }
-
     @Test fun meetingSeriesTitles() {
         for (c in meetingCases.getValue(
             "seriesTitle"
@@ -2406,21 +2388,6 @@ class SharedCasesTest {
                     "unassigned" to n.unassigned,
                     "dismissed" to n.dismissed
                 )
-            )
-        }
-    }
-
-    @Test fun meetingFilters() {
-        val now = 1_800_000_000_000
-        val filter = meetingCases.getValue("filter").jsonObject
-        val meetings = filter.getValue("meetings").jsonArray.map { specMeeting(it.jsonObject, now) }
-        val items = filter.getValue("items").jsonArray.map { specItem(it.jsonObject) }
-        for (c in filter.getValue("cases").jsonArray.map { it.jsonObject }) {
-            val chips = c.getValue("chips").jsonArray.map { it.jsonPrimitive.content }.toSet()
-            assertEquals(
-                c.str("name"),
-                c.getValue("expected").jsonArray.map { it.jsonPrimitive.content },
-                filterMeetings(meetings, items, chips, now).map { it.id }
             )
         }
     }

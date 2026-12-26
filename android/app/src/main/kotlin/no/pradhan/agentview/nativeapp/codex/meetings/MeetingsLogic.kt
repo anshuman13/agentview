@@ -14,20 +14,15 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
-import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.isSaid
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.overview.actionsOf
 import no.pradhan.agentview.nativeapp.codex.pinText
-import no.pradhan.agentview.nativeapp.codex.search.attends
-import no.pradhan.agentview.nativeapp.codex.search.parseQuery
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.wiki.factTime
 import no.pradhan.agentview.nativeapp.codex.ymd
 import no.pradhan.agentview.nativeapp.net.enc
@@ -38,9 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import no.pradhan.agentview.nativeapp.codex.search.searchMeetings as rankMeetings
 
-private const val MINUTE_MS_D = 60_000.0
 private const val MINUTES_PER_HOUR = 60
 private const val BRIEF_CLAIMS = 3
 private const val LATE_WORKDAYS = 3
@@ -80,30 +73,6 @@ private fun dayShort(t: Long): String = DateTimeFormatter.ofPattern(
     "EEE d MMM",
     Locale.ENGLISH
 ).format(Instant.ofEpochMilli(t).atZone(codexZone))
-
-class MeetingGroup(val label: String, val rows: List<Row>)
-
-fun groupMeetings(meetings: List<Row>, now: Long): List<MeetingGroup> {
-    val today = dayStart(now)
-    val past = liveRows(meetings).filter { it.startsAt != null && it.startsAt!! <= now }
-    val sorted = past.sortedWith(compareByDescending<Row> { dayStart(it.startsAt!!) }.thenBy { it.startsAt })
-    val out = ArrayList<MeetingGroup>()
-    var lastDay = -1L
-    var label = ""
-    var rows = ArrayList<Row>()
-    for (m in sorted) {
-        val d = dayStart(m.startsAt!!)
-        if (d != lastDay) {
-            if (rows.isNotEmpty()) out.add(MeetingGroup(label, rows))
-            rows = ArrayList()
-            label = if (d == today) "Today" else weekdayDate(m.startsAt!!)
-            lastDay = d
-        }
-        rows.add(m)
-    }
-    if (rows.isNotEmpty()) out.add(MeetingGroup(label, rows))
-    return out
-}
 
 enum class MState { Upcoming, Live, Waiting, Done, Missing, Manual }
 
@@ -170,8 +139,6 @@ fun actionCount(items: List<Row>, m: Row): ActionCount {
     return ActionCount(total, done, review, unassigned, dismissed)
 }
 
-val MEETING_CHIPS = listOf("Mine", "With actions", "Not recorded", "Series")
-
 private const val MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?"
 private val SERIES_NOISE = Regex(
     "\\([^)]*\\d[^)]*\\)|\\d{4}-\\d{2}-\\d{2}|\\b$MONTH\\s*\\d{1,2}\\b|\\b\\d{1,2}\\s*$MONTH|#\\s*\\d+|\\b\\d+\\b"
@@ -232,43 +199,6 @@ fun inSeries(meetings: List<Row>): Set<String> {
     return out
 }
 
-fun filterMeetings(meetings: List<Row>, items: List<Row>, chips: Set<String>, now: Long): List<Row> {
-    if (chips.isEmpty()) return meetings
-    val series = if ("Series" in chips) inSeries(meetings) else null
-    return meetings.filter { m ->
-        if ("Mine" in chips && m.long("organizer_me") != 1L) return@filter false
-        if ("With actions" in chips) {
-            val c = actionCount(items, m)
-            if (!(c.total > c.done || c.review > 0)) return@filter false
-        }
-        if ("Not recorded" in chips && meetingState(m, now) != MState.Missing) return@filter false
-        series == null || m.key in series
-    }
-}
-
-// The shared ranking, then the meetings whose transcript the hub found (said holds
-// profile:id).
-fun searchMeetings(
-    meetings: List<Row>,
-    query: String,
-    said: Set<String> = emptySet(),
-    now: Long = System.currentTimeMillis()
-): List<Row> {
-    if (query.isBlank()) return meetings
-    val q = parseQuery(query)
-    val found = rankMeetings(meetings, q.words, now, q.people)
-    if (said.isEmpty()) return found
-    val hit = found.toSet()
-    return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said && attends(it, q.people) }
-}
-
-// The plain query words a meetings search bolds, and the ones a transcript hit opens at.
-fun meetingSearchWords(query: String): String = parseQuery(query).words.joinToString(" ")
-
-fun saidByKey(hits: List<TranscriptHit>): Map<String, String> = hits.associate {
-    "${it.profile}:${it.id}" to it.snippet
-}
-
 fun pageMeta(m: Row): String {
     val n = peopleOf(m).size
     val start = m.startsAt
@@ -279,13 +209,11 @@ fun pageMeta(m: Row): String {
     } else {
         ""
     }
-    val rec = m.long("recorded_ms")?.takeIf { it > 0 }?.let { "Recorded ${Math.round(it / MINUTE_MS_D)} min" }
     if (isEvent(m)) return time
     return listOfNotNull(
         time.ifEmpty { null },
         m.str("room")?.takeIf { it.isNotEmpty() },
-        if (n > 0) plural(n, "person", "people") else null,
-        rec
+        if (n > 0) plural(n, "person", "people") else null
     ).joinToString(" · ")
 }
 

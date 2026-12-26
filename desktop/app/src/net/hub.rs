@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use super::Api;
 use super::api::{error_text, read};
+use crate::hub::heard::{SaidHit, Span, Spot};
 
 const SYNC_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -73,11 +74,13 @@ impl Api {
 }
 
 impl Api {
-    // GET /api/assistant/transcripts/search: meeting key ("profile:id") and the said text, in the hub's order.
-    pub fn hub_transcript_search(&self, q: &str, profile: Option<&str>) -> Result<Vec<(String, String)>, String> {
+    // GET /api/assistant/transcripts/search: what the transcripts of the meetings within `span` have, in the hub's order.
+    pub fn hub_transcript_search(&self, q: &str, span: Span) -> Result<Vec<SaidHit>, String> {
+        let (from, to) = span.unwrap_or_default();
+        let (from, to) = (from.to_string(), to.to_string());
         let mut query = vec![("q", q)];
-        if let Some(p) = profile {
-            query.push(("profile", p));
+        if span.is_some() {
+            query.extend([("from", from.as_str()), ("to", to.as_str())]);
         }
         let url = self.url("/api/assistant/transcripts/search", &query);
         let sent = self
@@ -105,13 +108,30 @@ impl Api {
                     h["profile"].as_str().unwrap_or(""),
                     h["id"].as_str().unwrap_or("")
                 );
-                (k, h["snippet"].as_str().unwrap_or("").to_string())
+                SaidHit {
+                    meeting: k,
+                    snippet: h["snippet"].as_str().unwrap_or("").to_string(),
+                    spot: Spot::read(&h["spot"]),
+                }
             })
             .collect())
     }
 }
 
 impl Api {
+    // POST /api/assistant/transcripts: the hub looks for the meeting's notes once more and writes its summary. Returns how
+    // many meetings got one.
+    pub fn hub_read_transcript(&self, profile: &str, id: &str) -> Result<i64, String> {
+        let v = self.json_call(
+            "POST",
+            "/api/assistant/transcripts",
+            &[],
+            &json!({ "profile": profile, "id": id }),
+            Duration::from_secs(300),
+        )?;
+        Ok(v["saved"].as_i64().unwrap_or(0))
+    }
+
     // POST /api/assistant/slack/summary: the hub reads Slack and writes a brief; returns the suggested tasks added.
     pub fn hub_summarize_slack(&self) -> Result<i64, String> {
         let v = self.json_call(

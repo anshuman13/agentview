@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.allDay
@@ -63,31 +63,62 @@ internal fun NextMeeting(m: Row, now: Long, wait: String?, onPrepare: () -> Unit
     }
 }
 
-// A meeting with its time at the left and one thing about it. A long press has its notes and its calendar page. marks
-// is a search query whose words are bold.
+// A meeting with its time at the left and one thing about it. A long press has its notes and its calendar page.
 @Composable
-internal fun MeetingRow(m: Row, line: String?, onNotes: (Row) -> Unit, marks: String = "", onOpen: () -> Unit) {
-    val uri = LocalUriHandler.current
-    val calendar = if (m.id.startsWith("cal:")) safeHref(m.str("calendar_url")) else null
+internal fun MeetingRow(m: Row, line: String?, onNotes: (Row) -> Unit, onOpen: () -> Unit) {
     ItemRow(
-        bolded(meetingTitle(m), marks),
+        meetingTitle(m),
         onOpen,
         RowLead.Time(if (allDay(m)) "" else m.startsAt?.let(::clock).orEmpty()),
-        line = line?.let { bolded(it, marks) },
-        menu = { close ->
-            MenuItem("Notes", "edit", {
-                close()
-                onNotes(m)
-            })
-            if (calendar != null) {
-                MenuItem("Open calendar", "calendar", {
-                    close()
-                    uri.openUri(calendar)
-                })
-            }
-        }
+        line = line,
+        menu = { close -> HeldMenu(m, onNotes, close) }
     )
 }
+
+@Composable
+private fun HeldMenu(m: Row, onNotes: (Row) -> Unit, onClose: () -> Unit) {
+    val uri = LocalUriHandler.current
+    val calendar = if (m.id.startsWith("cal:")) safeHref(m.str("calendar_url")) else null
+    MenuItem("Notes", "edit", {
+        onClose()
+        onNotes(m)
+    })
+    if (calendar != null) {
+        MenuItem("Open calendar", "calendar", {
+            onClose()
+            uri.openUri(calendar)
+        })
+    }
+}
+
+// A meeting of a list by month, with its day at the left; the month's heading has the year.
+@Composable
+internal fun HeldRow(m: Row, title: String, onNotes: (Row) -> Unit, onOpen: () -> Unit) = ItemRow(
+    title,
+    onOpen,
+    RowLead.Time(m.startsAt?.let(::dayLabel).orEmpty()),
+    lined = true,
+    menu = { close -> HeldMenu(m, onNotes, close) }
+)
+
+// A meeting that was found, with why under it and its day at the right.
+@Composable
+internal fun TwoLines(
+    m: Row,
+    title: String,
+    line: CharSequence,
+    now: Long,
+    onNotes: (Row) -> Unit,
+    onOpen: () -> Unit
+) = ItemRow(
+    title,
+    onOpen,
+    RowLead.None,
+    line = line,
+    time = m.startsAt?.let { shortDay(it, now) },
+    lined = true,
+    menu = { close -> HeldMenu(m, onNotes, close) }
+)
 
 // The routine meetings of one day as one row that opens in place.
 @Composable
@@ -129,15 +160,6 @@ internal fun QuestionRow(
         }
     )
 }
-
-// What was decided, and in which meeting.
-@Composable
-internal fun DecisionRow(d: Decided, now: Long, onOpen: (Row) -> Unit) = ItemRow(
-    d.text,
-    { onOpen(d.meeting) },
-    RowLead.None,
-    line = "${meetingTitle(d.meeting)} · ${dayInLine(d.meeting.startsAt ?: 0L, now)}"
-)
 
 // What you wait for from one person. A tap opens the person, a swipe right copies a nudge.
 @Composable

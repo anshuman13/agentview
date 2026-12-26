@@ -27,8 +27,15 @@ export const transcriptRoutes: Routes = {
 
   'GET /transcripts/search': ({ res, url, getDb }) => {
     const profile = url.searchParams.get('profile');
+    const at = (name: string) => Number(url.searchParams.get(name)) || undefined;
     send(res, 200, {
-      hits: searchTranscripts(getDb(), url.searchParams.get('q') ?? '', isProfile(profile) ? profile : undefined),
+      hits: searchTranscripts(
+        getDb(),
+        url.searchParams.get('q') ?? '',
+        isProfile(profile) ? profile : undefined,
+        undefined,
+        { from: at('from'), to: at('to') },
+      ),
     });
   },
 

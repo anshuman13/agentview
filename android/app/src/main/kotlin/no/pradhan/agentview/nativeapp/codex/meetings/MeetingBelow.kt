@@ -70,7 +70,7 @@ internal fun LazyListScope.meetingBelow(c: MeetingCtx, v: MeetingView, scroll: M
     }
     linkSection(linksOf(c.m))
     item(key = "new-action") { NewActionField(c, folds) }
-    meetingContext(c, folds)
+    meetingContext(c, v.state == MState.Upcoming || v.state == MState.Live, folds)
     foldedActions("Unassigned", UNASSIGNED, v.all.filter { it.status == "unassigned" }, c, folds)
     val others = othersOf(c.m)
     if (others.isNotEmpty()) bulletSection("Others took", others.map { "${displayName(it.who)}: ${it.what}" })
@@ -110,13 +110,14 @@ private fun LazyListScope.foldedActions(
     if (folds.isOpen(key)) rows.forEach { r -> item(key = "$key:${r.key}") { ActionRow(r, c) } }
 }
 
-// The earlier meetings of the series and the people.
-private fun LazyListScope.meetingContext(c: MeetingCtx, folds: MeetingFolds) {
+// The earlier meetings of the series and the people. After a meeting the way to the series is under the page.
+private fun LazyListScope.meetingContext(c: MeetingCtx, ahead: Boolean, folds: MeetingFolds) {
     val m = c.m
     val prior = seriesOf(c.st.meetings, m)
     val family = seriesMeetings(c.st.meetings, m.profile, seriesTitle(m.title), c.now)
+    val leads = ahead && family.size >= 2
     val people = peopleOf(m)
-    val filled = listOf(prior.isNotEmpty(), family.size >= 2, people.isNotEmpty()).count { it }
+    val filled = listOf(prior.isNotEmpty(), leads, people.isNotEmpty()).count { it }
     item(key = CONTEXT) { Fold("Series and people", filled, folds.isOpen(CONTEXT)) { folds.toggle(CONTEXT) } }
     if (!folds.isOpen(CONTEXT)) return
     if (prior.isNotEmpty()) {
@@ -130,10 +131,10 @@ private fun LazyListScope.meetingContext(c: MeetingCtx, folds: MeetingFolds) {
             onMeeting = c.to.meeting
         )
     }
-    if (family.size >= 2) {
+    if (leads) {
         item(key = "series") {
             ItemRow(
-                "All of the series",
+                "The whole series",
                 { c.to.series(seriesKeyOf(m)) },
                 RowLead.Blank,
                 line = plural(family.size, "meeting")

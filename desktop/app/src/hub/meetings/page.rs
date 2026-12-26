@@ -264,8 +264,7 @@ impl Meetings {
         kit::group(head, body)
     }
 
-    // The meeting under its held title as a list: all above the transcript in one row, the transcript's lines, and the way
-    // to its series.
+    // The meeting under its held title as a list: all above the transcript in one row, then the transcript's lines.
     pub fn page_list(&mut self, m: Row, cx: &mut Context<Self>) -> Div {
         let notes = self.notes.input.focus_handle(cx);
         let mut rows = vec![("page".to_string(), Some(notes))];
@@ -293,9 +292,6 @@ impl Meetings {
             }
         }
         rows.extend((0..lines).map(|i| (format!("line:{i}"), None)));
-        if self.is_series(&m, cx) {
-            rows.push(("series".into(), None));
-        }
         let n = rows.len();
         self.page.set(rows, cursor);
         let head = self.head_el(&m, cx);
@@ -304,10 +300,8 @@ impl Meetings {
                 in_column(p.page_el(&m, cx), tokens::SPACE_4)
             } else if i < first {
                 in_column(p.transcript_head(&m, cx), GAP)
-            } else if i < first + lines {
-                p.line_row(&m, i - first, lines, cx)
             } else {
-                in_column(p.series_link(&m, cx), GAP)
+                p.line_row(&m, i - first, lines, cx)
             };
             el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
         }));
@@ -341,15 +335,6 @@ impl Meetings {
         in_column(card_row(row.into_any_element(), top, last, None, &c), above)
     }
 
-    fn series_link(&self, m: &Row, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
-        let to = m.clone();
-        let link = kit::stop(kit::more_link("open-series", "Open series", &c), &c, cx)
-            .rounded(tokens::R_ROW)
-            .on_click(cx.listener(move |p, _, window, cx| p.open_series(&to, window, cx)));
-        div().flex().child(link)
-    }
-
     // Back, the title with Join, Copy and Calendar, and under it the time and who is in it.
     fn head_el(&self, m: &Row, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
@@ -365,8 +350,14 @@ impl Meetings {
         let copy = kit::icon_button("meeting-copy", "copy", &c)
             .tip("Copy as Markdown")
             .on_click(cx.listener(move |p, _, _, cx| p.copy(md.clone(), "Meeting", cx)));
+        let series = self.is_series(m, cx).then(|| {
+            let to = m.clone();
+            kit::button("open-series", "The whole series", &c)
+                .on_click(cx.listener(move |p, _, window, cx| p.open_series(&to, window, cx)))
+        });
         let title = kit::title_bar(meeting_title(m), None, &c)
             .children(join)
+            .children(series)
             .child(copy)
             .children(calendar);
 

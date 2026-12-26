@@ -89,7 +89,12 @@ fun saidOf(route: String): String? = route.substringAfter('#', "").takeIf {
 }?.removePrefix("said=")
 
 // A meeting whose stored transcript matches the query, as the hub's transcripts/search answers it.
-class TranscriptHit(val profile: String, val id: String, val snippet: String)
+class TranscriptHit(val profile: String, val id: String, val snippet: String, val spot: Spot? = null)
+
+// Where a transcript has the words: who said the sentence, and the lines around it, of which at has it.
+class Spot(val who: String, val sentence: String, val lines: List<SpotLine>, val at: Int)
+
+class SpotLine(val who: String, val text: String)
 
 // The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile that have every
 // @person.

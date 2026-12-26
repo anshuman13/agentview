@@ -14,6 +14,7 @@ import { loop, once, serial } from '../core/once.js';
 import { seenItems } from '../core/seen.js';
 import { applyChanges, type Change } from '../core/sync.js';
 import { DAY, HOUR, MIN } from '../../../shared/time.js';
+import { spotOf } from './said.js';
 import { docReader, readSaved } from './transcriptDocs.js';
 import { proposeWikiUpdates } from '../wiki/wikiUpdates.js';
 
@@ -250,19 +251,32 @@ export function transcriptText(db: Database, profile: Profile, id: string) {
   return row ? readable(row.text) : null;
 }
 
-export function searchTranscripts(db: Database, query: string, profile?: Profile, limit = 50) {
+// The newest meetings whose transcript has every word, only those that start within `span` when it is given.
+export function searchTranscripts(
+  db: Database,
+  query: string,
+  profile?: Profile,
+  limit = 100,
+  span: { from?: number; to?: number } = {},
+) {
   const words = query
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
     .slice(0, 10);
   if (!words.length) return [];
+  const { from = 0, to = Number.MAX_SAFE_INTEGER } = span;
   const rows = db
     .prepare(
-      `SELECT t.profile, t.id, t.text FROM transcripts t JOIN meetings m ON m.profile = t.profile AND m.id = t.id AND m.deleted = 0 WHERE ${profile ? 't.profile = ? AND ' : ''}${words.map(() => 'instr(t.folded, ?) > 0').join(' AND ')} ORDER BY m.starts_at DESC LIMIT ?`,
+      `SELECT t.profile, t.id, t.text FROM transcripts t JOIN meetings m ON m.profile = t.profile AND m.id = t.id AND m.deleted = 0 WHERE COALESCE(m.starts_at, 0) >= ? AND COALESCE(m.starts_at, 0) < ? AND ${profile ? 't.profile = ? AND ' : ''}${words.map(() => 'instr(t.folded, ?) > 0').join(' AND ')} ORDER BY m.starts_at DESC LIMIT ?`,
     )
-    .all(...(profile ? [profile] : []), ...words, limit) as { profile: Profile; id: string; text: string }[];
-  return rows.map((r) => ({ profile: r.profile, id: r.id, snippet: snippet(words, plain(r.text)) }));
+    .all(from, to, ...(profile ? [profile] : []), ...words, limit) as { profile: Profile; id: string; text: string }[];
+  return rows.map((r) => ({
+    profile: r.profile,
+    id: r.id,
+    snippet: snippet(words, plain(r.text)),
+    spot: spotOf(words, readable(r.text)),
+  }));
 }
 
 const plain = (text: string) => text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*+|^#+\s*|^\s*[-*]\s+/gm, '');

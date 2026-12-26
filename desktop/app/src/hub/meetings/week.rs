@@ -446,10 +446,10 @@ impl Meetings {
                 Item::Head(g) => {
                     let first = matches!(items[i - 1], Item::Label(_));
                     let above = if first { tokens::SPACE_4 } else { tokens::SPACE_16 };
-                    in_column(p.log_group(&log.groups[g], "", cx), above)
+                    in_column(p.log_group(&log.groups[g], cx), above)
                 }
                 Item::Said(g, j, first, last) => {
-                    in_column(p.log_row(&log.groups[g], j, (first, last), "", cx), above(first))
+                    in_column(p.log_row(&log.groups[g], j, (first, last), cx), above(first))
                 }
                 Item::Left(j) => {
                     let ends = (j == 0, j + 1 == w.open.len());

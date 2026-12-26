@@ -28,9 +28,7 @@ class MeetingListTest {
         }
     }
 
-    private fun days(l: MeetingList) = named(l.days)
-
-    private fun named(days: List<MeetingDay>) = days.map { it.label to ids(it.rows) }
+    private fun days(l: MeetingList) = l.days.map { it.label to ids(it.rows) }
 
     @Test fun theCardIsTheMeetingThatIsOn() {
         val l = list(met("next", "17:00", "17:30"), met("live", "16:00", "16:35"))
@@ -83,23 +81,15 @@ class MeetingListTest {
         assertEquals(listOf("Today" to listOf("trip")), days(l))
     }
 
-    @Test fun whatEndedIsEarlierByDayWithTheNewestFirst() {
+    @Test fun whatEndedTodayIsCounted() {
         val l = list(
             met("monday", "10:00", "10:30", day = 21),
-            met("friday", "10:00", "10:30", day = 18),
             met("ends-now", "15:00", "16:05"),
             met("live", "16:00", "16:35"),
             met("morning", "09:00", "09:30"),
             met("deleted", "11:00", "11:30").copy(deleted = true)
         )
-        assertEquals(
-            listOf(
-                "Today" to listOf("ends-now", "morning"),
-                "Yesterday" to listOf("monday"),
-                "Fri 18 December" to listOf("friday")
-            ),
-            named(l.earlier)
-        )
+        assertEquals(2, l.overToday)
     }
 
     @Test fun nothingAtAllIsEmpty() {
@@ -107,22 +97,6 @@ class MeetingListTest {
         val over = list(met("over", "15:00", "15:30"))
         assertTrue(!over.empty)
         assertTrue(!over.coming)
-    }
-
-    @Test fun anEarlierRowSaysOneThing() {
-        val summary = met("a", "09:00", "09:30", 22, "summary" to "Short.")
-        val left = met("b", "09:00", "09:30", 21)
-        val quiet = met("c", "11:00", "11:30")
-        val task = HomeFixture.item("t", "Send the slides", "meeting_id" to "b")
-        val l = list(summary, left, quiet, items = listOf(task))
-        assertEquals("Has a summary", l.earlierLine(summary))
-        assertEquals("1 action for you", l.earlierLine(left))
-        assertNull(l.earlierLine(quiet))
-    }
-
-    @Test fun aRoutineEarlierRowSaysHowOftenItIs() {
-        val weekly = listOf(8, 15, 22).map { met("w$it", "09:00", "09:30", it, "title" to "Standup") }
-        assertEquals("Weekly", list(*weekly.toTypedArray()).earlierLine(weekly.last()))
     }
 
     @Test fun theDayOfAQuestionFollowsItsMeeting() {
@@ -148,11 +122,5 @@ class MeetingListTest {
         assertEquals("Today 18:00 to 18:30", aheadTime(met("a", "18:00", "18:30"), now))
         assertEquals("Tomorrow 09:15 to 09:30 · Blue", aheadLine(met("a", "09:15", "09:30", 23, "room" to "Blue"), now))
         assertEquals("Thu 24 December 10:00 to 10:30", aheadTime(met("a", "10:00", "10:30", 24), now))
-    }
-
-    @Test fun theSearchFindsAComingMeetingAndFiltersOnlyTheOnesThatBegan() {
-        val all = listOf(met("demo old", "09:00", "09:30", 21), met("demo new", "09:00", "09:30", 23))
-        assertEquals(listOf("demo old"), foundMeetings(all, "", emptySet(), now).map { it.id })
-        assertEquals(setOf("demo old", "demo new"), foundMeetings(all, "demo", emptySet(), now).map { it.id }.toSet())
     }
 }

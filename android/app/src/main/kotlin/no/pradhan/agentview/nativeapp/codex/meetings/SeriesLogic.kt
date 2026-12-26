@@ -75,7 +75,7 @@ fun questionKey(q: Question) = "${q.profile}:${q.text.lowercase()}"
 
 private val BULLET = Regex("^([-*\u2022]|\\d+[.)])\\s+")
 private val LEAD = Regex("^([-*\u2022]|\\d+[.)]|#+)\\s+")
-private val SENTENCE = Regex("(?<=[.!?])\\s+(?=[A-Z])")
+internal val SENTENCE = Regex("(?<=[.!?])\\s+(?=[A-Z])")
 private val STARS = Regex("\\*+")
 private val URL = Regex("\\S+://\\S+")
 private val QUESTIONS_HEAD = Regex("^(open )?questions:?$", RegexOption.IGNORE_CASE)
@@ -178,12 +178,6 @@ fun notesTemplateChips(m: Row, picks: Map<String, String>): List<NotesChip> {
         }
     }
     return order.map { NotesChip(it, it == picked) }
-}
-
-fun nextNotesTemplate(chips: List<NotesChip>): String {
-    val keys = NOTES_TEMPLATES.keys.toList()
-    val current = chips.firstOrNull { it.selected }?.key ?: "one_on_one"
-    return keys[(keys.indexOf(current) + 1) % keys.size]
 }
 
 private val picksSer = MapSerializer(String.serializer(), String.serializer())

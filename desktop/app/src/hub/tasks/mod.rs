@@ -9,7 +9,7 @@ mod answer;
 mod ask;
 pub(crate) mod capture;
 mod choices;
-mod date;
+pub mod date;
 mod from;
 pub(crate) mod moves;
 pub(crate) mod old;

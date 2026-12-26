@@ -4,9 +4,9 @@ use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::rules::{
-    Entry, FoldFacts, action_counts, attends, decision_log, decisions_with, display_name, filter_meetings,
-    fold_meetings, group_meetings, in_series, meeting_state, page_time, people_count, people_of, rank_meetings,
-    same_name, search_meetings, series_title,
+    Entry, FoldFacts, action_counts, attends, decision_log, decisions_with, display_name, fold_meetings,
+    group_meetings, in_series, meeting_state, page_time, people_count, people_of, rank_meetings, same_name,
+    series_title,
 };
 use super::text::{
     SUMMARY_TEMPLATES, decisions_markdown, notes_template_caret, notes_template_chips, notes_template_text,
@@ -133,18 +133,6 @@ fn meetings_cases() {
         let got = json!({ "total": n.total, "done": n.done, "review": n.review, "unassigned": n.unassigned, "dismissed": n.dismissed });
         assert_eq!(got, c["expected"], "{}", c["name"]);
     }
-    let ms: Vec<Row> = list(&f["filter"]["meetings"]).iter().map(meeting_of).collect();
-    let items: Vec<Row> = list(&f["filter"]["items"])
-        .iter()
-        .enumerate()
-        .map(|(i, r)| item_of(r, i))
-        .collect();
-    for c in list(&f["filter"]["cases"]) {
-        let chips = strings(&c["chips"]);
-        let chips: Vec<&str> = chips.iter().map(String::as_str).collect();
-        let got = filter_meetings(&ms, &items, &chips, now());
-        assert_eq!(ids(&got), strings(&c["expected"]), "{}", c["name"]);
-    }
 }
 
 #[test]
@@ -194,26 +182,6 @@ fn meeting_search() {
         let m = row(json!({ "people": c["meeting"] }));
         assert_eq!(attends(&m, &strings(&c["people"])), c["out"], "{}", c["name"]);
     }
-}
-
-#[test]
-fn a_meeting_found_only_by_its_transcript_comes_last_and_once() {
-    let m = |id: &str, title: &str, people: &str| {
-        row(json!({ "id": id, "profile": "work", "title": title, "people": people, "starts_at": now() }))
-    };
-    let rows = [
-        m("said", "Sync", "[\"Kim\"]"),
-        m("title", "Budget", "[\"Kim\"]"),
-        m("other", "Lunch", "[\"Ola\"]"),
-    ];
-    let heard = ["work:said", "work:title", "work:other"].map(|k| (k.to_string(), "the budget".to_string()));
-    let find = |people: &[&str]| -> Vec<String> {
-        let people: Vec<String> = people.iter().map(|p| (*p).to_string()).collect();
-        let found = search_meetings(&rows, &["budget".into()], &people, &heard.clone().into(), now());
-        found.iter().map(|r| text(r, "id").to_string()).collect()
-    };
-    assert_eq!(find(&[]), ["title", "said", "other"]);
-    assert_eq!(find(&["kim"]), ["title", "said"]);
 }
 
 #[test]

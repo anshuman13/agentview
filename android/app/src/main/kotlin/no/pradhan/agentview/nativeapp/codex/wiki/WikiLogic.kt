@@ -157,16 +157,16 @@ fun mentionsOf(rows: List<Mentionable>, claim: Row, title: String?): List<Row> {
 }
 
 // titleWords, decisionKey and mayChange mirror shared/wiki/claimMatch.ts, checked by shared/fixtures/drift-claims.json.
-private fun titleWords(t: String) = t.lowercase().split(SPACE).filter { it.isNotEmpty() }
+internal fun titleWords(t: String) = t.lowercase().split(SPACE).filter { it.isNotEmpty() }
 
-private class DecisionKey(val words: Set<String>, val hay: String)
+internal class DecisionKey(val words: Set<String>, val hay: String)
 
-private fun decisionKey(text: String, meetingTitle: String?) = DecisionKey(
+internal fun decisionKey(text: String, meetingTitle: String?) = DecisionKey(
     keyWords(text),
     "${meetingTitle ?: ""} $text".lowercase()
 )
 
-private fun mayChange(d: DecisionKey, claim: Set<String>, title: List<String>) =
+internal fun mayChange(d: DecisionKey, claim: Set<String>, title: List<String>) =
     title.isNotEmpty() && title.all { it in d.hay } && d.words.count { it in claim } >= 2
 
 private fun overlap(a: Set<String>, b: Set<String>): Double {

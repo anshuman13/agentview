@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import no.pradhan.agentview.nativeapp.app.address.AddressAsk
 import no.pradhan.agentview.nativeapp.chat.chats.ChatTrail
 import no.pradhan.agentview.nativeapp.codex.PageAsk
+import no.pradhan.agentview.nativeapp.codex.meetings.Heard
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingShow
 import no.pradhan.agentview.nativeapp.ui.SnackFloor
 import no.pradhan.agentview.nativeapp.ui.ToastState
@@ -35,7 +36,10 @@ class ShellState {
     // The task a link opens, taken by Tasks.
     val openTask = MutableStateFlow<String?>(null)
 
-    // What the Meetings filter shows; the app starts on Coming up.
+    // What the last search of All meetings found in the transcripts.
+    val heard = MutableStateFlow<Heard?>(null)
+
+    // What the Meetings menu picked; the app starts on Coming up.
     val meetingView = MutableStateFlow(MeetingShow.Coming)
 
     // Opens the menu, taken by it (app/menu).

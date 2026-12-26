@@ -66,12 +66,15 @@ import no.pradhan.agentview.nativeapp.codex.board.ProjectLinks
 import no.pradhan.agentview.nativeapp.codex.board.ProjectPage
 import no.pradhan.agentview.nativeapp.codex.board.ProjectsHeader
 import no.pradhan.agentview.nativeapp.codex.board.ProjectsPage
-import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_SEARCH
-import no.pradhan.agentview.nativeapp.codex.meetings.MeetingFilter
+import no.pradhan.agentview.nativeapp.codex.meetings.ALL_MEETINGS
+import no.pradhan.agentview.nativeapp.codex.meetings.FIND_ROUTES
+import no.pradhan.agentview.nativeapp.codex.meetings.MEETING_PAGES
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingStart
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsListPage
+import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsMenu
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
+import no.pradhan.agentview.nativeapp.codex.meetings.noMeetings
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
 import no.pradhan.agentview.nativeapp.codex.overview.DAY_ROUTES
 import no.pradhan.agentview.nativeapp.codex.overview.DayLinks
@@ -159,7 +162,6 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
 
     // The day a new task is for, from the page of a day.
     var addDay by mutableStateOf<Long?>(null)
-    var chips by mutableStateOf(emptySet<String>())
     var picked by mutableStateOf<Set<String>?>(null)
 
     val board = BoardSheets()
@@ -169,7 +171,6 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
     // A task or a project you type in has no pull: the scroll to the cursor as the keyboard opens counts as one.
     val typed get() = route?.startsWith(CARD_ROUTE) == true || route?.startsWith(PROJECT_ROUTE) == true
 
-    fun toggleChip(c: String) { chips = if (c in chips) chips - c else chips + c }
     fun openRow(r: Row) { editKey = r.key }
 
     fun add(day: Long? = null) {
@@ -177,12 +178,11 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
         adding = true
     }
 
-    fun saved() = listOf(editKey.orEmpty(), chips.joinToString(","), "$adding", addDay?.toString().orEmpty())
+    fun saved() = listOf(editKey.orEmpty(), "$adding", addDay?.toString().orEmpty())
 
     fun restored(s: List<String>) = apply {
         val next = s.iterator()::next
         editKey = next().ifEmpty { null }
-        chips = next().split(',').filter { it.isNotEmpty() }.toSet()
         adding = next().toBoolean()
         addDay = next().toLongOrNull()
     }
@@ -324,8 +324,8 @@ private fun saysItself(nav: CodexNav, st: CodexState) = when {
     onThread(nav) -> threadSaysOffline(st)
     onTasks(nav) -> !st.loaded || neverSynced(st) || newTaskWaits(st)
     onBoard(nav) || onProjects(nav) -> !st.loaded || neverSynced(st)
+    onMeetingPages(nav) -> !st.loaded || noMeetings(st)
     titledBelow(nav) -> !st.loaded
-    onMeetings(nav) -> !st.loaded || (neverSynced(st) && liveRows(st.meetings).isEmpty())
     else -> false
 }
 
@@ -353,7 +353,7 @@ private fun PageLoading(nav: CodexNav, st: CodexState) = when {
 }
 
 private fun loadingText(nav: CodexNav) = when {
-    onMeetings(nav) -> "Loading meetings…"
+    onMeetingPages(nav) -> "Loading meetings…"
     else -> "Loading Mordin…"
 }
 
@@ -368,7 +368,7 @@ private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
     nav.route != null -> null
     nav.page == Tasks -> { { nav.push(ALL_FIND) } }
     nav.page == Overview -> { { nav.push("search") } }
-    nav.page == MEETINGS -> { { nav.push(MEETING_SEARCH) } }
+    nav.page == MEETINGS -> { { nav.push(ALL_MEETINGS) } }
     else -> null
 }
 
@@ -400,16 +400,16 @@ private fun CodexHeader(
         onSearch = searchOf(nav),
         menu = pageMenu(hub, nav),
         area = page.key.takeIf { nav.route == null },
-        filter = if (onMeetings(nav)) { { MeetingFilter(hub) } } else null,
         add = pageAdd(hub, nav, profile, now),
     )
 }
 
 private fun pageMenu(hub: Hub, nav: CodexNav): (@Composable (() -> Unit) -> Unit)? =
-    if (nav.route == null && nav.page == Extra("wiki")) {
-        { close -> LibraryMenu(hub, nav.push, close) }
-    } else {
-        null
+    when {
+        nav.route != null -> null
+        nav.page == Extra("wiki") -> { close -> LibraryMenu(hub, nav.push, close) }
+        nav.page == MEETINGS -> { close -> MeetingsMenu(hub, nav.push, close) }
+        else -> null
     }
 
 // Opens a new meeting without a time to write in, unless it could not be saved.
@@ -444,7 +444,11 @@ private fun LibraryAdd(onAsk: (PageAsk) -> Unit) = MoreButton("Add", icon = "add
 }
 
 // Their title stands under the bar.
-private fun titledBelow(nav: CodexNav) = onDayPages(nav) || nav.route == OLD_ROUTE
+private fun titledBelow(nav: CodexNav) =
+    onDayPages(nav) || nav.route == OLD_ROUTE || nav.route?.startsWith(MEETING_PAGES) == true
+
+// Meetings and the pages that find what was said and decided.
+private fun onMeetingPages(nav: CodexNav) = onMeetings(nav) || nav.route?.startsWith(FIND_ROUTES) == true
 
 // All of today and the pages that lead on from it.
 private fun onDayPages(nav: CodexNav) = nav.extra?.let { it in DAY_ROUTES || it.startsWith(PLAN_ROUTE) } == true
@@ -626,8 +630,6 @@ private fun ExtraPage(
             now,
             actions,
             ops,
-            nav.chips,
-            nav::toggleChip,
             nav.push,
             nav.pop,
             nav::openRow
@@ -739,7 +741,6 @@ private fun CodexTopBar(
     onSearch: (() -> Unit)?,
     menu: (@Composable (() -> Unit) -> Unit)?,
     area: String? = null,
-    filter: (@Composable () -> Unit)? = null,
     add: (@Composable () -> Unit)? = null
 ) {
     PageHeader(
@@ -749,7 +750,6 @@ private fun CodexTopBar(
         trailing = profileLabel
     ) {
         if (onSearch != null) IconBtn("search", if (area == Tasks.key) "Search tasks" else "Search", onSearch)
-        filter?.invoke()
         add?.invoke()
         if (menu != null) MoreButton { close -> menu(close) }
     }

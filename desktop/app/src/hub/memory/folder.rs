@@ -7,11 +7,12 @@ use serde_json::{Value, json};
 
 use super::groups::name_of;
 use super::marks::{Mark, is_index, mark_line, mark_of, title_of, where_of};
-use super::page::{COLUMN_W, buttons, lead};
+use super::page::{buttons, lead};
 use super::view::line_row;
 use crate::chat::markdown;
 use crate::held::{ELSEWHERE, Field, Pick};
 use crate::hub::Hub;
+use crate::hub::long::TEXT_W;
 use crate::hub::wiki::never_store::never_store;
 use crate::net::{Forgotten, MemoryFile};
 use crate::shell::history::{PageScroll, Top};
@@ -508,7 +509,7 @@ impl Render for FolderPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let file = self.shown().cloned();
-        let mut column = kit::column().max_w(COLUMN_W).pt(px(32.)).gap(tokens::SPACE_12);
+        let mut column = kit::column().max_w(TEXT_W).pt(px(32.)).gap(tokens::SPACE_12);
         if let Some(why) = self.error.clone() {
             let retry = kit::button("memory-files-retry", "Retry", &c).on_click(cx.listener(|p, _, _, cx| p.load(cx)));
             column = column.child(kit::failed(why, Some(retry), &c));

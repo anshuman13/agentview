@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use hubstore::sync::{Row, text};
 use serde_json::Value;
 
+use crate::hub::heard::SaidHit;
 use crate::hub::jobs::rules::job_name;
 use crate::hub::meetings::decisions::{self, with_words};
 use crate::hub::meetings::rules::{attends, list_of, people_of, rank_meetings, starts};
@@ -402,15 +403,15 @@ pub fn search_all(data: &Data, query: &str, caps: &HashMap<&str, usize>, now: i6
 
 // The hub's transcript hits (profile:id and said text, in the hub's order) as marked hits on the live meetings that
 // have every @person.
-pub fn transcript_hits(said: &[(String, String)], meetings: &[Row], plain: &str, people: &[String]) -> Vec<Hit> {
+pub fn transcript_hits(said: &[SaidHit], meetings: &[Row], plain: &str, people: &[String]) -> Vec<Hit> {
     let by_key: HashMap<String, &Row> = live(meetings)
         .filter(|m| attends(m, people))
         .map(|m| (format!("{}:{}", text(m, "profile"), text(m, "id")), m))
         .collect();
     said.iter()
-        .filter_map(|(k, t)| {
-            let m = by_key.get(k)?;
-            Some(meeting_hit(m, t.clone(), starts(m).map(|s| day(s, now_ms()))).marked(plain))
+        .filter_map(|h| {
+            let m = by_key.get(&h.meeting)?;
+            Some(meeting_hit(m, h.snippet.clone(), starts(m).map(|s| day(s, now_ms()))).marked(plain))
         })
         .collect()
 }

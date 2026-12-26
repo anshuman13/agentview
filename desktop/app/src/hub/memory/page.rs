@@ -5,6 +5,7 @@ use hubstore::sync::{Row, text};
 
 use super::ask::{Ask, From, from, keep_both, keep_one, retired, still_true};
 use super::{Filter, Memory, OpenSession, Place, groups};
+use crate::hub::long::TEXT_W;
 use crate::hub::rows::key;
 use crate::hub::wiki::claims::state;
 use crate::theme::press::{Look, press};
@@ -12,8 +13,6 @@ use crate::theme::tokens::Colors;
 use crate::theme::{keys, kit, tokens};
 use crate::time::{now_ms, stamp};
 
-// The text's width and the sides of the page.
-pub(super) const COLUMN_W: Pixels = px(640. + 2. * 32.);
 const ALL: &str = "All memories";
 
 pub(super) fn name_of(place: &Place) -> &'static str {
@@ -145,7 +144,7 @@ impl Memory {
 
     // The question with its answers, or a page with a field.
     pub(super) fn page_el(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        let column = kit::column().max_w(COLUMN_W).pt(px(32.)).gap(px(0.));
+        let column = kit::column().max_w(TEXT_W).pt(px(32.)).gap(px(0.));
         let (reading, away) = {
             let hub = self.hub.read(cx);
             (hub.reading(), hub.unsynced.is_some())

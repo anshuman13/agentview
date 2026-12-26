@@ -234,6 +234,34 @@ pub fn in_column(row: impl IntoElement, above: Pixels) -> Div {
     )
 }
 
+// The column of a page that is read: its text, and the sides of the page.
+pub const TEXT_W: Pixels = px(640. + 2. * 32.);
+
+// The same in the narrower column of a page that is read.
+pub fn in_text(row: impl IntoElement, above: Pixels) -> Div {
+    let row = div().w_full().max_w(TEXT_W).mx_auto().px(px(32.)).pt(above).child(row);
+    div().child(row)
+}
+
+// A row on one line with a rule under it, for what opens on a press. `words` is what it says.
+pub fn ruled_row(id: String, words: String, c: &Colors) -> Stateful<Div> {
+    let name = id.clone();
+    div()
+        .id(SharedString::from(id))
+        .debug_selector(|| name)
+        .role(Role::ListItem)
+        .aria_label(words)
+        .flex()
+        .items_center()
+        .gap(tokens::SPACE_16)
+        .min_h(px(42.))
+        .px(tokens::SPACE_8)
+        .border_b_1()
+        .border_color(c.border)
+        .cursor_pointer()
+        .hover(|d| d.bg(c.list_hover))
+}
+
 // One row of a `kit::list` card, drawn on its own: the sides, the top or bottom edge of the first and last
 // row, and a separator from `inset` over the others.
 pub fn card_row(mut row: AnyElement, first: bool, last: bool, inset: Option<Pixels>, c: &Colors) -> Div {

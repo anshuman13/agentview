@@ -2,6 +2,7 @@
 // of hubRows.ts, and those of hubLarge.ts with STUB_LARGE=1. What the app writes stays until the stub stops.
 import { nextVersion, openDb } from '../../assistant/src/core/db';
 import { type Change, applyChanges, exchange } from '../../assistant/src/core/sync';
+import { spotOf } from '../../assistant/src/meetings/said';
 import { TABLES } from '../../shared/tables';
 import { TRANSCRIPTS, baseRows } from './hubRows';
 import { largeRows } from './hubLarge';
@@ -45,13 +46,19 @@ export const transcript = (u: URL) => {
   return text ? { text } : null;
 };
 
-// The first line of each transcript that has every word.
+// The first line of each transcript that has every word, as the hub answers it.
 export function searchTranscripts(u: URL) {
+  const at = (name: string, or: number) => Number(u.searchParams.get(name)) || or;
+  const [from, to] = [at('from', 0), at('to', Number.MAX_SAFE_INTEGER)];
+  const start = db.prepare('SELECT starts_at FROM meetings WHERE profile = ? AND id = ? AND deleted = 0');
   const words = (u.searchParams.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
   const hits = Object.entries(TRANSCRIPTS).flatMap(([key, text]) => {
     const line = text.split('\n').find((l) => words.every((w) => l.toLowerCase().includes(w)));
-    const [profile = '', ...id] = key.split(':');
-    return words.length && line ? [{ profile, id: id.join(':'), snippet: line }] : [];
+    const [profile = '', ...rest] = key.split(':');
+    const id = rest.join(':');
+    const starts = (start.get(profile, id) as { starts_at: number | null } | null)?.starts_at ?? 0;
+    const inside = starts >= from && starts < to;
+    return words.length && line && inside ? [{ profile, id, snippet: line, spot: spotOf(words, text) }] : [];
   });
   return { hits };
 }

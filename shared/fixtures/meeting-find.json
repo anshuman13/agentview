@@ -1,0 +1,743 @@
+{
+  "now": "2027-01-13T12:00:00",
+  "meetings": [
+    {
+      "id": "cal:next",
+      "profile": "work",
+      "title": "Rollout review",
+      "starts_at": "2027-01-20T10:30:00",
+      "ends_at": "2027-01-20T11:00:00",
+      "people": "[\"Ada Lovelace\", \"Alan Turing\", \"Grace Hopper\"]",
+      "transcript": "done"
+    },
+    {
+      "id": "cal:rollout-3",
+      "profile": "work",
+      "title": "Rollout review",
+      "starts_at": "2027-01-13T10:30:00",
+      "ends_at": "2027-01-13T11:00:00",
+      "people": "[\"Ada Lovelace\", \"Alan Turing\", \"Grace Hopper\"]",
+      "transcript": "done",
+      "summary": "The first twelve shops get the vans. A week after the course.",
+      "decisions": "[\"Start the rollout with twelve shops\", \"Train them on 18 January\"]",
+      "others": "[{\"who\": \"Alan Turing\", \"what\": \"Send the budget for the vans\"}, {\"who\": \"Lin Chen\", \"what\": \"Find a trainer\"}]"
+    },
+    {
+      "id": "cal:rollout-copy",
+      "profile": "personal",
+      "title": "Rollout review weekly",
+      "starts_at": "2027-01-13T10:30:00",
+      "ends_at": "2027-01-13T11:00:00",
+      "people": "[\"Ada Lovelace\", \"Alan Turing\", \"Grace Hopper\"]",
+      "transcript": "done"
+    },
+    {
+      "id": "cal:stock",
+      "profile": "work",
+      "title": "Stock check",
+      "starts_at": "2027-01-11T09:00:00",
+      "ends_at": "2027-01-11T09:30:00",
+      "people": "[\"Barbara Liskov\"]",
+      "transcript": "done",
+      "summary": "Chains are low",
+      "decisions": "[\"Count the chains every Monday\"]"
+    },
+    {
+      "id": "cal:gym",
+      "profile": "work",
+      "title": "Gym",
+      "starts_at": "2027-01-10T18:00:00",
+      "ends_at": "2027-01-10T18:30:00",
+      "people": "[]",
+      "transcript": ""
+    },
+    {
+      "id": "block:focus",
+      "profile": "work",
+      "title": "Focus",
+      "starts_at": "2027-01-09T08:00:00",
+      "ends_at": "2027-01-09T08:30:00",
+      "people": "[]",
+      "transcript": ""
+    },
+    {
+      "id": "cal:van",
+      "profile": "work",
+      "title": "Interview: van hire",
+      "starts_at": "2027-01-08T13:00:00",
+      "ends_at": "2027-01-08T13:30:00",
+      "people": "[\"Lin Chen\"]",
+      "transcript": "missing"
+    },
+    {
+      "id": "cal:rollout-2",
+      "profile": "work",
+      "title": "Rollout review",
+      "starts_at": "2027-01-06T10:30:00",
+      "ends_at": "2027-01-06T11:00:00",
+      "people": "[\"Ada Lovelace\", \"Alan Turing\", \"Grace Hopper\"]",
+      "transcript": "done",
+      "summary": "# Notes\n- The plan for the training.\n- More"
+    },
+    {
+      "id": "cal:prices",
+      "profile": "work",
+      "title": "Winter prices",
+      "starts_at": "2026-12-21T14:00:00",
+      "ends_at": "2026-12-21T14:30:00",
+      "people": "[\"barbara.liskov@example.com\"]",
+      "transcript": "done",
+      "summary": "Prices stay",
+      "decisions": "[\"Keep the winter prices until March\"]"
+    },
+    {
+      "id": "cal:rollout-1",
+      "profile": "work",
+      "title": "Rollout review",
+      "starts_at": "2026-12-30T10:30:00",
+      "ends_at": "2026-12-30T11:00:00",
+      "people": "[\"Ada Lovelace\", \"Alan Turing\", \"Grace Hopper\"]",
+      "transcript": "done",
+      "decisions": "[\"Start the rollout with ten shops\"]",
+      "summary": "Ten shops"
+    },
+    {
+      "id": "cal:tablet",
+      "profile": "work",
+      "title": "Training for the tablet",
+      "starts_at": "2026-12-02T10:00:00",
+      "ends_at": "2026-12-02T10:30:00",
+      "people": "[\"Lin Chen\"]",
+      "transcript": "done",
+      "summary": "Shown"
+    },
+    {
+      "id": "cal:chains",
+      "profile": "work",
+      "title": "Stock check",
+      "starts_at": "2026-11-04T09:00:00",
+      "ends_at": "2026-11-04T09:30:00",
+      "people": "[\"Barbara Liskov\"]",
+      "transcript": "done",
+      "summary": "The training went well. All chains are here."
+    },
+    {
+      "id": "cal:sale",
+      "profile": "work",
+      "title": "Spring sale",
+      "starts_at": "2026-03-04T09:00:00",
+      "ends_at": "2026-03-04T09:30:00",
+      "people": "[\"Lin Chen\"]",
+      "transcript": "done",
+      "summary": "Set"
+    },
+    {
+      "id": "cal:hours",
+      "profile": "work",
+      "title": "Opening hours",
+      "starts_at": "2026-03-18T09:00:00",
+      "ends_at": "2026-03-18T09:30:00",
+      "people": "[\"Lin Chen\"]",
+      "transcript": "done",
+      "summary": "Set"
+    },
+    {
+      "id": "cal:old",
+      "profile": "work",
+      "title": "Opening hours",
+      "starts_at": "2025-12-10T09:00:00",
+      "ends_at": "2025-12-10T09:30:00",
+      "people": "[\"Lin Chen\"]",
+      "transcript": "done",
+      "summary": "Set"
+    },
+    {
+      "id": "cal:gone",
+      "profile": "work",
+      "title": "Training plan",
+      "starts_at": "2027-01-07T09:00:00",
+      "ends_at": "2027-01-07T09:30:00",
+      "people": "[\"Ada Lovelace\", \"Alan Turing\", \"Grace Hopper\"]",
+      "transcript": "done",
+      "deleted": 1
+    }
+  ],
+  "items": [
+    {
+      "id": "t1",
+      "profile": "work",
+      "meeting_id": "cal:rollout-3",
+      "status": "suggested",
+      "title": "Order a van",
+      "updated_at": 1
+    },
+    {
+      "id": "t2",
+      "profile": "work",
+      "meeting_id": "cal:stock",
+      "status": "unassigned",
+      "title": "Buy oil",
+      "updated_at": 1
+    },
+    {
+      "id": "t3",
+      "profile": "work",
+      "meeting_id": "cal:prices",
+      "status": "open",
+      "title": "Print labels",
+      "updated_at": 1
+    },
+    {
+      "id": "t4",
+      "profile": "work",
+      "meeting_id": "cal:rollout-2",
+      "status": "open",
+      "title": "Invite the first twelve shops",
+      "updated_at": 1
+    },
+    {
+      "id": "t5",
+      "profile": "work",
+      "meeting_id": "cal:rollout-1",
+      "status": "open",
+      "title": "Call the garage",
+      "assignee": "Grace Hopper",
+      "updated_at": 1
+    }
+  ],
+  "months": [
+    {
+      "name": "the newest two months are open, and an event on both calendars stands once",
+      "show": "all",
+      "open": 2,
+      "out": [
+        [
+          "January",
+          [
+            "cal:rollout-3",
+            "cal:stock",
+            "cal:van",
+            "cal:rollout-2"
+          ]
+        ],
+        [
+          "December",
+          [
+            "cal:rollout-1",
+            "cal:prices",
+            "cal:tablet"
+          ]
+        ]
+      ],
+      "fold": "November and before"
+    },
+    {
+      "name": "the next one opens alone",
+      "show": "all",
+      "open": 3,
+      "out": [
+        [
+          "January",
+          [
+            "cal:rollout-3",
+            "cal:stock",
+            "cal:van",
+            "cal:rollout-2"
+          ]
+        ],
+        [
+          "December",
+          [
+            "cal:rollout-1",
+            "cal:prices",
+            "cal:tablet"
+          ]
+        ],
+        [
+          "November",
+          [
+            "cal:chains"
+          ]
+        ]
+      ],
+      "fold": "March and before"
+    },
+    {
+      "name": "the last month stands alone in the fold, with its year when it is a year ago",
+      "show": "all",
+      "open": 4,
+      "out": [
+        [
+          "January",
+          [
+            "cal:rollout-3",
+            "cal:stock",
+            "cal:van",
+            "cal:rollout-2"
+          ]
+        ],
+        [
+          "December",
+          [
+            "cal:rollout-1",
+            "cal:prices",
+            "cal:tablet"
+          ]
+        ],
+        [
+          "November",
+          [
+            "cal:chains"
+          ]
+        ],
+        [
+          "March",
+          [
+            "cal:hours",
+            "cal:sale"
+          ]
+        ]
+      ],
+      "fold": "December 2025"
+    },
+    {
+      "name": "suggested tasks and those nobody took wait",
+      "show": "approve",
+      "open": 2,
+      "out": [
+        [
+          "January",
+          [
+            "cal:rollout-3",
+            "cal:stock"
+          ]
+        ]
+      ],
+      "fold": null
+    },
+    {
+      "name": "without a summary",
+      "show": "nosummary",
+      "open": 2,
+      "out": [
+        [
+          "January",
+          [
+            "cal:van"
+          ]
+        ]
+      ],
+      "fold": null
+    },
+    {
+      "name": "this month",
+      "show": "month",
+      "open": 2,
+      "out": [
+        [
+          "January",
+          [
+            "cal:rollout-3",
+            "cal:stock",
+            "cal:van",
+            "cal:rollout-2"
+          ]
+        ]
+      ],
+      "fold": null
+    },
+    {
+      "name": "this year",
+      "show": "year",
+      "open": 2,
+      "out": [
+        [
+          "January",
+          [
+            "cal:rollout-3",
+            "cal:stock",
+            "cal:van",
+            "cal:rollout-2"
+          ]
+        ]
+      ],
+      "fold": null
+    },
+    {
+      "name": "both days of the dates count",
+      "show": [
+        "2026-03-04",
+        "2026-03-18"
+      ],
+      "open": 2,
+      "out": [
+        [
+          "March",
+          [
+            "cal:hours",
+            "cal:sale"
+          ]
+        ]
+      ],
+      "fold": null
+    }
+  ],
+  "finds": [
+    {
+      "name": "what was said, the name, then the notes",
+      "show": "all",
+      "query": "training",
+      "heard": {
+        "work:cal:rollout-3": {
+          "who": "Alan Turing",
+          "sentence": "The training is a week before.",
+          "lines": [
+            {
+              "who": "Alan Turing",
+              "text": "On the 25th. The training is a week before."
+            }
+          ],
+          "at": 0
+        },
+        "work:cal:stock": {
+          "who": "",
+          "sentence": "We talked about the training.",
+          "lines": [
+            {
+              "who": "",
+              "text": "We talked about the training."
+            }
+          ],
+          "at": 0
+        }
+      },
+      "out": [
+        [
+          "cal:rollout-3",
+          "Alan: The training is a week before."
+        ],
+        [
+          "cal:stock",
+          "We talked about the training."
+        ],
+        [
+          "cal:rollout-2",
+          "The plan for the training."
+        ],
+        [
+          "cal:tablet",
+          "In the name"
+        ],
+        [
+          "cal:chains",
+          "The training went well."
+        ]
+      ]
+    },
+    {
+      "name": "the filter counts for what was said too",
+      "show": [
+        "2026-03-04",
+        "2026-03-18"
+      ],
+      "query": "training",
+      "heard": {
+        "work:cal:rollout-3": {
+          "who": "Alan Turing",
+          "sentence": "The training is a week before.",
+          "lines": [
+            {
+              "who": "Alan Turing",
+              "text": "On the 25th. The training is a week before."
+            }
+          ],
+          "at": 0
+        }
+      },
+      "out": []
+    },
+    {
+      "name": "a person by name or address",
+      "show": "all",
+      "query": "liskov",
+      "heard": {},
+      "out": [
+        [
+          "cal:stock",
+          "With Barbara Liskov"
+        ],
+        [
+          "cal:prices",
+          "With Barbara Liskov"
+        ],
+        [
+          "cal:chains",
+          "With Barbara Liskov"
+        ]
+      ]
+    },
+    {
+      "name": "an @person alone",
+      "show": "month",
+      "query": "@barbara",
+      "heard": {},
+      "out": [
+        [
+          "cal:stock",
+          "With Barbara Liskov"
+        ]
+      ]
+    },
+    {
+      "name": "words apart, and the ones to come last",
+      "show": "all",
+      "query": "review rollout",
+      "heard": {},
+      "out": [
+        [
+          "cal:rollout-3",
+          "In the name"
+        ],
+        [
+          "cal:rollout-2",
+          "In the name"
+        ],
+        [
+          "cal:rollout-1",
+          "In the name"
+        ],
+        [
+          "cal:next",
+          "In the name"
+        ]
+      ]
+    },
+    {
+      "name": "nothing",
+      "show": "month",
+      "query": "voucher",
+      "heard": {},
+      "out": []
+    }
+  ],
+  "labels": [
+    {
+      "show": "all",
+      "label": "All",
+      "word": "No meeting has this word.",
+      "words": "No meeting has these words.",
+      "none": "No meetings yet"
+    },
+    {
+      "show": "approve",
+      "label": "Tasks to approve",
+      "word": "No meeting with tasks to approve has this word.",
+      "words": "No meeting with tasks to approve has these words.",
+      "none": "No meeting has tasks to approve."
+    },
+    {
+      "show": "nosummary",
+      "label": "Without a summary",
+      "word": "No meeting without a summary has this word.",
+      "words": "No meeting without a summary has these words.",
+      "none": "Every meeting has a summary."
+    },
+    {
+      "show": "month",
+      "label": "This month",
+      "word": "No meeting of this month has this word.",
+      "words": "No meeting of this month has these words.",
+      "none": "No meetings this month."
+    },
+    {
+      "show": "year",
+      "label": "This year",
+      "word": "No meeting of this year has this word.",
+      "words": "No meeting of this year has these words.",
+      "none": "No meetings this year."
+    },
+    {
+      "show": [
+        "2026-03-02",
+        "2026-03-20"
+      ],
+      "label": "2 to 20 March",
+      "word": "No meeting of 2 to 20 March has this word.",
+      "words": "No meeting of 2 to 20 March has these words.",
+      "none": "No meetings from 2 to 20 March."
+    },
+    {
+      "show": [
+        "2026-02-28",
+        "2026-03-02"
+      ],
+      "label": "28 February to 2 March",
+      "word": "No meeting of 28 February to 2 March has this word.",
+      "words": "No meeting of 28 February to 2 March has these words.",
+      "none": "No meetings from 28 February to 2 March."
+    },
+    {
+      "show": [
+        "2025-12-10",
+        "2025-12-10"
+      ],
+      "label": "10 December 2025",
+      "word": "No meeting of 10 December 2025 has this word.",
+      "words": "No meeting of 10 December 2025 has these words.",
+      "none": "No meetings on 10 December 2025."
+    }
+  ],
+  "days": [
+    {
+      "at": "2027-01-13T10:00:00",
+      "short": "13 Jan",
+      "long": "13 January"
+    },
+    {
+      "at": "2026-02-01T10:00:00",
+      "short": "1 Feb",
+      "long": "1 February"
+    },
+    {
+      "at": "2026-01-31T10:00:00",
+      "short": "31 Jan 2026",
+      "long": "31 January 2026"
+    }
+  ],
+  "latest": [
+    {
+      "name": "the newest first, and none without a summary that ended over three days ago",
+      "now": "2027-01-13T12:00:00",
+      "out": [
+        [
+          "decided",
+          "cal:rollout-3"
+        ],
+        [
+          "decided",
+          "cal:stock"
+        ],
+        [
+          "decided",
+          "cal:rollout-1"
+        ],
+        [
+          "decided",
+          "cal:prices"
+        ]
+      ]
+    },
+    {
+      "name": "a summary that could not be made",
+      "now": "2027-01-10T12:00:00",
+      "out": [
+        [
+          "missing",
+          "cal:van"
+        ],
+        [
+          "decided",
+          "cal:rollout-1"
+        ],
+        [
+          "decided",
+          "cal:prices"
+        ]
+      ]
+    },
+    {
+      "name": "a summary that is on its way",
+      "now": "2027-01-13T12:00:00",
+      "waits": "cal:rollout-3",
+      "out": [
+        [
+          "waiting",
+          "cal:rollout-3"
+        ],
+        [
+          "decided",
+          "cal:stock"
+        ],
+        [
+          "decided",
+          "cal:rollout-1"
+        ],
+        [
+          "decided",
+          "cal:prices"
+        ]
+      ]
+    }
+  ],
+  "changed": [
+    [
+      "cal:rollout-1",
+      "Start the rollout with ten shops",
+      "cal:rollout-3",
+      "Start the rollout with twelve shops"
+    ]
+  ],
+  "series": {
+    "title": "rollout review",
+    "rhythm": "Every Wednesday at 10:30, with Ada, Alan and Grace",
+    "todos": [
+      [
+        "Invite the first twelve shops",
+        "You"
+      ],
+      [
+        "Call the garage",
+        "Grace"
+      ],
+      [
+        "Send the budget for the vans",
+        "Alan"
+      ]
+    ],
+    "about": [
+      [
+        "cal:rollout-3",
+        "The first twelve shops get the vans"
+      ],
+      [
+        "cal:rollout-2",
+        "The plan for the training"
+      ],
+      [
+        "cal:rollout-1",
+        "Ten shops"
+      ]
+    ]
+  },
+  "names": [
+    {
+      "people": [],
+      "out": ""
+    },
+    {
+      "people": [
+        "Ada Lovelace"
+      ],
+      "out": "Ada"
+    },
+    {
+      "people": [
+        "Ada",
+        "Alan",
+        "Grace",
+        "Lin"
+      ],
+      "out": "Ada, Alan, Grace and Lin"
+    },
+    {
+      "people": [
+        "Ada",
+        "Alan",
+        "Grace",
+        "Lin",
+        "Barbara"
+      ],
+      "out": "Ada, Alan, Grace and 2 more"
+    }
+  ]
+}
