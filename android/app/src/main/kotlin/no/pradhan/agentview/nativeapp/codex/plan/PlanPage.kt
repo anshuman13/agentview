@@ -180,7 +180,9 @@ private fun HowLong(r: HubRow, on: On, does: PlanDoes) {
         Rests(r.key) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 ASKED.forEach { min ->
-                    Button(shortLength(min), { does.actions.edit(r, mapOf("title" to titleWith(r, min))) })
+                    Button(shortLength(min), {
+                        does.actions.edit(r, mapOf("title" to titleWith(r, min)))
+                    }, variant = ButtonVariant.Raised)
                 }
                 Button("Not ${on.word}", { leaveOut(r, on, does) }, variant = ButtonVariant.Plain)
             }
@@ -241,7 +243,7 @@ private fun FullDay(why: String, view: PlanView, does: PlanDoes) {
                 does.desk.open(On.Tomorrow)
                 does.links.pop()
                 does.links.push(NEXT_ROUTE)
-            })
+            }, variant = ButtonVariant.Raised)
         }
     }
     view.around.sortedBy { it.span.first }.forEach { AroundRow(it, does.links.open) }
@@ -270,10 +272,10 @@ private fun LongPage(r: HubRow, min: Int, view: PlanView, does: PlanDoes) = Colu
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         if (fit != null && words != null) {
-            Button(words.second, { does.actions.reschedule(listOf(r), fit.first) })
+            Button(words.second, { does.actions.reschedule(listOf(r), fit.first) }, variant = ButtonVariant.Raised)
         }
         if (view.plan.free >= HOUR_MIN && min > HOUR_MIN) {
-            Button("Do 1 hour of it ${on.word}", { takeHour(r, view, does) })
+            Button("Do 1 hour of it ${on.word}", { takeHour(r, view, does) }, variant = ButtonVariant.Raised)
         }
     }
     Line(words?.let { "Free ${it.first}" } ?: "No day in the next two weeks has that much free time.", av.fgMuted)

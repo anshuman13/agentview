@@ -444,7 +444,7 @@ never import material3.
 - `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button, and `MoreButton` with the add
   icon is a header's + with more than one thing to add. One `Filled` button per screen,
   the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label.
-  `Raised` is an outlined one with a white fill in light, for a button on a grey box or sheet. `Plain` is only its text in grey, for the
+  `Raised` is an outlined one with a white fill in light, for a button on a grey box or sheet, and on the pages of today. `Plain` is only its text in grey, for the
   lesser of two buttons in a row. No button is coloured
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `ButtonsAcross`: buttons side by side as wide as each other, or one under the other where large text needs it

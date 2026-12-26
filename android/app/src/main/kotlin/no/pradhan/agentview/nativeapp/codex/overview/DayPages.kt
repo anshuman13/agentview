@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.End
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.LeadLine
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -102,7 +103,7 @@ private fun PlanButton(plan: DayPlanning, st: CodexState, profile: String?, now:
         Button(if (plan.desk.isPlanned(tasks)) "Change the plan" else On.Today.title, {
             plan.desk.open(On.Today)
             push(PLAN_ROUTE)
-        }, Modifier.weight(1f))
+        }, Modifier.weight(1f), ButtonVariant.Raised)
     }
 }
 
@@ -173,7 +174,9 @@ private fun AnyRows(any: List<DayEntry>, st: CodexState, now: Long, does: DayRow
     var shown by rememberSaveable { mutableIntStateOf(ANY_ROWS) }
     DayEntries(any.take(shown), st, now, does)
     val left = minOf(any.size - shown, ANY_ROWS)
-    if (left > 0) Button("Show the next $left", { shown += ANY_ROWS }, Modifier.padding(Tokens.listPad))
+    if (left > 0) {
+        Button("Show the next $left", { shown += ANY_ROWS }, Modifier.padding(Tokens.listPad), ButtonVariant.Raised)
+    }
 }
 
 // What a tap on a row of the day opens, and what ticks a task off. unsaved are the tasks whose new time could not be
