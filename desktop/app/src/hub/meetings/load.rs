@@ -391,7 +391,7 @@ impl Meetings {
             let icon = if by == now { "check" } else { "blank" };
             self.entry(by.label(), icon, move |p, _, cx| p.sort_load(by, cx), cx)
         });
-        header(SERIES, &c).child(menu::select("load-sort", now.label(), Rc::new(entries.to_vec())))
+        header(SERIES, &c).child(menu::select("load-sort", now.label(), Rc::new(entries.to_vec()), &c))
     }
 
     // A row that opens what its key says.

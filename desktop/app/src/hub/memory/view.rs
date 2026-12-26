@@ -88,13 +88,14 @@ impl Memory {
     pub(super) fn list_page(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         let away = self.hub.read(cx).unsynced.is_some();
         let away = away.then(|| self.away_el(c, cx).mb(px(0.)));
-        let search = kit::search(&self.search, c).flex_1();
+        // As faint as the edge of the filter beside it.
+        let search = kit::search(&self.search, c).flex_1().border_color(c.border_card);
         let tools = div()
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
             .child(search)
-            .child(self.filter_el(cx));
+            .child(self.filter_el(c, cx));
         let head = div()
             .flex()
             .flex_col()
@@ -119,7 +120,7 @@ impl Memory {
             .into_any_element()
     }
 
-    fn filter_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn filter_el(&self, c: &Colors, cx: &mut Context<Self>) -> impl IntoElement {
         let me = cx.entity();
         let entry = |f: Filter| {
             let me = me.clone();
@@ -134,7 +135,12 @@ impl Memory {
                 });
             })
         };
-        menu::select("memory-filter", self.filter.name(), Rc::new(FILTERS.map(entry).into()))
+        menu::select(
+            "memory-filter",
+            self.filter.name(),
+            Rc::new(FILTERS.map(entry).into()),
+            c,
+        )
     }
 
     fn empty_el(&self, query: &str, c: &Colors, cx: &mut Context<Self>) -> Div {

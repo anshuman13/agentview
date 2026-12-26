@@ -139,7 +139,8 @@ tab line, the current diff block, drop lines, links and switches that are on. `a
 In dark every surface is `#191919` and only one tone lies over it, `#252424`: bubbles, menus and the selected row. The row the
 keys are at is `#3b3a3a`, so that it also shows in a menu. In light it has the grey of an open row, so in both themes a 2px
 line in `focus` marks it while the keys are in use, drawn only through `kit::stop`, `at` and `picked`. Cards, fields and panes
-are set apart by an outline, never by another grey; a field's is `border_strong`. The open page in the activity bar is a 36px outlined tile, lower in a low window, with a 3 by 20px marker at the
+are set apart by an outline, never by another grey; a field's is `border_strong`, and `border_card` for the search over All memories and All meetings, as faint as the
+filter beside it. The open page in the activity bar is a 36px outlined tile, lower in a low window, with a 3 by 20px marker at the
 window edge. Other colours have a role of their own:
 
 | Tokens | Use |

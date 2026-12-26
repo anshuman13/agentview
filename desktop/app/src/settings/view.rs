@@ -448,6 +448,7 @@ impl Settings {
 
     // The same groups as a menu, where the list has no room.
     fn groups_menu(&self, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
         let entries = GROUPS.map(|g| {
             let me = cx.entity().downgrade();
             Entry::toggle(g, g == self.group, move |window, cx| {
@@ -456,7 +457,7 @@ impl Settings {
         });
         div()
             .flex_none()
-            .child(menu::select("st-groups", self.group, Rc::new(entries.into())))
+            .child(menu::select("st-groups", self.group, Rc::new(entries.into()), &c))
     }
 
     // What the search found; a click opens the setting's group.

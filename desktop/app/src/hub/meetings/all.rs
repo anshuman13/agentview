@@ -19,6 +19,7 @@ use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::parse_query;
 use crate::theme::menu::{self, Entry};
 use crate::theme::press::{Look, press};
+use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 
@@ -112,7 +113,7 @@ impl Meetings {
         })
     }
 
-    fn filter_el(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn filter_el(&self, c: &Colors, cx: &mut Context<Self>) -> impl IntoElement {
         let (me, now) = (cx.entity(), self.all.show);
         let entry = |show: Show, label: &str| {
             let me = me.clone();
@@ -137,7 +138,7 @@ impl Meetings {
                 dates.update(cx, |p, cx| p.choose_dates(window, cx));
             }),
         ];
-        menu::select("meetings-filter", now.label(now_ms()), Rc::new(entries))
+        menu::select("meetings-filter", now.label(now_ms()), Rc::new(entries), c)
     }
 
     fn choose_dates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -191,8 +192,8 @@ impl Meetings {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .child(kit::search(&self.search, &c).flex_1())
-            .child(self.filter_el(cx));
+            .child(kit::search(&self.search, &c).flex_1().border_color(c.border_card))
+            .child(self.filter_el(&c, cx));
         let found = self.found(cx);
         let (items, keys): (Vec<Item>, Vec<String>) = self.all_items(&found, cx).into_iter().unzip();
         self.page.set(keys.into_iter().map(|k| (k, None)).collect(), None);

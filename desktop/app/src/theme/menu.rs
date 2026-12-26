@@ -160,12 +160,18 @@ pub fn button_on(key: &str, on: bool, entries: Rc<Vec<Entry>>) -> impl IntoEleme
         )
 }
 
-// A button that says what is chosen and opens the choices.
-pub fn select(id: &'static str, chosen: impl Into<SharedString>, entries: Rc<Vec<Entry>>) -> impl IntoElement {
+// A button with the edge of `kit::button` that says what is chosen and opens the choices.
+pub fn select(
+    id: &'static str,
+    chosen: impl Into<SharedString>,
+    entries: Rc<Vec<Entry>>,
+    c: &Colors,
+) -> impl IntoElement {
     let chosen: SharedString = chosen.into();
     Button::new(id)
         .label(chosen)
         .outline()
+        .border_color(c.border_card)
         .dropdown_caret(true)
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
 }
