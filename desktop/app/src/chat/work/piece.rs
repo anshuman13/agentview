@@ -373,7 +373,7 @@ impl AllWork {
                 .child(if p.failed {
                     super::view::failed("This piece of work could not be loaded.", retry, c).into_any_element()
                 } else {
-                    kit::loading_text("work-piece-loading").into_any_element()
+                    kit::loading_lines("work-piece-loading", 6).into_any_element()
                 })
                 .into_any_element();
         };
@@ -465,12 +465,12 @@ impl AllWork {
 
 fn filled(c: &Colors) -> Div {
     code_box(c.fg, c)
-        .mt(px(0.))
+        .mt_0()
         .px(tokens::SPACE_12)
-        .py(px(10.))
-        .rounded(px(8.))
+        .py(tokens::SPACE_8)
+        .rounded(tokens::R_CONTROL)
         .border_0()
-        .bg(c.field)
+        .bg(c.background_quiet)
 }
 
 // The command over what it printed.

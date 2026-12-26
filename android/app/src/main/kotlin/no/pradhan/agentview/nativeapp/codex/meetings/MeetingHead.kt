@@ -9,27 +9,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.app.hub.readNow
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskMenu
 import no.pradhan.agentview.nativeapp.codex.isLateRow
 import no.pradhan.agentview.nativeapp.codex.nextNine
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.laterSwipe
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LRow
 
 // The top of a meeting's page: when it is, Join, and who waits for what.
@@ -46,7 +46,7 @@ internal fun MeetingHead(c: MeetingCtx, v: MeetingView) = Column(
     val link = if (isAhead(v.state)) joinLink(m) else null
     val line = if (isAhead(v.state)) aheadLine(m, c.now) else pageMeta(m)
     if (line.isNotEmpty()) {
-        Text(line, Modifier.padding(horizontal = Tokens.listPad), style = Type.subheadline, color = av.fgMuted)
+        Text(line, Modifier.padding(horizontal = Tokens.listPad), style = Type.subheadline, color = palette.fgMuted)
     }
     if (link != null) {
         ButtonRow { Button("Join", { uri.openUri(link) }, Modifier.weight(1f), ButtonVariant.Filled) }
@@ -61,7 +61,7 @@ private fun TranscriptState(line: String, c: MeetingCtx, v: MeetingView) = LRow(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
-    Text(line, Modifier.weight(1f), style = Type.body, color = av.fg)
+    Text(line, Modifier.weight(1f), style = Type.body, color = palette.fg)
     if (v.state == MState.Missing && !c.hub.readOnly) {
         val label = if (v.folds.reading) "Reading" else readLabel(v.state).orEmpty()
         Button(label, { readAgain(c, v.folds) }, size = ButtonSize.Sm, enabled = !v.folds.reading)

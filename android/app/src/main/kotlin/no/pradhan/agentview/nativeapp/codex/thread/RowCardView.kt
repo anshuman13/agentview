@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -15,25 +14,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.WithinPadding
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.jobs.NewRoutineSheet
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.Panel
-import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StateRing
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import java.io.Serializable
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
@@ -77,7 +76,7 @@ internal fun RowCardView(row: HubRow, st: CodexState, now: Long, does: RowCardDo
         CardHead(card, press)
         card.steps.forEach { Step(it) }
         // Another state has other buttons in the same place.
-        if (card.buttons.isNotEmpty()) Rests(row.str("state")) { CardButtons(card.buttons, press) }
+        if (card.buttons.isNotEmpty()) Rest(row.str("state")) { CardButtons(card.buttons, press) }
     }
 }
 
@@ -85,11 +84,11 @@ internal fun RowCardView(row: HubRow, st: CodexState, now: Long, does: RowCardDo
 private fun CardHead(card: RowCard, onPress: (RowButton) -> Unit) =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(card.title, style = Type.headline, color = av.fg)
+            Text(card.title, style = Type.headline, color = palette.fg)
             val color = when (card.tone) {
-                LineTone.Plain -> av.fgMuted
-                LineTone.Wait -> av.needsYou
-                LineTone.Bad -> av.err
+                LineTone.Plain -> palette.fgMuted
+                LineTone.Wait -> palette.warn
+                LineTone.Bad -> palette.err
             }
             val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             if (card.line.isNotEmpty()) Text(card.line, live, style = Type.meta, color = color)
@@ -102,8 +101,8 @@ internal fun Step(step: StepLine) =
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
         StateRing(step.ring, Modifier.padding(top = Tokens.sp2))
         Column(Modifier.weight(1f)) {
-            Text(step.text, style = Type.body, color = av.fg)
-            if (step.line != null) Text(step.line, style = Type.meta, color = av.fgMuted)
+            Text(step.text, style = Type.body, color = palette.fg)
+            if (step.line != null) Text(step.line, style = Type.meta, color = palette.fgMuted)
         }
     }
 
@@ -117,7 +116,7 @@ private fun variantIn(buttons: List<RowButton>, i: Int) =
 
 @Composable
 private fun CardButtons(buttons: List<RowButton>, onPress: (RowButton) -> Unit) =
-    CompositionLocalProvider(LocalSheetPadded provides true) {
+    WithinPadding {
         if (ownLines(buttons)) {
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 buttons.forEachIndexed { i, b ->

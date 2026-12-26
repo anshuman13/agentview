@@ -27,6 +27,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.jumpTo
 import no.pradhan.agentview.nativeapp.app.hub.openNew
@@ -47,15 +55,7 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.ops.prStripMeta
 import no.pradhan.agentview.nativeapp.sessions.folderKey
 import no.pradhan.agentview.nativeapp.sessions.folderName
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 // True while the reader scrolls down or types: the bars around the conversation then make room for it.
@@ -143,7 +143,7 @@ private fun FullHeader(
         if (onBack == null) {
             Spacer(Modifier.width(Tokens.sp6))
         } else {
-            IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+            IconBtn("arrow-left", "Back", onBack, tint = palette.fg)
         }
         val project = folderName(folderKey(cwd, ws.repos, ws.trees))
         HeaderTitle(hub, live, session, panels, project, facts, Modifier.weight(1f))
@@ -206,7 +206,7 @@ private fun HeaderTitle(
                 promptText(prompt.text),
                 Modifier.fillMaxWidth().clickable(onClickLabel = TO_PROMPT) { hub.toPrompt(live, prompt) },
                 style = Type.footnote,
-                color = av.fgMuted,
+                color = palette.fgMuted,
                 inRow = true,
                 popup = false
             )
@@ -228,18 +228,18 @@ private fun ChatSubtitle(place: String, live: LiveChat, session: SessionInfo?, b
 // A state in its colour, then what comes after it.
 @Composable
 internal fun StandLine(status: StatusLine?, rest: List<String>) {
-    val toneColor = when (status?.tone) { ChatTone.Running -> av.agent
-        ChatTone.Needs -> av.needsYou
-        ChatTone.Failed -> av.err
-        ChatTone.Warn -> av.warn
-        ChatTone.Idle, null -> av.fgMuted }
+    val toneColor = when (status?.tone) { ChatTone.Running -> palette.fgMuted
+        ChatTone.Needs -> palette.warn
+        ChatTone.Failed -> palette.err
+        ChatTone.Warn -> palette.warn
+        ChatTone.Idle, null -> palette.fgMuted }
     OneLine(
         buildAnnotatedString {
             if (status != null) withStyle(SpanStyle(color = toneColor)) { append(status.text) }
             rest.forEachIndexed { i, part -> append(if (status == null && i == 0) part else " \u00b7 $part") }
         },
         style = Type.footnote,
-        color = av.fgMuted,
+        color = palette.fgMuted,
         inRow = true,
         popup = false
     )

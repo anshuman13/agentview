@@ -5,14 +5,15 @@ use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 use serde_json::{Value, json};
 
-use super::top::{Look, foot, press};
+use super::top::{foot, press};
 use super::{Home, View, list};
 use crate::hub::rows::{deleted, key};
 use crate::hub::tasks::actions::Deed;
 use crate::hub::undo::Change;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{keys, kit, tokens};
 use crate::time::{at_time, local};
+use tilework_gpui::Button;
 
 pub const TITLE: &str = "What to tell you about";
 
@@ -47,7 +48,7 @@ impl Home {
     }
 
     pub(super) fn told_page(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let page = list::column().child(kit::title(TITLE, c));
+        let page = list::column().child(kit::item_title(TITLE, c));
         let hub = self.hub.read(cx);
         if hub.reading() {
             return page;
@@ -81,15 +82,14 @@ impl Home {
         let hub = self.hub.read(cx);
         let row = told_rows(hub.rows("thread")).into_iter().find(|r| key(r) == self.open);
         let Some((row, (about, when))) = row.cloned().and_then(|r| Some((r.clone(), told(&r)?))) else {
-            return ("Removed".into(), list::column().child(kit::title("Removed", c)));
+            return ("Removed".into(), list::column().child(kit::item_title("Removed", c)));
         };
         let day = local(said_at(&row)).strftime("%-d %B");
         let remove = press(
             "home-remove",
             "Remove",
-            Look::Danger,
+            Button::danger,
             false,
-            c,
             cx,
             move |h, window, cx| {
                 let changes = vec![Change::new("thread", &row, json!({ "state": "stopped" }))];
@@ -104,7 +104,7 @@ impl Home {
             },
         );
         let page = list::column()
-            .child(kit::title(about.clone(), c))
+            .child(kit::item_title(about.clone(), c))
             .child(
                 div()
                     .pt(tokens::SPACE_4)

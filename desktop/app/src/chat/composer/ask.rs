@@ -8,14 +8,14 @@ mod put_off;
 
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
-use gpui_kit::component::{Disableable, ElementExt, Icon, Sizable};
+use gpui_kit::component::{ElementExt, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
+use tilework_gpui::Button;
 
 use super::held::held_line;
 use super::pending::{
@@ -29,15 +29,18 @@ use crate::chat::transcript::timeline;
 use crate::chat::{Transcript, note};
 use crate::diff::Snippet;
 use crate::protocol::{ClientMessage, PendingQuestion, PendingRequest};
+use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Chats, Drafts, Go, Half, Stage, Store};
+use crate::theme::Rest;
 use crate::theme::kit::Tip as _;
-use crate::theme::rest::Rest;
-use crate::theme::{Colors, Theme, icons, kit, menu, tokens};
+use crate::theme::menu::{self, Entry};
+use crate::theme::press::found;
+use crate::theme::{Colors, Theme, kit, tokens};
 use crate::workspace::editor::{code_lang, grammar};
 
 actions!(ask, [Allow, AlwaysAllow, Deny]);
 
-const LINE_H: Pixels = px(18.);
+const LINE_H: Pixels = tokens::LINE_SMALL;
 // What shows of a command before Show all: 8 lines.
 const SHORT: Pixels = px(144.);
 const PLAN: &str = "ExitPlanMode";
@@ -126,6 +129,8 @@ pub struct AskCard {
     picking: Option<put_off::Picking>,
     pub(super) unset: Option<String>,
     _subs: Vec<Subscription>,
+    // Keeps the times of Later right while the card waits.
+    _minute: Entity<Every>,
 }
 
 impl AskCard {
@@ -272,6 +277,7 @@ impl AskCard {
             picking: None,
             unset: None,
             _subs: subs,
+            _minute: wake::every(Duration::from_secs(60), Scope::Window, cx, |_, cx| cx.notify()),
         }
     }
 
@@ -955,7 +961,7 @@ impl AskCard {
             .rounded(tokens::R_CONTROL)
             .border_1()
             .border_color(transparent_black())
-            .bg(c.field)
+            .bg(c.background_quiet)
             .text_color(c.fg)
             .track_focus(&self.reader)
             .when(self.outlined(&self.reader), |d| d.focus(|d| d.border_color(c.focus)))
@@ -997,54 +1003,49 @@ impl AskCard {
         };
         let rests = self.rest.now(cx);
         let button = |label: &'static str, keys: &str| {
-            Button::new(ElementId::Name(format!("{label}-{id}").into()))
-                .label(label)
-                .tooltip(format!("{label} ({keys})"))
-                .debug_selector(|| format!("ask-{label}"))
+            Button::new(ElementId::Name(format!("{label}-{id}").into()), label)
+                .tip(format!("{label} ({keys})"))
                 .disabled(rests)
-                .h(tokens::H_CONTROL)
         };
         let first = read_first(req) && !self.page && !opens;
         let waits = self.waits();
-        let refuse = button(if plan { "Keep planning" } else { "Deny" }, "⌘D")
-            .when(first, Button::primary)
-            .on_click(cx.listener(|a, _, _, cx| {
-                a.refuse(cx);
-            }));
+        let no = if plan { "Keep planning" } else { "Deny" };
+        let refuse = button(no, "⌘D").on_click(cx.listener(|a, _, _, cx| {
+            a.refuse(cx);
+        }));
+        let refuse = if first { refuse.primary() } else { refuse };
+        let refuse = found(format!("ask-{no}"), refuse);
         let says = cant_undo.as_ref().filter(|_| !self.long || self.whole);
         let says = says.map(|d| note(d.says.clone(), c.err));
         let press = cx.listener(|a, _, _, cx| a.press(false, cx));
         let allow = if opens {
-            Button::new(ElementId::Name(format!("open-{id}").into()))
-                .label("Open")
-                .debug_selector(|| "ask-Open".into())
-                .h(tokens::H_CONTROL)
-                .primary()
-                .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx)))
+            found(
+                "ask-Open",
+                Button::new(ElementId::Name(format!("open-{id}").into()), "Open")
+                    .primary()
+                    .on_click(cx.listener(|a, _, _, cx| a.open_chat(cx))),
+            )
         } else if self.page {
-            Button::new(ElementId::Name(format!("read-{id}").into()))
-                .label(if plan { "Read the plan" } else { "Read the change" })
-                .debug_selector(|| "ask-Read".into())
-                .h(tokens::H_CONTROL)
+            found(
+                "ask-Read",
+                Button::new(
+                    ElementId::Name(format!("read-{id}").into()),
+                    if plan { "Read the plan" } else { "Read the change" },
+                )
                 .primary()
-                .on_click(cx.listener(|a, _, window, cx| a.open_page(window, cx)))
+                .on_click(cx.listener(|a, _, window, cx| a.open_page(window, cx))),
+            )
         } else if first {
-            Button::new(ElementId::Name(format!("Allow-{id}").into()))
-                .label("Allow")
-                .debug_selector(|| "ask-Allow".into())
-                .h(tokens::H_CONTROL)
-                .danger()
-                .outline()
-                .disabled(waits || rests)
-                // Plain grey, not a paler red.
-                .when(waits, |b| {
-                    b.bg(c.field).border_color(transparent_black()).text_color(c.fg_muted)
-                })
-                .on_click(press)
+            found(
+                "ask-Allow",
+                Button::new(ElementId::Name(format!("Allow-{id}").into()), "Allow")
+                    .danger()
+                    .disabled(waits || rests)
+                    .on_click(press),
+            )
         } else {
-            button(if plan { "Start" } else { "Allow" }, "⌘Y")
-                .primary()
-                .on_click(press)
+            let yes = if plan { "Start" } else { "Allow" };
+            found(format!("ask-{yes}"), button(yes, "⌘Y").primary().on_click(press))
         };
         // Deny is the main button of one that can't be undone.
         let both = if first { [refuse, allow] } else { [allow, refuse] };
@@ -1074,25 +1075,18 @@ impl AskCard {
 
     // What else answers it, and Later.
     fn menu(&self, id: &str, always: bool, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let (this, deadline) = (cx.entity().downgrade(), self.request.deadline());
-        Button::new(ElementId::Name(format!("ask-more-{id}").into()))
-            .icon(Icon::empty().path(icons::path("ellipsis")))
-            .ghost()
-            .small()
-            .tooltip("More")
-            .debug_selector(|| "ask-more".into())
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |m, window, cx| {
-                let card = this.clone();
-                let m = m.when(always, |m| {
-                    m.item(PopupMenuItem::new("Always allow").on_click(move |_, _, cx| {
-                        let _ = card.update(cx, |a, cx| a.press(true, cx));
-                    }))
-                });
-                let card = this.clone();
-                m.submenu("Later", window, cx, move |m, _, _| {
-                    menu::fill(m, &Self::later_entries(&card, deadline))
-                })
+        let card = cx.weak_entity();
+        let later = Entry::within("Later", Self::later_entries(&card, self.request.deadline()));
+        let always = always.then(|| {
+            Entry::new("Always allow", "", move |_, cx| {
+                let _ = card.update(cx, |a, cx| a.press(true, cx));
             })
+        });
+        let entries = always.into_iter().chain([later]).collect();
+        div()
+            .flex_none()
+            .debug_selector(|| "ask-more".into())
+            .child(menu::more(format!("ask-more-{id}"), entries))
     }
 
     // One answer: a circle where you pick one, a box where you may pick several. The whole row picks it. Where you pick
@@ -1152,7 +1146,7 @@ impl AskCard {
                     }
                 }))
             })
-            .when(self.rest.now(cx), |d| d.opacity(0.4).cursor_default())
+            .when(self.rest.now(cx), |d| d.opacity(tokens::OFF).cursor_default())
             .on_click(cx.listener(move |a, _, window, cx| {
                 if !a.early(cx) {
                     a.take(o, window, cx);
@@ -1185,7 +1179,7 @@ impl AskCard {
                 .rounded(tokens::R_CARD)
                 .border_1()
                 .border_color(c.border_card)
-                .bg(c.field)
+                .bg(c.background_quiet)
                 .text_color(c.fg)
                 .child(text),
         )
@@ -1240,7 +1234,7 @@ impl AskCard {
             .child(self.question(self.step, question, c, cx));
         // What is below fades out.
         let more = -self.scroll.offset().y + px(1.) < self.scroll.max_offset().y;
-        let fade = more.then(|| fade(c.lane_card));
+        let fade = more.then(|| fade(c.background_lane_card));
         let list = div().relative().child(list).children(fade);
         let ready = self.ready();
         let shown = self.gathers() || self.replies[self.step].other || ready;
@@ -1261,28 +1255,23 @@ impl AskCard {
         } else {
             "Send"
         };
-        let button = |name: &str| Button::new(ElementId::Name(format!("{name}-{}", self.key).into()));
+        let id = |name: &str| ElementId::Name(format!("{name}-{}", self.key).into());
         let go = ready.map(|ready| {
-            button("go")
-                .label(label)
-                .debug_selector(|| "ask-go".into())
-                .h(tokens::H_CONTROL)
+            let go = Button::new(id("go"), label)
                 .primary()
                 .disabled(!ready || self.rest.now(cx))
                 .on_click(cx.listener(|a, _, window, cx| {
                     if !a.early(cx) {
                         a.go_on(window, cx);
                     }
-                }))
+                }));
+            found("ask-go", go)
         });
         let back = (self.step > 0).then(|| {
-            button("back")
-                .label("Back")
-                .debug_selector(|| "ask-back".into())
-                .h(tokens::H_CONTROL)
-                .ghost()
-                .text_color(Theme::of(cx).c.fg_muted)
-                .on_click(cx.listener(|a, _, window, cx| a.turn_to(a.step.saturating_sub(1), window, cx)))
+            let back = Button::new(id("back"), "Back")
+                .quiet()
+                .on_click(cx.listener(|a, _, window, cx| a.turn_to(a.step.saturating_sub(1), window, cx)));
+            found("ask-back", back)
         });
         div()
             .flex()
@@ -1304,8 +1293,8 @@ fn kept_line(text: String, c: &Colors) -> Div {
         .px(tokens::SPACE_12)
         .py(tokens::SPACE_8)
         .rounded(tokens::R_CARD)
-        .bg(c.field)
-        .child(kit::icon("error", px(16.), c.err))
+        .bg(c.background_quiet)
+        .child(kit::icon("error", tokens::ICON_ROW, c.err))
         .child(div().flex_1().min_w_0().child(note(text, c.fg_muted)))
 }
 
@@ -1431,8 +1420,8 @@ impl Render for AskCard {
             .w_full()
             .gap(tokens::SPACE_8)
             .p(tokens::SPACE_16)
-            .rounded(tokens::R_COMPOSER)
-            .bg(c.lane_card)
+            .rounded(tokens::RADIUS_XLARGE)
+            .bg(c.background_lane_card)
             .border_1()
             .border_color(c.border_card)
             .text_size(tokens::TEXT_BODY)

@@ -1,11 +1,10 @@
 // The editor's view: per group a tab strip over the editor, the line for a file that changed on disk, the close prompt and the
 // Go to Line input.
 use crate::theme::kit::Tip as _;
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Editor as CodeEditor, EditorState, GutterStyle, Input, RopeExt};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use gpui_kit::component::text::{TextView, TextViewStyle};
 
@@ -16,28 +15,25 @@ use super::{
     is_doc, tab_folders,
 };
 use crate::diff::{DiffMode, diff_view};
-use crate::shell::swipe::watch_editor;
-use crate::theme::{Theme, file_icon, icons, kit, tokens};
+use crate::theme::{Theme, file_icon, kit, tokens};
 use crate::workspace::wide::{editor_width, wide_diff};
+use tilework_gpui::swipe::watch_editor;
 
 fn name_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_owned()
 }
 
 fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
-    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+    kit::icon(name, size, color)
 }
 
 // A small button with its key after the label.
 pub(super) fn keyed(id: impl Into<ElementId>, label: &'static str, key: &'static str) -> Button {
-    Button::new(id)
-        .label(label)
-        .xsmall()
-        .child(div().opacity(0.6).child(key))
+    Button::new(id, label).note(key)
 }
 
 // A centred notice in place of the editor, as web's line EmptyState.
-fn notice(text: &'static str, c: &crate::theme::tokens::Colors) -> AnyElement {
+fn notice(text: &'static str, c: &crate::theme::Colors) -> AnyElement {
     div()
         .size_full()
         .flex()
@@ -49,7 +45,7 @@ fn notice(text: &'static str, c: &crate::theme::tokens::Colors) -> AnyElement {
 }
 
 // A CSV or TSV file as a table: dividers only, the first row as the semibold header, at most 2,000 rows.
-fn table(g: usize, scroll: &ScrollHandle, path: &str, text: &str, c: &crate::theme::tokens::Colors) -> AnyElement {
+fn table(g: usize, scroll: &ScrollHandle, path: &str, text: &str, c: &crate::theme::Colors) -> AnyElement {
     const MAX: usize = 2_000;
     let rows = csv::parse_csv(text, csv::sniff_delimiter(text, path));
     let cols = rows.iter().map(Vec::len).max().unwrap_or(0);
@@ -96,7 +92,13 @@ fn doc_style() -> TextViewStyle {
         paragraph_gap: rems(1.),
         ..Default::default()
     }
-    .heading_font_size(|level, _| if level <= 3 { px(16.) } else { tokens::TEXT_BODY })
+    .heading_font_size(|level, _| {
+        if level <= 3 {
+            tokens::TEXT_TITLE
+        } else {
+            tokens::TEXT_BODY
+        }
+    })
 }
 
 impl Editor {
@@ -155,16 +157,16 @@ impl Editor {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .size(px(22.))
+                            .size(tokens::H_TREE)
                             .mr(-tokens::SPACE_4)
                             .rounded(tokens::R_CONTROL)
                             .when(!shown && !dirty, |d| d.invisible())
                             .group_hover(group, |s| s.visible())
                             .hover(|d| d.bg(c.list_selected))
                             .child(if dirty {
-                                icon("circle-filled", px(14.), c.fg_muted)
+                                icon("circle-filled", tokens::ICON, c.fg_muted)
                             } else {
-                                icon("close", px(14.), c.fg_muted)
+                                icon("close", tokens::ICON, c.fg_muted)
                             })
                             .on_click(cx.listener(move |e, _, _, cx| {
                                 cx.stop_propagation();
@@ -192,7 +194,7 @@ impl Editor {
         let parts: Vec<&str> = path.split('/').collect();
         let last = parts.len() - 1;
         let crumbs = parts.iter().enumerate().flat_map(|(i, p)| {
-            let sep = (i > 0).then(|| icon("chevron-right", px(14.), c.fg_muted).into_any_element());
+            let sep = (i > 0).then(|| icon("chevron-right", tokens::ICON, c.fg_muted).into_any_element());
             let crumb = div()
                 .flex()
                 .items_center()
@@ -211,11 +213,11 @@ impl Editor {
                 .flex()
                 .items_center()
                 .justify_center()
-                .size(px(22.))
+                .size(tokens::H_TREE)
                 .rounded(tokens::R_CONTROL)
                 .hover(|d| d.bg(c.list_selected))
                 .tip(tip)
-                .child(icon(name, px(16.), if on { c.accent } else { c.fg_muted }))
+                .child(icon(name, tokens::ICON_ROW, if on { c.accent } else { c.fg_muted }))
         };
         let doc = is_doc(path);
         let rendered = !tabs.shows_source(path) && tabs.diff.is_none();
@@ -382,12 +384,12 @@ impl Editor {
                     .child(
                         div()
                             .flex_none()
-                            .h(px(18.))
+                            .h(tokens::LINE_SMALL)
                             .px(tokens::SPACE_6)
-                            .rounded(px(9.))
+                            .rounded(tokens::RADIUS_PILL)
                             .bg(c.list_selected)
                             .text_size(tokens::TEXT_META)
-                            .line_height(px(18.))
+                            .line_height(tokens::LINE_SMALL)
                             .child(spec_progress(&t)),
                     )
             }))
@@ -405,7 +407,7 @@ impl Editor {
                                 .scrollable(true)
                                 .selectable(true)
                                 .size_full()
-                                .px(px(40.))
+                                .px(tokens::SPACE_40)
                                 .pt(tokens::H_CONTROL)
                                 .pb(px(96.))
                                 .style(doc_style()),
@@ -435,8 +437,8 @@ impl Editor {
                     .when_some(width, |e, w| e.max_w(w))
                     .font_family(tokens::FONT_CODE)
                     .text_size(crate::settings::prefs::code_size())
-                    .line_height(px(18.))
-                    .pl(px(18.))
+                    .line_height(tokens::LINE_SMALL)
+                    .pl(tokens::SPACE_16)
                     .gutter_style(GutterStyle::default().with_gap(px(0.))),
             )
             .child(watch_editor(view))
@@ -598,12 +600,12 @@ impl Editor {
                 )
                 .child(
                     keyed("close-drop", "Don't Save", "⌘D")
-                        .ghost()
+                        .quiet()
                         .on_click(cx.listener(|e, _, _, cx| e.drop_and_close(cx))),
                 )
                 .child(
                     keyed("close-cancel", "Cancel", "Esc")
-                        .ghost()
+                        .quiet()
                         .on_click(cx.listener(|e, _, _, cx| e.keep_open(cx))),
                 ),
         )
@@ -630,7 +632,7 @@ impl Render for Editor {
         let go_to = self.go_to_open.then(|| {
             div()
                 .absolute()
-                .top(px(40.))
+                .top(tokens::SPACE_40)
                 .left_0()
                 .right_0()
                 .flex()

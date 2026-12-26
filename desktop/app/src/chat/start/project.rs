@@ -71,8 +71,8 @@ impl Start {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
-                .px(px(10.))
-                .py(px(5.))
+                .px(tokens::SPACE_8)
+                .py(tokens::SPACE_6)
                 .rounded(tokens::R_ROW)
                 .cursor_pointer()
                 .hover(|d| d.bg(c.list_hover))
@@ -81,7 +81,9 @@ impl Start {
         let rows = self.shown(cx).into_iter().map(|r| {
             let cwd = r.cwd.clone();
             row(format!("start-in-{cwd}").into(), r.name.clone().into())
-                .when(here == Some(&cwd), |d| d.child(kit::icon("check", px(14.), c.fg_muted)))
+                .when(here == Some(&cwd), |d| {
+                    d.child(kit::icon("check", tokens::ICON, c.fg_muted))
+                })
                 .on_click(cx.listener(move |s, _, window, cx| s.pick(&cwd, window, cx)))
         });
         let list = div()
@@ -111,14 +113,14 @@ impl Start {
                 s.close(window, cx);
             }))
             .on_mouse_down_out(cx.listener(|s, _, window, cx| s.close(window, cx)))
-            .child(kit::list_search(&self.query, c).mb(tokens::SPACE_4))
+            .child(kit::search_small(&self.query, c).mb(tokens::SPACE_4))
             .child(list)
-            .child(div().h(px(1.)).my(tokens::SPACE_4).bg(c.border))
+            .child(div().h(tokens::LINE).my(tokens::SPACE_4).bg(c.border))
             .child(other);
         div()
             .absolute()
             .left_0()
-            .top(px(30.))
-            .child(deferred(anchored().snap_to_window_with_margin(px(8.)).child(panel)).with_priority(1))
+            .top(tokens::SPACE_32)
+            .child(deferred(anchored().snap_to_window_with_margin(tokens::SPACE_8).child(panel)).with_priority(1))
     }
 }

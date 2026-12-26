@@ -14,16 +14,16 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import no.pradhan.agentview.nativeapp.ui.AvIcon
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.ui.ProjectMark
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
 import no.pradhan.agentview.nativeapp.ui.StateRing
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // A row of a build: a feature or a task, with how far it is at its end.
 @Composable
@@ -34,8 +34,8 @@ internal fun WorkLine(name: String, word: String?, onOpen: (() -> Unit)?, mark: 
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    Text(name, Modifier.weight(1f), style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg)
-    if (word != null) Text(word, Modifier.padding(start = Tokens.sp4), style = Type.footnote, color = av.fgMuted)
+    Text(name, Modifier.weight(1f), style = Type.body.copy(fontWeight = FontWeight.Medium), color = palette.fg)
+    if (word != null) Text(word, Modifier.padding(start = Tokens.sp4), style = Type.footnote, color = palette.fgMuted)
     // The word beside it says the same.
     mark(if (word == null) Modifier else Modifier.clearAndSetSemantics {})
 }
@@ -48,7 +48,7 @@ internal fun TaskLine(page: BuildPage, row: WorkRow) =
 internal fun WorkMark(mark: Mark, modifier: Modifier = Modifier) = when (mark) {
     Mark.Waiting -> StateRing(RingState.Task, modifier)
     Mark.Working, Mark.Planning -> StageMark(Stage.Half, modifier)
-    Mark.NeedsYou -> AvIcon("question", null, Tokens.icon, modifier.size(Tokens.icon), tint = av.needsYou)
+    Mark.NeedsYou -> TileworkIcon("question", null, Tokens.icon, modifier.size(Tokens.icon), tint = palette.warn)
     Mark.NotBuilt -> StageMark(Stage.Out, modifier)
     Mark.Done -> StateRing(RingState.Done, modifier)
 }

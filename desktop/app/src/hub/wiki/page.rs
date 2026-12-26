@@ -3,8 +3,6 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use gpui_kit::component::Disableable;
-use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -19,8 +17,8 @@ use crate::format::plural;
 use crate::hub::long::in_column;
 use crate::hub::meetings::list::muted;
 use crate::hub::rows::key;
+use crate::theme::Colors;
 use crate::theme::menu;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day, now_ms};
 
@@ -152,11 +150,11 @@ impl Wiki {
                     .child(
                         div()
                             .text_size(tokens::TEXT_BODY)
-                            .line_height(px(21.))
+                            .line_height(tokens::LINE_READING)
                             .child(self.desk.text_el(f, &c)),
                     )
                     .child(Self::claim_meta(f, shared, cx))
-                    .children(under.into_iter().map(|d| d.px(px(0.)))),
+                    .children(under.into_iter().map(|d| d.px_0())),
             );
         if open {
             return row.into_any_element();
@@ -241,7 +239,7 @@ impl Wiki {
         let (a, r) = (pending.to_vec(), pending.to_vec());
         let rests = self.rest.now(cx);
         kit::section(format!("{} proposed", plural(pending.len(), "claim")), &c)
-            .px(px(0.))
+            .px_0()
             .child(
                 small("wiki-reject-all", "Reject all")
                     .disabled(rests)
@@ -327,17 +325,17 @@ impl Wiki {
             let above = |i: usize| if i == 0 { tokens::SPACE_4 } else { px(0.) };
             let el = match items[i] {
                 Item::Draft => {
-                    let icon = kit::icon("add", px(14.), c.fg_muted);
+                    let icon = kit::icon("add", tokens::ICON, c.fg_muted);
                     in_column(w.field_el(icon, &w.draft.input, &c), gap)
                 }
                 Item::Ask => {
-                    let icon = kit::icon("sparkle", px(14.), c.accent);
+                    let icon = kit::icon("sparkle", tokens::ICON, c.accent);
                     in_column(w.field_el(icon, &w.ask.input, &c), gap)
                 }
                 Item::Summary => in_column(
                     div()
                         .text_size(tokens::TEXT_READING)
-                        .line_height(px(23.))
+                        .line_height(tokens::LINE_READING)
                         .text_color(c.fg_muted)
                         .child(summary.clone()),
                     gap,
@@ -373,7 +371,8 @@ impl Wiki {
                     in_column(kit::empty_state("book", "No claims yet", text, &c), gap)
                 }
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         };
         let list = self.list.view(cx.processor(row));
         kit::held(head, list).into_any_element()

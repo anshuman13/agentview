@@ -1,11 +1,12 @@
 // Pictures of the desktop app in light and dark, on one labelled sheet, from a hidden test copy on the stub.
-//   bun scripts/shots.ts <screen>... [--steps "<bridge words>; ..."] [--before <commit or binary>] [--size WxH] [--large] [--out <folder>] [--no-build]
+//   bun scripts/shots.ts <screen>... [--steps "<bridge words>; ..."] [--before <commit or binary>] [--size WxH] [--large] [--look <id>] [--out <folder>] [--no-build]
 //   bun scripts/shots.ts --all
 // A screen is a page (home, usage, chat, ...; a wrong one lists them) or a chat's id. The steps run on every screen once it
 // is open, in the words of scripts/desktop.ts: --steps 'click "Next"; hover Close; keys cmd+k'. `stub <path> <body>`
 // posts to the stub first, such as 'stub /stub/build working'. Steps of one screen stand after its name and a colon:
 // 'b2: click "Error messages"'; b1 to b4 are the stub's builds. --before puts the old version beside the new one; that
 // version needs these bridge words too. A commit is built once and kept in ~/Library/Caches/agentview-shots.
+// --look takes them in the colours of a look from Settings, such as violet or teal.
 // --large fills the hub and tool pages with a year of use. --no-build takes the release build as it is.
 // Prints the sheet, the single pictures and how long it took, and stops what it started.
 import { existsSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -32,13 +33,14 @@ const { values: flags, positionals } = parseArgs({
     size: { type: 'string', default: '1440x900' },
     out: { type: 'string' },
     large: { type: 'boolean' },
+    look: { type: 'string' },
     'no-build': { type: 'boolean' },
   },
 });
 const screens = flags.all ? PAGES : positionals;
 if (!screens.length) {
   console.error(
-    'usage: shots.ts <screen>... | --all [--steps "<bridge words>; ..."] [--before <commit or binary>] [--size WxH] [--large] [--out <folder>] [--no-build]',
+    'usage: shots.ts <screen>... | --all [--steps "<bridge words>; ..."] [--before <commit or binary>] [--size WxH] [--large] [--look <id>] [--out <folder>] [--no-build]',
   );
   process.exit(2);
 }
@@ -141,7 +143,7 @@ async function take(copy: Copy, out: string): Promise<Picture[]> {
         .join(', ');
       const title = own ? [`${i + 1}-${name}`, theme, copy.name].filter(Boolean).join(', ') : label;
       const file = path.join(out, `${title.replaceAll(', ', '-').replaceAll(/[^\w.-]/g, '_')}.png`);
-      await call(copy.bridge, 'theme', theme);
+      await call(copy.bridge, 'theme', [theme, flags.look].filter(Boolean).join(' '));
       await settle(copy, label);
       await call(copy.bridge, 'shot', file);
       made.push({ screen, label, file });

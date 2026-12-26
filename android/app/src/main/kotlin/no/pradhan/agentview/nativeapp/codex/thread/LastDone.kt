@@ -8,15 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.overview.sentence
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.overview.taskKey
 import no.pradhan.agentview.nativeapp.codex.same.missedLine
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 // What a card's button did, or why it did not. about is the request that was not answered, whose own card says so too.
@@ -82,6 +82,6 @@ internal fun UndoLine(text: String, onUndo: (() -> Unit)?, wrong: Boolean = fals
     Modifier.fillMaxWidth(),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    Text(sentence(text), Modifier.weight(1f), style = Type.body, color = if (wrong) av.err else av.fgMuted)
+    Text(sentence(text), Modifier.weight(1f), style = Type.body, color = if (wrong) palette.err else palette.fgMuted)
     if (onUndo != null) Button("Undo", onUndo, size = ButtonSize.Sm)
 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -19,34 +18,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.FullPage
+import io.github.anshuman13.tilework.Heading
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.CloseHeader
-import no.pradhan.agentview.nativeapp.ui.DialogBarIcons
-import no.pradhan.agentview.nativeapp.ui.Heading
-import no.pradhan.agentview.nativeapp.ui.MonoFont
-import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.StateRing
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // Over everything, also a sheet that was open when the other app asked.
 @Composable
 fun AddressHost(hub: Hub) {
     val ask by hub.shell.address.collectAsStateWithLifecycle()
     ask?.let {
-        Dialog(
-            hub::stayOnMac,
-            DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-        ) {
-            DialogBarIcons()
+        FullPage(hub::stayOnMac) {
             AddressPage(it, hub::stayOnMac, hub::lookUpAddress, hub::useFoundMac)
         }
     }
@@ -54,7 +47,7 @@ fun AddressHost(hub: Hub) {
 
 @Composable
 private fun AddressPage(ask: AddressAsk, onStay: () -> Unit, onLook: () -> Unit, onUse: () -> Unit) =
-    Column(Modifier.fillMaxSize().background(av.bg).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize()) {
         CloseHeader("", onStay)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Tokens.listPad)
@@ -62,7 +55,7 @@ private fun AddressPage(ask: AddressAsk, onStay: () -> Unit, onLook: () -> Unit,
             verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
         ) { Said(ask) }
         // A tap meant for the step before must not answer this one.
-        Rests(ask.step) { Answers(ask, onStay, onLook, onUse) }
+        Rest(ask.step) { Answers(ask, onStay, onLook, onUse) }
     }
 
 @Composable
@@ -77,7 +70,7 @@ private fun ColumnScope.Said(ask: AddressAsk) {
                 "Your chats, tasks and files would then come from there, and what you write goes there. " +
                     "You use $now now."
             )
-            Text("If you did not ask for this, stay on $now.", color = av.fgMuted)
+            Text("If you did not ask for this, stay on $now.", color = palette.fgMuted)
         }
         AddressStep.Looking -> {
             Heading("Looking for a Mac")
@@ -87,7 +80,7 @@ private fun ColumnScope.Said(ask: AddressAsk) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StateRing(RingState.Working)
-                Text("Asking who it is", color = av.fgMuted)
+                Text("Asking who it is", color = palette.fgMuted)
             }
         }
         is AddressStep.Found -> {
@@ -116,8 +109,8 @@ private fun ColumnScope.Said(ask: AddressAsk) {
 @Composable
 private fun Address(address: String) = Text(
     address,
-    Modifier.fillMaxWidth().background(av.sunken, RoundedCornerShape(Tokens.radiusLg)).padding(Tokens.sp8),
-    style = Type.title.copy(fontFamily = MonoFont, fontWeight = Type.body.fontWeight)
+    Modifier.fillMaxWidth().background(palette.sunken, RoundedCornerShape(Tokens.radiusLg)).padding(Tokens.sp8),
+    style = Type.title.copy(fontFamily = Mono.fontFamily, fontWeight = Type.body.fontWeight)
 )
 
 @Composable

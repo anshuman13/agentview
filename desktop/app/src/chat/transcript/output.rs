@@ -69,16 +69,16 @@ pub fn rest_line(whole: &Whole, step: &str, c: &Colors, load: impl Fn(&mut App) 
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
-        .mt(px(10.))
+        .mt(tokens::SPACE_8)
         .px(tokens::SPACE_12)
         .py(tokens::SPACE_8)
-        .rounded(px(10.))
-        .bg(c.field)
+        .rounded(tokens::R_CARD)
+        .bg(c.background_quiet)
         .text_color(c.fg);
     let says = |text: &'static str| div().flex_1().min_w_0().child(text);
     match whole {
         Whole::Loading => row
-            .child(icon("loading", px(14.), c.fg_muted))
+            .child(icon("loading", tokens::ICON, c.fg_muted))
             .child("Loading the rest"),
         Whole::Gone => row.child(says("Only the first part is shown. The rest is gone.")),
         Whole::Failed => row.child(says("The rest could not be loaded.")).child(load("Retry")),

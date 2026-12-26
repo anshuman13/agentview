@@ -29,7 +29,8 @@ use super::undo::Change;
 use crate::held::{Field, Unsaved};
 use crate::page_text::{self, PageText};
 use crate::shell::history::{Spot, Top};
-use crate::theme::rest::Rest;
+use crate::theme::Rest;
+use crate::theme::tokens;
 use crate::theme::{keys, kit};
 use crate::time::now_ms;
 use claims::{is_old, state};
@@ -48,7 +49,7 @@ const REVIEW: &str = "WikiReview";
 const PAGE_ONLY: &str = "WikiPage && !Input";
 const REVIEW_ONLY: &str = "WikiReview && !Input";
 // Above each part of a page and of Review.
-const GAP: Pixels = px(20.);
+const GAP: Pixels = tokens::SPACE_16;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([

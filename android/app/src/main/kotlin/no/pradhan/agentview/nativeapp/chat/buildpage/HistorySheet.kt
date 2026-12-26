@@ -12,6 +12,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.TimelineRow
+import io.github.anshuman13.tilework.keepScrollInside
 import no.pradhan.agentview.nativeapp.app.hub.buildHistory
 import no.pradhan.agentview.nativeapp.chat.sheetHeight
 import no.pradhan.agentview.nativeapp.codex.clock
@@ -19,13 +26,6 @@ import no.pradhan.agentview.nativeapp.codex.thread.sameDay
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.net.BuildDecision
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.TimelineRow
-import no.pradhan.agentview.nativeapp.ui.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 // What the engine did and why, newest first. A line about a task opens it.
@@ -42,7 +42,12 @@ internal fun HistorySheet(page: BuildPage, build: EngineBuild, onDismiss: () -> 
                 onDismiss()
                 page.open(Body.Task, n.toString())
             }
-            load.error.isNotEmpty() -> FailedState("Could not load the history", reload, details = load.error)
+            load.error.isNotEmpty() -> ErrorState(
+                "Could not load the history",
+                small = false,
+                raw = load.error,
+                onRetry = reload
+            )
             load.busy || shown == null -> Loading("Loading the history")
             else -> EmptyState("Nothing has happened yet")
         }
@@ -54,7 +59,7 @@ private fun Lines(lines: List<BuildDecision>, opens: (Int) -> Boolean, onTask: (
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = sheetHeight()).keepScrollInside()) {
         itemsIndexed(lines) { i, line ->
             Column {
-                if (!sameDay(line.at, lines.getOrNull(i - 1)?.at ?: now)) GroupHeading(weekdayDate(line.at))
+                if (!sameDay(line.at, lines.getOrNull(i - 1)?.at ?: now)) SectionHeader(weekdayDate(line.at))
                 TimelineRow(
                     clock(line.at),
                     line.did,

@@ -10,28 +10,30 @@ use super::rules::{Card, FIRST_COLUMN, Progress, Project, State};
 use super::task_view::plain;
 use super::view::{nudge, status_mark, thin, titled};
 use super::{Board, Shown};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::press::on;
 use crate::theme::{Theme, kit, menu, tokens};
+use tilework_gpui::Breadcrumbs;
 
 const TASKS_W: Pixels = px(70.);
 const STATUS_W: Pixels = px(98.);
-const HEAD_H: Pixels = px(40.);
+const HEAD_H: Pixels = tokens::ROW_H;
 
 // The hexagon of a project, which fills as its tasks get done.
 fn project_mark(p: &Progress, c: &Colors) -> Svg {
     let name = match (p.state, p.percent()) {
-        (State::Done, _) => "project-done",
-        (_, 0) => "project-empty",
-        (_, 1..=37) => "project-quarter",
-        (_, 38..=62) => "project-half",
-        _ => "project-most",
+        (State::Done, _) => "hexagon-done",
+        (_, 0) => "hexagon",
+        (_, 1..=37) => "hexagon-quarter",
+        (_, 38..=62) => "hexagon-half",
+        _ => "hexagon-most",
     };
     let color = match p.state {
         State::Todo => c.fg_muted,
-        State::Going => c.needs,
+        State::Going => c.modified,
         State::Done => c.ok,
     };
-    kit::icon(name, px(16.), color)
+    kit::icon(name, tokens::ICON_ROW, color)
 }
 
 fn line() -> Div {
@@ -52,9 +54,9 @@ fn cells(n: impl IntoElement, status: impl IntoElement) -> [Div; 2] {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(10.))
+            .gap(tokens::SPACE_8)
             .w(STATUS_W)
-            .pl(px(28.))
+            .pl(tokens::SPACE_24)
             .child(status),
     ]
 }
@@ -105,13 +107,13 @@ impl Board {
             .flex()
             .flex_none()
             .items_center()
-            .h(px(52.))
-            .pl(px(20.))
+            .h(tokens::H_ROW_TWO)
+            .pl(tokens::SPACE_16)
             .pr(tokens::SPACE_16)
             .child(
                 div()
                     .flex_1()
-                    .text_size(px(15.))
+                    .text_size(tokens::TEXT_BODY)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg_strong)
                     .child("Projects"),
@@ -137,16 +139,18 @@ impl Board {
                     .child(
                         kit::primary("projects-first", "New project", "", &c)
                             .debug_selector(|| "projects-first".into())
-                            .h(px(30.))
+                            .h(tokens::H_LIST)
                             .on_click(cx.listener(|b, _, window, cx| b.name_new(window, cx))),
                     )
             }));
         }
         let field = self.projects.naming.as_ref().map(|(input, _)| {
-            line()
-                .flex_none()
-                .debug_selector(|| "projects-name".into())
-                .child(div().flex_1().ml(px(-10.)).child(Input::new(input).appearance(false)))
+            line().flex_none().debug_selector(|| "projects-name".into()).child(
+                div()
+                    .flex_1()
+                    .ml(-tokens::SPACE_8)
+                    .child(Input::new(input).appearance(false)),
+            )
         });
         let n = shown.list.len();
         let rows = shown
@@ -200,13 +204,13 @@ impl Board {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(10.))
+                    .gap(tokens::SPACE_8)
                     .child(project_mark(&p.progress, &c))
                     .child(percent_el(&p.progress)),
             ))
             .on_drag(ProjectDrag(name.clone()), |d, _, _, cx| {
                 let name = d.0.clone();
-                cx.new(|_| kit::Ghost(name))
+                cx.new(|_| kit::Dragged::new(name))
             })
             .on_click(cx.listener(move |b, _, window, cx| b.open_project(name.clone(), window, cx)));
         let row = menu::on_right_click(&p.name, row, Rc::new(self.project_menu(&p.name, cx)));
@@ -214,7 +218,7 @@ impl Board {
         let last = at + 1 == self.shown(cx).list.len();
         let edge = |on: bool| {
             on.then(|| {
-                let line = div().absolute().h(px(2.)).bg(c.accent);
+                let line = div().absolute().h(tokens::SPACE_2).bg(c.accent);
                 line.left(tokens::SPACE_8).right(tokens::SPACE_8)
             })
         };
@@ -241,24 +245,17 @@ impl Board {
                 .debug_selector(|| "project-build".into())
                 .on_click(cx.listener(|b, _, _, cx| b.build(cx)))
         });
-        let root = kit::crumb("projects-all", "Projects", &c)
-            .flex_none()
-            .on_click(cx.listener(|b, _, window, cx| b.close_project(window, cx)));
-        let head = div()
+        let path = Breadcrumbs::new("project-path")
+            .step("Projects", on(cx, |b, window, cx| b.close_project(window, cx)))
+            .here(name.to_owned());
+        let place = div()
             .flex()
-            .flex_none()
             .items_center()
             .gap(tokens::SPACE_8)
-            .h(px(52.))
-            .pl(px(20.))
-            .pr(tokens::SPACE_16)
-            .border_b_1()
-            .border_color(c.border)
-            .child(root)
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted).flex_none())
-            .child(project_mark(&progress, &c).flex_none())
-            .child(div().flex_1().min_w_0().truncate().child(name.to_owned()))
-            .children(build);
+            .min_w_0()
+            .child(path)
+            .child(project_mark(&progress, &c).flex_none());
+        let head = kit::page_bar(&c).child(place).children(build);
         let tasks: Rc<Vec<Card>> = Rc::new(table_tasks(shown).cloned().collect());
         let title = self.projects.title.input.focus_handle(cx);
         let mut rows = vec![("head".to_owned(), Some(title))];
@@ -301,16 +298,16 @@ impl Board {
                 .child(plain(field))
         };
         let title = Textarea::new(&self.projects.title.input)
-            .text_size(px(24.))
-            .line_height(px(30.))
+            .text_size(tokens::TEXT_PAGE_TITLE)
+            .line_height(tokens::LINE_TITLE)
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(c.fg_strong);
         let summary = Textarea::new(&self.projects.summary.input).text_color(c.fg_muted);
         div()
             .child(
                 div()
-                    .px(px(20.))
-                    .pt(px(36.))
+                    .px(tokens::SPACE_16)
+                    .pt(tokens::SPACE_32)
                     .pb(tokens::SPACE_24)
                     .child(field("project-title", title, cx))
                     .child(field("project-summary", summary, cx).mt(tokens::SPACE_6)),
@@ -337,7 +334,7 @@ impl Board {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(10.))
+                    .gap(tokens::SPACE_8)
                     .child(status_mark(card.column, &c))
                     .children(any.then(|| percent_el(&under))),
             ))
@@ -355,7 +352,7 @@ impl Board {
             .text_color(c.fg_muted)
             .cursor_pointer()
             .hover(move |d| d.bg(hover))
-            .child(kit::icon("add", px(16.), c.fg_muted))
+            .child(kit::icon("add", tokens::ICON_ROW, c.fg_muted))
             .child("New task")
             .on_click(cx.listener(|b, _, window, cx| b.new_task(FIRST_COLUMN, window, cx)));
         div().pb(tokens::SPACE_24).child(row).into_any_element()

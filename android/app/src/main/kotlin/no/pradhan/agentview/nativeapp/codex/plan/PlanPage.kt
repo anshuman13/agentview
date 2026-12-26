@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +23,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PageTitle
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.RowTime
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SnackFloor
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -34,24 +48,9 @@ import no.pradhan.agentview.nativeapp.codex.overview.homeDayOf
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.withEstimate
 import no.pradhan.agentview.nativeapp.ui.AskCard
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PageHeading
-import no.pradhan.agentview.nativeapp.ui.QuietHeading
-import no.pradhan.agentview.nativeapp.ui.Rests
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SnackFloor
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.timeWidth
 import no.pradhan.agentview.nativeapp.codex.Row as HubRow
 
 // Plan your day, behind All of today: the tasks between the meetings, the question how long one takes, and the page of
@@ -126,9 +125,9 @@ internal fun PlanPage(
 private fun PlanList(view: PlanView, does: PlanDoes) {
     val (on, links) = view.on to does.links
     Column(Modifier.fillMaxSize()) {
-        PageHeader("", links.pop)
+        PageHeader("", onBack = links.pop)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
-            PageHeading(on.title)
+            PageTitle(on.title)
             when {
                 // The last one is done.
                 view.tasks.isEmpty() -> NoTasks(view.meetings, does.now)
@@ -149,7 +148,7 @@ private fun PlanList(view: PlanView, does: PlanDoes) {
 }
 
 @Composable
-private fun Line(text: String, color: Color = av.fg) = Text(
+private fun Line(text: String, color: Color = palette.fg) = Text(
     text,
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
     style = Type.body,
@@ -159,7 +158,7 @@ private fun Line(text: String, color: Color = av.fg) = Text(
 @Composable
 private fun ColumnScope.PlanRows(view: PlanView, does: PlanDoes) {
     val plan = view.plan
-    Line(view.on.intro, av.fgMuted)
+    Line(view.on.intro, palette.fgMuted)
     plan.asks?.let(view.tasks::get)?.let { HowLong(it, view.on, does) }
     val rows = view.around.map { it.span.first to (it as Any) } + plan.slots.map { it.at to (it as Any) }
     rows.sortedBy { it.first }.forEach { (_, it) ->
@@ -169,7 +168,7 @@ private fun ColumnScope.PlanRows(view: PlanView, does: PlanDoes) {
         }
     }
     if (plan.long.isEmpty()) return
-    QuietHeading("Too long for ${view.on.word}")
+    SectionHeader("Too long for ${view.on.word}")
     plan.long.forEach { (k, min) ->
         val r = view.tasks[k] ?: return@forEach
         val to = if (view.on == On.Today) LONG else LONG_NEXT
@@ -185,8 +184,8 @@ private fun ColumnScope.PlanRows(view: PlanView, does: PlanDoes) {
 private fun HowLong(r: HubRow, on: On, does: PlanDoes) {
     val around = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
     AskCard("How long does “${taskTitle(r)}” take?", around) {
-        Text("Then it can get a place in the day.", style = Type.body, color = av.fgMuted)
-        Rests(r.key) {
+        Text("Then it can get a place in the day.", style = Type.body, color = palette.fgMuted)
+        Rest(r.key) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 ASKED.forEach { min ->
                     Button(shortLength(min), {
@@ -207,12 +206,7 @@ private fun leaveOut(r: HubRow, on: On, does: PlanDoes) {
 }
 
 @Composable
-private fun TimeText(at: Long) = Text(
-    clock(at),
-    Modifier.padding(end = Tokens.sp6).width(timeWidth(Type.body)),
-    style = Type.body,
-    color = av.fgMuted
-)
+private fun TimeText(at: Long) = RowTime(clock(at), Modifier.padding(end = Tokens.sp6))
 
 @Composable
 private fun AroundRow(a: Around, open: (HubRow) -> Unit) = Row(
@@ -221,7 +215,7 @@ private fun AroundRow(a: Around, open: (HubRow) -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically
 ) {
     TimeText(a.span.first)
-    Text(a.title, Modifier.weight(1f), style = Type.body, color = av.fgMuted)
+    Text(a.title, Modifier.weight(1f), style = Type.body, color = palette.fgMuted)
 }
 
 @Composable
@@ -229,14 +223,14 @@ private fun SlotRow(s: Slot, r: HubRow, on: On, does: PlanDoes) {
     val shape = RoundedCornerShape(Tokens.radius)
     Row(
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2).fillMaxWidth().clip(shape)
-            .background(av.groupCard).border(BorderStroke(Tokens.hairline, av.border), shape)
+            .background(palette.groupCard).border(BorderStroke(Tokens.hairline, palette.border), shape)
             .clickable { does.links.open(r) }.padding(start = Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically
     ) {
         TimeText(s.at)
         Column(Modifier.weight(1f).padding(vertical = Tokens.sp4)) {
-            Text(taskTitle(r), style = Type.body, color = av.fg)
-            s.min?.let { Text(shortLength(it), style = Type.meta, color = av.fgMuted) }
+            Text(taskTitle(r), style = Type.body, color = palette.fg)
+            s.min?.let { Text(shortLength(it), style = Type.meta, color = palette.fgMuted) }
         }
         IconBtn("close", "Not ${on.word}", { leaveOut(r, on, does) })
     }
@@ -273,8 +267,8 @@ private fun LongPage(r: HubRow, min: Int, view: PlanView, does: PlanDoes) = Colu
     val (on, now) = view.on to does.now
     val fit = remember(view, r) { view.fit(r, min) }
     val words = fit?.let { (at, gap) -> fitWords(at, gap, now) }
-    PageHeader("", does.links.pop)
-    PageHeading(taskTitle(r))
+    PageHeader("", onBack = does.links.pop)
+    PageTitle(taskTitle(r))
     Line(on.longWords(min, view.plan.free))
     FlowRow(
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
@@ -287,7 +281,7 @@ private fun LongPage(r: HubRow, min: Int, view: PlanView, does: PlanDoes) = Colu
             Button("Do 1 hour of it ${on.word}", { takeHour(r, view, does) }, variant = ButtonVariant.Raised)
         }
     }
-    Line(words?.let { "Free ${it.first}" } ?: "No day in the next two weeks has that much free time.", av.fgMuted)
+    Line(words?.let { "Free ${it.first}" } ?: "No day in the next two weeks has that much free time.", palette.fgMuted)
 }
 
 private fun takeHour(r: HubRow, view: PlanView, does: PlanDoes) {

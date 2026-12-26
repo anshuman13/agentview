@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.anshuman13.tilework.plural
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -14,7 +15,6 @@ import no.pradhan.agentview.nativeapp.codex.same.SameDesk
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
 import no.pradhan.agentview.nativeapp.codex.thread.LastDone
 import no.pradhan.agentview.nativeapp.net.KeyValue
-import no.pradhan.agentview.nativeapp.ui.plural
 
 const val UNDO_SECONDS = 5
 private const val SECOND_MS = 1_000L

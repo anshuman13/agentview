@@ -10,15 +10,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Tokens
 import no.pradhan.agentview.nativeapp.finance.FinancePage
 import no.pradhan.agentview.nativeapp.finance.PriceRow
 import no.pradhan.agentview.nativeapp.finance.Waiting
-import no.pradhan.agentview.nativeapp.ui.FactRow
 import no.pradhan.agentview.nativeapp.ui.GROUP_ROWS
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.MoreRow
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import java.text.NumberFormat
 import java.time.Instant
@@ -87,7 +87,7 @@ internal fun MarketsTab(world: Loaded<WorldView>, market: Loaded<MarketData>, ac
 
 private fun LazyListScope.watchGroup(market: MarketData, acts: MarketActs) {
     val rows = watchRows(market, WATCH_SORTS[0])
-    item(key = "watch") { GroupHeading("Watchlist") }
+    item(key = "watch") { SectionHeader("Watchlist") }
     items(rows.take(WATCH_ROWS), key = { "watch:${it.symbol}" }) { r ->
         PriceRow(r.name.ifEmpty { r.symbol }, watchLine(r), r.dayPct) { acts.onOpen(r.symbol) }
     }
@@ -125,12 +125,18 @@ private fun LazyListScope.macroGroup(rows: List<WorldRow>, open: Boolean, onMore
         open,
         onMore,
         start = Tokens.listPad
-    ) { r -> FactRow(r.name, if (hasPrice(r)) lastPrice(r) else "No data", onClick = { acts.onOpen(r.key) }) }
+    ) { r ->
+        SettingsRow(
+            r.name,
+            value = if (hasPrice(r)) lastPrice(r) else "No data",
+            onClick = { acts.onOpen(r.key) }
+        )
+    }
 
 private fun LazyListScope.stockPages(world: WorldView, acts: MarketActs) {
     val pages = listOf(FinancePage.Companies, FinancePage.Movers, FinancePage.Sectors)
         .filter { world.section(it).rows.isNotEmpty() }
     if (pages.isEmpty()) return
-    item(key = "stocks") { GroupHeading("Stocks") }
-    items(pages, key = { it.name }) { p -> FactRow(p.title, "", leads = true, onClick = { acts.onPage(p) }) }
+    item(key = "stocks") { SectionHeader("Stocks") }
+    items(pages, key = { it.name }) { p -> SettingsRow(p.title, value = "", onClick = { acts.onPage(p) }) }
 }

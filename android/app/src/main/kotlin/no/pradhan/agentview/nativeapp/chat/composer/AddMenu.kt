@@ -14,6 +14,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuLabel
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.setMode
 import no.pradhan.agentview.nativeapp.app.hub.setReview
@@ -21,12 +27,6 @@ import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.net.modeSteps
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuLabel
 
 private enum class AddPage { Add, Permission }
 
@@ -85,15 +85,15 @@ private fun ColumnScope.AddItems(
     val connectors = composerConnectors(session?.mcp.orEmpty())
     val mode = menuModes(session?.provider, session?.permissionMode ?: "default", session?.review == true).label
     val files = listOf(
-        MenuEntry("Camera", "device-camera", run = attach.takePhoto),
-        MenuEntry("Photos", "file-media", run = attach.choosePhoto),
-        MenuEntry("Files", "file", run = attach.chooseFile)
+        MenuEntry("Camera", "device-camera", onClick = attach.takePhoto),
+        MenuEntry("Photos", "file-media", onClick = attach.choosePhoto),
+        MenuEntry("Files", "file", onClick = attach.chooseFile)
     )
     val rest = listOfNotNull(
-        MenuEntry("Permission", "shield", value = mode, stays = true, run = onPermission),
-        onTalk?.let { MenuEntry("Talk", "unmute", run = it) },
-        MenuEntry("Ask on the side", "comment-discussion", run = onSide).takeIf { caps?.forkAt != false },
-        MenuEntry("Connectors", "plug", value = "${connectors.count { it.on }} on", run = onConnectors)
+        MenuEntry("Permission", "shield", value = mode, stays = true, onClick = onPermission),
+        onTalk?.let { MenuEntry("Talk", "unmute", onClick = it) },
+        MenuEntry("Ask on the side", "comment-discussion", onClick = onSide).takeIf { caps?.forkAt != false },
+        MenuEntry("Connectors", "plug", value = "${connectors.count { it.on }} on", onClick = onConnectors)
             .takeIf { connectors.isNotEmpty() && caps?.can("mcp") != false }
     )
     MenuEntries((if (caps?.attachments != false) files else emptyList()) + rest, close)

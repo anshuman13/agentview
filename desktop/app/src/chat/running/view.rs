@@ -14,7 +14,7 @@ fn mark(kind: Kind, needs: bool, c: &Colors) -> Svg {
         Kind::Build => "tasklist",
         Kind::Side => "comment-discussion",
     };
-    kit::icon(icon, px(14.), if needs { c.needs } else { c.fg_muted })
+    kit::icon(icon, tokens::ICON, if needs { c.modified } else { c.fg_muted })
 }
 
 // Whether a child's request can still be open, as the live list says. One you put off is not in it.
@@ -75,7 +75,7 @@ impl Running {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .text_color(if needs { c.needs } else { c.fg_muted })
+                    .text_color(if needs { c.modified } else { c.fg_muted })
                     .child(item.line.clone()),
             );
         let line = above::row()
@@ -120,7 +120,7 @@ impl Render for Running {
                     cx.notify();
                 }))
                 .child(rules::counts(&self.work))
-                .when(needs, |d| d.child(div().text_color(c.needs).child("Needs you")))
+                .when(needs, |d| d.child(div().text_color(c.modified).child("Needs you")))
                 .child(above::chevron(self.open, &c))
         });
         let rows: Vec<Div> = if self.listed() {

@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.ops
 
+import io.github.anshuman13.tilework.ChartPoint
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
@@ -8,7 +9,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import no.pradhan.agentview.nativeapp.ui.ChartPoint
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

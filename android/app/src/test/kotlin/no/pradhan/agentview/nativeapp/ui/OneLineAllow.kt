@@ -5,27 +5,11 @@ package no.pradhan.agentview.nativeapp.ui
 // Every place the Android app cuts text, with how its full text is read. OneLineTest fails on a cut not listed here
 // and on a listed cut that is gone. A key is the file under nativeapp/ and its trimmed line, its value the route.
 // Only the one-line kinds stay (tabs, chips, badges, buttons, chart labels, input fields) and clamps with an expand.
-private const val ONE_LINE = "OneLine: a tap opens it to wrap; in a row a long-press shows a popup"
-private const val HEAT = "heatmap tile: a long-press reads out the full title under the map"
-private const val BADGE = "badge: fixed short status words"
-private const val BUTTON = "button: fixed short labels"
 private const val FIELD = "input field: the editable text scrolls inside the field"
-private const val CLAMP = "ListRow clamp: a tap on the row shows the whole title (wiki claims, tasks, chats, meetings)"
 
 private const val SAY = "Home sentence: a tap opens the chat or meeting it came from, which shows it all"
-private const val ITEM = "ItemRow: a tap opens the item, whose page shows it all"
 
 internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
-    "ui/Components.kt: maxLines = if (open) Int.MAX_VALUE else lines," to ONE_LINE,
-    "ui/Components.kt: overflow = TextOverflow.Ellipsis," to ONE_LINE,
-    "ui/Components.kt: maxLines = clamp," to CLAMP,
-    "ui/Components.kt: overflow = TextOverflow.Ellipsis," to CLAMP,
-    "ui/Rows.kt: Text(title, style = style, color = av.fg, maxLines = TITLE_LINES, overflow = TextOverflow.Ellipsis)" to ITEM,
-    "ui/Rows.kt: maxLines = 1," to ITEM,
-    "ui/Rows.kt: overflow = TextOverflow.Ellipsis" to ITEM,
-    "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip," to "default only: Text wraps unless a caller passes maxLines",
-    "ui/Markdown.kt: overflow: TextOverflow = TextOverflow.Clip," to "default only: FoundText wraps unless a caller passes maxLines",
-    "ui/Markdown.kt: maxLines = maxLines," to "the caller's own cut, which has its own entry",
     "chat/composer/Composer.kt: maxLines = 1," to "inline completion in the input: accepting it puts the full text in the field",
     "chat/composer/Composer.kt: overflow = TextOverflow.Ellipsis" to "inline completion in the input: accepting it puts the full text in the field",
     "chat/composer/Composer.kt: maxLines = if (typing) TYPING_LINES else DRAFT_LINES," to FIELD,
@@ -45,27 +29,6 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "codex/wiki/WikiSections.kt: maxLines = if (summaryOpen) Int.MAX_VALUE else SUMMARY_LINES," to "a tap on the summary shows all of it",
     "codex/wiki/WikiSections.kt: overflow = TextOverflow.Ellipsis" to "a tap on the summary shows all of it",
     "ops/PullsUi.kt: maxLines = 8" to FIELD,
-    "ui/Badges.kt: maxLines = 1," to BADGE,
-    "ui/Badges.kt: maxLines = 1" to BADGE,
-    "ui/Buttons.kt: Text(text, style = style, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)" to BUTTON,
-    "ui/Buttons.kt: maxLines = 1," to "icon glyph: one codicon character, not text",
-    "ui/Buttons.kt: Text(text, style = Type.callout, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)" to "chip: fixed short labels such as a filter or status",
-    "ui/Charts.kt: Text(r.tile.symbol, style = Type.caption, color = av.heatInk, maxLines = 1)" to HEAT,
-    "ui/Charts.kt: maxLines = 1" to HEAT,
-    "ui/Charts.kt: maxLines = 1" to "legend tick: a fixed label such as -2%, never longer",
-    "ui/Components.kt: fun RowLabel(text: String, color: Color = av.fgMuted) = Text(text, style = Type.label, color = color, maxLines = 1)" to "status word: fixed short words at a row end, such as Done or Failed",
-    "ui/Data.kt: M3Text(t.label, style = style, color = if (on) c.fg else c.fgMuted, maxLines = 1)" to "tab: fixed short segment labels",
-    "ui/Data.kt: maxLines = 1" to "tab: fixed short labels",
-    "ui/Data.kt: maxLines = 1" to "timeline time: a fixed HH:MM stamp",
-    "ui/Fields.kt: maxLines = maxLines," to FIELD,
-    "ui/Fields.kt: singleLine = singleLine, minLines = minLines, maxLines = maxLines," to FIELD,
-    "ui/Fields.kt: maxLines = if (singleLine) 1 else Int.MAX_VALUE," to FIELD,
-    "ui/Fields.kt: overflow = TextOverflow.Ellipsis" to FIELD,
-    "ui/Layout.kt: text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap," to "parameter: Text wraps unless a caller passes maxLines, and each caller is listed here",
-    "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip" to "parameter: Text wraps unless a caller passes maxLines, and each caller is listed here",
-    "ui/Layout.kt: M3Text(text, modifier, color = color, fontWeight = fontWeight, maxLines = maxLines, overflow = overflow)" to "parameter: Text wraps unless a caller passes maxLines, and each caller is listed here",
-    "ui/Layout.kt: overflow: TextOverflow = TextOverflow.Clip," to "parameter: Text wraps unless a caller passes maxLines, and each caller is listed here",
-    "ui/Layout.kt: text, modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap," to "parameter: Text wraps unless a caller passes maxLines, and each caller is listed here",
     "workspace/ChangesUi.kt: maxLines = 6" to FIELD,
     "workspace/ChangesUi.kt: TextField(text, { text = it }, placeholder = \"Comment\", minLines = 2, maxLines = 6)" to FIELD,
     "workspace/PagesUi.kt: maxLines = 1" to "line number: digits only, the gutter grows to fit",

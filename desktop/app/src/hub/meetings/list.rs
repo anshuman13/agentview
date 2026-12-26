@@ -14,9 +14,9 @@ use super::rules::{display_name, fold_label, is_all_day, is_event, is_live_now, 
 use super::{ListRow, Meetings, SearchMeetings, Section, View, topics};
 use crate::hub::long::{card_row, in_column};
 use crate::hub::rows::{key, meeting_title};
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, now_ms, week_day};
 
@@ -46,11 +46,11 @@ pub fn icon_line(
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
-        .min_h(px(36.))
+        .min_h(tokens::H_HEADER)
         .px(tokens::SPACE_8)
         .py(tokens::SPACE_4)
         .rounded(tokens::R_DIALOG)
-        .children(icon.map(|i| kit::icon(i, px(14.), c.fg_muted)))
+        .children(icon.map(|i| kit::icon(i, tokens::ICON, c.fg_muted)))
         .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(label.into()))
         .children(meta.filter(|m| !m.is_empty()).map(|m| kit::meta(m, c.fg_muted)))
 }
@@ -95,17 +95,23 @@ pub fn wrapped(said: impl Into<SharedString>, under: Option<String>, c: &Colors)
 
 // A row of a group's card, with the menu of what it is when it has one.
 pub struct Part {
-    row: Stateful<Div>,
+    row: kit::Stop,
     menu: Option<(String, Rc<Vec<Entry>>)>,
 }
 
 impl Part {
-    pub fn plain(row: Stateful<Div>) -> Self {
-        Self { row, menu: None }
+    pub fn plain(row: impl Into<kit::Stop>) -> Self {
+        Self {
+            row: row.into(),
+            menu: None,
+        }
     }
 
-    pub fn with_menu(id: &str, row: Stateful<Div>, entries: Rc<Vec<Entry>>) -> Self {
-        let row = row.group(kit::ROW_GROUP).child(menu::button(id, entries.clone()));
+    pub fn with_menu(id: &str, row: impl Into<kit::Stop>, entries: Rc<Vec<Entry>>) -> Self {
+        let row = row
+            .into()
+            .group(kit::ROW_GROUP)
+            .child(menu::button(id, entries.clone()));
         Self {
             row,
             menu: Some((id.to_string(), entries)),
@@ -158,9 +164,9 @@ enum Item {
 
 impl Meetings {
     // A row the arrows reach. On the list they move its cursor instead.
-    pub(super) fn stop(&self, row: Stateful<Div>, cx: &App) -> Stateful<Div> {
+    pub(super) fn stop(&self, row: Stateful<Div>, cx: &App) -> kit::Stop {
         if self.view == View::List {
-            row
+            row.into()
         } else {
             kit::stop(row, &Theme::of(cx).c, cx)
         }
@@ -176,7 +182,7 @@ impl Meetings {
         rows
     }
 
-    pub(super) fn all_row(&self, name: &str, n: usize, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn all_row(&self, name: &str, n: usize, cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         let row = kit::show_all(SharedString::from(format!("all-{name}")), n, &c).pl(kit::ROW_PAD);
         let name = name.to_string();
@@ -242,14 +248,25 @@ impl Meetings {
         let fold_key = k.to_string();
         let cursor = format!("fold:{k}");
         // The chevron takes the place of the other rows' menu, so the times line up.
-        let chevron = kit::icon(if open { "chevron-down" } else { "chevron-right" }, px(14.), c.fg_muted);
+        let chevron = kit::icon(
+            if open { "chevron-down" } else { "chevron-right" },
+            tokens::ICON,
+            c.fg_muted,
+        );
         let row = kit::row(SharedString::from(cursor.clone()), &c)
             .when(self.cursor.as_deref() == Some(cursor.as_str()), |d| {
                 kit::at(d, Some(&self.focus), &c)
             })
             .child(div().flex_1().text_color(c.fg_muted).child(fold_label(rows.len())))
             .child(kit::end(starts(&rows[0]).map(clock).unwrap_or_default(), c.fg_muted))
-            .child(div().flex().flex_none().w(px(20.)).justify_center().child(chevron))
+            .child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .w(tokens::H_PILL)
+                    .justify_center()
+                    .child(chevron),
+            )
             .on_click(cx.listener(move |p, _, _, cx| p.toggle_fold(fold_key.clone(), cx)));
         Part::plain(row)
     }
@@ -271,12 +288,17 @@ impl Meetings {
                             .on_click(cx.listener(move |p, _, _, cx| p.toggle_topic(&off, cx))),
                     )
                     .child(
-                        kit::icon_button(SharedString::from(format!("untrack-{name}")), "close", &c)
-                            .tip("Stop tracking")
-                            .on_click(cx.listener(move |p, _, _, cx| {
-                                p.topics.remove(&gone);
-                                cx.notify();
-                            })),
+                        kit::icon_button(
+                            SharedString::from(format!("untrack-{name}")),
+                            "Stop tracking",
+                            "close",
+                            &c,
+                        )
+                        .tip("Stop tracking")
+                        .on_click(cx.listener(move |p, _, _, cx| {
+                            p.topics.remove(&gone);
+                            cx.notify();
+                        })),
                     )
             })
             .collect();
@@ -333,7 +355,7 @@ impl Meetings {
 
     fn list_head(&self, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let find = kit::icon_button("meetings-find", "search", &c)
+        let find = kit::icon_button("meetings-find", "All meetings", "search", &c)
             .debug_selector(|| "meetings-find".into())
             .tip("All meetings")
             .on_click(cx.listener(|p, _, window, cx| p.open_all(window, cx)));
@@ -388,7 +410,7 @@ impl Meetings {
         self.list.view(cx.processor(move |p: &mut Self, i: usize, _, cx| {
             let c = Theme::of(cx).c;
             // The first group stands right under the header.
-            let gap = if i == 0 { tokens::SPACE_4 } else { px(28.) };
+            let gap = if i == 0 { tokens::SPACE_4 } else { tokens::SPACE_24 };
             let el = match items[i] {
                 Item::Loading => in_column(kit::loading("meetings-loading", 5), gap),
                 Item::Topics => in_column(p.topics_el(cx), tokens::SPACE_4),
@@ -425,7 +447,8 @@ impl Meetings {
                 }
                 Item::NoMatch => in_column(kit::empty("No meetings on this topic", &c), gap),
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         }))
     }
 }

@@ -12,6 +12,7 @@ use serde_json::Value;
 use super::pins::{self, Heard, Look, Pin, Spot, Turned};
 use crate::page_picture;
 use crate::sketches::rules::sketch_doc;
+use crate::theme::tokens;
 use crate::theme::{Theme, hex};
 
 // The sizes a page is laid out at.
@@ -298,7 +299,7 @@ impl Render for Preview {
                     div()
                         .w(w)
                         .h(h)
-                        .rounded(px(6.))
+                        .rounded(tokens::R_CONTROL)
                         .border_1()
                         .border_color(c.border)
                         .overflow_hidden()

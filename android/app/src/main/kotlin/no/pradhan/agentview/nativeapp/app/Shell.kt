@@ -53,6 +53,27 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.AppScaffold
+import io.github.anshuman13.tilework.BadgedIcon
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.ContentColor
+import io.github.anshuman13.tilework.DotState
+import io.github.anshuman13.tilework.LocalMenuDot
+import io.github.anshuman13.tilework.LocalNotice
+import io.github.anshuman13.tilework.NavRail
+import io.github.anshuman13.tilework.RailItem
+import io.github.anshuman13.tilework.SNACK_MS
+import io.github.anshuman13.tilework.SnackResult
+import io.github.anshuman13.tilework.SnackState
+import io.github.anshuman13.tilework.StatusDot
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberShowSnack
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
@@ -103,28 +124,7 @@ import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.UsageScreen
 import no.pradhan.agentview.nativeapp.sessions.SessionsScreen
 import no.pradhan.agentview.nativeapp.travel.TravelScreen
-import no.pradhan.agentview.nativeapp.ui.AppScaffold
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.BadgedIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.ContentColor
-import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
-import no.pradhan.agentview.nativeapp.ui.LocalMenuDot
-import no.pradhan.agentview.nativeapp.ui.LocalNotice
-import no.pradhan.agentview.nativeapp.ui.NavRail
-import no.pradhan.agentview.nativeapp.ui.RailItem
-import no.pradhan.agentview.nativeapp.ui.SNACK_MS
-import no.pradhan.agentview.nativeapp.ui.StatusDot
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.ToastResult
-import no.pradhan.agentview.nativeapp.ui.ToastState
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.ChangesScreen
 import no.pradhan.agentview.nativeapp.workspace.FilesScreen
@@ -165,7 +165,7 @@ private fun DestIcon(d: Dest) = BadgedIcon(
     badge = {
         d.dot?.let { (state, says) -> StatusDot(state, Modifier.offset(Tokens.sp4, -Tokens.sp4), says) }
     }
-) { AvIcon(d.icon, null, Tokens.iconLg) }
+) { TileworkIcon(d.icon, null, Tokens.iconLg) }
 
 @Composable
 private fun DestLabel(d: Dest) = Text(
@@ -175,7 +175,7 @@ private fun DestLabel(d: Dest) = Text(
 )
 
 @Composable
-private fun AppEffects(hub: Hub, snack: ToastState) {
+private fun AppEffects(hub: Hub, snack: SnackState) {
     val notice by hub.notice.collectAsStateWithLifecycle()
     val show = rememberShowSnack(snack)
     LaunchedEffect(notice) {
@@ -187,7 +187,7 @@ private fun AppEffects(hub: Hub, snack: ToastState) {
     LaunchedEffect(Unit) {
         hub.undoable.collectLatest { u ->
             val action = if (u.undo != null) u.action else null
-            if (show(u.text, action, u.ms) == ToastResult.ActionPerformed) u.undo?.invoke()
+            if (show(u.text, action, u.ms) == SnackResult.ActionPerformed) u.undo?.invoke()
         }
     }
     LaunchedEffect(Unit) {
@@ -260,10 +260,10 @@ private fun rememberOfflineBanner(connected: Boolean): OfflineState {
 private fun rememberDests(hub: Hub, shown: Tab?, onMacs: () -> Unit): List<Dest> {
     val counts by hub.counts.collectAsStateWithLifecycle()
     return Tab.entries.map { t ->
-        val waits = (DotState.Needs to "Needs you").takeIf { t == Tab.Sessions && counts.waiting > 0 }
+        val waits = (DotState.Warn to "Needs you").takeIf { t == Tab.Sessions && counts.waiting > 0 }
         val sessions = t == Tab.Sessions
         val hold = ("Switch Mac" to onMacs).takeIf { sessions }
-        Dest(t.label, icon(t), t == shown, waits, Tokens.barAlone.takeIf { sessions }, hold) {
+        Dest(t.label, icon(t), t == shown, waits, Tokens.fabClear.takeIf { sessions }, hold) {
             hub.track("tab:${t.name.lowercase()}")
             hub.move { it.tap(t) }
         }
@@ -275,7 +275,7 @@ private fun rememberDests(hub: Hub, shown: Tab?, onMacs: () -> Unit): List<Dest>
 internal fun TabBar(dests: List<Dest>) {
     val (alone, tabs) = dests.partition { it.alone != null }
     Row(
-        Modifier.fillMaxWidth().background(av.bg)
+        Modifier.fillMaxWidth().background(palette.bg)
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets(bottom = Tokens.sp8)))
             .padding(start = Tokens.listPad, top = Tokens.sp2, end = Tokens.listPad),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
@@ -289,8 +289,8 @@ internal fun TabBar(dests: List<Dest>) {
 private fun BarPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusPill)
     Row(
-        modifier.height(Tokens.tabbarH).clip(shape).background(av.groupCard)
-            .border(Tokens.hairline, av.borderCard, shape).padding(Tokens.sp2),
+        modifier.height(Tokens.tabbarH).clip(shape).background(palette.groupCard)
+            .border(Tokens.hairline, palette.borderCard, shape).padding(Tokens.sp2),
         content = content
     )
 }
@@ -298,7 +298,7 @@ private fun BarPill(modifier: Modifier, content: @Composable RowScope.() -> Unit
 @Composable
 private fun TabItem(d: Dest, modifier: Modifier) = Column(
     modifier.fillMaxHeight().clip(RoundedCornerShape(Tokens.radiusPill))
-        .background(if (d.selected) av.selected else Color.Transparent)
+        .background(if (d.selected) palette.selected else Color.Transparent)
         .semantics(mergeDescendants = true) {
             role = Role.Tab
             selected = d.selected
@@ -307,7 +307,7 @@ private fun TabItem(d: Dest, modifier: Modifier) = Column(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.Center,
 ) {
-    ContentColor(if (d.selected) av.fg else av.fgMuted) {
+    ContentColor(if (d.selected) palette.fg else palette.fgMuted) {
         DestIcon(d)
         DestLabel(d)
     }
@@ -488,7 +488,7 @@ private fun ChatPanes(hub: Hub, history: History, twoPane: Boolean, states: Save
             Box(Modifier.weight(2f).fillMaxHeight()) {
                 states.SaveableStateProvider(sessions.key) { Sessions(hub) }
             }
-            Box(Modifier.width(Tokens.hairline).fillMaxHeight().background(av.border))
+            Box(Modifier.width(Tokens.hairline).fillMaxHeight().background(palette.border))
         }
         Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) {
             states.SaveableStateProvider(chat.key) { ChatScreen(hub, back.takeIf { !twoPane }) }
@@ -517,11 +517,11 @@ private fun OfflineBanner(hub: Hub) {
     Row(
         Modifier.fillMaxWidth().heightIn(
             min = Tokens.touch
-        ).background(av.warnContainer).padding(start = Tokens.listPad, end = Tokens.sp4),
+        ).background(palette.warnContainer).padding(start = Tokens.listPad, end = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text("Offline. Trying to reconnect…", color = av.onWarnContainer, style = Type.subheadline)
+        Text("Offline. Trying to reconnect…", color = palette.onWarnContainer, style = Type.subheadline)
         if (!cardRetries) Button("Retry", hub::retry, size = ButtonSize.Sm)
     }
 }

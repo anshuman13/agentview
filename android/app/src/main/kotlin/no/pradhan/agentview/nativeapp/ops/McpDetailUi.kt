@@ -22,6 +22,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -40,30 +60,10 @@ import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.McpTool
 import no.pradhan.agentview.nativeapp.sessions.metaLine
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.openLink
 
@@ -91,7 +91,7 @@ internal fun McpDetail(
     val all = r.server.tools.orEmpty()
     val tools = all.filter { toolMatches(it, q) }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(mcpShortName(r.name), onBack) {
+        PageHeader(mcpShortName(r.name), onBack = onBack) {
             MoreButton { close -> McpDetailMenu(hub, r, st, recheck, close) }
         }
         PageBody {
@@ -114,12 +114,12 @@ private fun toolMatches(t: McpTool, q: String) =
 
 @Composable
 private fun McpStatus(hub: Hub, r: McpRow, st: McpDetailState, onCheck: () -> Unit) {
-    if (!st.showError) return FactRow("Status", mcpState(r).first)
-    FailedState(
+    if (!st.showError) return SettingsRow("Status", value = mcpState(r).first)
+    ErrorState(
         "Could not connect to ${mcpShortName(r.name)}",
-        { if (st.reconnect) hub.command(mcpReconnectCmd(r.name)) else onCheck() },
         small = true,
-        action = if (st.reconnect) "Reconnect" else "Check again"
+        action = if (st.reconnect) "Reconnect" else "Check again",
+        onRetry = { if (st.reconnect) hub.command(mcpReconnectCmd(r.name)) else onCheck() }
     )
 }
 
@@ -127,10 +127,10 @@ private fun McpStatus(hub: Hub, r: McpRow, st: McpDetailState, onCheck: () -> Un
 private fun NoTools(r: McpRow, st: McpDetailState) = Column {
     val (none, hint) = st.noTools
     if (r.server.tools.isNullOrEmpty()) {
-        Hint(none)
-        if (hint != null) Hint(hint)
+        HintLine(none)
+        if (hint != null) HintLine(hint)
     } else {
-        Hint("No results")
+        HintLine("No results")
     }
 }
 
@@ -153,11 +153,11 @@ private fun LazyListScope.mcpTools(
 
 @Composable
 private fun ToolRow(t: McpTool, use: ((String) -> Unit)?, onOpen: () -> Unit) {
-    val add = use?.let { RowSwipe("Add to chat", "comment") { it(t.name) } }
+    val add = use?.let { SwipeAction("Add to chat", "comment") { it(t.name) } }
     val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { close ->
         MenuItem("Add to chat", "comment", {
             close()
-            add?.run?.invoke()
+            add?.onSwipe?.invoke()
         })
     }
     ItemRow(
@@ -285,7 +285,7 @@ private fun McpLoginButtons(hub: Hub, r: McpRow, st: McpDetailState, login: McpL
         busy = true
         if (login == McpLogin.ClaudeAi) hub.openConnectors(r.account, done) else hub.loginMcp(r.name, r.live, done)
     }
-    Hint(loginHint(login, opened, connectorsBrowser(r.account)))
+    HintLine(loginHint(login, opened, connectorsBrowser(r.account)))
 }
 
 private fun loginHint(kind: McpLogin, opened: Boolean, browser: String) = when {
@@ -332,10 +332,10 @@ private fun McpToolSheet(t: McpTool, onUse: (() -> Unit)?, onDismiss: () -> Unit
                 t.description,
                 Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4),
                 style = Type.body,
-                color = av.fgMuted
+                color = palette.fgMuted
             )
         }
-        if (props.isNotEmpty()) GroupHeading("Inputs")
+        if (props.isNotEmpty()) SectionHeader("Inputs")
         props.forEach { (name, p) -> ToolInput(name, p as? JsonObject, name in required) }
         if (onUse != null) {
             ButtonRow(Modifier.padding(top = Tokens.sp8)) {
@@ -356,10 +356,10 @@ private fun ToolInput(name: String, input: JsonObject?, required: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
-            Text(name, style = Mono, color = av.fg)
+            Text(name, style = Mono, color = palette.fg)
             val type = metaLine(words("type"), if (required) "required" else null)
-            if (type.isNotEmpty()) Text(type, style = Type.caption, color = av.fgMuted)
+            if (type.isNotEmpty()) Text(type, style = Type.caption, color = palette.fgMuted)
         }
-        words("description")?.let { Text(it, style = Type.footnote, color = av.fgMuted) }
+        words("description")?.let { Text(it, style = Type.footnote, color = palette.fgMuted) }
     }
 }

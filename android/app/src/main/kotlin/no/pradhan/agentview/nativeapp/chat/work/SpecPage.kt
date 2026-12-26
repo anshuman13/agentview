@@ -19,6 +19,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.designAct
 import no.pradhan.agentview.nativeapp.app.hub.post
@@ -37,21 +50,8 @@ import no.pradhan.agentview.nativeapp.net.commentsCmd
 import no.pradhan.agentview.nativeapp.net.pathAct
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.runCmd
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.CommentSheet
@@ -84,7 +84,7 @@ internal fun SpecPage(hub: Hub, path: String, chat: String, onBack: () -> Unit) 
         onBack()
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(path.substringAfterLast('/').removeSuffix(".md"), back)
+        PageHeader(path.substringAfterLast('/').removeSuffix(".md"), onBack = back)
         Hairline()
         SpecText(shown, load, notes, { editing = it }, Modifier.weight(1f))
         SpecFoot(hub, live?.id, run, notes.size, onBack) {
@@ -137,7 +137,12 @@ private fun rememberGuardedBack(notes: Int, onBack: () -> Unit, onDiscard: () ->
     val back = { if (notes == 0) onBack() else leaving = true }
     BackHandler(onBack = back)
     if (leaving) {
-        ConfirmDialog("Discard comments?", "${plural(notes, "comment")} not sent.", "Discard", onDiscard) {
+        ConfirmDialog(
+            "Discard comments?",
+            "${plural(notes, "comment")} not sent.",
+            "Discard",
+            onDiscard
+        ) {
             leaving = false
         }
     }
@@ -184,7 +189,7 @@ private fun Paragraphs(
                         it,
                         Modifier.padding(start = Tokens.sp4, top = Tokens.sp2),
                         style = Type.subheadline,
-                        color = av.fgMuted
+                        color = palette.fgMuted
                     )
                 }
             }
@@ -218,7 +223,7 @@ private fun WhyOff(why: String) = Text(
     why,
     Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp4),
     style = Type.footnote,
-    color = av.fgMuted
+    color = palette.fgMuted
 )
 
 @Composable

@@ -20,27 +20,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PageTitle
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.sessions.folderName
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PageHeading
-import no.pradhan.agentview.nativeapp.ui.RaisedSearch
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as Fact
 
 // What the filter leaves of the groups, cut at `rows`. A search under All looks through everything, and then names what
@@ -96,10 +96,10 @@ internal fun ColumnScope.AllMemories(
 @Composable
 private fun ListHead(v: MemoryView) {
     val page = v.page
-    PageHeader("", page::leave) {
+    PageHeader("", onBack = page::leave) {
         if (v.answers && page.show.told) IconBtn("add", "New memory", { page.open(MemoryPlace.New) })
     }
-    PageHeading("All memories")
+    PageTitle("All memories")
     if (!v.st.reached) Column(Modifier.padding(horizontal = Tokens.listPad)) { AwayBox(v) }
     MemorySearch(page)
 }
@@ -138,7 +138,7 @@ private fun FoundList(
 }
 
 private fun LazyListScope.part(p: Found.Part, twins: Set<String>, page: MemoryPageState) {
-    if (p.heading != null) item(key = "group-${p.heading}") { GroupHeading(p.heading) }
+    if (p.heading != null) item(key = "group-${p.heading}") { SectionHeader(p.heading) }
     items(p.memories, key = { it.key }) { f ->
         // Work and personal ones with the same words look alike without it.
         val side = profileLabel(f.profile).takeIf { f.key in twins }
@@ -177,7 +177,14 @@ private fun MemorySearch(page: MemoryPageState) {
         Arrangement.spacedBy(Tokens.gapXs),
         Alignment.CenterVertically
     ) {
-        RaisedSearch(page.query, page::search, "Search", Modifier.weight(1f), focus = page.searches)
+        SearchField(
+            page.query,
+            page::search,
+            "Search",
+            Modifier.weight(1f),
+            focus = page.searches,
+            raised = true
+        )
         Button(
             page.show.label,
             { filtering = true },
@@ -200,13 +207,13 @@ private fun MemorySearch(page: MemoryPageState) {
 @Composable
 private fun NoFolders(folders: Loaded<List<MemoryFolder>>, offline: Boolean, load: () -> Unit) = Column {
     if (!offline && folders.error.isNotEmpty()) {
-        FailedState("Could not load the folders", load, details = folders.error, small = true)
+        ErrorState("Could not load the folders", small = true, raw = folders.error, onRetry = load)
     } else {
         Text(
             if (offline) "The folders need the Mac" else "Loading the folders…",
             Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
             style = Type.subheadline,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
     }
 }

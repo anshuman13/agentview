@@ -3,12 +3,12 @@
 use std::rc::Rc;
 use std::sync::LazyLock;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::ElementExt;
 use gpui_kit::component::text::{TextView, TextViewState, TextViewStyle};
-use gpui_kit::component::{ElementExt, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use regex::Regex;
+use tilework_gpui::Button;
 
 use super::fold::{Fold, denied, duration};
 use super::found::Reveal;
@@ -23,15 +23,15 @@ use crate::shell::RunInTerminal;
 use crate::store::{ShowFile, Store};
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
-use crate::theme::{Colors, file_icon, icons, keys, kit, tokens};
+use crate::theme::{Colors, file_icon, keys, kit, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
 
 // A timeline line's height (--h-tree + --space-8) and the dot's size.
-pub(super) const LINE_H: Pixels = px(30.);
+pub(super) const LINE_H: Pixels = tokens::H_CONTROL;
 const DOT: f32 = 7.;
 
 pub fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
-    svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+    kit::icon(name, size, color)
 }
 
 // A 20px icon button as web's `.ib`.
@@ -42,11 +42,11 @@ pub fn icon_button(id: impl Into<ElementId>, name: &str, color: Hsla, c: &Colors
         .flex_none()
         .items_center()
         .justify_center()
-        .size(px(20.))
+        .size(tokens::H_PILL)
         .rounded(tokens::R_CONTROL)
         .cursor_pointer()
         .hover(|d| d.bg(c.list_hover))
-        .child(icon(name, px(16.), color))
+        .child(icon(name, tokens::ICON_ROW, color))
 }
 
 pub fn markdown(id: &str, text: &str) -> TextView {
@@ -65,15 +65,9 @@ fn dressed(text: TextView) -> TextView {
         let run = block.lang().is_some_and(|l| runs_in_terminal(&l));
         let cmd = block.code().trim().to_owned();
         div().when(run, |d| {
-            d.child(
-                Button::new("run")
-                    .label("Run")
-                    .ghost()
-                    .xsmall()
-                    .on_click(move |_, window, cx| {
-                        window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.clone() }), cx);
-                    }),
-            )
+            d.child(Button::new("run", "Run").quiet().on_click(move |_, window, cx| {
+                window.dispatch_action(Box::new(RunInTerminal { cmd: cmd.clone() }), cx);
+            }))
         })
     })
 }
@@ -81,7 +75,7 @@ fn dressed(text: TextView) -> TextView {
 // The rail and dot every step draws in its 19px gutter.
 fn gutter(row: &Row, dot: Hsla, c: &Colors) -> impl Iterator<Item = AnyElement> {
     let center = f32::from(LINE_H) / 2.;
-    let rail = div().absolute().left(px((DOT - 1.) / 2.)).w(px(1.)).bg(c.border);
+    let rail = div().absolute().left(px((DOT - 1.) / 2.)).w(tokens::LINE).bg(c.border);
     let rail = match (row.first, row.last) {
         (true, true) => None,
         (true, false) => Some(rail.top(px(center)).bottom_0()),
@@ -122,10 +116,8 @@ pub fn step(
     let error = error && !refused;
     let dot = if error {
         c.err
-    } else if refused {
+    } else if refused || result.is_none() {
         c.fg_muted
-    } else if result.is_none() {
-        c.agent
     } else {
         c.ok
     };
@@ -177,7 +169,7 @@ pub fn step(
                 .ml(-tokens::SPACE_4)
                 .child(icon(
                     if open { "chevron-down" } else { "chevron-right" },
-                    px(14.),
+                    tokens::ICON,
                     c.fg_muted,
                 )),
         )
@@ -219,7 +211,7 @@ pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, mark: Option<&Foc
                 .when(!time.is_empty(), |d| d.child(part(time, c.fg_muted)))
                 .child(icon(
                     if fold.open { "chevron-down" } else { "chevron-right" },
-                    px(14.),
+                    tokens::ICON,
                     c.fg_muted,
                 ))
                 .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.toggle_fold(&id, cx))),
@@ -231,9 +223,9 @@ pub fn fold(this: &Entity<Transcript>, key: &str, fold: &Fold, mark: Option<&Foc
                     .items_start()
                     .gap(tokens::SPACE_6)
                     .pb(tokens::SPACE_4)
-                    .line_height(px(18.))
+                    .line_height(tokens::LINE_SMALL)
                     .text_color(c.fg_muted)
-                    .child(div().pt(px(2.)).child(icon("check", px(14.), c.ok)))
+                    .child(div().pt(tokens::SPACE_2).child(icon("check", tokens::ICON, c.ok)))
                     .child(div().flex_1().min_w_0().child(title.clone()))
             }))
         })
@@ -255,10 +247,15 @@ pub fn finished(titles: &[String], work: &Entity<AllWork>, c: &Colors) -> Div {
                 .flex()
                 .items_start()
                 .gap(tokens::SPACE_8)
-                .py(px(5.))
-                .line_height(px(18.))
+                .py(tokens::SPACE_6)
+                .line_height(tokens::LINE_SMALL)
                 .text_color(c.fg)
-                .child(div().flex_none().pt(px(1.)).child(icon("sign-ready", px(16.), c.ok)))
+                .child(
+                    div()
+                        .flex_none()
+                        .pt(tokens::LINE)
+                        .child(icon("mark-done", tokens::ICON_ROW, c.ok)),
+                )
                 .child(div().flex_1().min_w_0().child(title.clone()))
         }))
         .child(
@@ -315,7 +312,7 @@ pub fn plan(
             } else {
                 "chevron-right"
             },
-            px(14.),
+            tokens::ICON,
             c.fg_muted,
         ))
         .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.toggle(&id, cx)));
@@ -357,7 +354,7 @@ pub fn file(
     let (folder, name) = shown.rsplit_once('/').unwrap_or(("", shown));
     let (store, path) = (store.clone(), path.to_owned());
     let row = kit::row(ElementId::Name(format!("file-{key}").into()), c)
-        .child(icon("file", px(16.), c.fg_muted))
+        .child(icon("file", tokens::ICON_ROW, c.fg_muted))
         .child(kit::lines(name.to_owned(), Some(folder.to_owned()), c))
         .child(kit::meta("Open", c.accent))
         .on_click(move |_, _, cx| {
@@ -376,7 +373,7 @@ pub fn note(state: &Entity<TextViewState>, c: &Colors) -> Div {
     div().py(tokens::SPACE_8).child(
         div()
             .text_size(tokens::TEXT_READING)
-            .line_height(px(22.))
+            .line_height(tokens::LINE_READING)
             .text_color(c.fg)
             .child(dressed(TextView::new(state))),
     )
@@ -573,11 +570,11 @@ pub fn user(text: &str, already_read: bool, sending: Sending, line: Option<(&str
         .flex_col()
         .max_w(relative(0.8))
         .px(tokens::SPACE_16)
-        .py(px(10.))
-        .rounded(px(12.))
-        .bg(c.field)
+        .py(tokens::SPACE_8)
+        .rounded(tokens::R_CARD)
+        .bg(c.background_quiet)
         .text_size(tokens::TEXT_READING)
-        .line_height(px(22.))
+        .line_height(tokens::LINE_READING)
         .when(sending != Sending::Taken, |d| d.text_color(c.fg_muted))
         .children(words.iter().enumerate().map(|(i, b)| block(i, b, line, c)))
         .children(files)
@@ -609,7 +606,7 @@ pub fn working(line: Now, c: &Colors) -> AnyElement {
         .gap(tokens::SPACE_8)
         .min_h(LINE_H)
         .text_color(c.fg_muted)
-        .child(icon("sign-work", px(16.), c.needs))
+        .child(icon("mark-working", tokens::ICON_ROW, c.modified))
         .child(div().flex_1().min_w_0().child(line.text))
         .child(div().flex_none().child(line.time))
         .into_any_element()
@@ -623,7 +620,7 @@ pub fn stopped(c: &Colors) -> AnyElement {
         .gap(tokens::SPACE_8)
         .min_h(LINE_H)
         .text_color(c.fg_muted)
-        .child(icon("sign-ended", px(16.), c.fg_muted))
+        .child(icon("mark-empty", tokens::ICON_ROW, c.fg_muted))
         .child("You stopped it here")
         .into_any_element()
 }
@@ -658,6 +655,6 @@ pub(in crate::chat) fn code_box(color: Hsla, c: &Colors) -> Div {
         .bg(c.surf_bg)
         .font_family(tokens::FONT_CODE)
         .text_size(tokens::TEXT_SMALL)
-        .line_height(px(18.))
+        .line_height(tokens::LINE_SMALL)
         .text_color(color)
 }

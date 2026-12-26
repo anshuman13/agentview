@@ -11,7 +11,7 @@ use crate::protocol::{BuildAct, BuildPlan, BuildState, BuildView, PlanAct};
 use crate::shell::frames;
 use crate::theme::kit::Tip;
 use crate::theme::menu::{self, Entry};
-use crate::theme::{Colors, Theme, kit, tokens};
+use crate::theme::{Colors, Theme, dialog, kit, tokens};
 use crate::time::now_ms;
 
 impl Render for BuildPage {
@@ -38,7 +38,7 @@ impl Render for BuildPage {
         // A drawing shows it under itself.
         let refused = self.refused.clone().filter(|_| !self.is_live(cx));
         let refused = refused.map(|why| {
-            let close = kit::icon_button("build-page-refused-close", "close", &c)
+            let close = kit::icon_button("build-page-refused-close", "Close", "close", &c)
                 .tip("Close")
                 .on_click(cx.listener(|p, _, _, cx| {
                     p.refused = None;
@@ -53,7 +53,7 @@ impl Render for BuildPage {
             .bg(c.surf_bg)
             .text_color(c.fg)
             .text_size(tokens::TEXT_BODY)
-            .line_height(px(20.))
+            .line_height(tokens::LINE_BODY)
             .children(middle)
             .children(side)
             .children(refused)
@@ -110,9 +110,9 @@ impl BuildPage {
             .max_w(self.column())
             .mx_auto()
             .px(tokens::SPACE_24)
-            .pt(if titled { px(40.) } else { tokens::SPACE_16 })
+            .pt(if titled { tokens::SPACE_40 } else { tokens::SPACE_16 })
             // Room for the note at the foot.
-            .pb(px(72.))
+            .pb(tokens::SPACE_48)
             .children(failed)
             .children(asks)
             .children(self.switch(c, cx))
@@ -171,10 +171,10 @@ impl BuildPage {
                 .debug_selector(move || name.into())
                 .on_click(cx.listener(|p, _, _, cx| p.close_side(cx)))
         };
-        let bar = kit::bar(c).gap(tokens::SPACE_8);
+        let bar = kit::page_bar(c).gap(tokens::SPACE_8);
         let bar = match side {
             _ if wide.is_none() => bar
-                .child(close(kit::icon_button(name, "arrow-left", c).tip("Back")))
+                .child(close(kit::icon_button(name, "Back", "arrow-left", c).tip("Back")))
                 .child(title),
             // The page beside it has the name of the task.
             Side::Task(_) => {
@@ -183,7 +183,7 @@ impl BuildPage {
             }
             Side::History | Side::Tried => bar
                 .child(title)
-                .child(close(kit::icon_button(name, "close", c).tip("Close"))),
+                .child(close(kit::icon_button(name, "Close", "close", c).tip("Close"))),
         };
         // The body scrolls and may keep a foot, such as the field of a message, so it gets the height as it is.
         // What the conversation it covers asks stands over it.
@@ -236,7 +236,7 @@ impl BuildPage {
             None => Vec::new(),
         };
         let menu = shown.map(|s| menu::more("build-page-more", self.entries_of(s, cx)));
-        kit::bar(c)
+        kit::page_bar(c)
             .px(tokens::SPACE_24)
             .gap(tokens::SPACE_8)
             .child(head)
@@ -424,7 +424,7 @@ impl BuildPage {
     }
 
     fn stop_dialog(cx: &Context<Self>) -> impl IntoElement + use<> {
-        kit::dialog(
+        dialog::dialog(
             "build-page-stop",
             "Stop this build?",
             "Its agents stop now, and the tasks that are not done stay open. What is merged stays.",

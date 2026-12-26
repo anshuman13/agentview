@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.jobs
 
+import io.github.anshuman13.tilework.BadgeTone
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -14,7 +15,6 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test

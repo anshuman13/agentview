@@ -16,31 +16,31 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.SwipeLabel
+import io.github.anshuman13.tilework.SwipeRow
+import io.github.anshuman13.tilework.SwipeSide
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
+import io.github.anshuman13.tilework.rememberCopyText
+import io.github.anshuman13.tilework.rowFill
+import io.github.anshuman13.tilework.stateLine
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.SwipeLabel
-import no.pradhan.agentview.nativeapp.ui.SwipeRow
-import no.pradhan.agentview.nativeapp.ui.SwipeSide
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-import no.pradhan.agentview.nativeapp.ui.rowFill
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 // Where a claim's links lead.
 internal class ClaimLinks(
@@ -58,9 +58,9 @@ private fun claimMeta(f: Row, stale: Boolean): AnnotatedString {
     val contest = contestOf(f)
     val source = sourcesOf(f).firstOrNull()?.label
     return when {
-        contest != null -> stateLine("Contested by ${contest.by}", av.needsYou, source)
-        f.str("state") == "proposed" -> stateLine("Proposed", av.needsYou, source)
-        stale -> stateLine("Still true?", av.needsYou, source)
+        contest != null -> stateLine("Contested by ${contest.by}", palette.warn, source.orEmpty())
+        f.str("state") == "proposed" -> stateLine("Proposed", palette.warn, source.orEmpty())
+        stale -> stateLine("Still true?", palette.warn, source.orEmpty())
         else -> AnnotatedString(source.orEmpty())
     }
 }
@@ -117,7 +117,7 @@ private fun ClaimNote(text: String) = Text(
     text,
     Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp4),
     style = Type.footnote,
-    color = av.fgMuted
+    color = palette.fgMuted
 )
 
 // "Updated 3 Jan, replaced 2 Dec"; null without a date.
@@ -133,11 +133,11 @@ private fun claimSwipes(
     acts: ClaimActions,
     actions: TaskActions,
     review: ReviewOps
-): Pair<RowSwipe?, RowSwipe?> = when {
+): Pair<SwipeAction?, SwipeAction?> = when {
     "approve" in acts.buttons -> approveSwipe(f, review) to rejectSwipe(f, review)
     "confirm" in acts.buttons ->
-        RowSwipe("Confirm", "check") { actions.confirmClaim(f) } to
-            RowSwipe("Retire", "archive") { actions.retireClaim(f) }
+        SwipeAction("Confirm", "check") { actions.confirmClaim(f) } to
+            SwipeAction("Retire", "archive") { actions.retireClaim(f) }
     else -> null to null
 }
 
@@ -167,22 +167,22 @@ private fun mention(r: Row, links: ClaimLinks) = if (r.table == "meetings") {
     MenuEntry(shownTitle(r), "checklist") { links.task(r) }
 }
 
-internal fun approveSwipe(f: Row, review: ReviewOps) = RowSwipe("Approve", "check") { review.approve(listOf(f)) }
+internal fun approveSwipe(f: Row, review: ReviewOps) = SwipeAction("Approve", "check") { review.approve(listOf(f)) }
 
-internal fun rejectSwipe(f: Row, review: ReviewOps) = RowSwipe("Reject", "close") { review.reject(listOf(f)) }
+internal fun rejectSwipe(f: Row, review: ReviewOps) = SwipeAction("Reject", "close") { review.reject(listOf(f)) }
 
 // A row of more than one line with its swipes and the menu of its long press; TalkBack has the swipes as actions.
 @Composable
 internal fun ClaimSwipe(
-    start: RowSwipe?,
-    end: RowSwipe?,
+    start: SwipeAction?,
+    end: SwipeAction?,
     entries: List<MenuEntry>,
     row: @Composable (hold: (() -> Unit)?) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
     val spoken = listOfNotNull(start, end).map { s ->
         CustomAccessibilityAction(s.label) {
-            s.run()
+            s.onSwipe()
             true
         }
     }
@@ -190,17 +190,23 @@ internal fun ClaimSwipe(
         Box(Modifier.background(rowFill()).semantics { customActions = spoken }) {
             row(if (entries.isEmpty()) null else ({ open = true }))
             Box(Modifier.align(Alignment.BottomEnd).padding(end = Tokens.listPad)) {
-                Menu(open, { open = false }) { MenuEntries(entries) { open = false } }
+                Menu(open, { open = false }) { MenuEntries(entries, { open = false }) }
             }
         }
     }
     if (start == null && end == null) return body()
-    SwipeRow(start?.run, end?.run, { side ->
+    SwipeRow(start, end, background = { side ->
         when (side) {
             SwipeSide.Start -> start?.let {
-                SwipeLabel(av.okContainer, it.icon, it.label, av.onOkContainer, start = true)
+                SwipeLabel(
+                    palette.okContainer,
+                    icon = it.icon,
+                    text = it.label,
+                    tint = palette.onOkContainer,
+                    start = true
+                )
             }
-            SwipeSide.End -> end?.let { SwipeLabel(av.sunken, it.icon, it.label, av.fg) }
+            SwipeSide.End -> end?.let { SwipeLabel(palette.sunken, icon = it.icon, text = it.label, tint = palette.fg) }
         }
     }) { body() }
 }
@@ -217,7 +223,7 @@ internal fun PendingBanner(
 ) {
     if (proposed.isEmpty()) {
         if (decided != null) {
-            Text(decided, Modifier.padding(Tokens.listPad), style = Type.subheadline, color = av.fgMuted)
+            Text(decided, Modifier.padding(Tokens.listPad), style = Type.subheadline, color = palette.fgMuted)
         }
         return
     }
@@ -225,7 +231,7 @@ internal fun PendingBanner(
         (if (page.str("state") == "proposed") "New page with " else "") + plural(proposed.size, "proposed claim"),
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         style = Type.subheadline,
-        color = av.fg
+        color = palette.fg
     )
     if (readOnly) return
     ButtonRow {

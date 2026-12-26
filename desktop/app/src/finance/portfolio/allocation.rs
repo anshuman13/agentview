@@ -9,6 +9,7 @@ use crate::finance::data::FinanceData;
 use crate::finance::market::sector_shares;
 use crate::finance::rules::{Share, holding_rows, summary};
 use crate::finance::view::{section, share};
+use crate::theme::chart::{self, Part};
 use crate::theme::{Theme, kit, tokens};
 
 // As many parts as there are chart colours; the rest is one more, Other.
@@ -76,7 +77,7 @@ impl Finance {
             let lines = [Some(line(&s.by_currency)), sectors.as_deref().map(line)];
             let text = lines.into_iter().flatten().collect::<Vec<_>>().join(" · ");
             // Close under the table it belongs to.
-            return Some(kit::note_line(text, &c).py_0().mt(px(-16.)));
+            return Some(kit::hint_line(text, &c).py_0().mt(-tokens::SPACE_16));
         }
         let mut splits = vec![("holdings", "Holdings", holdings)];
         splits.extend(sectors.map(|s| ("sectors", "Sectors", s)));
@@ -99,41 +100,15 @@ impl Finance {
         let colors = [c.chart1, c.chart2, c.chart3, c.chart4, c.chart5, c.chart6];
         let color = |i: usize| colors.get(i).copied().unwrap_or(c.fg_muted);
         let parts = parts(&splits[at].2);
-        let last = parts.len().saturating_sub(1);
-        let bar = parts.iter().enumerate().map(|(i, (_, n))| {
-            div()
-                .h_full()
-                .w(relative(*n as f32))
-                .min_w(px(2.))
-                .bg(color(i))
-                .when(i == 0, |d| d.rounded_l(px(4.)))
-                .when(i == last, |d| d.rounded_r(px(4.)))
-        });
-        let legend = parts.iter().enumerate().map(|(i, (label, n))| {
-            div()
-                .flex()
-                .items_center()
-                .gap(tokens::SPACE_6)
-                .child(div().flex_none().size(px(8.)).rounded_full().bg(color(i)))
-                .child(kit::cut(label.clone()).max_w(px(200.)))
-                .child(div().text_color(c.fg_strong).child(percent(*n)))
-        });
+        let pieces = parts.into_iter().enumerate();
+        let pieces: Vec<Part> = pieces.map(|(i, (label, n))| Part::new(label, n, color(i))).collect();
         let body = div()
             .id("fn-allocation")
             .flex()
             .flex_col()
             .gap(tokens::SPACE_12)
-            .child(div().flex().w_full().h(px(12.)).gap(px(2.)).children(bar))
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_x(tokens::SPACE_16)
-                    .gap_y(tokens::SPACE_4)
-                    .text_size(tokens::TEXT_SMALL)
-                    .text_color(c.fg_muted)
-                    .children(legend),
-            );
+            .child(chart::split_bar(&pieces))
+            .child(chart::split_legend(&pieces, percent, &c));
         Some(kit::group(
             section("Allocation", Some(picker.into_any_element()), &c),
             body,

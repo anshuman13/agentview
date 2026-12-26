@@ -8,17 +8,17 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // What came of asking for the whole output of a step.
 sealed interface Whole {
@@ -127,4 +127,4 @@ fun RestOfOutput(
 }
 
 @Composable
-private fun Line(text: String) = Text(text, style = Type.footnote, color = av.fgMuted)
+private fun Line(text: String) = Text(text, style = Type.footnote, color = palette.fgMuted)

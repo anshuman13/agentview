@@ -16,22 +16,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.forgetMac
 import no.pradhan.agentview.nativeapp.app.hub.knownMacs
 import no.pradhan.agentview.nativeapp.app.hub.macs
 import no.pradhan.agentview.nativeapp.app.hub.saveOrigin
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 // Settings, Mac: the Macs that run Mekk, and an address typed by hand behind "Other address".
@@ -43,7 +43,7 @@ fun OriginScreen(hub: Hub, onDone: () -> Unit) {
         if (url != origin) hub.saveOrigin(url)
         onDone()
     }
-    Column(Modifier.fillMaxSize().background(av.bg)) {
+    Column(Modifier.fillMaxSize().background(palette.bg)) {
         PageHeader("Mac", onBack = onDone)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             MacList(hub, go, forgets = true)
@@ -95,7 +95,7 @@ private fun MacRow(mac: MacOption, onPick: () -> Unit, onForget: (() -> Unit)?) 
         mac.running > 0 -> "${mac.running} working"
         else -> null
     }
-    val check: @Composable RowScope.() -> Unit = { AvIcon("check", "In use", Tokens.icon, tint = av.fg) }
+    val check: @Composable RowScope.() -> Unit = { TileworkIcon("check", "In use", Tokens.icon, tint = palette.fg) }
     val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { close ->
         MenuItem("Forget this Mac", "trash", {
             close()

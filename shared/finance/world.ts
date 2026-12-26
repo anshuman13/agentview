@@ -857,54 +857,6 @@ export function sectorRows(view: Pick<WorldView, 'sectors'>, range: SectorRange)
   return rows.sort((a, b) => (a.value == null ? (b.value == null ? 0 : 1) : b.value == null ? -1 : b.value - a.value));
 }
 
-export type Tile = { key: string; value: number };
-export type Rect = { key: string; x: number; y: number; w: number; h: number };
-
-function worst(row: number[], side: number): number {
-  const s = row.reduce((a, b) => a + b, 0);
-  return Math.max((side * side * Math.max(...row)) / (s * s), (s * s) / (side * side * Math.min(...row)));
-}
-
-export function treemap(tiles: Tile[], width: number, height: number): Rect[] {
-  const items = tiles.filter((t) => t.value > 0).sort((a, b) => b.value - a.value);
-  const total = items.reduce((a, t) => a + t.value, 0);
-  if (!total || width <= 0 || height <= 0) return [];
-  const areas = items.map((t) => (t.value * width * height) / total);
-  const out: Rect[] = [];
-  let x = 0,
-    y = 0,
-    w = width,
-    h = height,
-    i = 0;
-  while (i < items.length) {
-    const side = Math.min(w, h);
-    const row = [areas[i]];
-    let j = i + 1;
-    while (j < items.length && worst([...row, areas[j]], side) <= worst(row, side)) row.push(areas[j++]);
-    const thick = row.reduce((a, b) => a + b, 0) / side;
-    let at = w >= h ? y : x;
-    row.forEach((area, k) => {
-      const len = area / thick;
-      const key = items[i + k].key;
-      out.push(
-        w >= h
-          ? { key, x: round(x, 2), y: round(at, 2), w: round(thick, 2), h: round(len, 2) }
-          : { key, x: round(at, 2), y: round(y, 2), w: round(len, 2), h: round(thick, 2) },
-      );
-      at += len;
-    });
-    if (w >= h) {
-      x += thick;
-      w -= thick;
-    } else {
-      y += thick;
-      h -= thick;
-    }
-    i = j;
-  }
-  return out;
-}
-
 export const portfolioShown = (pref: string | null | undefined): boolean => pref === 'shown';
 
 const askLine = (r: WorldRow & { last: number }) =>

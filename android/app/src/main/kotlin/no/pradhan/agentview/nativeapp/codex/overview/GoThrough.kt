@@ -25,6 +25,20 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.CloseHeader
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.noTaps
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.DeepLink
@@ -43,20 +57,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.sessions.askText
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.CloseHeader
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.noTaps
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The route of Go through; any page opens it with nav.push(GO_THROUGH), and back returns to that page.
@@ -136,7 +136,7 @@ fun GoThroughPage(
     val shown = steps.need(steps.at)
     Column(modifier.fillMaxSize().noTaps(steps.sliding)) {
         CloseHeader(steps.count, onClose, action = needMenu(shown, onOpen))
-        Rests(steps.pager.settledPage) {
+        Rest(steps.pager.settledPage) {
             HorizontalPager(steps.pager, Modifier.weight(1f), key = { steps.keys.getOrElse(it) { "end" } }) { page ->
                 val n = steps.need(page)
                 when {
@@ -244,11 +244,11 @@ private fun NeedHead(n: Need, now: Long, steps: Steps) {
                 customActions = listOf(turn("Next", 1), turn("Previous", -1))
             },
             style = Type.title,
-            color = av.fg
+            color = palette.fg
         )
         // A line that does not fit breaks after a dot, not before it.
         val where = needWhere(n, now, LocalMeetingTitles.current).replace(" · ", "\u00a0· ")
-        Text(where, style = Type.meta, color = av.fgMuted)
+        Text(where, style = Type.meta, color = palette.fgMuted)
     }
 }
 
@@ -256,7 +256,7 @@ private fun NeedHead(n: Need, now: Long, steps: Steps) {
 private fun Message(r: Row) {
     val text = r.text?.trim().orEmpty()
     if (text.isEmpty() || text == r.title?.trim()) return
-    Text(text, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = av.fg)
+    Text(text, Modifier.padding(horizontal = Tokens.listPad), style = Type.body, color = palette.fg)
 }
 
 // What the chat asks, with its own answers.
@@ -271,7 +271,7 @@ private fun ChatAsks(hub: Hub, n: Need.Chat, open: Boolean) {
             c.askText().ifEmpty { "Open the chat to go on" },
             Modifier.padding(horizontal = Tokens.listPad),
             style = Type.body,
-            color = av.fg
+            color = palette.fg
         )
     }
 }

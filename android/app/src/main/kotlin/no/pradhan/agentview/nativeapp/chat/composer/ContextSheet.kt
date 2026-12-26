@@ -15,19 +15,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.loadContextUsage
 import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.net.SessionInfo
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
 internal fun ContextSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> Unit) {
@@ -54,7 +54,7 @@ internal fun ContextSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) ->
                             .background(toneOf(r), RoundedCornerShape(Tokens.gapXs))
                     )
                 }, trailing = {
-                    Text("${r.tokens}  ${r.share}", style = Type.body, color = av.fgMuted)
+                    Text("${r.tokens}  ${r.share}", style = Type.body, color = palette.fgMuted)
                 }, compact = true)
             }
         }
@@ -64,7 +64,7 @@ internal fun ContextSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) ->
 
 @Composable
 private fun toneOf(r: ContextRow): Color {
-    val c = av
+    val c = palette
     val charts = listOf(c.chart1, c.chart2, c.chart3, c.chart4, c.chart5, c.chart6)
     return r.tone?.let { charts[it % charts.size] } ?: if (r.kind == "buffer") c.fgMuted else c.border
 }
@@ -73,10 +73,10 @@ private fun toneOf(r: ContextRow): Color {
 private fun ContextBar(panel: ContextPanel) {
     Row(
         Modifier.fillMaxWidth().padding(top = Tokens.sp2).height(Tokens.sp2)
-            .clip(RoundedCornerShape(Tokens.gapXs)).background(av.border)
+            .clip(RoundedCornerShape(Tokens.gapXs)).background(palette.border)
     ) {
         if (panel.rows.isEmpty()) {
-            Box(Modifier.fillMaxWidth(panel.fill.toFloat()).fillMaxHeight().background(av.primary))
+            Box(Modifier.fillMaxWidth(panel.fill.toFloat()).fillMaxHeight().background(palette.primary))
             return@Row
         }
         val used = panel.rows.filter { it.kind == "used" }

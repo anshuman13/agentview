@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.thread
 
+import io.github.anshuman13.tilework.ButtonVariant
 import no.pradhan.agentview.nativeapp.codex.AskFirst
 import no.pradhan.agentview.nativeapp.codex.ReplyPlace
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -38,7 +39,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.oldAsk
 import no.pradhan.agentview.nativeapp.codex.tasks.waitsForAnswer
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.sessions.rowAsk
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 
 // What Mordin says first: one card at a time under the stored messages, in what order, and the buttons of each.
 //

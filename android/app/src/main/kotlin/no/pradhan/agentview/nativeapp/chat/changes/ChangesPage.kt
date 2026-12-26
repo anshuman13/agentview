@@ -23,29 +23,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.CHANGES_ROUTE
 import no.pradhan.agentview.nativeapp.app.Place
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.go
 import no.pradhan.agentview.nativeapp.app.hub.post
 import no.pradhan.agentview.nativeapp.net.reviewCmd
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChatSign
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.langOf
@@ -62,7 +62,7 @@ internal fun ChangesPage(hub: Hub, chat: String, review: String, onBack: () -> U
     val files by hub.store.state.select(review) { st -> st.events.firstOrNull { it.id == review }?.files.orEmpty() }
     val all = remember(files) { changesOf(files) }
     if (all.isEmpty()) {
-        PageHeader("Changes", onBack)
+        PageHeader("Changes", onBack = onBack)
         return EmptyState("These changes are no longer kept")
     }
     var at by rememberSaveable(review) { mutableStateOf(nextChange(all) ?: ALL) }
@@ -121,8 +121,8 @@ private fun OneChange(
     onDecide: (String) -> Unit,
     onAll: () -> Unit
 ) = Column(Modifier.fillMaxSize()) {
-    val sub = @Composable { OneLine(place, style = Type.meta, color = av.fgMuted) }
-    PageHeader(change.file.path.substringAfterLast('/'), onBack, subtitle = sub) {
+    val sub = @Composable { OneLine(place, style = Type.meta, color = palette.fgMuted) }
+    PageHeader(change.file.path.substringAfterLast('/'), onBack = onBack, subtitle = sub) {
         IconBtn("list-unordered", "All changes", onAll)
     }
     key(change.file.path, change.k) {
@@ -130,7 +130,7 @@ private fun OneChange(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Tokens.listPad),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
         ) {
-            Text(change.name, style = Type.title, color = av.fg)
+            Text(change.name, style = Type.title, color = palette.fg)
             Lines(change)
         }
     }
@@ -156,12 +156,12 @@ private fun Lines(change: Change) {
     val lines = remember(change) { change.lines }
     if (lines == null) {
         val why = if (change.file.large) "Too large to show, see Changes" else "This file has no lines to show"
-        return Text(why, style = Type.body, color = av.fgMuted)
+        return Text(why, style = Type.body, color = palette.fgMuted)
     }
     val lang = langOf(change.file.path)
     val wide = rememberScrollState()
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.sunken)
             .padding(vertical = Tokens.sp4)
     ) {
         lines.forEach { DiffCodeLine(it, lang, wrap = true, scroll = wide, gutter = Tokens.sp8) }
@@ -177,7 +177,7 @@ private fun AllChanges(
     onOpen: (Int) -> Unit
 ) = Column(Modifier.fillMaxSize()) {
     var asks by remember { mutableStateOf(false) }
-    PageHeader("All changes", onBack)
+    PageHeader("All changes", onBack = onBack)
     LazyColumn(Modifier.weight(1f)) {
         itemsIndexed(all) { i, c ->
             ItemRow(c.name, { onOpen(i) }, sign(c), line = "${c.file.path.substringAfterLast('/')} · ${word(c)}")
@@ -223,7 +223,7 @@ private fun UndoAllSheet(count: Int, onAnswer: (Boolean) -> Unit) = Sheet({ onAn
         "You can bring $them back from the chat.",
         Modifier.padding(bottom = Tokens.sp8),
         style = Type.body,
-        color = av.fgMuted
+        color = palette.fgMuted
     )
     Button("Cancel", { onAnswer(false) }, variant = ButtonVariant.Filled, fill = true)
     Button("Undo all", { onAnswer(true) }, variant = ButtonVariant.Danger, fill = true)

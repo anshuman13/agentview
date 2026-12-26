@@ -23,7 +23,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import no.pradhan.agentview.nativeapp.ui.AvIcon
+import io.github.anshuman13.tilework.TileworkIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -87,8 +87,8 @@ class ScreenTextTest {
     @Test fun readsAnIconByItsNameUnlessItIsDescribed() {
         rule.setContent {
             Column {
-                AvIcon("chevron-right")
-                AvIcon("trash", "Delete")
+                TileworkIcon("chevron-right")
+                TileworkIcon("trash", "Delete")
                 Text("\uE000")
             }
         }

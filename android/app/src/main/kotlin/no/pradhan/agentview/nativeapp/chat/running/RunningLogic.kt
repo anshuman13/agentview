@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat.running
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.app.appCounts
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.chat.agents.Agent
@@ -10,7 +11,6 @@ import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.sessions.NeedsRow
 import no.pradhan.agentview.nativeapp.sessions.needsYou
 import no.pradhan.agentview.nativeapp.sessions.waits
-import no.pradhan.agentview.nativeapp.ui.plural
 
 data class RunningAgent(val id: String, val step: String, val startedAt: Long)
 

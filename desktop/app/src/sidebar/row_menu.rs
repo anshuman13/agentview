@@ -2,16 +2,20 @@
 // which happens at once and shows Undo.
 use std::time::Duration;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use std::rc::Rc;
+
+use gpui_kit::component::input::Input;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
-use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::rules::{ChatAct, chat_menu};
 use super::{OpenSelected, SelectNext, SelectPrev, Sidebar};
-use crate::theme::{Colors, icons, kit};
+use crate::theme::menu::Entry;
+use crate::theme::press::on;
+use crate::theme::{Colors, kit};
+use tilework_gpui::Modal;
 
 // How long Undo stands. All chats still has the chat after that.
 const UNDO_FOR: Duration = Duration::from_secs(8);
@@ -29,46 +33,16 @@ pub struct Menu {
 }
 
 impl Menu {
-    pub fn build(
-        self,
-        bar: Entity<Sidebar>,
-    ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static {
-        move |m, _, _| {
-            chat_menu(self.pinned, self.muted).into_iter().fold(m, |m, act| {
-                let (bar, chat) = (bar.clone(), self.clone());
-                let item = PopupMenuItem::new(act.label())
-                    .disabled(!act.works(self.busy, self.build))
-                    .on_click(move |_, window, cx| bar.update(cx, |s, cx| s.act(act, &chat, window, cx)));
-                let m = if act == ChatAct::Archive { m.separator() } else { m };
-                m.item(item)
+    pub fn entries(&self, bar: &Entity<Sidebar>) -> Rc<Vec<Entry>> {
+        let acts = chat_menu(self.pinned, self.muted).into_iter().map(|act| {
+            let (bar, chat) = (bar.clone(), self.clone());
+            let entry = Entry::new(act.label(), "", move |window, cx| {
+                bar.update(cx, |s, cx| s.act(act, &chat, window, cx));
             })
-        }
-    }
-
-    // The button at the row's end, over its age. It shows while the row is hovered or its menu is open.
-    pub fn button(self, open: bool, bar: Entity<Sidebar>) -> impl IntoElement {
-        let (id, at) = (self.id.clone(), bar.clone());
-        div()
-            .id(SharedString::from(format!("chat-more-{id}")))
-            .absolute()
-            .right_0()
-            .when(!open, |d| d.opacity(0.).group_hover(kit::ROW_GROUP, |s| s.opacity(1.)))
-            // A click on the button does not open the chat.
-            .on_click(|_, _, cx| cx.stop_propagation())
-            .child(
-                Button::new(SharedString::from(format!("chat-menu-{id}")))
-                    .icon(Icon::empty().path(icons::path("ellipsis")))
-                    .ghost()
-                    .xsmall()
-                    .tooltip("More")
-                    .dropdown_menu_with_anchor(Anchor::TopRight, self.build(bar))
-                    .on_open_change(move |open, _, cx| {
-                        at.update(cx, |s, cx| {
-                            s.menu_of = open.then(|| id.clone());
-                            cx.notify();
-                        });
-                    }),
-            )
+            .disabled(!act.works(self.busy, self.build));
+            if act == ChatAct::Archive { entry.apart() } else { entry }
+        });
+        Rc::new(acts.collect())
     }
 }
 
@@ -162,23 +136,28 @@ impl Sidebar {
     // Asks for the new name over the window. The keys of the list do nothing meanwhile.
     pub(super) fn rename_el(&self, cx: &Context<Self>) -> Option<Div> {
         let r = self.renaming.as_ref()?;
-        let ask = kit::dialog(
-            "chat-rename",
-            "Rename the chat",
-            "",
-            "Save",
-            cx.listener(|s, _, _, cx| s.named(cx)),
-            cx.listener(|s, _, _, cx| {
-                s.renaming = None;
-                cx.notify();
-            }),
-        );
+        let close = on(cx, |s: &mut Self, _, cx| {
+            s.renaming = None;
+            cx.notify();
+        });
+        let close = Rc::new(close);
+        let cancel = close.clone();
+        let save = on(cx, |s: &mut Self, _, cx| s.named(cx));
+        let ask = Modal::new("chat-rename", "Rename the chat", move |_, window, cx| close(window, cx))
+            .focus(&r.input.focus_handle(cx))
+            .child(Input::new(&r.input))
+            .button(Button::new("chat-rename-no", "Cancel").on_click(move |_, window, cx| cancel(window, cx)))
+            .button(
+                Button::new("chat-rename-yes", "Save")
+                    .primary()
+                    .on_click(move |_, window, cx| save(window, cx)),
+            );
         Some(
             div()
                 .on_action(|_: &OpenSelected, _, _| {})
                 .on_action(|_: &SelectPrev, _, _| {})
                 .on_action(|_: &SelectNext, _, _| {})
-                .child(ask.field(r.input.clone())),
+                .child(ask),
         )
     }
 
@@ -241,17 +220,17 @@ impl Sidebar {
     }
 
     // An archived chat has a dark note with Undo. A failure stands at the foot of the list until it is closed.
-    pub(super) fn note_el(&self, window: &Window, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
+    pub(super) fn note_el(&self, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
         let note = self.note.as_ref()?;
         if let Some(id) = note.archived.clone() {
-            let undo = kit::toast_action("chat-undo", "Undo").on_click(cx.listener(move |s, _, _, cx| {
+            let undo = kit::button("chat-undo", "Undo", c).on_click(cx.listener(move |s, _, _, cx| {
                 s.note = None;
                 s.undo_archive(id.clone(), cx);
                 cx.notify();
             }));
-            return Some(kit::toast(note.text.clone(), Some(undo), window, c).into_any_element());
+            return Some(kit::note(note.text.clone(), c.fg_strong, vec![undo], c).into_any_element());
         }
-        let close = kit::icon_button("chat-note", "close", c).on_click(cx.listener(|s, _, _, cx| {
+        let close = kit::icon_button("chat-note", "Close", "close", c).on_click(cx.listener(|s, _, _, cx| {
             s.note = None;
             cx.notify();
         }));

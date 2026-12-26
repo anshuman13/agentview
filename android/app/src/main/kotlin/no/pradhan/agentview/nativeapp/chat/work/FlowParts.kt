@@ -15,12 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 
 // The lane over its next tasks, or a line about the tasks above it, in line with their titles.
 @Composable
@@ -28,7 +28,7 @@ internal fun LaneTitle(title: String) = Text(
     title,
     Modifier.fillMaxWidth().padding(start = TASK_TEXT, end = Tokens.listPad, top = Tokens.sp4),
     style = Type.footnote,
-    color = av.fgMuted
+    color = palette.fgMuted
 )
 
 // Where a task's text starts.
@@ -49,10 +49,10 @@ internal fun StepBar(t: FlowTask) {
         marks.forEachIndexed { i, mark ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
                 val color = when {
-                    mark == StepMark.Done -> av.fgMuted
-                    mark == StepMark.Now && t.state == "working" -> av.agent
-                    mark == StepMark.Now -> av.borderStrong
-                    else -> av.border
+                    mark == StepMark.Done -> palette.fgMuted
+                    mark == StepMark.Now && t.state == "working" -> palette.fgMuted
+                    mark == StepMark.Now -> palette.borderStrong
+                    else -> palette.border
                 }
                 Box(
                     Modifier.fillMaxWidth().height(Tokens.sp2)
@@ -61,7 +61,7 @@ internal fun StepBar(t: FlowTask) {
                 Text(
                     FLOW_STEPS[i],
                     style = Type.label,
-                    color = if (mark == StepMark.Now) av.fg else av.fgMuted
+                    color = if (mark == StepMark.Now) palette.fg else palette.fgMuted
                 )
             }
         }

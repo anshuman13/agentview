@@ -3,8 +3,6 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::Row;
@@ -16,9 +14,10 @@ use super::{Tasks, actions::Shift};
 use crate::hub::rows::key;
 use crate::hub::undo::Change;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, rest, tokens};
+use crate::theme::press::{edged, press};
+use crate::theme::{Theme, dialog, kit, tokens};
 use crate::time::now_ms;
+use tilework_gpui::Button;
 
 const INTRO: &str = "These were due while you were away. Tick some and say what should happen.";
 
@@ -123,7 +122,10 @@ impl Tasks {
     // The card on top of Tasks.
     pub(super) fn asks_el(&self, asks: &Asks, cx: &mut Context<Self>) -> Div {
         let (c, now) = (Theme::of(cx).c, now_ms());
-        let card = kit::card(&c).mt(tokens::SPACE_8).px(tokens::SPACE_16).py(px(14.));
+        let card = kit::card(&c)
+            .mt(tokens::SPACE_8)
+            .px(tokens::SPACE_16)
+            .py(tokens::SPACE_12);
         let (row, buttons) = match asks {
             Asks::Many { n, oldest } => {
                 let (head, oldest) = old::many_words(*n, *oldest, now);
@@ -132,7 +134,7 @@ impl Tasks {
                 let line = div().flex().items_center().gap(tokens::SPACE_12);
                 return card.child(line.child(kit::lines(head, Some(oldest), &c)).child(go));
             }
-            Asks::One(row) => (row, self.ask_buttons(row, &c, cx)),
+            Asks::One(row) => (row, self.ask_buttons(row, cx)),
         };
         card.child(
             div()
@@ -151,33 +153,34 @@ impl Tasks {
                 .flex()
                 .flex_wrap()
                 .gap(tokens::SPACE_8)
-                .pt(px(10.))
+                .pt(tokens::SPACE_8)
                 .children(buttons),
         )
     }
 
-    fn ask_buttons(&self, row: &Row, c: &Colors, cx: &mut Context<Self>) -> [AnyElement; 3] {
+    fn ask_buttons(&self, row: &Row, cx: &mut Context<Self>) -> [AnyElement; 3] {
         // The next question comes up where the last one was answered.
         let rests = self.rest.of(&key(row), cx);
         let rows = Rc::new(vec![row.clone()]);
-        let press = |id: &'static str, label: &'static str, answer: Answer| {
+        let answer = |id: &'static str, label: &'static str, answer: Answer| {
             let rows = rows.clone();
-            rest::unless(rests, kit::button(id, label, c).debug_selector(|| id.into()), |b| {
-                b.on_click(cx.listener(move |t, _, _, cx| t.answer(answer, &rows, cx)))
+            press(id, label, edged, rests, cx, move |t: &mut Self, _, cx| {
+                t.answer(answer, &rows, cx)
             })
-            .into_any_element()
         };
         let day = if rests {
-            kit::button("tasks-ask-day", "Another day", c)
-                .opacity(0.4)
+            Button::new("tasks-ask-day", "Another day")
+                .disabled(true)
                 .into_any_element()
         } else {
-            menu::choices("tasks-ask-day", "Another day", Self::days(&rows, cx), c).into_any_element()
+            menu::choose("tasks-ask-day", Self::days(&rows, cx))
+                .none("Another day")
+                .into_any_element()
         };
         [
-            press("tasks-ask-drop", "Drop it", Answer::Drop),
+            answer("tasks-ask-drop", "Drop it", Answer::Drop),
             day,
-            press("tasks-ask-today", "Do it today", Answer::Today),
+            answer("tasks-ask-today", "Do it today", Answer::Today),
         ]
     }
 
@@ -214,7 +217,9 @@ impl Tasks {
                 let retry = kit::button("tasks-old-retry", "Retry", &c)
                     .on_click(cx.listener(move |t, _, _, cx| t.answer(answer, &left, cx)));
                 let words = div().flex_1().min_w(px(200.)).text_color(c.fg).child(words);
-                return div().pb(px(18.)).child(kit::notice(&c).child(words).child(retry));
+                return div()
+                    .pb(tokens::SPACE_16)
+                    .child(kit::notice(&c).child(words).child(retry));
             }
         }
         if self.view != View::Old(None) {
@@ -227,7 +232,7 @@ impl Tasks {
 
     // The answers in the bar of a selection.
     pub(super) fn answers_el(&self, on: bool, cx: &mut Context<Self>) -> [Button; 3] {
-        let button = |id: &'static str, label: &'static str| Button::new(id).label(label).small().disabled(!on);
+        let button = |id: &'static str, label: &'static str| Button::new(id, label).disabled(!on);
         [
             button("bulk-day", "Another day").on_click(cx.listener(|t, _, window, cx| t.choose_day(window, cx))),
             button("bulk-drop", "Drop").on_click(cx.listener(|t, _, _, cx| t.answer_picked(Answer::Drop, cx))),
@@ -240,7 +245,7 @@ impl Tasks {
     pub(super) fn again_el(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let n = Some(self.picked_rows(cx).len()).filter(|n| self.told.again && *n > 0)?;
         let today = of_today(self.hub.read(cx).rows("items"), now_ms());
-        let ask = kit::dialog(
+        let ask = dialog::dialog(
             "tasks-again",
             format!("Put {n} tasks on today?"),
             old::again_words(today),

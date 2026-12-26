@@ -24,6 +24,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Banner
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Status
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.firstName
@@ -35,20 +50,6 @@ import no.pradhan.agentview.nativeapp.codex.search.parseQuery
 import no.pradhan.agentview.nativeapp.codex.sheets.MonthDays
 import no.pradhan.agentview.nativeapp.codex.sheets.localDay
 import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Hint
-import no.pradhan.agentview.nativeapp.ui.QuietHeading
-import no.pradhan.agentview.nativeapp.ui.RaisedSearch
-import no.pradhan.agentview.nativeapp.ui.RetryBox
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 import java.time.LocalDate
@@ -107,7 +108,7 @@ internal fun AllMeetings(p: FindPage) {
             Arrangement.spacedBy(Tokens.gapXs),
             Alignment.CenterVertically
         ) {
-            RaisedSearch(query, { query = it }, "Find a meeting", Modifier.weight(1f))
+            SearchField(query, { query = it }, "Find a meeting", Modifier.weight(1f), raised = true)
             FilterButton(asked.filter, p.now) { code = it.code }
         }
         val all = { keepWords: Boolean ->
@@ -141,12 +142,12 @@ private fun FoundList(p: FindPage, asked: Asked, onAll: (keepWords: Boolean) -> 
     LazyColumn(modifier.fillMaxWidth(), list, contentPadding = PaddingValues(bottom = Tokens.sp16)) {
         val failed = asked.heard?.failed
         if (failed != null) item(key = "failed") { Unheard(failed) { p.hub.shell.heard.value = null } }
-        monthRows(months, open, { it.key }, { QuietHeading(it) }, { open++ }) { m ->
+        monthRows(months, open, { it.key }, { SectionHeader(it) }, { open++ }) { m ->
             HeldRow(m, meetingTitle(m), p.links::notes) { p.links.meeting(m) }
         }
         items(found, key = { "found-${it.meeting.key}" }) { FoundRow(it, asked.words, p) }
         when {
-            asked.asking -> item(key = "asking") { Hint("Searching what was said…") }
+            asked.asking -> item(key = "asking") { HintLine("Searching what was said…") }
             failed == null && months.isEmpty() && found.isEmpty() ->
                 item(key = "nothing") { NothingFound(asked, p.now, onAll) }
         }
@@ -163,10 +164,12 @@ private fun FoundRow(f: FoundMeeting, words: String, p: FindPage) {
 }
 
 @Composable
-private fun Unheard(why: String, onRetry: () -> Unit) = RetryBox(
+private fun Unheard(why: String, onRetry: () -> Unit) = Banner(
     "Could not search what was said: $why",
-    onRetry,
-    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
+    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+    status = Status.Neutral,
+    action = "Retry",
+    onAction = onRetry
 )
 
 // Says where it looked, and offers all months when the filter left some out.
@@ -175,7 +178,7 @@ private fun NothingFound(asked: Asked, now: Long, onAll: (keepWords: Boolean) ->
     val words = asked.query.split(' ').count { it.isNotEmpty() }
     val text = asked.filter.nothing(words, now)
     if (words == 0 && asked.filter == HeldFilter.All) {
-        return EmptyState(text, "The meetings of your calendar show here once they have begun")
+        return EmptyState(text, hint = "The meetings of your calendar show here once they have begun")
     }
     Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) {
         NothingSaid(text)
@@ -274,17 +277,17 @@ internal fun SaidPage(hub: Hub, m: Meeting?, now: Long, links: FindLinks) {
 // marks is the words of the search on the line that has them.
 @Composable
 private fun SaidLine(line: SpotLine, marks: String?) = Row(
-    Modifier.fillMaxWidth().then(if (marks != null) Modifier.background(av.selected) else Modifier)
+    Modifier.fillMaxWidth().then(if (marks != null) Modifier.background(palette.selected) else Modifier)
         .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
     Arrangement.spacedBy(Tokens.sp6)
 ) {
     if (line.who.isNotEmpty()) {
         Text(
             firstName(line.who),
-            Modifier.width(Tokens.statusW),
+            Modifier.width(Tokens.rowStateW),
             style = Type.body.copy(fontWeight = FontWeight.Medium),
-            color = av.fg
+            color = palette.fg
         )
     }
-    Text(bolded(line.text, marks.orEmpty()), Modifier.weight(1f), style = Type.body, color = av.fg)
+    Text(bolded(line.text, marks.orEmpty()), Modifier.weight(1f), style = Type.body, color = palette.fg)
 }

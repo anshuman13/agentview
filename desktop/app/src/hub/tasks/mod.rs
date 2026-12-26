@@ -51,7 +51,7 @@ use crate::page_text::{self, PageText};
 use crate::shell::history::Spot;
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
-use crate::theme::rest::Rest;
+use crate::theme::Rest;
 use crate::time::now_ms;
 use actions::{Bulk, Deed};
 use answer::{Answers, Went};
@@ -123,10 +123,7 @@ pub(super) fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("shift-tab", PrevField, Some(TASK_ONLY)),
         KeyBinding::new("escape", Cancel, Some(TASK_ONLY)),
     ];
-    list.into_iter()
-        .chain(choices::bindings())
-        .chain(date::bindings())
-        .collect()
+    list.into_iter().chain(date::bindings()).collect()
 }
 
 pub fn init(cx: &mut App) {

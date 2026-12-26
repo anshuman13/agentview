@@ -12,6 +12,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -20,17 +27,10 @@ import no.pradhan.agentview.nativeapp.app.hub.pin
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.later.laterRow
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ChatSign
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 // What the rows are drawn from; shown is the chat on screen beside them.
@@ -114,7 +114,6 @@ class SessionRows(
             line = if (opening.value == e.chat.id) "Opening" else line,
             time = if (shows) rowAge(e.at, System.currentTimeMillis()) else null,
             selected = e.chat.id == shown,
-            middle = true,
             start = pinSwipe(e),
             end = archiveSwipe(e),
             trailing = if (pinned || muted) ({ RowMarks(pinned, muted) }) else null,
@@ -122,16 +121,16 @@ class SessionRows(
         )
     }
 
-    private fun pinSwipe(e: SessionEntry): RowSwipe? {
+    private fun pinSwipe(e: SessionEntry): SwipeAction? {
         val id = e.sessionId?.takeIf { !hub.readOnly && !e.build } ?: return null
-        return RowSwipe(if (e.pinned) "Unpin" else "Pin", if (e.pinned) "pinned" else "pin") {
+        return SwipeAction(if (e.pinned) "Unpin" else "Pin", if (e.pinned) "pinned" else "pin") {
             hub.pin(id, !e.pinned, undo = true)
         }
     }
 
-    private fun archiveSwipe(e: SessionEntry): RowSwipe? {
+    private fun archiveSwipe(e: SessionEntry): SwipeAction? {
         val id = e.sessionId?.takeIf { !hub.readOnly && !e.build && !e.busy } ?: return null
-        return RowSwipe("Archive", "archive") { hub.archive(id) }
+        return SwipeAction("Archive", "archive") { hub.archive(id) }
     }
 }
 
@@ -151,8 +150,8 @@ fun ChatState.sign() = when (this) {
 @Composable
 private fun RowMarks(pinned: Boolean, muted: Boolean) =
     Row(Modifier.padding(start = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        if (pinned) AvIcon("pinned", "Pinned", Tokens.iconSm, tint = av.fgMuted)
-        if (muted) AvIcon("bell-slash", "Muted", Tokens.iconSm, tint = av.fgMuted)
+        if (pinned) TileworkIcon("pinned", "Pinned", Tokens.iconSm, tint = palette.fgMuted)
+        if (muted) TileworkIcon("bell-slash", "Muted", Tokens.iconSm, tint = palette.fgMuted)
     }
 
 @Composable
@@ -174,7 +173,9 @@ internal fun rememberSessionRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -
 
 // The age at the end of a row in the muted mono style: "now", "49m", "3h" (web RowAge).
 @Composable
-internal fun RowAge(t: Long) = Text(rowAge(t, System.currentTimeMillis()), style = rowAgeStyle(), color = av.fgMuted)
+internal fun RowAge(
+    t: Long
+) = Text(rowAge(t, System.currentTimeMillis()), style = rowAgeStyle(), color = palette.fgMuted)
 
 @Composable
 internal fun rowAgeStyle() = Mono.copy(fontSize = Type.meta.fontSize, lineHeight = Type.meta.lineHeight)

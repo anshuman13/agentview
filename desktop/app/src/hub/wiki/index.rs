@@ -5,13 +5,12 @@ use crate::theme::kit::Tip as _;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 use serde_json::json;
+use tilework_gpui::Button;
 
 use super::claims::state;
 use super::rules::{self, page_of, page_title};
@@ -21,7 +20,7 @@ use crate::hub::meetings::list::line;
 use crate::hub::meetings::rules::Decision;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::search::match_hits;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day, now_ms, when};
 use crate::workspace::editor::gutter::age;
@@ -31,10 +30,7 @@ use crate::workspace::files::char_ranges;
 const RECENT: usize = 5;
 
 pub fn small(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Button {
-    Button::new(ElementId::Name(id.into()))
-        .label(label.into())
-        .ghost()
-        .xsmall()
+    Button::new(ElementId::Name(id.into()), label.into()).quiet()
 }
 
 pub fn ago(at: i64) -> String {
@@ -180,7 +176,7 @@ impl Wiki {
 
     fn sheet_el(&self, s: Sheet, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let mut out = kit::card(&c).p(tokens::SPACE_8).gap(px(2.));
+        let mut out = kit::card(&c).p(tokens::SPACE_8).gap(tokens::SPACE_2);
         match s {
             Sheet::Ask => {
                 out = out.child(
@@ -189,7 +185,7 @@ impl Wiki {
                         .items_center()
                         .gap(tokens::SPACE_8)
                         .px(tokens::SPACE_8)
-                        .child(kit::icon("sparkle", px(14.), c.accent))
+                        .child(kit::icon("sparkle", tokens::ICON, c.accent))
                         .child(div().flex_1().child(Input::new(&self.ask.input).appearance(false))),
                 )
             }
@@ -239,20 +235,20 @@ impl Wiki {
                     .flex_col()
                     .flex_1()
                     .min_w_0()
-                    .gap(px(1.))
+                    .gap(tokens::LINE)
                     .child(div().text_color(c.fg_strong).child(lit(text(f, "text"), plain, &c)))
                     .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(place)),
             )
             .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
     }
 
-    fn to_review(&self, n: usize, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn to_review(&self, n: usize, cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         kit::stop(div().id("wiki-to-review"), &c, cx)
             .flex()
             .items_center()
             .gap(tokens::SPACE_12)
-            .p(px(14.))
+            .p(tokens::SPACE_12)
             .rounded(tokens::R_CARD)
             .border_1()
             .border_color(c.border_card)
@@ -274,7 +270,7 @@ impl Wiki {
         let id = text(o, "id").to_string();
         let row = kit::stop(kit::row("wiki-overview", &c), &c, cx)
             .child(kit::lines(page_title(o), Some(text(o, "summary").to_string()), &c))
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
             .on_click(cx.listener(move |w, _, window, cx| w.open(&id, window, cx)));
         kit::list(vec![row.into_any_element()], kit::ROW_PAD, &c)
     }
@@ -312,12 +308,17 @@ impl Wiki {
             .child(kit::lines(title, Some(about), &c))
             .when(at == At::Section, |d| {
                 d.child(
-                    kit::hover_button(SharedString::from(format!("archive-{}", key(p))), "archive", &c)
-                        .tip("Archive")
-                        .on_click(cx.listener(move |w, _, window, cx| {
-                            cx.stop_propagation();
-                            w.archive(&row, window, cx);
-                        })),
+                    kit::hover_button(
+                        SharedString::from(format!("archive-{}", key(p))),
+                        "Archive",
+                        "archive",
+                        &c,
+                    )
+                    .tip("Archive")
+                    .on_click(cx.listener(move |w, _, window, cx| {
+                        cx.stop_propagation();
+                        w.archive(&row, window, cx);
+                    })),
                 )
             })
             // Last in every list, so the marks stand under each other.
@@ -356,7 +357,7 @@ impl Wiki {
         let meta = format!("Stale · {page} · {}{used}", plural(months as usize, "month"));
         let (claim, row) = (f.clone(), f.clone());
         kit::row(SharedString::from(format!("stale-{}", key(f))), &c)
-            .child(kit::icon("history", px(15.), c.warn))
+            .child(kit::icon("history", tokens::ICON, c.warn))
             .child(kit::lines(text(f, "text").to_string(), Some(meta), &c))
             .child(
                 kit::chip(format!("confirm-{}", key(f)), "Confirm", false, &c).on_click(cx.listener(
@@ -380,7 +381,7 @@ impl Wiki {
         );
         let claim = f.clone();
         kit::row(SharedString::from(format!("drift-{}", key(f))), &c)
-            .child(kit::icon("warning", px(15.), c.warn))
+            .child(kit::icon("warning", tokens::ICON, c.warn))
             .child(kit::lines(text(f, "text").to_string(), Some(meta), &c))
             .on_click(cx.listener(move |w, _, window, cx| w.open_claim(&claim, window, cx)))
     }
@@ -491,7 +492,7 @@ impl Wiki {
         let row = move |w: &mut Self, i: usize, _: &mut Window, cx: &mut Context<Self>| {
             let c = Theme::of(cx).c;
             // The first part stands right under the header.
-            let gap = if i == 0 { tokens::SPACE_4 } else { px(24.) };
+            let gap = if i == 0 { tokens::SPACE_4 } else { tokens::SPACE_24 };
             let card = |row: Stateful<Div>, i: usize, n: usize, inset: Pixels, cx: &App| {
                 let above = if i == 0 { tokens::SPACE_8 } else { px(0.) };
                 let row = kit::stop(row, &c, cx);
@@ -503,7 +504,7 @@ impl Wiki {
             let el = match items[i] {
                 Item::Sheet(s) => in_column(w.sheet_el(s, cx), gap),
                 Item::NewPage => {
-                    let icon = kit::icon("add", px(14.), c.fg_muted);
+                    let icon = kit::icon("add", tokens::ICON, c.fg_muted);
                     in_column(w.field_el(icon, &w.new_page.input, &c), gap)
                 }
                 Item::ToReview => in_column(w.to_review(lib.waiting, cx), gap),
@@ -577,7 +578,8 @@ impl Wiki {
                     card(row, i, hits.pages.len(), kit::ROW_PAD, cx)
                 }
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         };
         let list = self.list.view(cx.processor(row));
         kit::held(self.head_el(cx), list).into_any_element()

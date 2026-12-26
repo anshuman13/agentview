@@ -8,9 +8,9 @@ use gpui_kit::*;
 
 use super::file_rules::{At, File, MAX_FILE, State, holds, in_box, join_marks, listed, more, says, split_marks};
 use super::{Composer, Picked, attach_mark, mime_for, pasted, read_picked};
-use crate::theme::dialog::{Answer, CONTEXT, Dismiss};
 use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, kit, tokens};
+use tilework_gpui::{Button, Modal};
 
 // Where a file is read from, again at each try.
 #[derive(Clone)]
@@ -297,7 +297,7 @@ impl Composer {
                 .flex()
                 .items_center()
                 .justify_between()
-                .h(px(26.))
+                .h(tokens::H_CONTROL)
                 .px(tokens::SPACE_6)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_muted)
@@ -328,12 +328,7 @@ impl Composer {
     }
 
     // All files, over the whole window.
-    pub(super) fn all_files(
-        &self,
-        c: &Colors,
-        window: &Window,
-        cx: &Context<Self>,
-    ) -> Option<impl IntoElement + use<>> {
+    pub(super) fn all_files(&self, c: &Colors, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
         let keys = self.files.all.as_ref()?;
         let files = self.files.list(&self.key);
         let holds = holds(&files);
@@ -342,75 +337,26 @@ impl Composer {
             1 => "1 file".to_owned(),
             n => format!("{n} files"),
         };
-        let card = div()
-            .id("all-files-card")
+        let close = cx.listener(|b, _, window, cx| b.close_files(window, cx));
+        let done = cx.listener(|b, _, window, cx| b.close_files(window, cx));
+        let remove = cx.listener(|b, _, window, cx| b.remove_files(window, cx));
+        let body = div()
             .track_focus(keys)
-            .key_context(CONTEXT)
-            .on_action(cx.listener(|b, _: &Dismiss, window, cx| b.close_files(window, cx)))
             // Enter on a button in it presses that button.
-            .on_action(cx.listener(|b, _: &Answer, window, cx| {
-                if b.files.all.as_ref().is_some_and(|k| k.is_focused(window)) {
+            .on_key_down(cx.listener(|b, e: &KeyDownEvent, window, cx| {
+                let own = b.files.all.as_ref().is_some_and(|k| k.is_focused(window));
+                if own && e.keystroke.key == "enter" && !e.is_held {
                     b.close_files(window, cx);
-                } else {
-                    cx.propagate();
                 }
             }))
-            .flex()
-            .flex_col()
-            .w(px(440.))
-            .max_h(relative(0.8))
-            .p(px(20.))
-            .rounded(tokens::R_DIALOG)
-            .border_1()
-            .border_color(c.border_strong)
-            .bg(c.surf_overlay)
-            .shadow_lg()
-            .text_color(c.fg)
-            .on_mouse_down_out(cx.listener(|b, _, window, cx| b.close_files(window, cx)))
-            .child(
-                div()
-                    .pb(tokens::SPACE_6)
-                    .text_size(tokens::TEXT_TITLE)
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child(title),
-            )
-            .child(
-                div()
-                    .id("all-files-rows")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .children(rows),
-            )
-            .child(
-                div()
-                    .flex()
-                    .justify_between()
-                    .pt(tokens::SPACE_12)
-                    .child(
-                        kit::button("remove-all-files", "Remove all", c)
-                            .text_color(c.err)
-                            .debug_selector(|| "remove-all-files".into())
-                            .on_click(cx.listener(|b, _, window, cx| b.remove_files(window, cx))),
-                    )
-                    .child(
-                        kit::primary("all-files-done", "Done", "", c)
-                            .debug_selector(|| "all-files-done".into())
-                            .on_click(cx.listener(|b, _, window, cx| b.close_files(window, cx))),
-                    ),
-            );
-        let size = window.viewport_size();
-        let layer = div()
-            .occlude()
-            .flex()
-            .items_center()
-            .justify_center()
-            .w(size.width)
-            .h(size.height)
-            .bg(c.surf_bg.opacity(0.6))
-            .child(card);
-        Some(deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2))
+            .children(rows);
+        Some(
+            Modal::new("all-files-card", title, close)
+                .focus(keys)
+                .child(body)
+                .button(Button::new("remove-all-files", "Remove all").danger().on_click(remove))
+                .button(Button::new("all-files-done", "Done").primary().on_click(done)),
+        )
     }
 
     fn file_row(&self, f: &File, holds: bool, list: &'static str, c: &Colors, cx: &Context<Self>) -> Div {
@@ -437,7 +383,7 @@ impl Composer {
                     )
                     .child(
                         on_key(div().id(SharedString::from(format!("{id}-retry"))), c)
-                            .px(px(2.))
+                            .px(tokens::SPACE_2)
                             .rounded(tokens::R_CONTROL)
                             .text_color(c.fg_strong)
                             .cursor_pointer()
@@ -459,12 +405,12 @@ impl Composer {
             .flex()
             .flex_none()
             .items_center()
-            .gap(px(10.))
-            .h(px(30.))
+            .gap(tokens::SPACE_8)
+            .h(tokens::H_LIST)
             .px(tokens::SPACE_6)
             .child(kit::icon(
                 if f.image { "file-media" } else { "file" },
-                px(16.),
+                tokens::ICON_ROW,
                 c.fg_muted,
             ))
             .child(
@@ -477,10 +423,10 @@ impl Composer {
             .child(state.flex_none().text_size(tokens::TEXT_SMALL))
             .child(
                 on_key(
-                    kit::icon_button(SharedString::from(format!("{id}-remove")), "close", c),
+                    kit::icon_button(SharedString::from(format!("{id}-remove")), "Remove", "close", c),
                     c,
                 )
-                .size(px(24.))
+                .size(tokens::H_TREE)
                 .debug_selector(|| format!("file-remove-{}", f.name))
                 .tip("Remove")
                 .on_click(cx.listener(move |b, _, window, cx| b.remove_file(at, window, cx))),

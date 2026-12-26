@@ -11,19 +11,24 @@ use super::sketch::PartKind;
 use super::task::{TaskEvent, TaskPage};
 use super::view::{mark_of, titled};
 use crate::hub::rows::written;
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
+use crate::theme::press::on;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
+use tilework_gpui::Breadcrumbs;
 
-const TEXT_W: Pixels = px(680.);
+const TEXT_W: Pixels = tokens::W_READING;
 const RAIL_W: Pixels = px(216.);
-const READING: Pixels = px(15.);
+const READING: Pixels = tokens::TEXT_READING;
 
 // A field without a frame, whose text starts where the rest of the column does.
 pub(super) fn plain(field: Textarea) -> Div {
-    div().mx(px(-10.)).my(px(-8.)).child(field.appearance(false))
+    div()
+        .mx(-tokens::SPACE_8)
+        .my(-tokens::SPACE_8)
+        .child(field.appearance(false))
 }
 
 fn add_button(id: &'static str, label: &'static str, icon: &str, c: &Colors) -> Stateful<Div> {
@@ -34,14 +39,14 @@ fn add_button(id: &'static str, label: &'static str, icon: &str, c: &Colors) -> 
         .flex()
         .items_center()
         .gap(tokens::SPACE_6)
-        .h(px(30.))
+        .h(tokens::H_LIST)
         .px(tokens::SPACE_8)
         .rounded(tokens::R_CONTROL)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .cursor_pointer()
         .hover(move |d| d.bg(over).text_color(strong))
-        .child(kit::icon(icon, px(16.), c.fg_muted))
+        .child(kit::icon(icon, tokens::ICON_ROW, c.fg_muted))
         .child(label)
 }
 
@@ -54,9 +59,9 @@ impl TaskPage {
         };
         let step = |id: &'static str, icon: &str, tip: &'static str, by: i32, on: bool| {
             if !on {
-                return kit::icon_button_off(id, icon, c);
+                return kit::icon_button_off(id, tip, icon, c);
             }
-            kit::icon_button(id, icon, c)
+            kit::icon_button(id, tip, icon, c)
                 .debug_selector(move || id.into())
                 .tip(tip)
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(TaskEvent::Step(by))))
@@ -67,34 +72,19 @@ impl TaskPage {
             step("task-previous", "arrow-up", "Previous", -1, at > 1),
         ];
         let root = if self.seen.on_projects { "Projects" } else { "Board" };
-        let root = kit::crumb("task-board", root, c).on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Root)));
-        let next = || kit::icon("chevron-right", px(14.), c.fg_muted).flex_none();
-        let project = self.seen.from.as_ref().map(|name| {
-            kit::crumb("task-from", name.clone(), c)
-                .on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Close)))
-                .into_any_element()
-        });
-        let parent = self.seen.parent.as_ref().map(|card| {
+        let mut path = Breadcrumbs::new("task-path").step(root, on(cx, |_, _, cx| cx.emit(TaskEvent::Root)));
+        if let Some(name) = &self.seen.from {
+            path = path.step(name.clone(), on(cx, |_, _, cx| cx.emit(TaskEvent::Close)));
+        }
+        if let Some(card) = &self.seen.parent {
             let id = card.id.clone();
-            kit::crumb("task-parent", titled(card), c)
-                .on_click(cx.listener(move |_, _, _, cx| cx.emit(TaskEvent::Open(id.clone()))))
-                .into_any_element()
-        });
-        let above = project.into_iter().chain(parent);
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_8)
-            .h(px(52.))
-            .pl(px(20.))
-            .pr(tokens::SPACE_16)
-            .border_b_1()
-            .border_color(c.border)
-            .child(root)
-            .children(above.flat_map(|el| [next().into_any_element(), el]))
-            .child(next())
-            .child(div().flex_1().min_w_0().truncate().child(title.to_owned()))
+            path = path.step(
+                titled(card),
+                on(cx, move |_, _, cx| cx.emit(TaskEvent::Open(id.clone()))),
+            );
+        }
+        kit::page_bar(c)
+            .child(div().flex_1().min_w_0().child(path.here(title.to_owned())))
             .children(
                 self.seen
                     .place
@@ -128,8 +118,8 @@ impl TaskPage {
             .mb(tokens::SPACE_12)
             .child(plain(
                 Textarea::new(&self.title.input)
-                    .text_size(px(24.))
-                    .line_height(px(31.))
+                    .text_size(tokens::TEXT_PAGE_TITLE)
+                    .line_height(tokens::LINE_TITLE)
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c.fg_strong),
             ))
@@ -153,10 +143,15 @@ impl TaskPage {
             .map(|i| {
                 let kind = match &body.read(cx).pieces[i] {
                     Piece::Text { input, .. } => {
-                        let field = Textarea::new(input).text_size(READING).line_height(px(24.)).on_paste({
-                            let me = cx.entity().downgrade();
-                            move |item, window, cx| me.update(cx, |p, cx| p.paste(item, window, cx)).unwrap_or_default()
-                        });
+                        let field = Textarea::new(input)
+                            .text_size(READING)
+                            .line_height(tokens::LINE_READING)
+                            .on_paste({
+                                let me = cx.entity().downgrade();
+                                move |item, window, cx| {
+                                    me.update(cx, |p, cx| p.paste(item, window, cx)).unwrap_or_default()
+                                }
+                            });
                         return plain(field).into_any_element();
                     }
                     Piece::Link(part) => part.kind.clone(),
@@ -185,9 +180,9 @@ impl TaskPage {
                 .flex()
                 .gap(tokens::SPACE_8)
                 .mt(tokens::SPACE_12)
-                .ml(px(-8.))
+                .ml(-tokens::SPACE_8)
                 .child(
-                    add_button("task-link", "Link a sketch", "sketch", c)
+                    add_button("task-link", "Link a sketch", "panels", c)
                         .on_click(cx.listener(|p, _, window, cx| p.choose_sketch(None, window, cx))),
                 )
                 .child(
@@ -211,7 +206,7 @@ impl TaskPage {
                 .debug_selector(|| "task-create".into())
                 .on_click(cx.listener(|_, _, _, cx| cx.emit(TaskEvent::Create)))
         };
-        Some(div().flex().mt(tokens::SPACE_24).child(button.h(px(30.))))
+        Some(div().flex().mt(tokens::SPACE_24).child(button.h(tokens::H_LIST)))
     }
 
     fn rail_el(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -235,9 +230,9 @@ impl TaskPage {
         let projects = named.chain(&self.seen.projects).map(|p| {
             // The chosen one again takes the task out of it.
             if chosen == Some(p.as_str()) {
-                entry(p, true, |_| TaskEvent::Project(None)).mark("project-empty", c.fg_muted)
+                entry(p, true, |_| TaskEvent::Project(None)).mark("hexagon", c.fg_muted)
             } else {
-                entry(p, false, |p| TaskEvent::Project(Some(p.to_owned()))).mark("project-empty", c.fg_muted)
+                entry(p, false, |p| TaskEvent::Project(Some(p.to_owned()))).mark("hexagon", c.fg_muted)
             }
         });
         let me = cx.entity().downgrade();
@@ -258,7 +253,7 @@ impl TaskPage {
                 )
                 .child(value)
         };
-        let status = menu::value("task-status", RAIL_W, status.collect(), "", c.fg_muted);
+        let status = menu::choose("task-status", status.collect()).width(RAIL_W);
         let project = if let Some((input, _)) = &self.naming {
             kit::field(c)
                 .debug_selector(|| "task-new-project".into())
@@ -266,7 +261,10 @@ impl TaskPage {
                 .into_any_element()
         } else {
             let entries = projects.chain([new.apart()]).collect();
-            menu::value("task-project", RAIL_W, entries, "Add to a project", c.fg_muted).into_any_element()
+            menu::choose("task-project", entries)
+                .width(RAIL_W)
+                .none("Add to a project")
+                .into_any_element()
         };
         // A subtask is in the project of its task.
         let own = self.seen.parent.is_none();
@@ -318,7 +316,7 @@ impl Render for TaskPage {
             return larger.into_any_element();
         }
         let note = self.note.clone().map(|text| kit::error_line(text, &c).px_0());
-        let adding = (self.adding > 0).then(|| kit::note_line("Adding…", &c).px_0());
+        let adding = (self.adding > 0).then(|| kit::hint_line("Adding…", &c).px_0());
         let over = c.list_hover;
         let narrow = self.narrow;
         let article = div()
@@ -350,15 +348,15 @@ impl Render for TaskPage {
                 div()
                     .flex()
                     .items_start()
-                    .gap(px(56.))
-                    .pt(if narrow { tokens::SPACE_24 } else { px(48.) })
+                    .gap(tokens::SPACE_48)
+                    .pt(if narrow { tokens::SPACE_24 } else { tokens::SPACE_48 })
                     .pl(if narrow { tokens::SPACE_24 } else { px(72.) })
                     .pr(if narrow {
                         tokens::SPACE_24
                     } else {
                         tokens::SPACE_24 + tokens::SPACE_16
                     })
-                    .pb(px(72.))
+                    .pb(tokens::SPACE_48)
                     .child(article)
                     .children((!narrow).then(|| self.rail_el(&c, cx))),
             );

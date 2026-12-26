@@ -32,24 +32,24 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.InlineField
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextDialog
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.composer.Attach
 import no.pradhan.agentview.nativeapp.chat.composer.KeyboardImages
 import no.pradhan.agentview.nativeapp.chat.composer.rememberAttach
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.ProjectMark
 import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The title, as many lines as it needs. Next on the keyboard goes on to the description. With focus the cursor is in it
 // when the page opens empty.
@@ -64,13 +64,14 @@ internal fun TitleField(
     val place = Modifier.fillMaxWidth().padding(vertical = Tokens.sp2)
     if (readOnly) {
         val name = title.ifBlank { "Untitled" }
-        return Text(name, place.semantics { heading() }, style = Type.title, color = av.fgStrong)
+        return Text(name, place.semantics { heading() }, style = Type.title, color = palette.fgStrong)
     }
     val asks = remember { FocusRequester() }
     if (focus) LaunchedEffect(asks) { if (title.isEmpty()) asks.requestFocus() }
     InlineField(
         title,
         { onType(it.replace('\n', ' ')) },
+        "Title",
         place.focusRequester(asks),
         placeholder = "Title",
         style = Type.title,
@@ -89,13 +90,13 @@ private fun ValueChip(text: String, muted: Boolean, onClick: (() -> Unit)?, lead
     contentAlignment = Alignment.Center
 ) {
     Row(
-        Modifier.heightIn(min = Tokens.controlSm + Tokens.sp2).border(Tokens.hairline, av.borderCard, CircleShape)
+        Modifier.heightIn(min = Tokens.controlSm + Tokens.sp2).border(Tokens.hairline, palette.borderCard, CircleShape)
             .padding(start = Tokens.sp4 + Tokens.gapXs, end = Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         lead()
-        Text(text, style = Type.subheadline, color = if (muted) av.fgMuted else av.fg)
+        Text(text, style = Type.subheadline, color = if (muted) palette.fgMuted else palette.fg)
     }
 }
 
@@ -115,7 +116,16 @@ internal fun TaskChips(
         val named = project.now
         if (named != null || project.pick != null) {
             ValueChip(named ?: "Project", named == null, project.pick?.let { { open = Picks.Project } }) {
-                if (named == null) AvIcon("add", null, Tokens.icon, tint = av.fgMuted) else ProjectMark(Stage.Waiting)
+                if (named == null) {
+                    TileworkIcon(
+                        "add",
+                        null,
+                        Tokens.icon,
+                        tint = palette.fgMuted
+                    )
+                } else {
+                    ProjectMark(Stage.Waiting)
+                }
             }
         }
     }
@@ -163,19 +173,20 @@ internal fun ColumnScope.TaskBody(work: TaskWork, first: FocusRequester) {
             }
         }
     }
-    if (work.adding > 0) Text("Adding the image…", style = Type.subheadline, color = av.fgMuted)
+    if (work.adding > 0) Text("Adding the image…", style = Type.subheadline, color = palette.fgMuted)
 }
 
 @Composable
 private fun TextSlot(work: TaskWork, i: Int, slot: Slot.Field, alone: Boolean, focus: FocusRequester?) {
     if (work.readOnly) {
-        if (slot.text.isNotEmpty()) Text(slot.text, style = Type.body, color = av.fg)
+        if (slot.text.isNotEmpty()) Text(slot.text, style = Type.body, color = palette.fg)
         return
     }
     val last = i == work.text.slots.lastIndex
     InlineField(
         slot.text,
         { work.text.type(i, it) },
+        "Description",
         Modifier.fillMaxWidth().heightIn(min = if (last) Tokens.touch else Tokens.sp12)
             .then(if (focus == null) Modifier else Modifier.focusRequester(focus)),
         placeholder = if (alone) "Add a description" else "",
@@ -198,8 +209,8 @@ private fun AddButton(icon: String, label: String, onClick: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
-    AvIcon(icon, null, Tokens.icon, tint = av.fgMuted)
-    Text(label, style = Type.subheadline, color = av.fgMuted)
+    TileworkIcon(icon, null, Tokens.icon, tint = palette.fgMuted)
+    Text(label, style = Type.subheadline, color = palette.fgMuted)
 }
 
 // What the description of a task can get. The icons stand where its text starts.
@@ -207,7 +218,7 @@ private fun AddButton(icon: String, label: String, onClick: () -> Unit) = Row(
 internal fun AddRow(work: TaskWork) {
     val images = rememberTaskImages(work)
     FlowRow(Modifier.offset(x = -Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-        AddButton("sketch", "Link a sketch") { work.linking = Linking() }
+        AddButton("panels", "Link a sketch") { work.linking = Linking() }
         AddButton("edit", "Draw one", work.first::show)
         AddButton("file-media", "Add image", images.choosePhoto)
     }
@@ -228,9 +239,13 @@ internal fun NewTaskFoot(work: TaskWork, task: NewTask, projects: List<String>, 
             Modifier.fillMaxWidth().padding(start = Tokens.sp2, end = Tokens.listPad, bottom = Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconBtn("sketch", "Link a sketch", { work.linking = Linking() }, tint = av.fg)
-            IconBtn("edit", "Draw one", work.first::show, tint = av.fg)
-            IconBtn("file-media", "Add image", images.choosePhoto, tint = av.fg)
+            // Tilework has no such icon and leaves its place empty.
+            Box(contentAlignment = Alignment.Center) {
+                IconBtn("panels", "Link a sketch", { work.linking = Linking() })
+                TileworkIcon("panels", null, Tokens.iconLg, tint = palette.fg)
+            }
+            IconBtn("edit", "Draw one", work.first::show, tint = palette.fg)
+            IconBtn("file-media", "Add image", images.choosePhoto, tint = palette.fg)
             Box(Modifier.weight(1f))
             Button("Create task", onCreate, variant = ButtonVariant.Filled, enabled = task.waitsFor == null)
         }

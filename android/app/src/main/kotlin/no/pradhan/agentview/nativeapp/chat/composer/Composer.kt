@@ -62,6 +62,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -78,16 +87,7 @@ import no.pradhan.agentview.nativeapp.chat.work.buildHint
 import no.pradhan.agentview.nativeapp.chat.work.chatBuild
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.fileMention
 
@@ -148,7 +148,7 @@ internal fun Composer(
         }
     }
     val listening = dictation.voice.listening
-    val c = av
+    val c = palette
     val canTalk = SpeechRecognizer.isRecognitionAvailable(LocalContext.current)
     val typing = (focused && imeVisible) || listening
     val empty = s.full.isEmpty() && files.isEmpty() && !listening
@@ -271,7 +271,7 @@ private fun StaleNote(hub: Hub) {
             "No update for ${stale}s",
             Modifier.padding(horizontal = Tokens.sp6),
             style = Type.footnote,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
     }
 }
@@ -294,7 +294,7 @@ private fun staleSeconds(hub: Hub): Int {
 
 @Composable
 private fun GhostRow(typed: String, ghost: String, onPick: () -> Unit) {
-    val c = av
+    val c = palette
     val tail = (if (typed.length > TAIL_CHARS) "…" else "") + typed.takeLast(TAIL_CHARS)
     Row(
         Modifier.fillMaxWidth().heightIn(
@@ -303,7 +303,7 @@ private fun GhostRow(typed: String, ghost: String, onPick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     ) {
-        AvIcon("arrow-right", null, Tokens.iconMd, tint = c.fgMuted)
+        TileworkIcon("arrow-right", null, Tokens.iconMd, tint = c.fgMuted)
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = c.fgMuted)) { append(tail) }
@@ -352,7 +352,7 @@ private fun rememberSuggestions(s: ComposerState, trigger: Trigger?, session: Se
 
 @Composable
 private fun SuggestionList(suggestions: List<Suggestion>, onPick: (Suggestion) -> Unit) {
-    val c = av
+    val c = palette
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(
         Modifier.fillMaxWidth().heightIn(
@@ -415,7 +415,7 @@ private fun ComposerInput(
     onType: (TextFieldValue) -> Unit,
     typing: Boolean
 ) {
-    val c = av
+    val c = palette
     BasicTextField(
         value = s.text,
         onValueChange = {
@@ -447,7 +447,7 @@ private fun ComposerActions(
     open: Boolean,
     onDictate: (() -> Unit)?
 ) {
-    val c = av
+    val c = palette
     val typed = s.full.isNotBlank()
     val haptic = LocalHapticFeedback.current
     val stops = running && !typed
@@ -468,13 +468,13 @@ private fun ComposerActions(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 s.submit(true)
             }.takeIf { running && hub.store.state.value.session?.capabilities?.steering != false }
-        ) { AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) c.bg else c.fgFaint) }
+        ) { TileworkIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) c.bg else c.fgFaint) }
     }
 }
 
 @Composable
 internal fun StopCircle(hub: Hub) = SendCircle("Stop", !hub.readOnly, hub::interrupt) {
-    Box(Modifier.size(Tokens.sp6).background(av.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
+    Box(Modifier.size(Tokens.sp6).background(palette.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
 }
 
 @Composable
@@ -506,7 +506,7 @@ internal fun SendCircle(
 @Composable
 private fun RoundFace(enabled: Boolean = true, glyph: @Composable () -> Unit) {
     Box(
-        Modifier.size(Tokens.sp20).clip(CircleShape).background(if (enabled) av.fg else av.hover),
+        Modifier.size(Tokens.sp20).clip(CircleShape).background(if (enabled) palette.fg else palette.hover),
         contentAlignment = Alignment.Center
     ) {
         glyph()

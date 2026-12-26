@@ -105,7 +105,7 @@ impl DesignStep {
                 .flex_none()
                 .items_center()
                 .justify_end()
-                .h(px(48.))
+                .h(tokens::H_BAR)
                 .px(tokens::SPACE_16)
                 .border_b_1()
                 .border_color(c.border)
@@ -226,18 +226,18 @@ impl DesignStep {
                 .absolute()
                 .left(at(x.x))
                 .top(at(x.y))
-                .child(number(n, c).absolute().left(px(-10.)).top(px(-10.)))
+                .child(number(n, c).absolute().left(-tokens::SPACE_8).top(-tokens::SPACE_8))
         });
         let framed = div()
             .relative()
             .flex_none()
             .w(w)
-            .child(img(image).w(w).rounded(px(6.)))
+            .child(img(image).w(w).rounded(tokens::R_CONTROL))
             .child(
                 div()
                     .absolute()
                     .inset_0()
-                    .rounded(px(6.))
+                    .rounded(tokens::R_CONTROL)
                     .border_1()
                     .border_color(c.border),
             )
@@ -274,7 +274,7 @@ impl DesignStep {
                 .flex_none()
                 .items_center()
                 .gap(tokens::SPACE_8)
-                .min_h(px(30.))
+                .min_h(tokens::H_LIST)
                 .rounded(tokens::R_CONTROL)
                 .child(number(i + 1, c))
                 .child(small(x.text.clone(), c.fg).flex_1().min_w_0())
@@ -322,7 +322,7 @@ impl DesignStep {
                 .child(
                     kit::field(c)
                         .flex_1()
-                        .h(px(30.))
+                        .h(tokens::H_LIST)
                         .debug_selector(|| "design-back-field".into())
                         .child(div().flex_1().child(Input::new(&self.field).appearance(false))),
                 )
@@ -387,7 +387,7 @@ impl DesignStep {
             .flex_none()
             .items_center()
             .gap(tokens::SPACE_8)
-            .min_h(px(52.))
+            .min_h(tokens::H_ROW_TWO)
             .px(tokens::SPACE_16)
             .py(tokens::SPACE_8)
             .border_t_1()
@@ -448,7 +448,7 @@ fn reason(text: impl Into<SharedString>, c: &Colors) -> Div {
         .child(text.into());
     stage_centre(said)
         .px(tokens::SPACE_16)
-        .rounded(px(6.))
+        .rounded(tokens::R_CONTROL)
         .border_1()
         .border_color(c.border)
 }

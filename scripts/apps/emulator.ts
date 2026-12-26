@@ -29,7 +29,14 @@ async function freePair(): Promise<number> {
 async function boot(launched: Launched, more: string[]): Promise<string> {
   const port = await freePair();
   const log = path.join(DIR, 'emulator.log');
-  const flags = ['-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-save', '-cores', '2'];
+  const flags = [
+    ...(launched.shown ? [] : ['-no-window']),
+    '-no-audio',
+    '-no-boot-anim',
+    '-no-snapshot-save',
+    '-cores',
+    '2',
+  ];
   const cmd = [path.join(SDK, 'emulator/emulator'), '-avd', 'mekk', '-port', String(port), ...flags, ...more];
   const env = { ANDROID_AVD_HOME: AVDS, ANDROID_SDK_ROOT: SDK, ANDROID_HOME: SDK };
   launched.emulator = { ...start(cmd, log, env), port };

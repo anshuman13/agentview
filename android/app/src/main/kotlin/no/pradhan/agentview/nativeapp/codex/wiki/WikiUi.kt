@@ -16,20 +16,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.TextDialog
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.plural
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.TextDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.swipeMenu
 
 private const val FLASH_MS = 1600L
 
@@ -126,7 +127,7 @@ fun WikiPageView(
         onBack()
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader(title, onBack) { if (!readOnly) PageMenu(page, groups, proposed.isNotEmpty(), acts) }
+        PageHeader(title, onBack = onBack) { if (!readOnly) PageMenu(page, groups, proposed.isNotEmpty(), acts) }
         LazyColumn(Modifier.fillMaxWidth(), listState) {
             item {
                 WikiPageHead(page, stat, now, if (readOnly) null else ({ ProposeClaim(page, profile, actions) }))
@@ -138,8 +139,11 @@ fun WikiPageView(
             groups.forEach { g ->
                 val open = openProposals(g)
                 item {
-                    val all = RowSwipe("Approve ${open.size}", "check") { review.approve(open) }
-                    GroupHeading(g.heading, hold = if (readOnly || open.size < 2) emptyList() else listOf(all))
+                    val all = SwipeAction("Approve ${open.size}", "check") { review.approve(open) }
+                    SectionHeader(
+                        g.heading,
+                        menu = swipeMenu(if (readOnly || open.size < 2) emptyList() else listOf(all))
+                    )
                 }
                 items(g.claims, key = { it.fact.key }) {
                     ClaimRow(

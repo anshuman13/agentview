@@ -22,6 +22,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.BadgeTone
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Status
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.color
+import io.github.anshuman13.tilework.motionOff
+import io.github.anshuman13.tilework.pushTransition
+import io.github.anshuman13.tilework.stateLine
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.TellPage
@@ -36,30 +53,13 @@ import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.net.providerLabel
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FilterSearch
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.LoadState
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Status
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.color
-import no.pradhan.agentview.nativeapp.ui.motionOff
-import no.pradhan.agentview.nativeapp.ui.pushTransition
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.stateLine
 import no.pradhan.agentview.nativeapp.workspace.pageRepo
 
 // What the list shows: the rows the search and the filter let through, and the counts of the filter's choices.
@@ -160,7 +160,7 @@ private fun McpListPage(
         hub.prefs.edit().putString("mcpFilter", "${f.show}|${f.where}").apply()
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("MCP servers", onBack) {
+        PageHeader("MCP servers", onBack = onBack) {
             MoreButton { close ->
                 if (!hub.readOnly) McpAddItems(hub, session?.provider == "claude", session?.account, close)
                 MenuItem("Check the servers", "refresh", {
@@ -174,9 +174,16 @@ private fun McpListPage(
                 item { ServersState(hub, probe, rows.isEmpty(), session?.provider, check) }
                 if (rows.isNotEmpty()) {
                     item {
-                        FilterSearch(query, { query = it }, "Search the servers", list.filter != McpFilter(), {
-                            filtering = true
-                        })
+                        SearchField(
+                            query,
+                            { query = it },
+                            "Search the servers",
+                            focus = true,
+                            filtered = list.filter != McpFilter(),
+                            onFilter = {
+                                filtering = true
+                            }
+                        )
                     }
                     item {
                         NoMatch(list, query) {
@@ -197,7 +204,7 @@ private fun McpListPage(
 @Composable
 private fun NoConnectors(caps: Capabilities?, provider: String?) {
     if (!(caps ?: Capabilities()).can("connectors")) {
-        Hint("Connectors are not available in ${providerLabel(provider)} chats")
+        HintLine("Connectors are not available in ${providerLabel(provider)} chats")
     }
 }
 
@@ -216,7 +223,7 @@ private fun ServersState(hub: Hub, probe: Loaded<*>, none: Boolean, provider: St
 private fun NoMatch(list: McpShown, query: String, onClear: () -> Unit) {
     if (!list.empty) return
     Column {
-        Hint(mcpNoMatchText(query))
+        HintLine(mcpNoMatchText(query))
         if (list.filter != McpFilter()) {
             Button("Clear the filter", onClear, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4))
         }
@@ -224,9 +231,9 @@ private fun NoMatch(list: McpShown, query: String, onClear: () -> Unit) {
 }
 
 private fun LazyListScope.serverRows(list: McpShown, onOpen: (McpRow) -> Unit) {
-    if (list.needsYou.isNotEmpty()) item(key = "needs") { GroupHeading("Needs you") }
+    if (list.needsYou.isNotEmpty()) item(key = "needs") { SectionHeader("Needs you") }
     items(list.needsYou, key = ::mcpKey) { ServerRow(it) { onOpen(it) } }
-    if (list.needsYou.isNotEmpty() && list.others.isNotEmpty()) item(key = "others") { GroupHeading("Other servers") }
+    if (list.needsYou.isNotEmpty() && list.others.isNotEmpty()) item(key = "others") { SectionHeader("Other servers") }
     items(list.others, key = ::mcpKey) { ServerRow(it) { onOpen(it) } }
 }
 
@@ -281,7 +288,7 @@ private fun McpFilterSheet(menu: McpMenu, filter: McpFilter, onChange: (McpFilte
             ChoiceRow(label, checked = filter.show == k, onClick = { pick(filter.copy(show = k)) })
         }
         if (menu.where.size > 2) {
-            GroupHeading("Source")
+            SectionHeader("Source")
             menu.where.forEach { (k, _) ->
                 ChoiceRow(mcpWhereLabel(k), checked = filter.where == k, onClick = { pick(filter.copy(where = k)) })
             }

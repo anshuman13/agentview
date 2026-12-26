@@ -1,7 +1,6 @@
 // Saving, and what happens when the file changed on disk under unsaved text: a line over the file names the chat that
 // wrote it, What differs shows both texts, and one of them is picked. No text is replaced before that, and Undo takes
 // the pick back.
-use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -12,7 +11,7 @@ use super::{
 };
 use crate::diff::{DiffMode, block_starts, diff_view, inline_changed, inline_rows};
 use crate::net::{FileText, Saved};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{kit, tokens};
 use crate::time::clock;
 use crate::workspace::files::fetch;
@@ -426,17 +425,17 @@ impl Editor {
             .gap(tokens::SPACE_8)
             .child(
                 keyed(("differs-back", g), "Back", "Esc")
-                    .ghost()
+                    .quiet()
                     .on_click(cx.listener(move |e, _, _, cx| e.back_to_text(&p, cx))),
             )
             .child(
                 keyed(("keep-mine", g), "Keep mine", "⌥⌘S")
-                    .ghost()
+                    .quiet()
                     .on_click(cx.listener(move |e, _, _, cx| e.keep_mine(&mine, cx))),
             )
             .child(
                 keyed(("take-new", g), "Take the new one", "⌥⌘R")
-                    .ghost()
+                    .quiet()
                     .on_click(cx.listener(move |e, _, window, cx| e.take_new(&new, window, cx))),
             );
         let text = differs_text(m.places, m.who.as_deref(), at.as_deref());

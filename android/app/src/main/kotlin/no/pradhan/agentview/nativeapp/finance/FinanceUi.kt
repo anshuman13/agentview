@@ -19,6 +19,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.LocalFlatGroups
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SlotText
+import io.github.anshuman13.tilework.Tabs
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.TellPage
@@ -47,17 +55,9 @@ import no.pradhan.agentview.nativeapp.finance.portfolio.PortfolioList
 import no.pradhan.agentview.nativeapp.finance.portfolio.PortfolioView
 import no.pradhan.agentview.nativeapp.finance.portfolio.portfolio
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.LocalFlatGroups
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SlotText
-import no.pradhan.agentview.nativeapp.ui.Tabs
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private const val SYNC_POLL_MS = 2500L
@@ -215,7 +215,7 @@ private fun FinanceTabs(
     Column(Modifier.fillMaxSize()) {
         PageHeader(
             "Finance",
-            onBack,
+            onBack = onBack,
             subtitle = asOfLine(loads.world.data?.takeIf { place.tab == MARKETS }?.let(::marketsAsOf))
         ) {
             IconBtn("search", "Search", { searching = true })
@@ -263,7 +263,7 @@ private fun FinanceTab(
 }
 
 private fun asOfLine(at: Long?): (@Composable () -> Unit)? =
-    at?.let { t -> { SlotText("as of ${marketsTime(t)}", color = av.fgMuted) } }
+    at?.let { t -> { SlotText("as of ${marketsTime(t)}", color = palette.fgMuted) } }
 
 // What Ask the agent sends: with amounts hidden it is about the markets only. Null when there is nothing to ask about.
 private fun askText(loads: FinanceLoads, mine: Boolean, now: Long): String? {
@@ -319,11 +319,11 @@ private fun PageOver(
             MoneyPage(hub, loads.personal, page, localDay(now), loads.reload.personal, open, back)
         page.area == FinanceArea.Portfolio -> Column(Modifier.fillMaxSize()) {
             val view = PortfolioView(loads.money, loads.market.data, mine, now)
-            PageHeader(page.title, back)
+            PageHeader(page.title, onBack = back)
             PageBody { PortfolioList(hub, page, view, loads.reload.money, openSymbol) }
         }
         else -> Column(Modifier.fillMaxSize()) {
-            PageHeader(page.title, back, subtitle = asOfLine(loads.world.data?.section(page)?.asOf))
+            PageHeader(page.title, onBack = back, subtitle = asOfLine(loads.world.data?.section(page)?.asOf))
             PageBody { MarketList(hub, page, loads.world, loads.market.data, acts) }
         }
     }

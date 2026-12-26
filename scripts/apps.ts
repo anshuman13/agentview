@@ -1,5 +1,5 @@
 // The review tools for agents: the Mac app and the phone app on one stub. The code is in scripts/apps/.
-//   bun scripts/apps.ts launch [page or chat id] [--mac] [--phone] [--state "<stub state>"]...
+//   bun scripts/apps.ts launch [page or chat id] [--mac] [--phone] [--show] [--state "<stub state>"]...
 //   bun scripts/apps.ts launch stop
 //   bun scripts/apps.ts drive ["<steps for both>"] [--mac "<steps>"] [--phone "<steps>"] [--save <name>]
 //   bun scripts/apps.ts retest <name>

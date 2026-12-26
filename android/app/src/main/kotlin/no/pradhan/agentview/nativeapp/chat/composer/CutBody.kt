@@ -26,14 +26,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.bottomFade
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.MoreRow
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.bottomFade
 
 // The command of a request, cut after its first lines. Show all opens it. One that can't be undone has its dangerous
 // part in red and what it does under it, and `onEnd` hears when the last of that is on screen.
@@ -45,7 +45,7 @@ internal fun CommandBody(p: Pending.Permission, command: String, onEnd: () -> Un
     val ends = { whole || !long }
     Column(Modifier.onGloballyPositioned { if (ends() && it.endShows()) onEnd() }) {
         Box(
-            Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+            Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.sunken)
                 // Over the cut, so what fades is the last line that shows.
                 .then(if (ends()) Modifier else Modifier.bottomFade())
                 .cut(whole) { long = it }
@@ -54,7 +54,7 @@ internal fun CommandBody(p: Pending.Permission, command: String, onEnd: () -> Un
         }
         val more = if (long) p.moreLabel(whole) else null
         more?.let { MoreRow(it, { whole = !whole }, start = 0.dp, wide = false) }
-        if (ends()) p.cantUndo?.let { Text(it.says, style = Type.subheadline, color = av.err) }
+        if (ends()) p.cantUndo?.let { Text(it.says, style = Type.subheadline, color = palette.err) }
     }
 }
 
@@ -62,10 +62,10 @@ internal fun CommandBody(p: Pending.Permission, command: String, onEnd: () -> Un
 @Composable
 private fun CommandText(command: String, red: List<IntRange>) = SelectionContainer {
     Text(
-        AnnotatedString(command).marked(red, SpanStyle(av.err, fontWeight = FontWeight.Bold)),
+        AnnotatedString(command).marked(red, SpanStyle(palette.err, fontWeight = FontWeight.Bold)),
         Modifier.fillMaxWidth().padding(Tokens.sp6),
         style = Mono,
-        color = av.fg
+        color = palette.fg
     )
 }
 

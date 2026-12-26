@@ -20,8 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Tokens
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.ui.Tokens
 
 // So many messages from the oldest one shown, the ones before it are added.
 private const val NEAR_OLDEST = 10

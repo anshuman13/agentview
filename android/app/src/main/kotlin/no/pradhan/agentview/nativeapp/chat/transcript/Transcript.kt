@@ -46,6 +46,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Badge
+import io.github.anshuman13.tilework.BadgeTone
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -66,9 +78,9 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.SaidByBuild
 import no.pradhan.agentview.nativeapp.chat.buildpage.said
 import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
 import no.pradhan.agentview.nativeapp.chat.find.OpenAtGoTo
-import no.pradhan.agentview.nativeapp.chat.old.Found
 import no.pradhan.agentview.nativeapp.chat.old.FoundIn
 import no.pradhan.agentview.nativeapp.chat.old.FoundList
+import no.pradhan.agentview.nativeapp.chat.old.FoundMessage
 import no.pradhan.agentview.nativeapp.chat.old.OpenAtFound
 import no.pradhan.agentview.nativeapp.chat.running.waitedCommand
 import no.pradhan.agentview.nativeapp.chat.transcript.reply.Reply
@@ -78,20 +90,8 @@ import no.pradhan.agentview.nativeapp.chat.work.openSavedOver
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedLines
 import no.pradhan.agentview.nativeapp.codex.memory.LearnedTurn
 import no.pradhan.agentview.nativeapp.codex.memory.rememberLearned
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.LocalDiagramCard
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
@@ -236,7 +236,7 @@ fun Transcript(
                             failed,
                             Modifier.weight(1f),
                             style = Type.footnote,
-                            color = av.err
+                            color = palette.err
                         )
                         if (!retried) {
                             Button("Retry", {
@@ -268,7 +268,7 @@ fun Transcript(
                         Text(
                             if (loading) "Loading earlier…" else "Show earlier ($earlier hidden)",
                             style = if (loading) Type.footnote else Type.callout,
-                            color = av.fgMuted
+                            color = palette.fgMuted
                         )
                     }
                 }
@@ -280,7 +280,7 @@ fun Transcript(
                     } else {
                         EmptyState(
                             "No messages yet",
-                            "Your prompts, the agent's steps and replies show up here",
+                            hint = "Your prompts, the agent's steps and replies show up here",
                             icon = "comment-discussion"
                         )
                     }
@@ -314,7 +314,7 @@ private data class RowsAbout(
     val onOpenAgent: (String) -> Unit,
     val onOpenSteps: (String) -> Unit,
     val learned: LearnedTurn,
-    val found: Found?,
+    val found: FoundMessage?,
     val days: Map<String, String>,
     val docCards: Set<String>,
     val rewinds: Map<String, Item.User>,
@@ -374,7 +374,7 @@ private fun SaidRow(about: RowsAbout, it: Item) {
 @Composable
 private fun DayDivider(label: String) =
     Box(Modifier.fillMaxWidth().padding(bottom = Tokens.sp8), contentAlignment = Alignment.Center) {
-        Text(label, style = Type.label, color = av.fgMuted)
+        Text(label, style = Type.label, color = palette.fgMuted)
     }
 
 @Composable
@@ -400,14 +400,14 @@ private fun DayPill(label: String, modifier: Modifier) {
         modifier.clip(
             RoundedCornerShape(Tokens.radiusPill)
         ).background(
-            av.raised
+            palette.raised
         ).border(
             Tokens.hairline,
-            av.border,
+            palette.border,
             RoundedCornerShape(Tokens.radiusPill)
         ).padding(horizontal = Tokens.sp6, vertical = Tokens.sp2),
         style = Type.label,
-        color = av.fg,
+        color = palette.fg,
         fontWeight = FontWeight.SemiBold,
     )
 }
@@ -435,8 +435,8 @@ private fun NewLine() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        Divider(Modifier.weight(1f), color = av.border, thickness = Tokens.hairline)
-        Text("New", style = Type.label, color = av.fgMuted, fontWeight = FontWeight.SemiBold)
+        Divider(Modifier.weight(1f), color = palette.border, thickness = Tokens.hairline)
+        Text("New", style = Type.label, color = palette.fgMuted, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -455,10 +455,10 @@ private fun JumpButton(replies: Int, modifier: Modifier, onClick: () -> Unit) {
             ).shadow(
                 Tokens.elev2,
                 shape
-            ).clip(shape).background(av.raised).border(BorderStroke(Tokens.hairline, av.borderCard), shape)
+            ).clip(shape).background(palette.raised).border(BorderStroke(Tokens.hairline, palette.borderCard), shape)
                 .semantics { contentDescription = label }.clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
-        ) { AvIcon("arrow-down", null, Tokens.icon, tint = av.fg) }
+        ) { TileworkIcon("arrow-down", null, Tokens.icon, tint = palette.fg) }
         if (replies > 0) {
             Badge(
                 if (replies > BADGE_MAX) "$BADGE_MAX+" else "$replies",
@@ -562,7 +562,7 @@ private fun SystemRow(hub: Hub, it: Item.System) {
         it.text,
         if (from == null) Modifier else Modifier.clickable { scope.launch { hub.openSavedOver(from) } },
         style = Type.footnote,
-        color = if (it.error) av.err else av.fgMuted
+        color = if (it.error) palette.err else palette.fgMuted
     )
 }
 

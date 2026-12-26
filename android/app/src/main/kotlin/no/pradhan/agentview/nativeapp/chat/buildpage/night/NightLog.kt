@@ -12,6 +12,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.FeatureMark
@@ -23,15 +28,10 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.lookRow
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.NightEvent
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 @Composable
 internal fun NightLine(build: EngineBuild, now: Long) {
-    nightLine(build, now)?.let { Box(Modifier.padding(bottom = Tokens.sp4)) { PageText(it, color = av.fgMuted) } }
+    nightLine(build, now)?.let { Box(Modifier.padding(bottom = Tokens.sp4)) { PageText(it, color = palette.fgMuted) } }
 }
 
 // Under the features you asked for: what the build found by itself, and what happened by the clock, newest first.
@@ -66,6 +66,6 @@ private fun Happened(event: NightEvent, onOpen: (() -> Unit)?) = Row(
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
 ) {
     val wide = Tokens.sp24 * LocalDensity.current.fontScale.coerceAtLeast(1f)
-    Text(clock(event.at), Modifier.width(wide), style = Type.body, color = av.fgMuted)
-    Text(event.text, Modifier.weight(1f), style = Type.body, color = av.fg)
+    Text(clock(event.at), Modifier.width(wide), style = Type.body, color = palette.fgMuted)
+    Text(event.text, Modifier.weight(1f), style = Type.body, color = palette.fg)
 }

@@ -15,13 +15,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import io.github.anshuman13.tilework.TabItem
+import io.github.anshuman13.tilework.Tabs
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.ui.TabItem
-import no.pradhan.agentview.nativeapp.ui.Tabs
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The reply to an ask while it is read, edited and sent. field holds the text while it is edited; leaving without
 // sending keeps it as the draft.
@@ -149,9 +149,9 @@ internal fun ColumnScope.ReplyWords(s: ReplyEdit, row: Row) {
             Tabs(drafts.mapIndexed { i, d -> TabItem("$i", d.label) }, "${s.pick}", { s.pick = it.toInt() })
         }
         val text = s.text(row)
-        Text(text, style = Type.body, color = av.fg)
+        Text(text, style = Type.body, color = palette.fg)
         val asked = askedUnder(row, text, System.currentTimeMillis())
-        if (asked != null) Text(asked, style = Type.meta, color = av.fgMuted)
+        if (asked != null) Text(asked, style = Type.meta, color = palette.fgMuted)
     }
-    if (s.error.isNotEmpty()) Text(s.error, style = Type.meta, color = av.err)
+    if (s.error.isNotEmpty()) Text(s.error, style = Type.meta, color = palette.err)
 }

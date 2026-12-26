@@ -32,7 +32,7 @@ use swatches::TOKEN_GROUPS;
 use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
 use crate::theme::chart;
-use crate::theme::reveal::Reveal;
+use crate::theme::in_view::Reveal;
 
 actions!(design, [NextPage, PrevPage, OpenPage, FocusSearch, Back]);
 

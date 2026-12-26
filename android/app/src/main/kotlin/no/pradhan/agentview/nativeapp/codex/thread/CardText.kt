@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.thread
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.clock
@@ -37,7 +38,6 @@ import no.pradhan.agentview.nativeapp.sessions.askText
 import no.pradhan.agentview.nativeapp.sessions.folderName
 import no.pradhan.agentview.nativeapp.sessions.rowAsk
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.plural
 
 // The words of Mordin's cards, with fixed wording and no model.
 

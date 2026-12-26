@@ -10,17 +10,17 @@ use super::today::{Today, span_of};
 use super::{Home, OpenMeeting, OpenTask, TickTask, View};
 use crate::hub::rows::meeting_title;
 use crate::hub::tasks::parts::task_title;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, day_start};
 
 // How many tasks without a time show at first and with each press on Show the next.
 pub const ANY: usize = 8;
-const COLUMN: Pixels = px(664.);
-const ROW: Pixels = px(39.);
+const COLUMN: Pixels = tokens::W_READING;
+const ROW: Pixels = tokens::ROW_H;
 
 pub fn column() -> Div {
-    kit::column().max_w(COLUMN).pt(tokens::SPACE_24).gap(px(0.))
+    kit::column().max_w(COLUMN).pt(tokens::SPACE_24).gap_0()
 }
 
 pub fn lined(row: impl IntoElement, c: &Colors) -> AnyElement {
@@ -46,7 +46,7 @@ impl Home {
         let row = keys::stop(row(id, c), c, cx)
             .debug_selector(|| id.into())
             .child(div().flex_1().min_w_0().child(label))
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
             .on_click(cx.listener(move |h, _, window, cx| h.show(to, window, cx)));
         lined(row, c)
     }
@@ -71,7 +71,7 @@ impl Home {
             let m = t.meeting(&e.key)?;
             let k = e.key.clone();
             let row = keys::stop(row(id("meeting"), &c), &c, cx)
-                .child(kit::icon("calendar", px(16.), c.fg_muted))
+                .child(kit::icon("calendar", tokens::ICON_ROW, c.fg_muted))
                 .child(kit::cut(meeting_title(m)).flex_1().min_w_0())
                 .child(kit::end(clock(e.at), c.fg_muted))
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenMeeting(k.clone()))));
@@ -131,10 +131,10 @@ impl Home {
         let c = Theme::of(cx).c;
         let d = &t.day;
         let mut page = column()
-            .child(kit::title("All of today", &c).pb(tokens::SPACE_8))
+            .child(kit::item_title("All of today", &c).pb(tokens::SPACE_8))
             .children(self.unsaved_el(t, &c, cx));
         if self.hub.read(cx).reading() {
-            return page.child(kit::loading_lines("today-loading", &kit::BARS));
+            return page.child(kit::loading_lines("today-loading", 6));
         }
         if let Some(none) = self.no_tasks_el(t, now, &c, cx) {
             return page.child(none);
@@ -173,7 +173,7 @@ impl Home {
             )
         });
         column()
-            .child(kit::title("Any time today", &c).pb(tokens::SPACE_8))
+            .child(kit::item_title("Any time today", &c).pb(tokens::SPACE_8))
             .children(Self::entries(t.day.any.iter().take(self.any), t, true, now, cx))
             .children(next)
     }
@@ -197,7 +197,7 @@ impl Home {
         });
         let line = "All of it runs in this order when an account is free again.";
         let page = column()
-            .child(kit::title(name.clone(), c))
+            .child(kit::item_title(name.clone(), c))
             .child(
                 div()
                     .pt(tokens::SPACE_4)

@@ -10,22 +10,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.FormSheet
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TimeDialog
+import io.github.anshuman13.tilework.Toggle
+import io.github.anshuman13.tilework.Tokens
 import no.pradhan.agentview.nativeapp.app.ChoiceSetting
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.FormSheet
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.TimeDialog
-import no.pradhan.agentview.nativeapp.ui.Toggle
-import no.pradhan.agentview.nativeapp.ui.Tokens
 
 internal const val QUIET_TITLE = "Only push when it found something"
 private const val PROMPT_LINES = 4
@@ -161,7 +161,7 @@ private fun ScheduleGroup(form: RoutineForm, onChange: (RoutineForm) -> Unit, on
 
 @Composable
 private fun ValueRow(title: String, value: String, onClick: () -> Unit) =
-    FactRow(title, value, leads = true, onClick = onClick)
+    SettingsRow(title, value = value, onClick = onClick)
 
 private fun dayName(i: Int) = DAY_NAMES[i].removeSuffix("s")
 

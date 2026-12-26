@@ -12,6 +12,7 @@
 
 use super::system;
 use super::words::sheet::{self, Sheet};
+use crate::theme::themes;
 use gpui_kit::{ClipboardItem, Keystroke, Modifiers, NavigationDirection};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -44,7 +45,8 @@ pub enum Route {
     Open(String),
     Click(Click),
     Label(Label),
-    Theme(&'static str),
+    // Light or dark, and the colours when they change too.
+    Theme(&'static str, Option<&'static str>),
     Settle,
     Sheet(Sheet),
     Hover(f32, f32),
@@ -225,6 +227,20 @@ fn read(stream: &TcpStream) -> Option<(String, String)> {
     Some((path, String::from_utf8_lossy(&body).into_owned()))
 }
 
+fn theme(body: &str) -> Option<(&'static str, Option<&'static str>)> {
+    let mut words = body.split_whitespace();
+    let theme = match words.next()? {
+        "light" => "light",
+        "dark" => "dark",
+        _ => return None,
+    };
+    let look = match words.next() {
+        None => None,
+        Some(id) => Some(themes::by_id(id)?.id()),
+    };
+    Some((theme, look))
+}
+
 fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, String) {
     let route = match path {
         "/state" => Route::State,
@@ -236,10 +252,14 @@ fn answer(path: &str, body: &str, tx: &async_channel::Sender<Request>) -> (u16, 
             Err(e) => return (400, e),
         },
         "/open" => Route::Open(body.trim().to_owned()),
-        "/theme" => match body.trim() {
-            "light" => Route::Theme("light"),
-            "dark" => Route::Theme("dark"),
-            _ => return (400, "body: light or dark".to_string()),
+        "/theme" => match theme(body) {
+            Some((theme, look)) => Route::Theme(theme, look),
+            None => {
+                return (
+                    400,
+                    "body: light or dark, then maybe the colours, such as ink or rose".to_string(),
+                );
+            }
         },
         "/settle" => Route::Settle,
         "/sheet" => match sheet::parse(body) {
@@ -391,6 +411,13 @@ fn stroke(spec: &str) -> Option<Keystroke> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_theme_is_light_or_dark_and_maybe_a_look() {
+        assert_eq!(theme("dark"), Some(("dark", None)));
+        assert_eq!(theme("light rose"), Some(("light", Some("rose"))));
+        assert_eq!([theme("dark mekk"), theme("rose"), theme("")], [None; 3]);
+    }
 
     #[test]
     fn a_label_is_quoted_when_flags_follow() {

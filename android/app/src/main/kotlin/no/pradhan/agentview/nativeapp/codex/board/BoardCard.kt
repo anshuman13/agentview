@@ -18,13 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
+import io.github.anshuman13.tilework.ROW_TITLE_LINES
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
 // The mark and the title of a row start here.
@@ -69,11 +69,11 @@ internal fun BoardRow(
             Text(
                 card.title?.ifBlank { null } ?: "Untitled",
                 style = Type.body,
-                color = av.fg,
+                color = palette.fg,
                 maxLines = ROW_TITLE_LINES,
                 overflow = TextOverflow.Ellipsis
             )
-            if (note != null) Text(note, style = Type.meta, color = av.fgMuted)
+            if (note != null) Text(note, style = Type.meta, color = palette.fgMuted)
         }
     }
 }

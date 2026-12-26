@@ -18,7 +18,7 @@ use super::rules::{
     split_rows,
 };
 use crate::settings::prefs::{Prefs, code_size};
-use crate::theme::{Colors, Theme, icons, tokens};
+use crate::theme::{Colors, Theme, kit, tokens};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DiffMode {
@@ -35,7 +35,7 @@ impl DiffMode {
     }
 }
 
-const ROW_H: Pixels = px(20.);
+const ROW_H: Pixels = tokens::LINE_BODY;
 const NUM_W: Pixels = px(44.);
 // A file that takes longer to read as code shows without colours.
 const PARSE_MAX: Duration = Duration::from_millis(150);
@@ -164,7 +164,7 @@ fn inline_row(r: &InlineRow, numbered: bool, ink: &Ink) -> Div {
     row(c)
         .when_some(tint(r.mark, c), |d, bg| d.bg(bg))
         .when(numbered, |d| d.child(num(n, c)))
-        .child(div().flex_none().w(px(16.)).text_color(c.fg_muted).child(sign))
+        .child(div().flex_none().w(tokens::ICON_ROW).text_color(c.fg_muted).child(sign))
         .child(line(&r.text, n.unwrap_or(0), code, ink))
 }
 
@@ -214,13 +214,7 @@ fn fold_row(hidden: &Range<usize>, open: &Open, c: &Colors) -> AnyElement {
         .text_color(c.fg_muted)
         .cursor_pointer()
         .hover(move |d| d.text_color(fg))
-        .child(
-            svg()
-                .path(icons::path("unfold"))
-                .size(px(14.))
-                .flex_none()
-                .text_color(c.fg_muted),
-        )
+        .child(kit::icon("unfold", tokens::ICON, c.fg_muted))
         .child(unchanged(hidden))
         .on_click(move |_, window, _| {
             open.borrow_mut().insert(at);
@@ -233,7 +227,15 @@ fn fold_row(hidden: &Range<usize>, open: &Open, c: &Colors) -> AnyElement {
 fn marked(row: Div, on: bool, c: &Colors) -> AnyElement {
     row.relative()
         .when(on, |d| {
-            d.child(div().absolute().left_0().top_0().h_full().w(px(3.)).bg(c.accent))
+            d.child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .top_0()
+                    .h_full()
+                    .w(tokens::SPACE_4)
+                    .bg(c.accent),
+            )
         })
         .into_any_element()
 }
@@ -426,7 +428,7 @@ impl Patch {
             new: self.new.clone(),
             wrap: true,
         };
-        let gap = || div().my(tokens::SPACE_4).h(px(1.)).w_full().bg(c.border);
+        let gap = || div().my(tokens::SPACE_4).h(tokens::LINE).w_full().bg(c.border);
         div().w_full().children(self.rows.iter().take(most).map(|r| match r {
             Some(r) => inline_row(r, true, &ink),
             None => gap(),

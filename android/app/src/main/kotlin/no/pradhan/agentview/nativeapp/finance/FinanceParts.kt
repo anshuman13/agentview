@@ -13,19 +13,19 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.MenuLabel
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.color
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.finance.markets.percent
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MenuLabel
-import no.pradhan.agentview.nativeapp.ui.MoreRow
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.color
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -58,9 +58,9 @@ internal fun signedKroner(n: Double): String {
 
 // The colour of a gain or loss; none, or zero, is plain text.
 @Composable
-internal fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
-    n > 0 -> av.gain
-    else -> av.loss }
+internal fun tone(n: Double?) = when { n == null || n == 0.0 -> palette.fg
+    n > 0 -> palette.gain
+    else -> palette.loss }
 
 fun localDay(now: Long): String = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate().toString()
 
@@ -75,16 +75,16 @@ internal fun BigNumber(value: String, change: String?, by: Double?, note: String
     Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
         .semantics(mergeDescendants = true) {}
 ) {
-    Text(value, style = Type.display.merge(DIGITS), color = av.fg)
+    Text(value, style = Type.display.merge(DIGITS), color = palette.fg)
     if (change != null) {
-        Text(change, style = Type.subheadline.merge(DIGITS), color = statTone(by)?.color(av) ?: av.fgMuted)
+        Text(change, style = Type.subheadline.merge(DIGITS), color = statTone(by)?.color() ?: palette.fgMuted)
     }
-    if (note != null) Text(note, style = Type.subheadline, color = av.fgMuted)
+    if (note != null) Text(note, style = Type.subheadline, color = palette.fgMuted)
 }
 
 @Composable
 internal fun Amount(text: String?) =
-    Text(text ?: "Not set", style = Type.body.merge(DIGITS), color = if (text == null) av.fgMuted else av.fg)
+    Text(text ?: "Not set", style = Type.body.merge(DIGITS), color = if (text == null) palette.fgMuted else palette.fg)
 
 // Stands for a number that is hidden; TalkBack says so instead of reading the dots.
 @Composable
@@ -92,7 +92,7 @@ internal fun Dots(style: TextStyle = Type.body) = Text(
     DOTS,
     Modifier.clearAndSetSemantics { contentDescription = "Hidden" },
     style = style,
-    color = av.fgMuted
+    color = palette.fgMuted
 )
 
 // A tab's number and line while amounts are hidden, with the way to show them where the line will be.
@@ -132,7 +132,7 @@ internal fun factsMenu(vararg facts: String?): (@Composable ColumnScope.(() -> U
 
 @Composable
 private fun DayChange(day: Double) =
-    Text(percent(day), style = Type.body.merge(DIGITS), color = statTone(day)?.color(av) ?: av.fg)
+    Text(percent(day), style = Type.body.merge(DIGITS), color = statTone(day)?.color() ?: palette.fg)
 
 // A page without its data: still loading, or what failed with one way on.
 @Composable
@@ -140,7 +140,7 @@ internal fun Waiting(what: String, error: String, onRetry: () -> Unit) {
     if (error.isEmpty()) {
         Loading("Loading $what…")
     } else {
-        FailedState("Could not load $what", onRetry, details = error)
+        ErrorState("Could not load $what", small = false, raw = error, onRetry = onRetry)
     }
 }
 

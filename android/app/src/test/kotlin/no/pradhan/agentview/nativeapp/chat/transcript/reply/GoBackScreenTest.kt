@@ -1,5 +1,10 @@
 package no.pradhan.agentview.nativeapp.chat.transcript.reply
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -8,6 +13,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.github.anshuman13.tilework.SnackHost
+import io.github.anshuman13.tilework.SnackResult
+import io.github.anshuman13.tilework.SnackState
+import io.github.anshuman13.tilework.rememberShowSnack
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.chat.CHAT
 import no.pradhan.agentview.nativeapp.chat.CWD
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
@@ -45,7 +56,17 @@ class GoBackScreenTest {
                 ChatEvent("a1", "assistant", "Done."),
             )
         )
-        rule.setContent { AgentViewTheme("light") { ChatScreen(fx.hub) } }
+        lateinit var say: suspend (String, String?, Long) -> SnackResult
+        rule.setContent {
+            AgentViewTheme("light") {
+                val snacks = remember { SnackState() }
+                say = rememberShowSnack(snacks)
+                Box(Modifier.fillMaxSize()) {
+                    ChatScreen(fx.hub)
+                    SnackHost(snacks, Modifier.align(Alignment.BottomCenter), fx.hub.shell.snackFloor)
+                }
+            }
+        }
         rule.waitUntilAtLeastOneExists(hasContentDescription("Reply actions"), WAIT_MS)
         rule.onNodeWithContentDescription("Reply actions").performClick()
         val menu = listOf("Copy", "Go on in a new chat", "Go back to before this")
@@ -60,8 +81,11 @@ class GoBackScreenTest {
         fx.hub.store.handle(ServerMessage.Init(CHAT, emptyList(), 0, session, emptyList()))
         waitFor("1 file changed back")
         val line = rule.onNodeWithText("1 file changed back").fetchSemanticsNode().positionInRoot.y
-        val snack = SCREEN_END + fx.hub.shell.snackFloor.shift(SCREEN_END)
+        val shown = MainScope().launch { say(SNACK, null, WAIT_MS) }
+        waitFor(SNACK)
+        val snack = rule.onNodeWithText(SNACK).fetchSemanticsNode().boundsInRoot.bottom
         assertTrue("a message ends at $snack, over the line at $line", snack <= line)
+        shown.cancel()
         rule.onNodeWithText("Undo").performClick()
         rule.waitUntilDoesNotExist(hasText(MESSAGE) and hasSetTextAction(), WAIT_MS)
         assertEquals("", fx.hub.draft(CHAT))
@@ -69,7 +93,7 @@ class GoBackScreenTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
-        const val SCREEN_END = 100_000f
+        const val SNACK = "Saved to your notes"
         const val MESSAGE = "A check is 40"
     }
 }

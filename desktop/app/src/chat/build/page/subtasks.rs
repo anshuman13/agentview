@@ -37,7 +37,7 @@ impl BuildPage {
                 .debug_selector(move || format!("build-subtask-{n}-{i}"))
                 .child(div().flex().flex_none().justify_center().w(MARK).child(mark(state, c)))
                 .child(kit::cut(s.name.clone()).flex_1().min_w_0().text_color(c.fg_strong))
-                .child(kit::icon(sign, px(12.), c.fg_muted).flex_none())
+                .child(kit::icon(sign, tokens::ICON_SMALL, c.fg_muted).flex_none())
                 .on_click(cx.listener(move |p, _, _, cx| {
                     if !p.unfolded.remove(&at) {
                         p.unfolded.insert(at);

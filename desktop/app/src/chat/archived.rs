@@ -102,8 +102,8 @@ impl Transcript {
                 .on_click(cx.listener(|t, _, _, cx| t.restore(cx)))
         });
         let sign = match failed {
-            Some(true) => Some(kit::icon("sign-stopped", px(16.), c.err)),
-            Some(false) => Some(kit::icon("sign-work", px(16.), c.needs)),
+            Some(true) => Some(kit::icon("mark-failed", tokens::ICON_ROW, c.err)),
+            Some(false) => Some(kit::icon("mark-working", tokens::ICON_ROW, c.modified)),
             None => None,
         };
         let line = div()
@@ -111,12 +111,12 @@ impl Transcript {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .min_h(px(36.))
+            .min_h(tokens::H_HEADER)
             .pl(tokens::SPACE_12)
             .pr(tokens::SPACE_8)
             .py(tokens::SPACE_6)
             .rounded(tokens::R_CARD)
-            .bg(c.field)
+            .bg(c.background_quiet)
             .text_size(tokens::TEXT_SMALL)
             .text_color(if failed.is_some() { c.fg_muted } else { c.fg })
             .children(sign)

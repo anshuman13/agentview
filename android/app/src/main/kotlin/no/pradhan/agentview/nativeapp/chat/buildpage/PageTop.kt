@@ -14,6 +14,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.openNew
@@ -22,18 +34,6 @@ import no.pradhan.agentview.nativeapp.chat.chats.titleSwipe
 import no.pradhan.agentview.nativeapp.chat.work.OverLine
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // Back closes what is open on the page first, then leaves the chat.
 @Composable
@@ -64,7 +64,7 @@ private fun TopRow(page: BuildPage, chat: PageChat, title: String, back: (() -> 
         ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (back != null) IconBtn("arrow-left", "Back", { back() }, tint = av.fg)
+        if (back != null) IconBtn("arrow-left", "Back", { back() }, tint = palette.fg)
         Column(
             Modifier.weight(1f).heightIn(min = Tokens.touch).titleSwipe(chat.facts.onStep)
                 .padding(horizontal = Tokens.sp2),

@@ -12,6 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.answerBuild
 import no.pradhan.agentview.nativeapp.chat.composer.answeredLine
 import no.pradhan.agentview.nativeapp.chat.composer.moreAfter
@@ -19,12 +25,6 @@ import no.pradhan.agentview.nativeapp.chat.work.plainTitle
 import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.BuildProblem
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.Panel
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // What is still wrong with a feature, in one line until you open it. from: names its task or feature, which opens.
 private const val LEAVE = "Leave it"
@@ -47,9 +47,9 @@ internal fun ProblemPanel(page: BuildPage, build: EngineBuild, problem: BuildPro
                 problemTitle(problem),
                 Modifier.semantics { heading() },
                 style = Type.body.copy(fontWeight = FontWeight.Medium),
-                color = av.fg
+                color = palette.fg
             )
-            if (shown) problem.texts.forEach { Text(it, style = Type.body, color = av.fg) }
+            if (shown) problem.texts.forEach { Text(it, style = Type.body, color = palette.fg) }
         }
         Foot(more, shown, { shown = !shown }, answer.takeIf { !page.hub.readOnly }, takesWork(build))
     }

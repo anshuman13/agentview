@@ -6,14 +6,13 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::edit::{Edit, amount};
-use super::overview::{legend, split_bar};
 use super::rules::{Loan, loan, loan_days, months_on, mortgage_split};
 use crate::finance::Finance;
 use crate::finance::data::{Mortgage, PersonalData};
-use crate::finance::view::{empty_with, nb, nok, section, stat, stats, today};
+use crate::finance::view::{empty_with, nb, nok, section, stat, stats, today, whole};
 use crate::format::plural;
-use crate::theme::chart::{self, Series};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::chart::{self, Part, Series};
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day_text, now_ms};
 
@@ -112,7 +111,10 @@ impl Finance {
                 .gap(tokens::SPACE_8)
                 .px(tokens::SPACE_16)
                 .pb(tokens::SPACE_16)
-                .child(split_bar([(equity, c.chart1), (balance, c.chart2)]))
+                .child(chart::split_bar(&[
+                    Part::new("Equity", equity, c.chart1),
+                    Part::new("Loan", balance, c.chart2),
+                ]))
                 .children(share.map(|s| div().text_color(c.fg_muted).child(s)))
         });
         let worth = kit::card(&c)
@@ -128,7 +130,10 @@ impl Finance {
             .children(owned);
         let payment = split.payment.zip(split.interest).zip(split.principal);
         let payment = payment.map(|((payment, interest), principal)| {
-            let parts = [("Interest", interest, c.chart3), ("Principal", principal, c.chart4)];
+            let parts = [
+                Part::new("Interest", interest, c.chart3),
+                Part::new("Principal", principal, c.chart4),
+            ];
             let body = kit::card(&c)
                 .child(stats([stat("Payment", nok(Some(payment)), None, None, &c)]).pb_0())
                 .child(
@@ -137,15 +142,15 @@ impl Finance {
                         .flex_col()
                         .gap(tokens::SPACE_8)
                         .p(tokens::SPACE_16)
-                        .child(split_bar(parts.map(|(_, n, color)| (n, color))))
-                        .child(legend(parts, &c)),
+                        .child(chart::split_bar(&parts))
+                        .child(chart::split_legend(&parts, whole, &c)),
                 );
             kit::group(section("Monthly payment", None, &c), body)
         });
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(worth)
             .children(payment)
             .children(self.loan_el(m, cx))
@@ -195,7 +200,7 @@ impl Finance {
                     .child(self.what_if_el(m, cx))
                     .children(then.map(|then| result(&now, &then, &today, &c))),
             )
-            .child(kit::note_line("Annuity loan, fixed rate, before tax relief", &c).p_0());
+            .child(kit::hint_line("Annuity loan, fixed rate, before tax relief", &c).p_0());
         Some(kit::group(section("Loan", None, &c), body))
     }
 

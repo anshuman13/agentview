@@ -6,17 +6,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overview.joined
 import no.pradhan.agentview.nativeapp.codex.sendingLine
 import no.pradhan.agentview.nativeapp.codex.sendingTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
-import no.pradhan.agentview.nativeapp.ui.Panel
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The reply that went out last keeps its place over the next card until something newer is said.
 fun sentShown(sent: Sending.Sent?, last: Message?, profile: String?): Sending.Sent? = sent?.takeIf {
@@ -33,8 +33,8 @@ internal fun SentView(sent: Sending.Sent, onOpen: (Opens) -> Unit) {
     val tap = if (link == null) Modifier else Modifier.clickable { onOpen(Opens.Link(link)) }
     Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).then(tap)) {
         Column {
-            Text(sendingTitle(sent, sent.row), style = Type.headline, color = av.fg)
-            Text(sentLine(sent), style = Type.meta, color = av.fgMuted)
+            Text(sendingTitle(sent, sent.row), style = Type.headline, color = palette.fg)
+            Text(sentLine(sent), style = Type.meta, color = palette.fgMuted)
         }
     }
 }

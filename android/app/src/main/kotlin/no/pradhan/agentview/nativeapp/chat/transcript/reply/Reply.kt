@@ -18,6 +18,16 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.goOnFrom
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
@@ -25,16 +35,6 @@ import no.pradhan.agentview.nativeapp.chat.work.useInMain
 import no.pradhan.agentview.nativeapp.codex.memory.UsedItem
 import no.pradhan.agentview.nativeapp.codex.memory.UsedMemories
 import no.pradhan.agentview.nativeapp.codex.memory.rememberUsed
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
 // The newest reply shows Copy, Read aloud and a menu under it, and its text selects on a long press. An older one shows
 // no buttons: a long press opens the same menu, with Select text. The menu is a sheet from the bottom.
@@ -63,7 +63,11 @@ internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @C
     }
     // The sheet is its own window with its own selection, so its text selects.
     if (select) {
-        Sheet({ select = false }, "Select text", full = false) { Text(r.text, style = Type.reading, color = av.fg) }
+        Sheet(
+            { select = false },
+            "Select text",
+            full = false
+        ) { Text(r.text, style = Type.reading, color = palette.fg) }
     }
     asking?.let { GoBackSheet(hub, chat, it) { asking = null } }
     UsedMemories(hub, used)

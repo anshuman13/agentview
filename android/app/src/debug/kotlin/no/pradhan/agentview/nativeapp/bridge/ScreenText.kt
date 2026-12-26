@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.roundToIntRect
 import kotlinx.serialization.json.JsonPrimitive
-import no.pradhan.agentview.nativeapp.ui.Codicons
 
 enum class Kind { Text, Description, Icon }
 
@@ -105,7 +104,7 @@ private fun marks(root: ViewRootForTest, window: IntRect): List<Mark> {
 
 // The icon font draws an icon as one letter from the range Unicode leaves to fonts. Several names can share it: the
 // first is given, and `find` takes any of them.
-private val ICONS = Codicons.codepoints.entries.reversed().associate { (name, code) -> code to name }
+private val ICONS = IconNames.codepoints.entries.reversed().associate { (name, code) -> code to name }
 
 fun iconName(glyph: String): String? = ICONS[glyph[0].code]
 

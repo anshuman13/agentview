@@ -1,10 +1,9 @@
 // The list: what needs you, every task somebody works on, then Next by lane and Done. No tooltip in it: one would cover
 // the rows beside it, so a title takes the lines it needs.
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
-use gpui_kit::component::{Disableable, Icon, Sizable};
+use crate::theme::menu::{self, Entry};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::{Button, IconButton};
 
 use super::Build;
 use super::helpers::most;
@@ -12,10 +11,10 @@ use super::rules::{self, DONE_SHOWN, Notice, Stand};
 use super::task::muted;
 use crate::protocol::{BuildFlow, FlowState, FlowTask};
 use crate::shell::frames;
-use crate::theme::{Colors, Theme, icons, kit, tokens};
+use crate::theme::{Colors, Theme, kit, tokens};
 
 // Where a row's text starts: its padding, the mark and the gap.
-const INSET: Pixels = px(26.);
+const INSET: Pixels = tokens::SPACE_24;
 
 impl Render for Build {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -32,7 +31,7 @@ impl Render for Build {
         let refused = self.refused.clone().map(|why| {
             div()
                 .flex_none()
-                .px(px(14.))
+                .px(tokens::SPACE_12)
                 .py(tokens::SPACE_8)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.err)
@@ -60,7 +59,7 @@ impl Render for Build {
             .bg(c.surf_bg)
             .text_color(c.fg)
             .text_size(tokens::TEXT_BODY)
-            .line_height(px(20.))
+            .line_height(tokens::LINE_BODY)
             .when(!self.instead, |d| d.border_l_1().border_color(c.border))
             .child(self.header(&c, cx))
             .children(failed)
@@ -77,8 +76,8 @@ impl Build {
             .flex_none()
             .items_center()
             .gap(tokens::SPACE_4)
-            .h(px(40.))
-            .pl(px(14.))
+            .h(tokens::ROW_H)
+            .pl(tokens::SPACE_12)
             .pr(tokens::SPACE_8)
             .border_b_1()
             .border_color(c.border);
@@ -102,11 +101,11 @@ impl Build {
                 .rounded(tokens::R_CONTROL)
                 .cursor_pointer()
                 .hover(move |d| d.bg(hover))
-                .child(kit::icon("arrow-left", px(16.), c.fg_muted))
+                .child(kit::icon("arrow-left", tokens::ICON_ROW, c.fg_muted))
                 .child(title(to))
         };
         let close = (!self.instead).then(|| {
-            icon_button("build-close", "close", "Close the build list")
+            IconButton::new("build-close", "Close the build list", "close")
                 .on_click(cx.listener(|b, _, _, cx| b.toggle(cx)))
         });
         if self.task.is_some() {
@@ -129,13 +128,11 @@ impl Build {
             true if !self.instead => format!("· {} of {}", f.merged, f.total),
             _ => format!("· {} of {} · {}", f.merged, f.total, self.took_time()),
         });
-        let spec = self.run.as_ref().filter(|r| r.spec.is_some()).map(|_| {
-            Button::new("build-spec")
-                .label("Spec")
-                .debug_selector(|| "build-spec".into())
-                .xsmall()
-                .on_click(cx.listener(|b, _, _, cx| b.open_spec(cx)))
-        });
+        let spec = self
+            .run
+            .as_ref()
+            .filter(|r| r.spec.is_some())
+            .map(|_| Button::new("build-spec", "Spec").on_click(cx.listener(|b, _, _, cx| b.open_spec(cx))));
         bar.children(chat)
             .child(title(state))
             .child(muted(tally.unwrap_or_default(), c).flex_1().min_w_0().truncate())
@@ -153,10 +150,7 @@ impl Build {
             "running" => ("Pause", "pause"),
             _ => return None,
         };
-        let button = Button::new("build-pause")
-            .label(label)
-            .debug_selector(|| "build-pause".into())
-            .xsmall()
+        let button = Button::new("build-pause", label)
             .when(op == "resume" && !run.pausing, |b| b.primary())
             .disabled(self.acting)
             .on_click(cx.listener(move |b, _, _, cx| b.control(op, cx)));
@@ -165,23 +159,16 @@ impl Build {
 
     // How many helpers the next tasks may use; none once the build is done.
     fn menu(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
-        let me = cx.entity().downgrade();
         let helpers = self.helpers(cx)?;
-        let menu = icon_button("build-more", "ellipsis", "More").dropdown_menu_with_anchor(
-            Anchor::TopRight,
-            move |m, _, _| {
-                let item = |label: SharedString, f: fn(&mut Build, u32, &mut Context<Build>), n: u32| {
-                    let me = me.clone();
-                    PopupMenuItem::new(label).on_click(move |_, _, cx| {
-                        let _ = me.update(cx, |b, cx| f(b, n, cx));
-                    })
-                };
-                (0..=most(helpers)).fold(m.label("Helpers"), |m, n| {
-                    let label = if n == 0 { "None".into() } else { n.to_string().into() };
-                    m.item(item(label, |b, n, cx| b.pick_helpers(n, cx), n).checked(n == helpers))
-                })
-            },
-        );
+        let counts = (0..=most(helpers)).map(|n| {
+            let me = cx.weak_entity();
+            let label = if n == 0 { "None".to_owned() } else { n.to_string() };
+            let entry = Entry::toggle(label, n == helpers, move |_, cx| {
+                let _ = me.update(cx, |b, cx| b.pick_helpers(n, cx));
+            });
+            if n == 0 { entry.group("Helpers") } else { entry }
+        });
+        let menu = menu::more("build-more", counts.collect());
         Some(menu)
     }
 
@@ -233,7 +220,7 @@ impl Build {
         }
         out.extend(phase.map(|p| {
             let row = body(None, p, "Main agent".into(), String::new(), c);
-            line(dot(c.agent), row).into_any_element()
+            line(dot(c.fg_muted), row).into_any_element()
         }));
         for t in &l.active {
             let on = t.state == FlowState::Working;
@@ -326,7 +313,7 @@ impl Build {
                 cx.notify();
             }));
         out.push(
-            head.child(kit::icon(chevron, px(12.), c.fg_muted))
+            head.child(kit::icon(chevron, tokens::ICON_SMALL, c.fg_muted))
                 .child(format!("{name} · {n}"))
                 .into_any_element(),
         );
@@ -372,12 +359,14 @@ impl Build {
     fn row(&self, t: &FlowTask, text: String, time: String, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         let mark = match t.state {
             _ if t.needs => mark_ask(c),
-            FlowState::Working => dot(c.agent),
+            FlowState::Working => dot(c.fg_muted),
             FlowState::Merged => icon_mark("check", c.ok),
             FlowState::Blocked => icon_mark("circle-slash", c.fg_muted),
-            FlowState::Started | FlowState::Built | FlowState::Waiting => {
-                div().size(px(7.)).rounded_full().border_1().border_color(c.fg_muted)
-            }
+            FlowState::Started | FlowState::Built | FlowState::Waiting => div()
+                .size(tokens::SPACE_8)
+                .rounded_full()
+                .border_1()
+                .border_color(c.fg_muted),
         };
         let (n, hover) = (t.n, c.card_hover);
         let quiet = matches!(t.state, FlowState::Merged | FlowState::Waiting | FlowState::Blocked) && !t.needs;
@@ -393,19 +382,13 @@ impl Build {
     // One state of the whole build, with its one main action.
     fn notice(&self, n: Notice, c: &Colors, cx: &Context<Self>) -> Div {
         let act = n.act.map(|act| {
-            Button::new("build-act")
-                .label(act.label())
-                .debug_selector(|| "build-act".into())
-                .small()
+            Button::new("build-act", act.label())
                 .when(n.primary, |b| b.primary())
                 .disabled(self.acting)
                 .on_click(cx.listener(move |b, _, _, cx| b.act(act, cx)))
         });
         let start = n.start.then(|| {
-            Button::new("build-design")
-                .label("Start design")
-                .debug_selector(|| "build-design".into())
-                .small()
+            Button::new("build-design", "Start design")
                 .disabled(self.acting)
                 .on_click(cx.listener(|b, _, _, cx| b.start_design(cx)))
         });
@@ -435,15 +418,6 @@ impl Build {
     }
 }
 
-fn icon_button(id: &'static str, icon: &str, name: &'static str) -> Button {
-    Button::new(id)
-        .icon(Icon::empty().path(icons::path(icon)))
-        .ghost()
-        .small()
-        .accessibility_label(name)
-        .debug_selector(|| id.into())
-}
-
 fn heading(c: &Colors) -> Div {
     div()
         .flex_none()
@@ -460,19 +434,19 @@ fn label(text: String, c: &Colors) -> Div {
 }
 
 pub(super) fn dot(color: Hsla) -> Div {
-    div().size(px(7.)).rounded_full().bg(color)
+    div().size(tokens::SPACE_8).rounded_full().bg(color)
 }
 
 pub(super) fn mark_ask(c: &Colors) -> Div {
     div()
         .text_size(tokens::TEXT_SMALL)
         .font_weight(FontWeight::MEDIUM)
-        .text_color(c.needs)
+        .text_color(c.modified)
         .child("?")
 }
 
 fn icon_mark(name: &str, color: Hsla) -> Div {
-    div().child(kit::icon(name, px(12.), color))
+    div().child(kit::icon(name, tokens::ICON_SMALL, color))
 }
 
 fn line(mark: Div, body: Div) -> Div {
@@ -482,7 +456,7 @@ fn line(mark: Div, body: Div) -> Div {
         .items_center()
         .justify_center()
         .w(px(10.))
-        .h(px(20.))
+        .h(tokens::H_PILL)
         .child(mark);
     div()
         .flex()
@@ -490,7 +464,7 @@ fn line(mark: Div, body: Div) -> Div {
         .items_start()
         .gap(tokens::SPACE_8)
         .px(tokens::SPACE_8)
-        .py(px(5.))
+        .py(tokens::SPACE_6)
         .rounded(tokens::R_CONTROL)
         .child(mark)
         .child(body)
@@ -510,7 +484,7 @@ fn body(n: Option<u32>, title: &str, text: String, time: String, c: &Colors) -> 
         .flex_1()
         .min_w_0()
         .child(div().child(title))
-        .children((!text.is_empty()).then(|| muted(text, c).line_height(px(17.)).truncate()));
+        .children((!text.is_empty()).then(|| muted(text, c).line_height(tokens::LINE_SMALL).truncate()));
     div()
         .flex()
         .flex_1()

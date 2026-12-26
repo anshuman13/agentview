@@ -9,9 +9,10 @@ use crate::chat::Transcript;
 use crate::hub::memory::rules::{remembered, told_at, told_log};
 use crate::hub::rows::key;
 use crate::protocol::{ChatEvent, SessionInfo};
-use crate::theme::press::{Look, press};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, dialog, keys, tokens};
+use crate::theme::Colors;
+use crate::theme::press::on;
+use crate::theme::{Theme, keys, tokens};
+use tilework_gpui::{Button, Modal};
 
 actions!(used, [Leave]);
 
@@ -28,22 +29,16 @@ pub struct Picked(pub Option<String>);
 pub struct Used {
     // By key, with its words.
     rows: Vec<(String, String)>,
-    focus: FocusHandle,
     back: Option<FocusHandle>,
-    scroll: ScrollHandle,
 }
 
 impl EventEmitter<Picked> for Used {}
 
 impl Used {
     fn new(rows: Vec<(String, String)>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let (back, focus) = (window.focused(cx), cx.focus_handle());
-        focus.focus(window, cx);
         Self {
             rows,
-            focus,
-            back,
-            scroll: ScrollHandle::new(),
+            back: window.focused(cx),
         }
     }
 
@@ -54,7 +49,7 @@ impl Used {
         cx.emit(Picked(k));
     }
 
-    fn row_el(&self, i: usize, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn row_el(&self, i: usize, c: &Colors, cx: &mut Context<Self>) -> keys::Stop {
         let (k, words) = self.rows[i].clone();
         let row = div()
             .id(("used-row", i))
@@ -62,7 +57,7 @@ impl Used {
             .role(Role::Button)
             .aria_label(words.clone())
             .px(tokens::SPACE_8)
-            .py(px(10.))
+            .py(tokens::SPACE_8)
             .border_b_1()
             .border_color(c.border)
             .cursor_pointer()
@@ -74,49 +69,31 @@ impl Used {
 }
 
 impl Render for Used {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let c = Theme::of(cx).c;
         let rows: Vec<_> = (0..self.rows.len()).map(|i| self.row_el(i, &c, cx)).collect();
-        let list = div()
-            .id("used-rows")
-            .flex()
-            .flex_col()
-            .max_h(px(360.))
-            .overflow_y_scroll()
-            .track_scroll(&self.scroll)
-            .border_t_1()
-            .border_color(c.border)
-            .children(rows);
-        let close = press("used-close", "Close", Look::Outlined, false, &c, cx, |u, window, cx| {
-            u.close(None, window, cx);
-        });
-        let title = div()
-            .pb(tokens::SPACE_12)
-            .text_size(tokens::TEXT_TITLE)
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(c.fg_strong)
-            .child("This answer used");
-        let card = dialog::card(&c)
-            .w(WIDTH)
-            .max_w_full()
-            .on_mouse_down_out(cx.listener(|u, _, window, cx| u.close(None, window, cx)))
-            .child(title)
-            .child(if self.rows.is_empty() {
-                // They were deleted since.
-                div()
-                    .text_color(c.fg_muted)
-                    .child("These memories are gone.")
-                    .into_any_element()
-            } else {
-                list.into_any_element()
-            })
-            .child(div().flex().justify_end().pt(tokens::SPACE_16).child(close));
-        let layer = keys::over(div().id("used"), CONTEXT, Some(&self.scroll))
-            .role(Role::Dialog)
-            .aria_label("This answer used")
-            .track_focus(&self.focus)
-            .on_action(cx.listener(|u, _: &Leave, window, cx| u.close(None, window, cx)));
-        dialog::over(layer, card, window, &c)
+        let body = if rows.is_empty() {
+            // They were deleted since.
+            div()
+                .text_color(c.fg_muted)
+                .child("These memories are gone.")
+                .into_any_element()
+        } else {
+            div()
+                .flex()
+                .flex_col()
+                .border_t_1()
+                .border_color(c.border)
+                .children(rows)
+                .into_any_element()
+        };
+        let (close, press) = (on(cx, |u, window, cx| u.close(None, window, cx)), cx.weak_entity());
+        Modal::new("used", "This answer used", move |_, window, cx| close(window, cx))
+            .width(WIDTH)
+            .child(body)
+            .button(Button::new("used-close", "Close").on_click(move |_, window, cx| {
+                let _ = press.update(cx, |u, cx| u.close(None, window, cx));
+            }))
     }
 }
 

@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.HOUR_MS
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -13,7 +14,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.allDay
 import no.pradhan.agentview.nativeapp.codex.overview.soonLine
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
-import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale

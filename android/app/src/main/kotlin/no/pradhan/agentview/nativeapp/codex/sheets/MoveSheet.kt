@@ -10,23 +10,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.MORNING
 import no.pradhan.agentview.nativeapp.codex.atHour
 import no.pradhan.agentview.nativeapp.codex.tasks.Shift
 import no.pradhan.agentview.nativeapp.codex.tasks.movedWords
 import no.pradhan.agentview.nativeapp.codex.tasks.shiftsAt
 import no.pradhan.agentview.nativeapp.codex.tasks.whenWords
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -64,10 +64,10 @@ private fun DatesSheet(now: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit)
         val back = { times = false }
         Sheet(onDismiss, "What time?", padded = false, onBack = back) {
             TIMES.forEach { t ->
-                ChoiceRow(t ?: NO_TIME, checked = t == time) {
+                ChoiceRow(t ?: NO_TIME, checked = t == time, onClick = {
                     time = t
                     back()
-                }
+                })
             }
         }
         return
@@ -79,7 +79,7 @@ private fun DatesSheet(now: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit)
                 day?.let { whenWords(dueOn(it, null), now) } ?: "Choose a day",
                 Modifier.weight(1f),
                 style = Type.body,
-                color = if (day == null) av.fgMuted else av.fg
+                color = if (day == null) palette.fgMuted else palette.fg
             )
             Button(time ?: NO_TIME, { times = true }, size = ButtonSize.Sm)
         }

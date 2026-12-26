@@ -1,24 +1,21 @@
-// The window's colours, light or dark from the macOS appearance or the Settings choice. Views read `Theme::of(cx)`.
-pub mod chart;
-mod colours;
-pub mod dialog;
-pub mod file_icon;
-pub mod fonts;
-pub mod icons;
-pub mod in_view;
-pub mod keys;
-pub mod kit;
-pub mod menu;
+// The design system as Mekk uses it: every colour, size, icon and part is Tilework's. Here is only which theme the settings
+// ask for, and what Mekk answers for Tilework. Views read `Theme::of(cx)`.
 pub mod press;
-pub mod rest;
-pub mod reveal;
-pub mod tokens;
+mod reason;
 
-use gpui_kit::{App, Global, Hsla, Rgba, Window, WindowAppearance, linear_color_stop, linear_gradient};
-pub use tokens::Colors;
+use gpui_kit::{AnyElement, App, Global, Hsla, IntoElement, Rgba, SharedString, Window, WindowAppearance};
+pub use tilework_gpui::{Colors, Rest, chart, dialog, file_icon, in_view, keys, kit, menu, themes, tokens};
+use tilework_gpui::{Hooks, Mode, NamedTheme};
+
+use crate::settings::prefs::Prefs;
+use crate::shell::{system, words};
+
+// The theme of a Mac where none was chosen.
+pub const FIRST: NamedTheme = themes::INK;
 
 pub struct Theme {
     pub dark: bool,
+    named: NamedTheme,
     pub c: Colors,
 }
 
@@ -31,94 +28,55 @@ impl Theme {
 
     // Sets the theme for `appearance`, or the saved choice when there is one; true when it changed.
     pub fn follow(appearance: WindowAppearance, cx: &mut App) -> bool {
-        let saved = cx.try_global::<crate::settings::prefs::Prefs>().and_then(|p| p.dark());
-        let dark = saved.unwrap_or(matches!(
-            appearance,
-            WindowAppearance::Dark | WindowAppearance::VibrantDark
-        ));
-        if cx.try_global::<Theme>().is_some_and(|t| t.dark == dark) {
+        start(cx);
+        let prefs = cx.try_global::<Prefs>();
+        let mode = match prefs.and_then(Prefs::dark) {
+            Some(true) => Mode::Dark,
+            Some(false) => Mode::Light,
+            None => Mode::System,
+        };
+        let named = prefs.map_or(FIRST, Prefs::theme);
+        let turned = tilework_gpui::Theme::follow(mode, appearance, cx);
+        let same = cx.try_global::<Theme>().is_some_and(|t| t.named == named);
+        if same && !turned {
             return false;
         }
-        let c = if dark { tokens::dark() } else { tokens::light() };
-        cx.set_global(Theme { dark, c });
+        if !same {
+            named.apply(cx);
+        }
+        let now = tilework_gpui::Theme::of(cx);
+        let (dark, c) = (now.dark, now.c);
+        cx.set_global(Theme { dark, named, c });
         true
     }
 
     // The components' theme in step with ours: its light or dark set with our colours over it.
     pub fn sync_components(window: &mut Window, cx: &mut App) {
-        let mode = if Theme::of(cx).dark {
-            WindowAppearance::Dark
-        } else {
-            WindowAppearance::Light
-        };
-        gpui_kit::component::Theme::change(mode, Some(window), cx);
-        let Theme { dark, c } = *Theme::of(cx);
-        gpui_kit::component::Theme::update(cx, |t| {
-            // In here, not after: `update` hands the theme to the code blocks of chats when it ends.
-            t.highlight_theme = crate::workspace::editor::highlight_theme(&c, dark);
-            t.font_family = tokens::FONT_UI.into();
-            t.background = c.surf_bg;
-            t.foreground = c.fg;
-            t.muted = c.surf_panel;
-            t.muted_foreground = c.fg_muted;
-            t.border = c.border;
-            t.input = c.border_strong;
-            t.selection = c.selection;
-            t.danger = c.err;
-            t.danger_hover = c.err.opacity(0.9);
-            t.danger_active = c.err.opacity(0.8);
-            t.danger_foreground = c.on_primary;
-            t.button_danger = c.err;
-            t.button_danger_hover = c.err.opacity(0.9);
-            t.button_danger_active = c.err.opacity(0.8);
-            t.button_danger_foreground = c.on_primary;
-            t.success = c.ok;
-            t.success_foreground = c.on_primary;
-            t.warning = c.warn;
-            t.warning_foreground = c.on_primary;
-            t.primary = c.primary;
-            t.primary_hover = c.primary.opacity(0.9);
-            t.primary_active = c.primary.opacity(0.8);
-            t.primary_foreground = c.on_primary;
-            t.button_primary = c.primary;
-            t.button_primary_hover = c.primary.opacity(0.9);
-            t.button_primary_active = c.primary.opacity(0.8);
-            t.button_primary_foreground = c.on_primary;
-            // Menus, popovers and tooltips, as the command palette.
-            t.popover = c.surf_overlay;
-            t.popover_foreground = c.fg;
-            t.accent = c.list_focus_selected;
-            t.accent_foreground = c.fg_strong;
-            t.table_head = c.card_hover;
-            t.table_head_foreground = c.fg_strong;
-            t.link = c.accent;
-            t.link_hover = c.accent;
-            t.link_active = c.accent;
-            t.ring = c.focus;
-            t.switch = c.control;
-            t.switch_thumb = c.on_primary;
-        });
+        tilework_gpui::Theme::sync_components(window, cx);
     }
 
-    // The library draws its own menus and gives the picked row no hook, so while the keys are in use the picked row's fill
-    // has the line of `keys::at` at its left. With the mouse it is the plain grey.
     pub fn sync_menus(window: &Window, cx: &mut App) {
-        let c = Theme::of(cx).c;
-        let grey = c.list_focus_selected;
-        let fill = if window.last_input_was_keyboard() {
-            let line = linear_color_stop(c.focus, MENU_LINE);
-            linear_gradient(90., line, linear_color_stop(grey, MENU_LINE + 0.001))
-        } else {
-            grey.into()
-        };
-        if gpui_kit::component::Theme::global(cx).tokens.accent.background != fill {
-            gpui_kit::component::Theme::global_mut(cx).tokens.accent.background = fill;
-        }
+        tilework_gpui::Theme::sync_menus(window, cx);
     }
 }
 
-// The line's share of a menu's width: about 2px.
-const MENU_LINE: f32 = 0.012;
+// Tilework with what Mekk answers itself. Once, and before the first colour.
+fn start(cx: &mut App) {
+    if cx.has_global::<tilework_gpui::Theme>() {
+        return;
+    }
+    let hooks = Hooks {
+        highlight_theme: crate::workspace::editor::highlight_theme,
+        tooltip_mark: |text: &SharedString| -> Option<AnyElement> {
+            system::desk().map(|_| words::note(text.clone()).into_any_element())
+        },
+        failure: reason::plain,
+        day_text: |day, now| crate::time::day_text(day, now),
+        now_ms: crate::time::now_ms,
+        ..Hooks::default()
+    };
+    tilework_gpui::init_with(hooks, cx);
+}
 
 // "#rrggbb", with the alpha byte when not opaque.
 pub fn hex(h: Hsla) -> String {

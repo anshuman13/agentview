@@ -8,8 +8,8 @@ use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::Hub;
+use crate::theme::Colors;
 use crate::theme::kit;
-use crate::theme::tokens::Colors;
 use crate::time::now_ms;
 
 // One row's edit and the values its Undo writes. A row the hub copy does not have yet is added with the edit.
@@ -161,8 +161,8 @@ impl Note {
         let go_on = self
             .goes_on
             .then(|| kit::button((page, 0usize), "Go on", c).on_click(move |_, window, cx| going(&true, window, cx)));
-        let close =
-            kit::icon_button((page, 1usize), "close", c).on_click(move |_, window, cx| close(&false, window, cx));
+        let close = kit::icon_button((page, 1usize), "Close", "close", c)
+            .on_click(move |_, window, cx| close(&false, window, cx));
         Some(kit::note(
             text,
             c.fg_strong,

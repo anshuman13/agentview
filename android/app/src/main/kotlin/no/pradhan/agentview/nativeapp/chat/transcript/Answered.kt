@@ -19,18 +19,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.running.stepNow
 import no.pradhan.agentview.nativeapp.chat.work.StepOutputs
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
@@ -77,8 +77,8 @@ internal fun DeniedRow(it: Item.Step, words: String, outputs: StepOutputs) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
         ) {
-            OneLine(words, Modifier.weight(1f, fill = false), style = Type.subheadline, color = av.fgMuted)
-            AvIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = av.fgFaint)
+            OneLine(words, Modifier.weight(1f, fill = false), style = Type.subheadline, color = palette.fgMuted)
+            TileworkIcon(if (open) "chevron-down" else "chevron-right", null, Tokens.iconSm, tint = palette.fgFaint)
         }
         if (!open) return@Column
         val edits = remember(it.use) { editPairs(it.use).map { (a, b) -> lineDiff(a, b) } }
@@ -94,14 +94,16 @@ internal fun DeniedRow(it: Item.Step, words: String, outputs: StepOutputs) {
 internal fun YourAnswers(answers: List<Answered>) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(av.groupCard).border(Tokens.hairline, av.borderCard, shape)
+        Modifier.fillMaxWidth().clip(
+            shape
+        ).background(palette.groupCard).border(Tokens.hairline, palette.borderCard, shape)
             .padding(Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
         for (a in answers) {
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-                Text(a.question, style = Type.subheadline, color = av.fgMuted)
-                Text(a.answer, style = Type.body, color = av.fg)
+                Text(a.question, style = Type.subheadline, color = palette.fgMuted)
+                Text(a.answer, style = Type.body, color = palette.fg)
             }
         }
     }

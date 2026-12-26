@@ -20,9 +20,6 @@
     "net/Offline.kt": {
         "package-direction": 3
     },
-    "WaitingWidget.kt": {
-        "old-space-token": 2
-    },
     "workspace/GitLogic.kt": {
         "server-call": 1
     }

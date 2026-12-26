@@ -28,13 +28,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import io.github.anshuman13.tilework.InlineField
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.composer.SendCircle
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.InlineField
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The bar at the foot of the page. A body has one of these three.
 
@@ -59,8 +59,8 @@ internal fun PageBar(
 @Composable
 private fun Modifier.messageBox(tap: Modifier.() -> Modifier = { this }): Modifier {
     val shape = RoundedCornerShape(Tokens.touch / 2)
-    return heightIn(min = Tokens.touch).clip(shape).background(av.raised)
-        .border(BorderStroke(Tokens.hairline, av.border), shape).tap()
+    return heightIn(min = Tokens.touch).clip(shape).background(palette.raised)
+        .border(BorderStroke(Tokens.hairline, palette.border), shape).tap()
         .padding(horizontal = Tokens.sp8, vertical = Tokens.sp4)
 }
 
@@ -77,7 +77,7 @@ internal fun TalkBar(
             .messageBox { clickable(onClickLabel = "Open the conversation", onClick = onTap) }
             .semantics { if (hint.isEmpty()) contentDescription = "Message this chat" },
         contentAlignment = Alignment.CenterStart
-    ) { OneLine(hint, color = av.fgMuted, inRow = true, popup = false) }
+    ) { OneLine(hint, color = palette.fgMuted, inRow = true, popup = false) }
     trailing()
 }
 
@@ -111,6 +111,7 @@ internal fun WriteBar(
             InlineField(
                 typed.text,
                 { typed.text = it },
+                hint,
                 Modifier.fillMaxWidth(),
                 placeholder = hint,
                 maxLines = BOX_LINES
@@ -132,7 +133,7 @@ internal fun WriteBar(
 private fun SendTyped(canSend: Boolean, sending: Boolean, onSend: () -> Unit) {
     if (!canSend && !sending) return
     SendCircle("Send", canSend, onSend) {
-        AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) av.bg else av.fgMuted)
+        TileworkIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) palette.bg else palette.fgMuted)
     }
 }
 
@@ -143,5 +144,7 @@ internal fun Dots(at: Int, of: Int, modifier: Modifier = Modifier) = FlowRow(
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.CenterHorizontally),
     verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
-    repeat(of) { Box(Modifier.size(Tokens.dot).clip(CircleShape).background(if (it == at) av.fg else av.selected)) }
+    repeat(of) {
+        Box(Modifier.size(Tokens.dot).clip(CircleShape).background(if (it == at) palette.fg else palette.selected))
+    }
 }

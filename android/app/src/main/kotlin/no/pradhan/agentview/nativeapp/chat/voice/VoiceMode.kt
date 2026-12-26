@@ -29,6 +29,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,13 +45,6 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askAnswer
 import no.pradhan.agentview.nativeapp.app.hub.codexProfile
 import no.pradhan.agentview.nativeapp.chat.transcript.s
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.Panel
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // Speech in, the Mordin ask path for the answer, speech out. It only reads: nothing is sent to other chats.
 class VoiceMode(private val ctx: Context, private val hub: Hub, private val scope: CoroutineScope) {
@@ -264,32 +264,32 @@ fun VoicePanel(
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
                 if (s.phase == VoicePhase.Listening) ListeningRing(level, Tokens.touch)
-                AvIcon(
+                TileworkIcon(
                     if (s.phase == VoicePhase.Listening) "mic-filled" else "sparkle",
                     null,
                     Tokens.iconMd,
-                    tint = av.fg
+                    tint = palette.fg
                 )
             }
             Text(
                 if (s.phase == VoicePhase.Listening && s.heard.isEmpty()) "Listening, speak now" else title,
                 style = Type.headline,
-                color = av.fg
+                color = palette.fg
             )
         }
         if (s.heard.isNotEmpty()) {
             Text(
                 s.heard,
                 style = Type.subheadline,
-                color = av.fgMuted,
+                color = palette.fgMuted,
             )
         }
-        if (s.error.isNotEmpty()) Text(s.error, style = Type.body, color = av.err)
+        if (s.error.isNotEmpty()) Text(s.error, style = Type.body, color = palette.err)
         if (s.answer.isNotEmpty()) {
             Text(
                 s.answer,
                 style = Type.body,
-                color = av.fg,
+                color = palette.fg,
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {

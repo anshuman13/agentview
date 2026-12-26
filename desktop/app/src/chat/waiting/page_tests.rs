@@ -94,7 +94,7 @@ fn a_long_title_leaves_the_page_its_name(cx: &mut TestAppContext) {
     page.follow("waiting-next");
     let mut name = |title: &str| {
         page.say(&json!({ "type": "live", "chats": [{ "id": "c1", "title": title, "running": true }] }));
-        page.cx.debug_bounds("waiting-name").unwrap().size.width
+        page.cx.debug_bounds("Waiting messages").unwrap().size.width
     };
     let short = name("Shop");
     assert_eq!(name(&"Photos on the repair page ".repeat(20)), short);

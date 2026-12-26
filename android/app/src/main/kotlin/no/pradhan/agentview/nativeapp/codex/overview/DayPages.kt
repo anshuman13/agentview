@@ -14,6 +14,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import io.github.anshuman13.tilework.Banner
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PageTitle
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SnackFloor
+import io.github.anshuman13.tilework.Status
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
@@ -31,24 +47,9 @@ import no.pradhan.agentview.nativeapp.codex.plan.notSavedWords
 import no.pradhan.agentview.nativeapp.codex.taskUnder
 import no.pradhan.agentview.nativeapp.codex.tasks.End
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.LeadLine
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PageHeading
-import no.pradhan.agentview.nativeapp.ui.QuietHeading
-import no.pradhan.agentview.nativeapp.ui.RetryBox
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SnackFloor
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 
 // The pages behind what Mordin says: All of today, its tasks without a time, and what waits for an account.
@@ -82,9 +83,9 @@ internal fun DayPages(
     links: DayLinks
 ) = Column(Modifier.fillMaxSize()) {
     val full = st.full?.takeIf { it.until > now }
-    PageHeader("", links.pop)
+    PageHeader("", onBack = links.pop)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
-        PageHeading(dayTitle(route, full))
+        PageTitle(dayTitle(route, full))
         if (route == WAITS_ROUTE) WaitRows(full) else DayRows(route, st, profile, now, actions, links)
     }
     links.plan?.takeIf { route == TODAY_ROUTE }?.let { PlanButton(it, st, profile, now, links.push) }
@@ -133,7 +134,13 @@ private fun DayRows(
     val missed = st.items.filter { it.key in failed && entries.any { e -> e.key == it.key } }
     if (missed.isNotEmpty()) {
         val around = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
-        RetryBox(notSavedWords(missed.map(::taskTitle)), { links.plan?.desk?.retry(actions) }, around)
+        Banner(
+            notSavedWords(missed.map(::taskTitle)),
+            around,
+            status = Status.Neutral,
+            action = "Retry",
+            onAction = { links.plan?.desk?.retry(actions) }
+        )
     }
     if (entries.all { it.meeting }) {
         NoTasks(entries.map { it.at }, now)
@@ -146,13 +153,13 @@ private fun DayRows(
 private fun DayParts(day: HomeDay, st: CodexState, now: Long, does: DayRowDoes, more: () -> Unit) {
     val parts = listOf("Late" to day.late, "Before lunch" to day.before, "After lunch" to day.after)
     parts.filter { it.second.isNotEmpty() }.forEach { (label, entries) ->
-        QuietHeading(label)
+        SectionHeader(label)
         DayEntries(entries, st, now, does)
     }
     if (day.any.isEmpty()) return
-    QuietHeading("Any time today")
+    SectionHeader("Any time today")
     DayEntries(day.any.take(ANY_FIRST), st, now, does)
-    day.untimed?.let { LeadLine(it, more) }
+    day.untimed?.let { MoreRow(it, more, icon = "chevron-right") }
 }
 
 @Composable
@@ -160,7 +167,7 @@ internal fun NoTasks(meetings: List<Long>, now: Long) = Text(
     noTasksWords(meetings.sorted(), now),
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
     style = Type.body,
-    color = av.fg
+    color = palette.fg
 )
 
 private fun withTimes(items: List<Row>, times: Map<String, Long>) = if (times.isEmpty()) {
@@ -200,7 +207,7 @@ private fun DayRow(e: DayEntry, row: Row, now: Long, does: DayRowDoes) {
     if (e.meeting) return ItemRow(meetingTitle(row), open, RowLead.Blank, time = clock(e.at), lined = true)
     val time: CharSequence? = when {
         e.key in does.unsaved -> "Not saved"
-        e.at < dayStart(now) -> AnnotatedString(lateFor(e.at, now), SpanStyle(color = av.err))
+        e.at < dayStart(now) -> AnnotatedString(lateFor(e.at, now), SpanStyle(color = palette.err))
         hasTime(e.at) -> clock(e.at)
         else -> null
     }
@@ -223,9 +230,9 @@ private fun DayRow(e: DayEntry, row: Row, now: Long, does: DayRowDoes) {
 private fun WaitRows(full: FullAccounts?) {
     val free = "when an account is free again"
     val line = if (full == null) "An account is free again." else "All of it runs in this order $free."
-    Text(line, Modifier.padding(Tokens.listPad), style = Type.body, color = av.fgMuted)
+    Text(line, Modifier.padding(Tokens.listPad), style = Type.body, color = palette.fgMuted)
     full?.waits.orEmpty().forEach { w ->
         val at = w.since?.let { "since ${clock(it)}" } ?: w.due?.let { "due ${clock(it)}" }
-        ListRow(w.what, trailing = { if (at != null) Text(at, style = Type.meta, color = av.fgMuted) })
+        ListRow(w.what, trailing = { if (at != null) Text(at, style = Type.meta, color = palette.fgMuted) })
     }
 }

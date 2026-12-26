@@ -2,16 +2,16 @@
 // files stand under it, and the one the arrows are on shows its diff.
 use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::{ElementExt, Sizable};
+use gpui_kit::component::ElementExt;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::history::History;
 use super::rules::step_to;
 use crate::diff::{DiffMode, diff_view};
 use crate::net::{Api, GraphCommit, NetResult};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{now_ms, stamp};
 use crate::workspace::editor::{code_lang, grammar};
@@ -504,16 +504,17 @@ impl History {
             DiffMode::Split => ("Split", DiffMode::Inline),
         };
         // Enter on it is its own.
-        div().flex_none().key_context(keys::CONTROL).child(
-            Button::new("diff-mode")
-                .label(label)
-                .ghost()
-                .xsmall()
-                .on_click(cx.listener(move |h, _, _, cx| {
-                    h.mode = other;
-                    cx.notify();
-                })),
-        )
+        div()
+            .flex_none()
+            .key_context(keys::CONTROL)
+            .child(
+                Button::new("diff-mode", label)
+                    .quiet()
+                    .on_click(cx.listener(move |h, _, _, cx| {
+                        h.mode = other;
+                        cx.notify();
+                    })),
+            )
     }
 
     pub(super) fn shown_el(&self, s: &Shown, window: &Window, cx: &mut Context<Self>) -> Div {

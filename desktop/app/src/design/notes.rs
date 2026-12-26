@@ -39,7 +39,7 @@ pub fn number(n: usize, c: &Colors) -> Div {
         .flex_none()
         .items_center()
         .justify_center()
-        .size(px(20.))
+        .size(tokens::H_PILL)
         .rounded_full()
         .bg(c.accent)
         .text_color(c.surf_bg)
@@ -102,7 +102,7 @@ impl Notes<'_> {
             .flex_none()
             .items_center()
             .gap(tokens::SPACE_8)
-            .min_h(px(30.))
+            .min_h(tokens::H_LIST)
             .rounded(tokens::R_CONTROL)
             .text_size(tokens::TEXT_SMALL)
             .cursor_pointer()
@@ -118,7 +118,7 @@ impl Notes<'_> {
             )
             .children(other.map(|name| div().flex_none().text_color(c.fg_muted).child(name)))
             .child(
-                kit::icon_button(("design-note-remove", i), "close", c)
+                kit::icon_button(("design-note-remove", i), "Remove this note", "close", c)
                     .tip("Remove this note")
                     .on_click(move |_, window, cx| {
                         cx.stop_propagation();
@@ -140,7 +140,7 @@ impl Notes<'_> {
             .child(
                 kit::field(c)
                     .flex_1()
-                    .h(px(30.))
+                    .h(tokens::H_LIST)
                     .child(div().flex_1().child(Input::new(self.field).appearance(false))),
             )
             .child(

@@ -10,6 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
 import no.pradhan.agentview.nativeapp.app.hub.buildPlan
 import no.pradhan.agentview.nativeapp.app.hub.planAct
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
@@ -21,12 +26,7 @@ import no.pradhan.agentview.nativeapp.net.BuildActs
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.EngineBuild
 import no.pradhan.agentview.nativeapp.net.PlanActs
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 // What goes to the chat, whose agent then has the plan as its own.
@@ -45,7 +45,9 @@ internal fun FoundPlanBody(page: BuildPage, part: BuildPart, slug: String, modif
         item(key = "does") { Points("What it would do", does) }
         item(key = "open") { Points("Not decided", open) }
         if (plan.error.isNotEmpty()) {
-            item(key = "error") { FailedState("Could not load the plan", again, details = plan.error, small = true) }
+            item(
+                key = "error"
+            ) { ErrorState("Could not load the plan", small = true, raw = plan.error, onRetry = again) }
         }
     }
 }

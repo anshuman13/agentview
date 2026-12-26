@@ -1,4 +1,4 @@
-// The Mac app: a hidden test copy with its own data folder and bridge, beside the installed one.
+// The Mac app: a test copy, hidden unless asked for, with its own data folder and bridge, beside the installed one.
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { call } from '../desktopBridge';
@@ -67,7 +67,7 @@ export async function startMac(launched: Launched, stub: number): Promise<number
     AGENTVIEW_SERVER: local(stub),
     AGENTVIEW_DATA_DIR: DATA,
     AGENTVIEW_BRIDGE_PORT: String(testPort(bridge)),
-    AGENTVIEW_HIDDEN: '1',
+    ...(!launched.shown && { AGENTVIEW_HIDDEN: '1' }),
     // Counts as shown, or the hidden window would hold back what it draws.
     AGENTVIEW_AWAKE: '1',
     // A crash prints its stack into the log.

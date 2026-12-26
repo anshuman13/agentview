@@ -12,11 +12,12 @@ use super::{Memory, OpenSession, Place};
 use crate::hub::undo::Change;
 use crate::hub::wiki::claims::{chat_of, state};
 use crate::hub::wiki::rules::{contest_of, replaced_claim};
+use crate::theme::Colors;
 use crate::theme::menu::{self, Entry};
-use crate::theme::press::{Look, press};
+use crate::theme::press::{edged, press};
 use crate::theme::tokens;
-use crate::theme::tokens::Colors;
 use crate::time::now_ms;
+use tilework_gpui::Button;
 
 impl Memory {
     pub(super) fn waits(&self, k: &str, cx: &App) -> bool {
@@ -73,7 +74,7 @@ impl Memory {
             return lead("This memory is gone.", c);
         };
         let now = now_ms();
-        let main = memory_text(&f, (19., 27.), c).mt(tokens::SPACE_4).mb(px(18.));
+        let main = memory_text(&f, (19., 27.), c).mt(tokens::SPACE_4).mb(tokens::SPACE_16);
         let source = self.source_el("memory-from", &f, now, c, cx);
         let el = div().flex().flex_col();
         let rests = self.rest.now(cx);
@@ -87,25 +88,16 @@ impl Memory {
                         press(
                             "memory-approve",
                             "Approve",
-                            Look::Filled,
+                            Button::primary,
                             rests,
-                            c,
                             cx,
                             move |m, window, cx| {
                                 m.decide_one(&at, true, window, cx);
                             },
                         ),
-                        press(
-                            "memory-reject",
-                            "Reject",
-                            Look::Outlined,
-                            rests,
-                            c,
-                            cx,
-                            move |m, window, cx| {
-                                m.decide_one(&no, false, window, cx);
-                            },
-                        ),
+                        press("memory-reject", "Reject", edged, rests, cx, move |m, window, cx| {
+                            m.decide_one(&no, false, window, cx);
+                        }),
                     ])
                 });
                 el.child(lead("May every new chat remember this?", c))
@@ -120,9 +112,8 @@ impl Memory {
                     buttons([press(
                         "memory-restore",
                         "Restore",
-                        Look::Outlined,
+                        edged,
                         rests,
-                        c,
                         cx,
                         move |m, window, cx| {
                             m.done(vec![restored(&f, now_ms())], "Restored", window, cx);
@@ -134,48 +125,24 @@ impl Memory {
             _ => {
                 let told = told_to(&f, self.facts(cx));
                 let told = block("Told to".into_any_element(), vec![told], c);
-                let edit = press(
-                    "memory-edit",
-                    "Edit",
-                    Look::Outlined,
-                    rests,
-                    c,
-                    cx,
-                    move |m, window, cx| {
-                        m.go(Place::Edit(at.clone()), window, cx);
-                    },
-                );
+                let edit = press("memory-edit", "Edit", edged, rests, cx, move |m, window, cx| {
+                    m.go(Place::Edit(at.clone()), window, cx);
+                });
                 let contested = contest_of(&f).is_some();
                 let gone = f.clone();
-                let retire = press(
-                    "memory-retire",
-                    "Retire",
-                    Look::Outlined,
-                    rests,
-                    c,
-                    cx,
-                    move |m, window, cx| {
-                        m.done(
-                            vec![retired(&gone, now_ms())],
-                            "Retired. New chats are not told it.",
-                            window,
-                            cx,
-                        );
-                    },
-                );
-                let resolve = contested.then(|| {
-                    press(
-                        "memory-resolve",
-                        "It is right",
-                        Look::Outlined,
-                        rests,
-                        c,
+                let retire = press("memory-retire", "Retire", edged, rests, cx, move |m, window, cx| {
+                    m.done(
+                        vec![retired(&gone, now_ms())],
+                        "Retired. New chats are not told it.",
+                        window,
                         cx,
-                        move |m, _, cx| {
-                            let changes = vec![Change::new("facts", &f, json!({ "contested": null }))];
-                            m.answer(changes, "Saved. New chats know it from now on.", cx);
-                        },
-                    )
+                    );
+                });
+                let resolve = contested.then(|| {
+                    press("memory-resolve", "It is right", edged, rests, cx, move |m, _, cx| {
+                        let changes = vec![Change::new("facts", &f, json!({ "contested": null }))];
+                        m.answer(changes, "Saved. New chats know it from now on.", cx);
+                    })
                 });
                 // What is typed waits for the Mac, so Edit works without it.
                 let rest = [retire].into_iter().chain(resolve).filter(|_| !away);

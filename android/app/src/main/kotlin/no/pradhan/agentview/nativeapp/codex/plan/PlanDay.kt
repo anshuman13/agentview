@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.plan
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.MORNING
 import no.pradhan.agentview.nativeapp.codex.atHour
@@ -12,7 +13,6 @@ import no.pradhan.agentview.nativeapp.codex.hourOf
 import no.pradhan.agentview.nativeapp.codex.minuteOf
 import no.pradhan.agentview.nativeapp.codex.tasks.dayName
 import no.pradhan.agentview.nativeapp.codex.tasks.estimateOf
-import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate

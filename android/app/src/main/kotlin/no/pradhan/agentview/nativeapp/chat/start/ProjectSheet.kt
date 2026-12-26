@@ -13,23 +13,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.readFolders
 import no.pradhan.agentview.nativeapp.chat.boldMatches
 import no.pradhan.agentview.nativeapp.net.FolderList
 import no.pradhan.agentview.nativeapp.sessions.folderName
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -102,7 +102,12 @@ private fun Projects(hub: Hub, picked: String?, without: Set<String>, onPick: (S
 private fun Folders(load: Loaded<FolderList?>, onRetry: () -> Unit, onOpen: (String) -> Unit) {
     val here = load.data
     when {
-        here == null && load.error.isNotEmpty() -> FailedState("The folder did not open", onRetry, details = load.error)
+        here == null && load.error.isNotEmpty() -> ErrorState(
+            "The folder did not open",
+            small = false,
+            raw = load.error,
+            onRetry = onRetry
+        )
         here?.folders?.isEmpty() == true -> EmptyState("No folders in it")
         else -> here?.folders?.forEach { name ->
             ListRow(name, leading = { FolderIcon() }, onClick = { onOpen("${here.path.trimEnd('/')}/$name") })
@@ -111,4 +116,4 @@ private fun Folders(load: Loaded<FolderList?>, onRetry: () -> Unit, onOpen: (Str
 }
 
 @Composable
-private fun FolderIcon() = AvIcon("folder", null, Tokens.icon, tint = av.fgMuted)
+private fun FolderIcon() = TileworkIcon("folder", null, Tokens.icon, tint = palette.fgMuted)

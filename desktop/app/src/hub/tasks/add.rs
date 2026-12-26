@@ -11,10 +11,11 @@ use super::{AddTask, Tasks};
 use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::rules::guess_profile;
+use crate::theme::Colors;
 use crate::theme::kit::Tip;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{local, now_ms};
+use tilework_gpui::Tag;
 
 const NEW: &str = "task:new";
 const OFF: &str = "task:new:off";
@@ -33,11 +34,11 @@ pub fn when_chip(
 ) -> AnyElement {
     let when = new.when(now_ms());
     if new.words.is_none() {
-        return kit::chip_still(when, false, c).into_any_element();
+        return Tag::new("new-when", when).into_any_element();
     }
     kit::chip("new-when", when, false, c)
         .gap(tokens::SPACE_4)
-        .child(kit::icon("close", px(12.), c.fg_muted))
+        .child(kit::icon("close", tokens::ICON_SMALL, c.fg_muted))
         .tip("Take off the time")
         .on_click(on_off)
         .into_any_element()
@@ -163,7 +164,7 @@ impl Tasks {
         } else {
             kit::primary_off("task-new-add", "Add", "", &c)
         };
-        let cancel = kit::quiet_button("task-new-cancel", "Cancel", &c)
+        let cancel = kit::action("task-new-cancel", "Cancel", "", &c)
             .on_click(cx.listener(|t, _, window, cx| t.cancel(window, cx)));
         let read = new.map(|new| {
             let profile = self.profile(&self.add.text(cx), cx);
@@ -183,7 +184,12 @@ impl Tasks {
                 .px(tokens::SPACE_12)
                 .child(when_chip(&new, off, &c))
                 .child(side_chip(&profile, side, &c))
-                .children(new.more().into_iter().map(|m| kit::chip_still(m, false, &c)))
+                .children(
+                    new.more()
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, m)| Tag::new(("new-more", i), m)),
+                )
         });
         kit::card(&c)
             .my(tokens::SPACE_8)

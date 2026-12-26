@@ -4,12 +4,11 @@ mod more;
 mod project;
 pub mod rules;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::theme::menu::Entry;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
-use gpui_kit::component::{Side, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::composer::OpenMore;
 use super::head::HEAD_H;
@@ -23,8 +22,9 @@ use crate::theme::{Colors, Theme, kit, tokens};
 use rules::{Choice, PLACES, WAYS, chosen};
 
 // The box with its side room.
-const WIDE: Pixels = px(672.);
-const ICON: Pixels = px(14.);
+const WIDE: Pixels = tokens::W_READING;
+// The most a name takes in the row under the box.
+const NAME_W: Pixels = px(260.);
 
 pub struct Start {
     store: Entity<Store>,
@@ -121,20 +121,17 @@ impl Start {
         pick: fn(&'static str) -> How,
         cx: &App,
     ) -> impl IntoElement + use<> {
-        let c = &Theme::of(cx).c;
-        let (store, muted) = (self.store.clone(), c.fg_muted);
-        let field = self.composer.read(cx).field(cx);
-        trigger(id, icon, chosen(choices, now).label, c).dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| {
-            let m = m.action_context(field.clone()).min_w(px(260.)).check_side(Side::Right);
-            choices.iter().fold(m, |m, choice| {
-                let store = store.clone();
-                m.item(
-                    PopupMenuItem::element(move |_, _| two_lines(choice, muted))
-                        .accessibility_label(choice.label)
-                        .checked(choice.value == now)
-                        .on_click(move |_, _, cx| store.update(cx, |s, cx| s.choose(pick(choice.value), cx))),
-                )
+        let entries = choices.iter().map(|choice| {
+            let store = self.store.clone();
+            Entry::toggle(choice.label, choice.value == now, move |_, cx| {
+                store.update(cx, |s, cx| s.choose(pick(choice.value), cx));
             })
+            .about(choice.about)
+        });
+        trigger(id, icon, chosen(choices, now).label, |button| {
+            button
+                .menu(entries.collect())
+                .back_to(&self.composer.read(cx).field(cx))
         })
     }
 }
@@ -148,29 +145,17 @@ fn key(store: &Store) -> Option<String> {
     }
 }
 
-fn two_lines(choice: &Choice, muted: Hsla) -> Div {
+// A long name of a project ends in an ellipsis.
+fn trigger(
+    id: &'static str,
+    icon: &'static str,
+    label: impl Into<SharedString>,
+    does: impl FnOnce(Button) -> Button,
+) -> Div {
     div()
         .flex()
-        .flex_col()
-        .flex_1()
-        .py(tokens::SPACE_4)
-        .child(choice.label)
-        .child(div().text_color(muted).child(choice.about))
-}
-
-fn trigger(id: &'static str, icon: &'static str, label: impl Into<SharedString>, c: &Colors) -> Button {
-    Button::new(id)
-        .ghost()
-        .small()
-        .text_color(c.fg_muted)
-        .child(kit::icon(icon, ICON, c.fg_muted))
-        .child(
-            div()
-                .max_w(px(220.))
-                .truncate()
-                .text_size(tokens::TEXT_SMALL)
-                .child(label.into()),
-        )
+        .max_w(NAME_W)
+        .child(does(Button::new(id, label).quiet().icon(icon)))
 }
 
 impl Render for Start {
@@ -178,7 +163,7 @@ impl Render for Start {
         let c = Theme::of(cx).c;
         let store = self.store.read(cx);
         let Some(f) = store.fresh() else {
-            return div().children(self.more_open().then(|| self.sheet(&c, window, cx)));
+            return div().children(self.more_open().then(|| self.sheet(&c, cx)));
         };
         let (copies, place) = (f.info.copies, if f.copy() { "copy" } else { "project" });
         let way = chosen(WAYS, f.how().start.as_deref().unwrap_or("now")).value;
@@ -194,8 +179,8 @@ impl Render for Start {
                 .gap(tokens::SPACE_12)
                 .px(tokens::SPACE_12)
                 .py(tokens::SPACE_8)
-                .rounded(px(10.))
-                .bg(c.field)
+                .rounded(tokens::R_CARD)
+                .bg(c.background_quiet)
                 .text_size(tokens::TEXT_SMALL)
                 .child(
                     div()
@@ -204,7 +189,7 @@ impl Render for Start {
                         .items_center()
                         .gap(tokens::SPACE_8)
                         .text_color(c.fg_muted)
-                        .child(kit::icon("error", px(16.), c.err))
+                        .child(kit::icon("error", tokens::ICON_ROW, c.err))
                         .child(
                             div()
                                 .min_w_0()
@@ -213,8 +198,9 @@ impl Render for Start {
                 )
                 .child(retry)
         });
-        let project =
-            trigger("start-project", "folder", name, &c).on_click(cx.listener(|s, _, window, cx| s.list(window, cx)));
+        let project = trigger("start-project", "folder", name, |b| {
+            b.on_click(cx.listener(|s, _, window, cx| s.list(window, cx)))
+        });
         let row = div()
             .flex()
             .flex_wrap()
@@ -240,10 +226,9 @@ impl Render for Start {
                 };
                 self.menu("start-way", "play", WAYS, way, pick, cx)
             })
-            .child(
-                trigger("start-more", "settings-gear", "More", &c)
-                    .on_click(cx.listener(|s, _, window, cx| s.open_more(window, cx))),
-            );
+            .child(trigger("start-more", "settings-gear", "More", |b| {
+                b.on_click(cx.listener(|s, _, window, cx| s.open_more(window, cx)))
+            }));
         div()
             .flex()
             .flex_col()
@@ -251,7 +236,7 @@ impl Render for Start {
             .px(tokens::SPACE_16)
             .children(failed)
             .child(row)
-            .children(self.more_open().then(|| self.sheet(&c, window, cx)))
+            .children(self.more_open().then(|| self.sheet(&c, cx)))
     }
 }
 
@@ -274,10 +259,10 @@ impl Transcript {
                     .mx_auto()
                     .child(
                         div()
-                            .pb(px(10.))
+                            .pb(tokens::SPACE_8)
                             .text_center()
-                            .text_size(px(24.))
-                            .line_height(px(32.))
+                            .text_size(tokens::TEXT_PAGE_TITLE)
+                            .line_height(tokens::LINE_TITLE)
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(c.fg_strong)
                             .child("What should it do?"),
@@ -286,7 +271,7 @@ impl Transcript {
                     .child(self.start.clone()),
             );
         };
-        self.wide = self.room.min(tokens::CHAT_W);
+        self.wide = self.room.min(tokens::W_COLUMN);
         self.composer.update(cx, |b, cx| b.stand_in(self.wide, cx));
         let said = div()
             .flex()

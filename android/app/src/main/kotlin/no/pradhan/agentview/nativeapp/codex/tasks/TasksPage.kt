@@ -21,6 +21,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -34,21 +49,6 @@ import no.pradhan.agentview.nativeapp.codex.isLateRow
 import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.codex.sheets.MoveSheet
 import no.pradhan.agentview.nativeapp.codex.togglePick
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.LeadLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.QuietHeading
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The pages over the Tasks tab, as routes. ALL_FIND opens All tasks with the keyboard up.
 const val TASKS_ROUTE = "tasks:"
@@ -120,7 +120,7 @@ internal fun TasksPage(
     val view = viewOf(route)
     if (view is TaskView.Old) return@Column OldTasksPage(st, profile, now, actions, picks, links)
     if (view != TaskView.First) {
-        PageHeader(titleOf(view, now), links.back) {
+        PageHeader(titleOf(view, now), onBack = links.back) {
             val adds = view == TaskView.Week || view is TaskView.All
             links.add?.takeIf { adds }?.let { add -> IconBtn("add", "Add task", { add(null) }) }
         }
@@ -269,10 +269,15 @@ private fun TaskRows(
 
 @Composable
 private fun Note(text: String) =
-    Text(text, Modifier.padding(Tokens.listPad), style = Type.body, color = if (text == NO_TASKS) av.fg else av.fgMuted)
+    Text(
+        text,
+        Modifier.padding(Tokens.listPad),
+        style = Type.body,
+        color = if (text == NO_TASKS) palette.fg else palette.fgMuted
+    )
 
 private fun LazyListScope.taskPart(part: TaskPart, list: TaskList, go: (TaskView) -> Unit) {
-    if (part.label.isNotEmpty()) item(key = "part-${part.label}") { QuietHeading(part.label) }
+    if (part.label.isNotEmpty()) item(key = "part-${part.label}") { SectionHeader(part.label) }
     items(part.rows, key = { it.key }) { r ->
         TaskRowView(r, list.now, list.actions, part.end, list.pick(r), list.mark, lined = true) { list.open(r) }
     }
@@ -280,12 +285,12 @@ private fun LazyListScope.taskPart(part: TaskPart, list: TaskList, go: (TaskView
 }
 
 @Composable
-internal fun LeadRow(lead: Lead, go: (TaskView) -> Unit) = LeadLine(lead.label, { go(lead.to) })
+internal fun LeadRow(lead: Lead, go: (TaskView) -> Unit) = MoreRow(lead.label, { go(lead.to) }, icon = "chevron-right")
 
 @Composable
 private fun NotLoaded(onRetry: () -> Unit) = EmptyState(
     "Could not load the tasks",
-    "What you add is kept on this phone",
+    hint = "What you add is kept on this phone",
     small = false
 ) { Button("Try again", onRetry, variant = ButtonVariant.Filled) }
 

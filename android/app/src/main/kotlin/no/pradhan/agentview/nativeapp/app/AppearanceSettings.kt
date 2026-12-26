@@ -5,6 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Toggle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.setCodeFont
 import no.pradhan.agentview.nativeapp.app.hub.setCodeWrap
@@ -13,10 +16,7 @@ import no.pradhan.agentview.nativeapp.app.hub.setTranscriptView
 import no.pradhan.agentview.nativeapp.app.hub.setTranscriptWidth
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.ui.CODE_FONT_SIZES
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.TextSize
-import no.pradhan.agentview.nativeapp.ui.Toggle
 import no.pradhan.agentview.nativeapp.ui.codeWrap
 import no.pradhan.agentview.nativeapp.ui.transcriptText
 
@@ -30,7 +30,7 @@ internal fun AppearanceSettings(hub: Hub) {
     val width by hub.transcriptWidth.collectAsStateWithLifecycle()
     val codeFont by hub.codeFont.collectAsStateWithLifecycle()
     Column {
-        GroupHeading("Chats")
+        SectionHeader("Chats")
         ChoiceSetting("Text size", TextSize.entries.map { it.key to it.label }, transcriptText.key) { key ->
             hub.setTranscriptText(TextSize.entries.first { it.key == key })
         }
@@ -38,7 +38,7 @@ internal fun AppearanceSettings(hub: Hub) {
         if (LocalConfiguration.current.screenWidthDp >= RAIL_MIN_DP) {
             ChoiceSetting("Transcript width", WIDTHS, width, onPick = hub::setTranscriptWidth)
         }
-        GroupHeading("Code")
+        SectionHeader("Code")
         ChoiceSetting("Code size", CODE_FONT_SIZES.map { "$it" to "$it px" }, "$codeFont") {
             hub.setCodeFont(it.toInt())
         }

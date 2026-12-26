@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex.jobs
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.anshuman13.tilework.BadgeTone
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.ActionResult
@@ -18,7 +19,6 @@ import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import java.time.LocalDate
 

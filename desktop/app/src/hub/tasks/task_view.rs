@@ -21,13 +21,15 @@ use super::task::{TaskEvent, TaskPage};
 use super::{NextField, PrevField, TASK};
 use crate::hub::home::{draft_of, lined};
 use crate::hub::rows::{asked, status_time, title_of, written};
+use crate::theme::Colors;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
+use crate::theme::press::on;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{at_time, now_ms};
+use tilework_gpui::Breadcrumbs;
 
-const COLUMN: Pixels = px(664.);
-const STEP_H: Pixels = px(38.);
+const COLUMN: Pixels = tokens::W_READING;
+const STEP_H: Pixels = tokens::ROW_H;
 // A field's own room at its left, so that its text starts where the page does.
 const FIELD_PAD: Pixels = px(-10.);
 
@@ -50,7 +52,7 @@ fn fact(id: &'static str, value: impl Into<SharedString>, tone: Hsla, c: &Colors
         .debug_selector(|| format!("fact-{id}"))
         .flex()
         .items_center()
-        .min_h(px(42.))
+        .min_h(tokens::ROW_H)
         .mx(-tokens::SPACE_8)
         .px(tokens::SPACE_8)
         .rounded(tokens::R_CONTROL)
@@ -66,25 +68,17 @@ fn pressed(el: Stateful<Div>, c: &Colors) -> Stateful<Div> {
 impl TaskPage {
     fn bar(&self, here: String, end: Vec<AnyElement>, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let mut backs: Vec<Stateful<Div>> = self
-            .over
-            .iter()
-            .enumerate()
-            .map(|(i, (label, view))| {
-                let view = *view;
-                kit::crumb_button(("task-crumb", i), label.clone(), &c)
-                    .on_click(cx.listener(move |_, _, _, cx| cx.emit(TaskEvent::To(view))))
-            })
-            .collect();
+        let path = Breadcrumbs::new("task-path");
+        let mut path = self.over.iter().fold(path, |path, (label, view)| {
+            let view = *view;
+            path.step(label.clone(), on(cx, move |_, _, cx| cx.emit(TaskEvent::To(view))))
+        });
         if self.moved {
             let title = self.row(cx).as_ref().map(task_title).unwrap_or_default();
-            let back = kit::crumb_button("task-crumb-self", crate::format::clip(&title, 40), &c)
-                .on_click(cx.listener(|t, _, _, cx| t.show_moves(false, cx)));
-            backs.push(back);
+            path = path.step(title, on(cx, |t, _, cx| t.show_moves(false, cx)));
         }
-        kit::bar(&c)
-            .gap(tokens::SPACE_8)
-            .child(kit::crumbs(backs, here, &c))
+        kit::page_bar(&c)
+            .child(div().flex_1().min_w_0().child(path.here(here)))
             .children(end)
     }
 
@@ -186,8 +180,8 @@ impl TaskPage {
         );
         let field = Textarea::new(&self.title.input)
             .appearance(false)
-            .text_size(px(24.))
-            .line_height(px(32.))
+            .text_size(tokens::TEXT_PAGE_TITLE)
+            .line_height(tokens::LINE_TITLE)
             .font_weight(FontWeight::MEDIUM);
         div()
             .child(div().mx(FIELD_PAD).text_color(c.fg_strong).child(field))
@@ -280,7 +274,7 @@ impl TaskPage {
             cx,
         );
         if self.notes_open || line.is_some() {
-            let field = div().mx(px(-11.)).child(Textarea::new(&self.notes.input));
+            let field = div().mx(-px(11.)).child(Textarea::new(&self.notes.input));
             return div().child(field).children(line);
         }
         let note = self.notes.text(cx);
@@ -329,12 +323,12 @@ impl TaskPage {
             .id(("task-step", i))
             .flex()
             .items_center()
-            .gap(px(10.))
+            .gap(tokens::SPACE_8)
             .min_h(STEP_H)
             .mx(-tokens::SPACE_8)
             .px(tokens::SPACE_8)
             .rounded(tokens::R_CONTROL)
-            .child(kit::done_check(step.done, c))
+            .child(kit::check(step.done, c))
             .child(
                 div()
                     .flex_1()
@@ -365,7 +359,7 @@ impl TaskPage {
             let row = div()
                 .flex()
                 .items_center()
-                .gap(px(10.))
+                .gap(tokens::SPACE_8)
                 .min_h(STEP_H)
                 .child(kit::check(false, &c))
                 // The field has 8 of the gap itself.
@@ -450,7 +444,7 @@ impl TaskPage {
             .child(self.note_el(row, cx))
             .children(self.answer_el(row, cx))
             .children(self.steps(&notes, cx))
-            .child(self.facts(row, &notes, cx).pt(px(10.)))
+            .child(self.facts(row, &notes, cx).pt(tokens::SPACE_8))
     }
 
     // How the task came to the day it is on.
@@ -468,7 +462,7 @@ impl TaskPage {
         let body = div()
             .flex()
             .flex_col()
-            .child(kit::title(trail.heading.clone(), &c))
+            .child(kit::item_title(trail.heading.clone(), &c))
             .child(muted(trail.says, &c).py(tokens::SPACE_8))
             .children(rows);
         Some((trail.heading, body))
@@ -493,9 +487,9 @@ impl Render for TaskPage {
             .w_full()
             .max_w(COLUMN)
             .mx_auto()
-            .px(px(32.))
+            .px(tokens::SPACE_32)
             .pt(tokens::SPACE_24)
-            .pb(px(72.))
+            .pb(tokens::SPACE_48)
             .child(body);
         div()
             .id("task-page")

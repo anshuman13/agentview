@@ -14,6 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.LOOK
@@ -27,11 +32,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.lookRow
 import no.pradhan.agentview.nativeapp.chat.buildpage.rememberAsks
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 private val PLACES = listOf("The built app", "What the reviews found", "Open tasks on the Board")
 
@@ -44,7 +44,7 @@ internal fun LookBody(page: BuildPage, build: EngineBuild, modifier: Modifier = 
     val looks = lookRow(build, emptySet()) != null
     val found = build.parts.filter { it.found != null }
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
-        item(key = "name") { PageText(LOOKING, Type.title, av.fgStrong) }
+        item(key = "name") { PageText(LOOKING, Type.title, palette.fgStrong) }
         item(key = "text") {
             PageText("When your own features are built or wait for you, an agent looks for more with this prompt.")
         }
@@ -64,10 +64,10 @@ internal fun LookBody(page: BuildPage, build: EngineBuild, modifier: Modifier = 
 private fun Prompt(text: String) = Text(
     text,
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6).fillMaxWidth()
-        .clip(RoundedCornerShape(Tokens.radiusLg)).background(av.hover)
+        .clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.hover)
         .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
     style = Type.body,
-    color = av.fg
+    color = palette.fg
 )
 
 @Composable
@@ -75,6 +75,6 @@ private fun Did(part: BuildPart, onOpen: () -> Unit) = Column(
     Modifier.fillMaxWidth().clickable(onClick = onOpen).heightIn(min = Tokens.touch)
         .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
 ) {
-    Text(part.name, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg)
-    Text(didWith(part), style = Type.footnote, color = av.fgMuted)
+    Text(part.name, style = Type.body.copy(fontWeight = FontWeight.Medium), color = palette.fg)
+    Text(didWith(part), style = Type.footnote, color = palette.fgMuted)
 }

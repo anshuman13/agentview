@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.chat.buildpage
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,17 +14,17 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Card
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberNow
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.net.ChatRun
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Card
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 
 // What a build says in the conversation, such as "Refund list for staff is done": a small card that opens what it is
 // about on the page.
@@ -77,13 +78,15 @@ class SaidPage(val plan: String?, val open: (Said) -> Unit)
 internal fun PlanReady(said: Said, on: SaidPage) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Row(
-        Modifier.fillMaxWidth().clip(shape).border(Tokens.hairline, av.border, shape).heightIn(min = Tokens.buttonLg)
+        Modifier.fillMaxWidth().clip(
+            shape
+        ).border(Tokens.hairline, palette.border, shape).heightIn(min = Tokens.buttonLg)
             .padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp2, bottom = Tokens.sp2),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AvIcon("checklist", null, Tokens.iconSm, tint = av.fgMuted)
-        Text(said.title, Modifier.weight(1f), style = Type.body, color = av.fg)
+        TileworkIcon("checklist", null, Tokens.iconSm, tint = palette.fgMuted)
+        Text(said.title, Modifier.weight(1f), style = Type.body, color = palette.fg)
         if (on.plan == said.run) Button("Read the plan", { on.open(said) }, variant = ButtonVariant.Filled)
     }
 }
@@ -92,5 +95,10 @@ internal fun PlanReady(said: Said, on: SaidPage) {
 internal fun SaidByBuild(said: Said, onOpen: () -> Unit) {
     val now by rememberNow(false)
     val time = whenText(said.at, now, withTime = true, clockOnly = true).replaceFirstChar { it.uppercase() }
-    Card(said.title, meta = "$time \u00b7 see it \u203a", onClick = onOpen)
+    Card(onOpen) {
+        Column(Modifier.padding(Tokens.sp6), Arrangement.spacedBy(Tokens.gapXs)) {
+            Text(said.title, style = Type.body, color = palette.fg)
+            Text("$time \u00b7 see it \u203a", style = Type.meta, color = palette.fgMuted)
+        }
+    }
 }

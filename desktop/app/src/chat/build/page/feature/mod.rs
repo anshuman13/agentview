@@ -20,8 +20,8 @@ use super::BuildPage;
 use super::pictures;
 use super::plan::{looks, open_row, section, small};
 use crate::protocol::{BuildAct, BuildPart, BuildScreen, BuildView};
-use crate::theme::kit::Tip;
-use crate::theme::{Colors, Theme, keys, kit, tokens};
+use crate::theme::press::on;
+use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::now_ms;
 use night::{Waiting, missing_feature};
 pub(super) use night::{card_ids, is_night, night_line};
@@ -29,16 +29,17 @@ pub(super) use rules::Mark;
 use rules::{Hold, WorkRow};
 pub(super) use rules::{agent_at, feature_of, feature_steps, home_of, reviewed_at};
 pub(super) use send_back::State as BackState;
+use tilework_gpui::Breadcrumbs;
 
-const ROW: Pixels = px(44.);
-pub(super) const MARK: Pixels = px(16.);
+const ROW: Pixels = tokens::ROW_H;
+pub(super) const MARK: Pixels = tokens::ICON_ROW;
 const STATUS_W: Pixels = px(160.);
 
 pub(super) fn mark(mark: Mark, c: &Colors) -> Svg {
     let (name, tone) = match mark {
-        Mark::Waiting => ("status-backlog", c.fg_muted),
-        Mark::Working | Mark::Planning => ("status-progress", c.needs),
-        Mark::NeedsYou => ("question", c.needs),
+        Mark::Waiting => ("mark-empty", c.fg_muted),
+        Mark::Working | Mark::Planning => ("mark-half", c.modified),
+        Mark::NeedsYou => ("question", c.modified),
         Mark::NotBuilt => ("circle-slash", c.fg_muted),
         Mark::Done => ("pass-filled", c.ok),
     };
@@ -103,13 +104,7 @@ impl BuildPage {
     }
 
     pub(super) fn build_crumbs(&self, view: &BuildView, c: &Colors, cx: &Context<Self>) -> Div {
-        let head = div()
-            .flex()
-            .flex_1()
-            .min_w_0()
-            .items_center()
-            .gap(tokens::SPACE_4)
-            .text_size(tokens::TEXT_SMALL);
+        let head = div().flex().flex_1().min_w_0().items_center().gap(tokens::SPACE_8);
         let crumbs = self.crumbs(view);
         // Over the page of a task: its name is the way back.
         let (large, crumbs) = match self.large_in(view) {
@@ -122,31 +117,10 @@ impl BuildPage {
         let Some((under, name)) = crumbs else {
             return head;
         };
-        let (focus, hover, strong) = (c.focus, c.card_hover, c.fg_strong);
-        let back = div()
-            .id("build-page-back")
-            .debug_selector(|| "build-page-back".into())
-            .min_w(px(20.))
-            .ml(-tokens::SPACE_8)
-            .px(tokens::SPACE_8)
-            .py(tokens::SPACE_4)
-            .rounded(tokens::R_CONTROL)
-            .truncate()
-            .tab_index(0)
-            .key_context(keys::CONTROL)
-            .focus_visible(move |d| d.bg(focus.opacity(0.1)))
-            .text_color(c.fg_muted)
-            .cursor_pointer()
-            .hover(move |d| d.bg(hover).text_color(strong))
-            .child(under.clone())
-            .tip("Back")
-            .on_click(cx.listener(|p, _, _, cx| p.back_in_build(cx)));
+        let path = Breadcrumbs::new("build-path").step(under.clone(), on(cx, |p, _, cx| p.back_in_build(cx)));
         // A task can have the name of its feature.
-        let own = (name != under).then(|| kit::cut(name).flex_1().min_w_0().text_color(c.fg_strong));
-        let arrow = own
-            .is_some()
-            .then(|| kit::icon("chevron-right", px(12.), c.fg_muted).flex_none());
-        head.child(back).children(arrow).children(own).children(large)
+        let path = if name == under { path } else { path.here(name) };
+        head.child(path).children(large)
     }
 
     pub(super) fn feature_body(

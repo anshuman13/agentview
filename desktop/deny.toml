@@ -41,3 +41,4 @@ ignore = []
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+allow-git = ["https://github.com/anshuman13/tilework"]

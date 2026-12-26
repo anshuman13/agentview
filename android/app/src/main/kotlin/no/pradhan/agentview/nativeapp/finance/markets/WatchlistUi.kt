@@ -13,6 +13,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuLabel
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SlotText
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.finance.FinancePage
@@ -21,18 +31,8 @@ import no.pradhan.agentview.nativeapp.finance.PriceRow
 import no.pradhan.agentview.nativeapp.finance.Waiting
 import no.pradhan.agentview.nativeapp.finance.finance
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.SlotText
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The whole watchlist on its own page: sort it, add to it and, from a row's menu, remove from it.
 private val SORT_LABEL =
@@ -56,7 +56,7 @@ internal fun WatchlistPage(
     val remove = rememberRemove(hub, acts.onRetry)
     val market = load.data
     Column(Modifier.fillMaxSize()) {
-        PageHeader(FinancePage.Watchlist.title, onBack, subtitle = market?.let(::quotesLine)) {
+        PageHeader(FinancePage.Watchlist.title, onBack = onBack, subtitle = market?.let(::quotesLine)) {
             if (market != null) IconBtn("add", "Add symbol", { adding = true })
         }
         PageBody {
@@ -95,7 +95,7 @@ private fun WatchList(
 
 private fun quotesLine(market: MarketData): (@Composable () -> Unit)? {
     val q = quotesAsOf(market) ?: return null
-    return { SlotText("Quotes as of ${marketsTime(q.at)}, ${q.session}", color = av.fgMuted) }
+    return { SlotText("Quotes as of ${marketsTime(q.at)}, ${q.session}", color = palette.fgMuted) }
 }
 
 // A holding is always on the list, and the menu only says so while your portfolio may be seen.

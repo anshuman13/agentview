@@ -17,10 +17,10 @@ use crate::hub::long::{card_row, in_column};
 use crate::hub::meetings::list::{line, muted};
 use crate::hub::rows::{key, written};
 use crate::hub::tasks::parts::task_title;
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::{Theme, dialog, keys, kit, tokens};
 use crate::time::now_ms;
 
 const RUNS: &str = "runs";
@@ -29,11 +29,12 @@ const TASKS: &str = "tasks";
 // The enabled switch, kept from opening the row it sits in.
 fn switch(
     id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
     on: bool,
     f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     c: &Colors,
 ) -> Stateful<Div> {
-    kit::toggle(ElementId::Name(id.into()), on, c).on_click(move |e, w, cx| {
+    kit::toggle(ElementId::Name(id.into()), label, on, c).on_click(move |e, w, cx| {
         cx.stop_propagation();
         f(e, w, cx);
     })
@@ -74,13 +75,13 @@ fn whole(title: String, meta: String, c: &Colors) -> Div {
         .flex_col()
         .flex_1()
         .min_w_0()
-        .gap(px(1.))
+        .gap(tokens::LINE)
         .child(div().text_color(c.fg_strong).child(title))
         .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(meta))
 }
 
 impl Jobs {
-    fn job_row(&self, j: &Row, runs: &[Row], menu: Rc<Vec<Entry>>, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn job_row(&self, j: &Row, runs: &[Row], menu: Rc<Vec<Entry>>, cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         let now = now_ms();
         let meta = row_line(j, runs, now, &self.hub.read(cx).paused);
@@ -91,10 +92,10 @@ impl Jobs {
         let (open, run, flip) = (j.clone(), j.clone(), j.clone());
         let row = kit::stop(kit::row(SharedString::from(format!("job-{k}")), &c), &c, cx);
         with_keys(row, j, cx)
-            .child(kit::lines(job_name(j), Some(meta), &c).when(!on, |d| d.opacity(0.6)))
+            .child(kit::lines(job_name(j), Some(meta), &c).when(!on, |d| d.opacity(tokens::OFF)))
             .when(can_run, |d| {
                 d.child(
-                    kit::hover_button(SharedString::from(format!("job-run-{k}")), "play", &c)
+                    kit::hover_button(SharedString::from(format!("job-run-{k}")), "Run now", "play", &c)
                         .tip("Run now")
                         .on_click(cx.listener(move |p, _, _, cx| {
                             cx.stop_propagation();
@@ -106,6 +107,7 @@ impl Jobs {
             .children(failed.then(|| kit::pill("Failed", c.err)))
             .child(switch(
                 format!("job-on-{k}"),
+                job_name(j),
                 on,
                 cx.listener(move |p, _, _, cx| p.flip(&flip, cx)),
                 &c,
@@ -156,7 +158,7 @@ impl Jobs {
             } else {
                 in_column(kit::loading("jobs-loading", 6), px(0.))
             };
-            el.when(i + 1 == n, |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == n, |d| d.pb(tokens::SPACE_48)).into_any_element()
         }))
     }
 
@@ -178,14 +180,14 @@ impl Jobs {
             .children(next.map(|n| kit::meta(n, c.fg_muted)))
             .child(kit::icon(
                 if open { "chevron-down" } else { "chevron-right" },
-                px(14.),
+                tokens::ICON,
                 c.fg_muted,
             ))
             .on_click(cx.listener(|p, _, _, cx| p.toggle_when(cx)));
         let mut card = kit::card(&c).child(kit::round_ends(row, true, !open));
         if open {
             card = card
-                .child(div().h(px(1.)).bg(c.border))
+                .child(div().h(tokens::LINE).bg(c.border))
                 .child(self.choices(j, &s.kind, &s.day, clash, cx));
         }
         kit::group(kit::section("When", &c), card)
@@ -274,7 +276,7 @@ impl Jobs {
             kit::stop(kit::row(el_id, &c), &c, cx)
                 .on_click(cx.listener(move |p, _, _, cx| p.toggle_run(id.clone(), cx)))
         } else {
-            kit::still_row(el_id)
+            kit::still_row(el_id).into()
         };
         let row = row
             .child(if open {
@@ -286,7 +288,7 @@ impl Jobs {
             .when(opens, |d| {
                 d.child(kit::icon(
                     if open { "chevron-down" } else { "chevron-right" },
-                    px(14.),
+                    tokens::ICON,
                     c.fg_muted,
                 ))
             });
@@ -306,7 +308,13 @@ impl Jobs {
                     .pb(tokens::SPACE_12)
                     .text_color(c.fg)
                     .when(!output.is_empty(), |d| {
-                        d.child(div().children(output.lines().map(|l| div().min_h(px(18.)).child(l.to_string()))))
+                        d.child(
+                            div().children(
+                                output
+                                    .lines()
+                                    .map(|l| div().min_h(tokens::LINE_SMALL).child(l.to_string())),
+                            ),
+                        )
                     })
                     .children(cost.map(|cost| {
                         div()
@@ -374,7 +382,7 @@ impl Jobs {
                 .flex_wrap()
                 .items_center()
                 .gap(tokens::SPACE_8)
-                .child(div().flex_1().min_w(px(160.)).child(Styled::h(field, px(40.))))
+                .child(div().flex_1().min_w(px(160.)).child(Styled::h(field, tokens::ROW_H)))
         } else {
             kit::title_bar(job_name(j), None, &c)
         };
@@ -403,11 +411,14 @@ impl Jobs {
                         kit::primary_off("job-page-run", "Run now", "play", &c)
                     })
                     .child(
-                        switch("job-page-on", on, cx.listener(move |p, _, _, cx| p.flip(&flip, cx)), &c).tip(if on {
-                            "Turn off (o)"
-                        } else {
-                            "Turn on (o)"
-                        }),
+                        switch(
+                            "job-page-on",
+                            "On",
+                            on,
+                            cx.listener(move |p, _, _, cx| p.flip(&flip, cx)),
+                            &c,
+                        )
+                        .tip(if on { "Turn off (o)" } else { "Turn on (o)" }),
                     )
                     .child(menu::more("job-more", more)),
             )
@@ -435,6 +446,7 @@ impl Jobs {
                 d.child(
                     line("job-quiet", "Only push when it found something", None, &c).child(switch(
                         "job-quiet-switch",
+                        "Only push when it found something",
                         quiet,
                         cx.listener(move |p, _, _, cx| p.set_quiet(&q, !quiet, cx)),
                         &c,
@@ -454,7 +466,7 @@ impl Jobs {
 
     fn question(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let row = self.deleting.clone()?;
-        let ask = kit::dialog(
+        let ask = dialog::dialog(
             "job-delete",
             format!("Delete {}?", job_name(&row)),
             "It stops running, and its runs no longer show.",
@@ -488,11 +500,12 @@ impl Render for Jobs {
             let undo = self.undo.is_some().then(|| {
                 kit::action("jobs-undo", "Undo", "history", &c).on_click(cx.listener(|p, _, _, cx| p.undo_last(cx)))
             });
-            let close = kit::icon_button("jobs-note-close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
-                p.note = None;
-                p.undo = None;
-                cx.notify();
-            }));
+            let close =
+                kit::icon_button("jobs-note-close", "Close", "close", &c).on_click(cx.listener(|p, _, _, cx| {
+                    p.note = None;
+                    p.undo = None;
+                    cx.notify();
+                }));
             kit::note(n, c.fg_strong, undo.into_iter().chain([close]).collect(), &c)
         });
         let context = if job.is_some() { PAGE } else { CONTEXT };

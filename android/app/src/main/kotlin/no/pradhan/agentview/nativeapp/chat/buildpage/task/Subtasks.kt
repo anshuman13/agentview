@@ -6,6 +6,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.Mark
@@ -15,10 +19,6 @@ import no.pradhan.agentview.nativeapp.chat.buildpage.WorkMark
 import no.pradhan.agentview.nativeapp.chat.buildpage.subtaskId
 import no.pradhan.agentview.nativeapp.net.Subtask
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The subtasks on the page of a task, planned or built, by name. One opens what is to be done. One agent builds them in
 // this order. working: it runs, so the first one that is not done is in progress.
@@ -37,6 +37,6 @@ internal fun Subtasks(page: BuildPage, task: Int, all: List<Subtask>, working: B
 @Composable
 internal fun SubtaskBody(subtask: Subtask, modifier: Modifier = Modifier) =
     Column(modifier.verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp12)) {
-        PageText(subtask.name, Type.title, av.fgStrong)
+        PageText(subtask.name, Type.title, palette.fgStrong)
         Markdown(subtask.what, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2))
     }

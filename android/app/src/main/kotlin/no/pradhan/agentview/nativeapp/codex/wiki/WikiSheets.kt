@@ -10,27 +10,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.splitTitle
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 // A retired page with Restore, as a Library search lists it.
@@ -42,7 +42,7 @@ internal fun ArchivedRow(p: Row, now: Long, actions: TaskActions, readOnly: Bool
         { onOpen(p) },
         RowLead.None,
         line = "Archived ${agoText(p.updatedAt, now)}",
-        start = if (readOnly) null else RowSwipe("Restore", "history", restore),
+        start = if (readOnly) null else SwipeAction("Restore", "history", restore),
         menu = if (readOnly) {
             null
         } else {
@@ -152,7 +152,7 @@ internal fun ClaimTextSheet(
             text = it.take(maxLength)
             never = null
         }, Modifier.padding(vertical = Tokens.sp4), placeholder = placeholder, minLines = 2)
-        never?.let { Text("Not saved: it contains $it", style = Type.footnote, color = av.err) }
+        never?.let { Text("Not saved: it contains $it", style = Type.footnote, color = palette.err) }
         LayoutRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, Alignment.End)) {
             Button("Cancel", onDismiss)
             Button(save, {

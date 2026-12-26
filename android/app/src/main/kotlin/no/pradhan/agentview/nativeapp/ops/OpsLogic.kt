@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.ops
 
+import io.github.anshuman13.tilework.BadgeTone
+import io.github.anshuman13.tilework.DotState
+import io.github.anshuman13.tilework.plural
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.booleanOrNull
@@ -19,11 +22,8 @@ import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.McpTool
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.isoMillis
-import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.Instant
 
 // shared/protocol.ts Deploy types.

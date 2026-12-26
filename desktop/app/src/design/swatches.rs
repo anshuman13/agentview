@@ -1,7 +1,7 @@
 // The Tokens section: the colours and the scales of `theme/tokens.rs` by name, colours in both themes.
 use gpui_kit::{Hsla, Pixels};
 
-use crate::theme::tokens::{self, Colors};
+use crate::theme::{Colors, tokens};
 
 pub struct TokenGroup {
     pub slug: &'static str,
@@ -32,11 +32,10 @@ pub const TOKEN_GROUPS: [TokenGroup; 4] = [
     },
 ];
 
-// Every colour of the theme by its name. A field that is missing here does not compile.
+// The colours of the theme by name. Tilework's names that only repeat one of these are left out.
 macro_rules! colour_list {
     ($c:expr, $($name:ident),* $(,)?) => {{
-        let Colors { $($name),* } = *$c;
-        vec![$((stringify!($name), $name)),*]
+        vec![$((stringify!($name), $c.$name)),*]
     }};
 }
 
@@ -72,8 +71,6 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         accent_soft,
         on_primary,
         focus,
-        agent,
-        needs,
         ok,
         warn,
         modified,
@@ -81,8 +78,8 @@ pub fn colours(c: &Colors) -> Vec<(&'static str, Hsla)> {
         scroll_thumb,
         card,
         card_hover,
-        lane,
-        lane_card,
+        background_lane,
+        background_lane_card,
         hue_blue,
         hue_violet,
         hue_teal,
@@ -142,28 +139,15 @@ pub fn sizes(group: &str) -> Vec<(&'static str, Pixels)> {
             TEXT_READING,
             TEXT_HEADLINE,
             TEXT_TITLE,
-            TEXT_SIDE_TITLE,
+            TEXT_PAGE_TITLE,
             TEXT_LARGE_TITLE,
             CODE,
         ],
         "spacing" => size_list![
-            SPACE_2,
-            SPACE_4,
-            SPACE_6,
-            SPACE_8,
-            SPACE_12,
-            SPACE_16,
-            SPACE_24,
-            H_TREE,
-            H_CONTROL,
-            H_NAV,
-            H_HEADER,
-            ROW_H,
-            SIDEBAR_MIN,
-            SIDEBAR_W,
-            SIDEBAR_MAX,
+            SPACE_2, SPACE_4, SPACE_6, SPACE_8, SPACE_12, SPACE_16, SPACE_24, SPACE_32, SPACE_40, SPACE_48, H_TREE,
+            H_CONTROL, H_NAV, H_HEADER, ROW_H, H_LIST, H_BAR, H_ROW_TWO, W_LIST, W_READING, W_COLUMN,
         ],
-        "radius" => size_list![R_CONTROL, R_MENU, R_DIALOG, R_CARD, R_COMPOSER],
+        "radius" => size_list![R_CONTROL, R_MENU, R_DIALOG, R_CARD, RADIUS_XLARGE],
         _ => vec![],
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import io.github.anshuman13.tilework.Found
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.loadFound
@@ -18,19 +19,18 @@ import no.pradhan.agentview.nativeapp.chat.hitBeforeLoaded
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.scrollToTop
-import no.pradhan.agentview.nativeapp.ui.FoundQuery
 import no.pradhan.agentview.nativeapp.ui.LocalFoundQuery
 
 // The message a search found, whose line stands out for a moment. word: a hit of Find, whose word stands out until the
 // next one.
-class Found(val id: String, val query: String, val word: Boolean = false)
+class FoundMessage(val id: String, val query: String, val word: Boolean = false)
 
 private const val STANDS_OUT_MS = 3000L
 
 // A message of a transcript. The one a search found shows its line.
 @Composable
-internal fun FoundIn(found: Found?, id: String, content: @Composable () -> Unit) {
-    val query = found?.takeIf { it.id == id }?.let { FoundQuery(it.query, it.word) }
+internal fun FoundIn(found: FoundMessage?, id: String, content: @Composable () -> Unit) {
+    val query = found?.takeIf { it.id == id }?.let { Found(it.query, it.word) }
     CompositionLocalProvider(LocalFoundQuery provides query) { Box { content() } }
 }
 
@@ -82,7 +82,7 @@ internal fun OpenAtFound(
         val fold = list.foldOf(id)
         list.show(fold?.key ?: id)
         if (fold != null) openSteps(fold.id)
-        finds.found.value = id?.let { Found(it, find.query) }
+        finds.found.value = id?.let { FoundMessage(it, find.query) }
         hub.findRequest.value = null
     }
 }

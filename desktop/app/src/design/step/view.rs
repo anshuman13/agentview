@@ -15,8 +15,8 @@ use crate::shell::frames;
 use crate::theme::kit::Tip as _;
 use crate::theme::{Colors, Theme, kit, tokens};
 
-const HEAD_H: Pixels = px(48.);
-pub(super) const PAD: Pixels = px(22.);
+const HEAD_H: Pixels = tokens::H_BAR;
+pub(super) const PAD: Pixels = tokens::SPACE_24;
 
 impl Render for DesignStep {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -110,13 +110,13 @@ impl DesignStep {
                 .flex_none()
                 .items_center()
                 .gap(tokens::SPACE_4)
-                .h(px(26.))
+                .h(tokens::H_CONTROL)
                 .px(tokens::SPACE_8)
                 .rounded(tokens::R_CONTROL)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(if on { c.fg_strong } else { c.fg_muted })
                 .when(on, |s| s.bg(c.list_selected).font_weight(FontWeight::MEDIUM))
-                .children(done.then(|| kit::icon("check", px(14.), c.ok)))
+                .children(done.then(|| kit::icon("check", tokens::ICON, c.ok)))
                 .child(if done {
                     (*name).to_owned()
                 } else {
@@ -125,10 +125,10 @@ impl DesignStep {
         });
         let close = cx.listener(|s, _: &ClickEvent, _, cx| s.open(false, cx));
         let (back, close) = if self.instead {
-            let back = kit::icon_button("design-back", "arrow-left", c).tip("Back to the chat");
+            let back = kit::icon_button("design-back", "Back to the chat", "arrow-left", c).tip("Back to the chat");
             (Some(back.on_click(close)), None)
         } else {
-            let shut = kit::icon_button("design-close", "close", c).tip("Close the design");
+            let shut = kit::icon_button("design-close", "Close the design", "close", c).tip("Close the design");
             (None, Some(shut.on_click(close)))
         };
         div()
@@ -172,7 +172,7 @@ impl DesignStep {
                 .flex_none()
                 .items_center()
                 .gap(tokens::SPACE_4)
-                .h(px(40.))
+                .h(tokens::ROW_H)
                 .border_b_2()
                 .border_color(if picked { c.fg_strong } else { transparent_black() })
                 .text_size(tokens::TEXT_SMALL)
@@ -180,7 +180,7 @@ impl DesignStep {
                 .when(picked, |t| t.font_weight(FontWeight::MEDIUM))
                 .cursor_pointer()
                 .hover(move |t| t.text_color(hover))
-                .children(yes.then(|| kit::icon("check", px(14.), c.ok)))
+                .children(yes.then(|| kit::icon("check", tokens::ICON, c.ok)))
                 .child(s.name.clone())
                 .on_click(cx.listener(move |s, _, _, cx| s.show_screen(&id, cx)))
         });
@@ -297,7 +297,7 @@ impl DesignStep {
     pub(super) fn again(&self, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         kit::button("design-again", "Try again", c)
             .debug_selector(|| "design-again".into())
-            .when(self.busy, |b| b.opacity(0.5))
+            .when(self.busy, |b| b.opacity(tokens::OFF))
             .on_click(cx.listener(|s, _, _, cx| s.try_again(cx)))
     }
 
@@ -403,7 +403,7 @@ impl DesignStep {
             .flex_none()
             .items_center()
             .gap(tokens::SPACE_8)
-            .min_h(px(52.))
+            .min_h(tokens::H_ROW_TWO)
             .px(tokens::SPACE_16)
             .py(tokens::SPACE_8)
             .border_t_1()

@@ -17,8 +17,8 @@ use crate::design::step::rules::{near, written};
 use crate::held::Field;
 use crate::protocol::{CardSketch, DesignNote, DrawState, SketchAct, SketchDrawing, VersionNotes};
 use crate::shell::wake;
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::Colors;
 use crate::theme::{kit, tokens};
 
 // The state of the design that a task shows.
@@ -126,13 +126,13 @@ fn round_send(id: impl Into<ElementId>, on: bool, c: &Colors) -> Stateful<Div> {
         .flex_none()
         .items_center()
         .justify_center()
-        .size(px(28.))
+        .size(tokens::H_CONTROL)
         .rounded_full()
         .bg(c.border)
-        .child(kit::icon("arrow-up", px(14.), c.fg))
+        .child(kit::icon("arrow-up", tokens::ICON, c.fg))
         .tip("Send (Enter)")
         .when(on, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
-        .when(!on, |d| d.opacity(0.5))
+        .when(!on, |d| d.opacity(tokens::OFF))
 }
 
 impl TaskPage {
@@ -473,7 +473,7 @@ impl TaskPage {
             let of = key.clone();
             let retry = kit::button(("sketch-retry", i), "Retry", c)
                 .debug_selector(|| "sketch-retry".into())
-                .when(change.busy, |b| b.opacity(0.5))
+                .when(change.busy, |b| b.opacity(tokens::OFF))
                 .on_click(cx.listener(move |p, _, window, cx| p.send_change(&of, window, cx)));
             div()
                 .flex()
@@ -500,7 +500,7 @@ impl TaskPage {
             .flex()
             .flex_col()
             .gap(tokens::SPACE_4)
-            .px(px(14.))
+            .px(tokens::SPACE_12)
             .pt(tokens::SPACE_8)
             .children(failed)
             .children(refused)
@@ -534,7 +534,7 @@ impl TaskPage {
                         .flex()
                         .items_center()
                         .gap(tokens::SPACE_8)
-                        .min_h(px(44.))
+                        .min_h(tokens::ROW_H)
                         // The field has some room of its own.
                         .pl(tokens::SPACE_4)
                         .pr(tokens::SPACE_8)
@@ -665,7 +665,7 @@ impl TaskPage {
             .gap(tokens::SPACE_4)
             .child(div().flex_1().min_w_0().child(input))
             .child(send);
-        let busy = first.busy.then(|| kit::note_line("Starting the drawing…", c).px_0());
+        let busy = first.busy.then(|| kit::hint_line("Starting the drawing…", c).px_0());
         let refused = first.refused.clone().map(|why| kit::error_line(why, c).px_0());
         Some(div().mt(tokens::SPACE_8).child(field).children(busy).children(refused))
     }

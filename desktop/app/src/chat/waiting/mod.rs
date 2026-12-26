@@ -259,7 +259,7 @@ impl Render for Waiting {
         };
         let send = first.actions(self.compacting).contains(&"send_now").then(|| {
             let id = first.id.clone();
-            kit::icon_button("waiting-send-now", "send", &c)
+            kit::icon_button("waiting-send-now", "Send now", "send", &c)
                 .debug_selector(|| "waiting-send-now".into())
                 .tip("Send now")
                 .on_click(cx.listener(move |w, _, _, cx| {
@@ -277,7 +277,7 @@ impl Render for Waiting {
             .text_color(c.fg_muted)
             .cursor_pointer()
             .hover(move |d| d.text_color(strong))
-            .child(kit::icon("history", px(16.), c.fg_muted))
+            .child(kit::icon("history", tokens::ICON_ROW, c.fg_muted))
             .child(div().flex_1().min_w_0().truncate().child(next))
             .children((!says.is_empty()).then(|| div().flex_none().child(says)))
             .children(send)

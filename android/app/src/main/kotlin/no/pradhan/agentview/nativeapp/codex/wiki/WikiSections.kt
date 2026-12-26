@@ -14,22 +14,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
+import io.github.anshuman13.tilework.stateLine
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val SUMMARY_LINES = 3
 
@@ -42,8 +42,8 @@ internal fun LazyListScope.staleClaims(
     readOnly: Boolean,
     onClaim: (Row) -> Unit
 ) = items(stale, key = { "stale:${it.key}" }) { f ->
-    val confirm = RowSwipe("Confirm", "check") { actions.confirmClaim(f) }.takeUnless { readOnly }
-    val retire = RowSwipe("Retire", "archive") { actions.retireClaim(f) }.takeUnless { readOnly }
+    val confirm = SwipeAction("Confirm", "check") { actions.confirmClaim(f) }.takeUnless { readOnly }
+    val retire = SwipeAction("Retire", "archive") { actions.retireClaim(f) }.takeUnless { readOnly }
     ItemRow(
         f.str("text").orEmpty(),
         { onClaim(f) },
@@ -55,8 +55,14 @@ internal fun LazyListScope.staleClaims(
             null
         } else {
             { close ->
-                val keep = MenuEntry(confirm.label, confirm.icon, run = confirm.run)
-                MenuEntries(listOf(keep, MenuEntry(retire.label, retire.icon, danger = true, run = retire.run)), close)
+                val keep = MenuEntry(confirm.label, confirm.icon.orEmpty(), onClick = confirm.onSwipe)
+                MenuEntries(
+                    listOf(
+                        keep,
+                        MenuEntry(retire.label, retire.icon.orEmpty(), danger = true, onClick = retire.onSwipe)
+                    ),
+                    close
+                )
             }
         }
     )
@@ -88,7 +94,7 @@ internal fun LazyListScope.recentClaims(
             e.fact.str("text").orEmpty(),
             { onClaim(e.fact) },
             RowLead.None,
-            line = if (contested) stateLine("Contested", av.needsYou, meta) else meta
+            line = if (contested) stateLine("Contested", palette.warn, meta) else meta
         )
     }
 }
@@ -101,12 +107,12 @@ internal fun PageMenu(page: Row, groups: List<ClaimGroup>, pending: Boolean, act
     val copyText = rememberCopyText()
     MoreButton { close ->
         val entries = listOfNotNull(
-            act.ask?.let { MenuEntry("Ask", "sparkle", run = it) },
-            MenuEntry("Rename", "edit", run = act.rename),
-            MenuEntry("Review", "checklist", run = act.review).takeIf { pending },
+            act.ask?.let { MenuEntry("Ask", "sparkle", onClick = it) },
+            MenuEntry("Rename", "edit", onClick = act.rename),
+            MenuEntry("Review", "checklist", onClick = act.review).takeIf { pending },
             MenuEntry("Copy as Markdown", "copy") { copyText(wikiMarkdown(page.title, groups), "Page") }
                 .takeIf { hasLiveClaims(groups) },
-            MenuEntry("Archive", "archive", danger = true, run = act.archive)
+            MenuEntry("Archive", "archive", danger = true, onClick = act.archive)
         )
         MenuEntries(entries, close)
     }
@@ -120,13 +126,13 @@ internal fun WikiPageHead(page: Row, stat: PageStats?, now: Long, propose: (@Com
         Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        Text(pageMeta(stat, page, now), style = Type.subheadline, color = av.fgMuted)
+        Text(pageMeta(stat, page, now), style = Type.subheadline, color = palette.fgMuted)
         page.str("summary")?.takeIf { it.isNotEmpty() }?.let {
             Text(
                 it,
                 Modifier.heightIn(min = Tokens.touchSm).clickable { summaryOpen = !summaryOpen },
                 style = Type.body,
-                color = av.fg,
+                color = palette.fg,
                 maxLines = if (summaryOpen) Int.MAX_VALUE else SUMMARY_LINES,
                 overflow = TextOverflow.Ellipsis
             )
@@ -151,7 +157,7 @@ internal fun LazyListScope.olderSection(
                     "Retired or over 90 days old. The agent does not use these.",
                     Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp4),
                     style = Type.footnote,
-                    color = av.fgMuted
+                    color = palette.fgMuted
                 )
             }
         }

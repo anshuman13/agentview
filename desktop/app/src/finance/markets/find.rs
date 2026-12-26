@@ -190,7 +190,7 @@ impl Finance {
             Answer::Unasked if words.is_empty() => None,
             Answer::Unasked => {
                 let row = kit::still_row("fn-find-ask")
-                    .child(kit::icon("search", px(14.), c.fg_muted))
+                    .child(kit::icon("search", tokens::ICON, c.fg_muted))
                     .child(kit::cut(format!("Search IB for “{words}”")).flex_1().min_w_0());
                 let row = link(row, &c, cx).on_click(cx.listener(|f, _, _, cx| f.search_ib(cx)));
                 Some(kit::list(vec![row.into_any_element()], kit::ROW_PAD, &c))

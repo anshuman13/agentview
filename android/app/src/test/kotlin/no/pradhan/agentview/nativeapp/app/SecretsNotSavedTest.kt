@@ -18,10 +18,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
 import no.pradhan.agentview.nativeapp.net.ProviderOption
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
-import no.pradhan.agentview.nativeapp.ui.av
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -132,7 +132,7 @@ class SecretsNotSavedTest {
     private fun show(content: @Composable () -> Unit) = rule.setContent {
         AgentViewTheme("light") {
             CompositionLocalProvider(LocalSaveableStateRegistry provides saved) {
-                Column(Modifier.fillMaxSize().background(av.bg)) { content() }
+                Column(Modifier.fillMaxSize().background(palette.bg)) { content() }
             }
         }
     }

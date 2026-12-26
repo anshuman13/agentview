@@ -28,6 +28,8 @@ export type Launched = {
   phone?: { bridge: number; build: string };
   // Of the stub that runs, all launches together.
   start?: Start;
+  // The windows are on the screen, for a person to use.
+  shown?: boolean;
 };
 
 export const load = (): Launched => (existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {});

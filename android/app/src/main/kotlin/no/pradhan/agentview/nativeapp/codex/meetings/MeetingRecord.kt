@@ -11,6 +11,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.NOT_MINE
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -22,14 +26,10 @@ import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
 import no.pradhan.agentview.nativeapp.codex.tasks.isLive
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.thread.decisionsOf
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.RingState
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.laterSwipe
 
@@ -39,7 +39,7 @@ private const val ACTION_ROWS = 5
 private const val TO_CONFIRM = "To confirm"
 
 internal fun LazyListScope.summarySection(m: Row) {
-    item(key = "summary") { GroupHeading("Summary") }
+    item(key = "summary") { SectionHeader("Summary") }
     item(key = "summary-text") {
         Markdown(m.str("summary").orEmpty(), Modifier.padding(horizontal = Tokens.listPad))
     }
@@ -49,11 +49,11 @@ internal fun LazyListScope.summarySection(m: Row) {
 internal fun LazyListScope.decisionSection(m: Row, marked: Int?) {
     val said = decisionsOf(m)
     if (marked == null || marked !in said.indices) return bulletSection("Decisions", said)
-    item(key = "group-Decisions") { GroupHeading("Decisions") }
+    item(key = "group-Decisions") { SectionHeader("Decisions") }
     item(key = DECISIONS_KEY) {
         Column {
             said.forEachIndexed { i, text ->
-                val fill = if (i == marked) Modifier.background(av.selected) else Modifier
+                val fill = if (i == marked) Modifier.background(palette.selected) else Modifier
                 Markdown(bullet(text), Modifier.fillMaxWidth().then(fill).padding(horizontal = Tokens.listPad))
             }
         }
@@ -64,7 +64,7 @@ private fun bullet(line: String) = "- ${line.trim().replace("\n", " ")}"
 
 // Lines to read, as one list without rows to tap.
 internal fun LazyListScope.bulletSection(title: String, lines: List<String>) {
-    item(key = "group-$title") { GroupHeading(title) }
+    item(key = "group-$title") { SectionHeader(title) }
     item(key = "text-$title") {
         val text = lines.joinToString("\n", transform = ::bullet)
         Markdown(text, Modifier.padding(horizontal = Tokens.listPad))
@@ -82,8 +82,8 @@ internal fun LazyListScope.linkSection(links: List<MeetingLink>) {
 internal fun LazyListScope.actionSection(title: String, rows: List<Row>, c: MeetingCtx, folds: MeetingFolds) {
     val asked = rows.filter { it.status == "suggested" }
     val hold = listOf(
-        RowSwipe("Confirm all ${asked.size}", "check") { c.actions.acceptAll(asked) },
-        RowSwipe("Dismiss all ${asked.size}", "circle-slash") { c.actions.dismissAll(asked) }
+        SwipeAction("Confirm all ${asked.size}", "check") { c.actions.acceptAll(asked) },
+        SwipeAction("Dismiss all ${asked.size}", "circle-slash") { c.actions.dismissAll(asked) }
     ).takeIf { asked.size > 1 && !c.hub.readOnly }.orEmpty()
     itemGroup(
         title,
@@ -97,18 +97,18 @@ internal fun LazyListScope.actionSection(title: String, rows: List<Row>, c: Meet
 }
 
 // What the ring of an action does.
-private fun mainStep(r: Row, actions: TaskActions): RowSwipe? = when (r.status) {
-    "open" -> RowSwipe("Done", "check") { actions.done(r) }
-    "done" -> RowSwipe("Not done", "discard") { actions.reopen(r) }
-    "suggested" -> RowSwipe("Add", "add") { actions.accept(r) }
-    "unassigned" -> RowSwipe("Take it", "add") { actions.accept(r) }
-    "dismissed" -> RowSwipe("Restore", "discard") { actions.restore(r) }
+private fun mainStep(r: Row, actions: TaskActions): SwipeAction? = when (r.status) {
+    "open" -> SwipeAction("Done", "check") { actions.done(r) }
+    "done" -> SwipeAction("Not done", "discard") { actions.reopen(r) }
+    "suggested" -> SwipeAction("Add", "add") { actions.accept(r) }
+    "unassigned" -> SwipeAction("Take it", "add") { actions.accept(r) }
+    "dismissed" -> SwipeAction("Restore", "discard") { actions.restore(r) }
     else -> null
 }
 
-private fun sideStep(r: Row, c: MeetingCtx): RowSwipe? = when (r.status) {
+private fun sideStep(r: Row, c: MeetingCtx): SwipeAction? = when (r.status) {
     "open" -> laterSwipe { c.actions.later(r, nextNine(c.now, r.profile)) }
-    "suggested", UNASSIGNED -> RowSwipe("Not mine", "circle-slash") { c.actions.dismiss(r, NOT_MINE) }
+    "suggested", UNASSIGNED -> SwipeAction("Not mine", "circle-slash") { c.actions.dismiss(r, NOT_MINE) }
     else -> null
 }
 
@@ -129,7 +129,14 @@ private fun actionLine(r: Row): String {
 
 @Composable
 private fun actionTitle(r: Row): AnnotatedString {
-    val style = if (isClosed(r)) SpanStyle(av.fgMuted, textDecoration = TextDecoration.LineThrough) else SpanStyle()
+    val style = if (isClosed(
+            r
+        )
+    ) {
+        SpanStyle(palette.fgMuted, textDecoration = TextDecoration.LineThrough)
+    } else {
+        SpanStyle()
+    }
     return AnnotatedString(taskTitle(r), style)
 }
 
@@ -143,7 +150,7 @@ internal fun ActionRow(r: Row, c: MeetingCtx) {
         RowLead.Ring(actionRing(r)),
         line = actionLine(r),
         time = if (isLive(r)) endText(r, End.Day, c.now) else null,
-        onRing = main?.run,
+        onRing = main?.onSwipe,
         ringLabel = main?.label.orEmpty(),
         start = main.takeIf { r.status == "open" || r.status == "suggested" },
         end = sideStep(r, c)?.takeIf { act },

@@ -33,11 +33,13 @@ use crate::hub::tasks::rules::{maybe_done, task_origin};
 use crate::needs::{Ask, Call};
 use crate::protocol::ClientMessage;
 use crate::store;
+use crate::theme::Colors;
 use crate::theme::menu::{self, Entry};
-pub use crate::theme::press::{Look, press};
-use crate::theme::tokens::Colors;
+use crate::theme::press::Look;
+pub use crate::theme::press::{edged, press};
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{at_time, clock, now_ms, stamp};
+use tilework_gpui::Button;
 
 const MIN: i64 = 60_000;
 const ABSENT: &str = "As it was at";
@@ -278,18 +280,16 @@ impl Home {
         let column = super::list::column();
         let Some(order) = self.order(t, cx) else {
             if self.greets(t, now, cx) {
-                return column
-                    .child(hello(&c))
-                    .child(kit::loading_lines("home-loading", &kit::BARS));
+                return column.child(hello(&c)).child(kit::loading_lines("home-loading", 6));
             }
             // What is stored here shows while the chats and the setup are read.
-            let bars = if t.day.is_empty() {
-                &kit::BARS
-            } else {
-                &kit::BARS[..CARD_BARS]
-            };
+            let bars = if t.day.is_empty() { 6 } else { CARD_BARS };
             return column
-                .child(div().pb(px(26.)).child(kit::loading_lines("home-loading", bars)))
+                .child(
+                    div()
+                        .pb(tokens::SPACE_24)
+                        .child(kit::loading_lines("home-loading", bars)),
+                )
                 .child(self.day_rows(t, None, now, cx));
         };
         if let Some(page) = self.brief_page(t, &order, now, cx) {
@@ -299,7 +299,7 @@ impl Home {
             let over: Vec<Div> = over
                 .into_iter()
                 .filter_map(|k| self.top(k, t, now, rests, window, cx))
-                .map(|top| div().pt(tokens::SPACE_4).pb(px(26.)).child(top))
+                .map(|top| div().pt(tokens::SPACE_4).pb(tokens::SPACE_24).child(top))
                 .collect();
             return column.children(over).child(page);
         }
@@ -312,7 +312,7 @@ impl Home {
             })
             .unwrap_or_else(|| self.quiet(t, now, &c));
         column
-            .child(div().pt(tokens::SPACE_4).pb(px(26.)).child(top))
+            .child(div().pt(tokens::SPACE_4).pb(tokens::SPACE_24).child(top))
             .child(self.day_rows(t, first.as_deref(), now, cx))
     }
 
@@ -405,7 +405,7 @@ impl Home {
             || runs.trim().to_owned(),
             |at| format!("{ABSENT} {}.{runs}", stamp(at, now_ms())),
         );
-        let retry = press("home-retry", "Retry", Look::Outlined, rests, c, cx, |h, _, cx| {
+        let retry = press("home-retry", "Retry", edged, rests, cx, |h, _, cx| {
             h.hub.update(cx, |hub, cx| hub.sync(cx));
             h.setup.update(cx, |s, cx| s.read(cx));
         });
@@ -414,17 +414,9 @@ impl Home {
 
     fn full(&self, full: &Full, rests: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
         let show = (!full.waits.is_empty()).then(|| {
-            press(
-                "home-waits",
-                "Show what waits",
-                Look::Outlined,
-                rests,
-                c,
-                cx,
-                |h, window, cx| {
-                    h.show(View::Waits, window, cx);
-                },
-            )
+            press("home-waits", "Show what waits", edged, rests, cx, |h, window, cx| {
+                h.show(View::Waits, window, cx);
+            })
         });
         let line = "Slack, meetings and routines wait. They go on by themselves then.";
         words(full_head(full), line, c).children(show.map(|b| foot([b])))
@@ -441,16 +433,16 @@ impl Home {
             format!("You have {} for it.", count_words(points))
         };
         let (label, look) = if points == 0 {
-            ("Open the meeting", Look::Plain)
+            ("Open the meeting", Button::quiet)
         } else {
-            ("Open the points", Look::Plain)
+            ("Open the points", Button::quiet)
         };
         let opens = k.clone();
-        let open = press("home-points", label, look, rests, c, cx, move |_, _, cx| {
+        let open = press("home-points", label, look, rests, cx, move |_, _, cx| {
             cx.emit(OpenMeeting(opens.clone()));
         });
         let join = web_link(m).filter(|_| !joined).map(|url| {
-            press("home-join", "Join", Look::Filled, rests, c, cx, move |h, _, cx| {
+            press("home-join", "Join", Button::primary, rests, cx, move |h, _, cx| {
                 cx.open_url(&url);
                 h.kept.joined.insert(k.clone(), now_ms());
                 h.kept.save(now_ms());
@@ -495,7 +487,7 @@ impl Home {
         );
         let answer = |id: &'static str, label: &str, look, line: String, msg: ClientMessage, cx: &mut Context<Self>| {
             let call = call.clone();
-            press(id, label.to_owned(), look, rests, c, cx, move |h, _, cx| {
+            press(id, label.to_owned(), look, rests, cx, move |h, _, cx| {
                 h.answer(&call, line.clone(), msg.clone(), cx);
             })
         };
@@ -509,7 +501,10 @@ impl Home {
                     };
                     Some(answer(name, option, look, answered_line([option.as_str()]), msg, cx))
                 };
-                let (first, other) = (pick(0, "home-pick", Look::Filled), pick(1, "home-other", Look::Plain));
+                let (first, other) = (
+                    pick(0, "home-pick", Button::primary),
+                    pick(1, "home-other", Button::quiet),
+                );
                 other.into_iter().chain(later).chain(first).collect()
             }
             Ask::Allow { id, title } => {
@@ -525,14 +520,14 @@ impl Home {
                     answer(name, label, look, decided_line("", title, allow, false), msg, cx)
                 };
                 let (no, yes) = (
-                    decide(false, "home-deny", "Deny", Look::Plain),
-                    decide(true, "home-allow", "Allow", Look::Filled),
+                    decide(false, "home-deny", "Deny", Button::quiet),
+                    decide(true, "home-allow", "Allow", Button::primary),
                 );
                 [Some(no), later, Some(yes)].into_iter().flatten().collect()
             }
             Ask::Open => {
                 let row = call.row.clone();
-                let open = press("home-chat", "Open chat", Look::Filled, rests, c, cx, move |h, _, cx| {
+                let open = press("home-chat", "Open chat", Button::primary, rests, cx, move |h, _, cx| {
                     h.needs.update(cx, |n, cx| n.open(&row, cx));
                 });
                 later.into_iter().chain([open]).collect::<Vec<_>>()
@@ -600,15 +595,15 @@ impl Home {
         let row = r.clone();
         let write = |label: &'static str, look, cx: &mut Context<Self>| {
             let row = row.clone();
-            press("home-write", label, look, rests, c, cx, move |h, window, cx| {
+            press("home-write", label, look, rests, cx, move |h, window, cx| {
                 h.write(&row, window, cx)
             })
         };
         let Some(draft) = draft_of(r) else {
             let main = if can_reply(r) {
-                write("Write a reply", Look::Filled, cx)
+                write("Write a reply", Button::primary, cx)
             } else {
-                press("home-task", "Open task", Look::Filled, rests, c, cx, move |_, _, cx| {
+                press("home-task", "Open task", Button::primary, rests, cx, move |_, _, cx| {
                     cx.emit(OpenTask(row.clone()));
                 })
             };
@@ -616,23 +611,23 @@ impl Home {
         };
         let first = to_ask(r, &draft);
         let decide = first.is_none() && you_decide(r);
-        let (edit, send) = if decide {
-            (Look::Filled, Look::Outlined)
+        let (edit, send): (Look, Look) = if decide {
+            (Button::primary, edged)
         } else {
-            (Look::Outlined, Look::Filled)
+            (edged, Button::primary)
         };
         // Edit gives its place to the question, as in the task on the phone.
         let edit = match first {
             Some(first) => {
                 let (row, body) = (r.clone(), draft.clone());
-                press("home-ask", first.label(), edit, rests, c, cx, move |h, _, cx| {
+                press("home-ask", first.label(), edit, rests, cx, move |h, _, cx| {
                     h.ask_first(row.clone(), body.clone(), cx);
                 })
             }
             None => write("Edit", edit, cx),
         };
         let (row, body) = (r.clone(), draft.clone());
-        let send = press("home-send", "Send", send, rests, c, cx, move |h, _, cx| {
+        let send = press("home-send", "Send", send, rests, cx, move |h, _, cx| {
             h.send(row.clone(), body.clone(), cx);
         });
         let label = if decide {
@@ -649,10 +644,10 @@ impl Home {
 
     fn writing_el(&self, top: Div, r: &Row, c: &Colors, _: &mut Window, cx: &mut Context<Self>) -> Div {
         let empty = self.reply.text(cx).trim().is_empty();
-        let cancel = press("home-cancel", "Cancel", Look::Plain, false, c, cx, |h, window, cx| {
+        let cancel = press("home-cancel", "Cancel", Button::quiet, false, cx, |h, window, cx| {
             h.stop_writing(window, cx);
         });
-        let send = press("home-send", "Send", Look::Filled, empty, c, cx, |h, window, cx| {
+        let send = press("home-send", "Send", Button::primary, empty, cx, |h, window, cx| {
             h.send_written(window, cx);
         });
         let field = Textarea::new(&self.reply.input).appearance(false);
@@ -680,9 +675,7 @@ impl Home {
         let top = top.child(reply_card(label, c).child(words));
         match &s.stage {
             Stage::Waits => {
-                let undo = press("home-undo", "Undo", Look::Outlined, false, c, cx, |h, _, cx| {
-                    h.take_back(cx)
-                });
+                let undo = press("home-undo", "Undo", edged, false, cx, |h, _, cx| h.take_back(cx));
                 let line = format!("It goes to {to} in {} seconds.", store::UNDO.as_secs());
                 top.child(small(line, c.fg_muted).pt(tokens::SPACE_12))
                     .child(foot([undo]))
@@ -690,14 +683,14 @@ impl Home {
             Stage::Goes | Stage::Sent => top.child(small("Sending", c.fg_muted).pt(tokens::SPACE_12)),
             Stage::Failed(_) => {
                 let (row, body, asks, copied) = (r.clone(), s.text.clone(), s.asks.is_some(), text.clone());
-                let copy = press("home-copy", "Copy it", Look::Outlined, false, c, cx, move |_, _, cx| {
+                let copy = press("home-copy", "Copy it", edged, false, cx, move |_, _, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
                     cx.emit(Said {
                         text: "Copied".to_owned(),
                         back: None,
                     });
                 });
-                let again = press("home-send", "Retry", Look::Filled, false, c, cx, move |h, _, cx| {
+                let again = press("home-send", "Retry", Button::primary, false, cx, move |h, _, cx| {
                     if asks {
                         h.ask_first(row.clone(), body.clone(), cx);
                     } else {
@@ -726,15 +719,14 @@ impl Home {
         let no = press(
             "home-not-mine",
             "Not mine",
-            Look::Plain,
+            Button::quiet,
             rests,
-            c,
             cx,
             move |h, _, cx| {
                 h.act(actions::dismiss(&no), cx);
             },
         );
-        let yes = press("home-add", "Add", Look::Filled, rests, c, cx, move |h, _, cx| {
+        let yes = press("home-add", "Add", Button::primary, rests, cx, move |h, _, cx| {
             h.act(actions::accept(&yes), cx);
         });
         words(title, line, c).child(foot([Some(no), later, Some(yes)].into_iter().flatten()))
@@ -761,8 +753,7 @@ impl Home {
             })
             .note(clock(at))
         });
-        let c = Theme::of(cx).c;
-        some.then(|| menu::choices(id, "Later", entries.collect(), &c).into_any_element())
+        some.then(|| menu::choose(id, entries.collect()).none("Later").into_any_element())
     }
 }
 
@@ -792,15 +783,15 @@ pub fn words(head: impl Into<SharedString>, line: impl Into<SharedString>, c: &C
     div()
         .flex()
         .flex_col()
-        .child(kit::title(head, c).line_clamp(2))
+        .child(kit::item_title(head, c).line_clamp(2))
         .children(line)
 }
 
 pub fn reply_card(label: impl Into<SharedString>, c: &Colors) -> Div {
     kit::card(c)
-        .mt(px(14.))
+        .mt(tokens::SPACE_12)
         .px(tokens::SPACE_16)
-        .py(px(14.))
+        .py(tokens::SPACE_12)
         .gap(tokens::SPACE_4)
         .child(small(label, c.fg_muted))
 }
@@ -819,6 +810,6 @@ pub fn foot(buttons: impl IntoIterator<Item = AnyElement>) -> Div {
         .flex_wrap()
         .items_center()
         .gap(tokens::SPACE_8)
-        .pt(px(14.))
+        .pt(tokens::SPACE_12)
         .children(buttons)
 }

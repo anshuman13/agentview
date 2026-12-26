@@ -90,7 +90,7 @@ fn a_new_task_keeps_what_was_typed_until_it_is_made(cx: &mut TestAppContext) {
     cx.simulate_input("Read the opening hours");
     press("enter", cx);
     cx.simulate_input("Every shop has its own");
-    click("task-board", cx);
+    click("Board", cx);
     assert_eq!(cards(&shell, cx).len(), 0);
     new_task(&shell, cx);
     let kept = task(&shell, cx);

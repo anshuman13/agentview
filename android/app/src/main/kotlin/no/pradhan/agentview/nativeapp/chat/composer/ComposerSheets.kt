@@ -9,6 +9,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Chevron
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.DotState
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.PercentRing
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.StatusDot
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Toggle
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
@@ -36,22 +52,6 @@ import no.pradhan.agentview.nativeapp.net.StartHow
 import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.net.newestModels
 import no.pradhan.agentview.nativeapp.ops.mcpToggleCmd
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Chevron
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.DotState
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.PercentRing
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.StatusDot
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Toggle
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 private const val ROUTER_RUNTIME = "openrouter-native"
 
@@ -156,7 +156,7 @@ private fun ConnectorsSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) 
         }
         Group {
             ListRow("Manage", leading = {
-                AvIcon("settings-gear", null, Tokens.iconMd, tint = av.fgMuted)
+                TileworkIcon("settings-gear", null, Tokens.iconMd, tint = palette.fgMuted)
             }, onClick = {
                 onSheet(null)
                 hub.link.value = DeepLink(page = "mcp")
@@ -187,13 +187,13 @@ private fun FoldersSheet(hub: Hub, session: SessionInfo?, onSheet: (Picker?) -> 
                 ListRow(
                     dirName(d),
                     d,
-                    leading = { AvIcon("folder", null, Tokens.iconMd, tint = av.fgMuted) },
+                    leading = { TileworkIcon("folder", null, Tokens.iconMd, tint = palette.fgMuted) },
                     onClick = if (idle) {
                         { hub.setDirs(dirs - d) }
                     } else {
                         null
                     },
-                    trailing = { AvIcon("close", "Remove", Tokens.iconMd, tint = av.fgMuted) }
+                    trailing = { TileworkIcon("close", "Remove", Tokens.iconMd, tint = palette.fgMuted) }
                 )
             }
         }
@@ -358,7 +358,7 @@ private fun ContextRow(session: SessionInfo?, onClick: () -> Unit) {
                 "$it% used",
                 onClick = onClick,
                 trailing = {
-                    PercentRing(it, if (it >= CONTEXT_HIGH) av.warn else av.primary)
+                    PercentRing(it, if (it >= CONTEXT_HIGH) palette.warn else palette.primary)
                     Chevron()
                 }
             )
@@ -405,7 +405,7 @@ private fun PickerSheet(
             Text(
                 it,
                 style = Type.meta,
-                color = av.fgMuted,
+                color = palette.fgMuted,
                 modifier = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
             )
         }

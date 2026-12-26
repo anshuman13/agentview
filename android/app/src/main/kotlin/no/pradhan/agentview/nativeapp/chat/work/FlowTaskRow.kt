@@ -21,6 +21,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.ROW_TITLE_LINES
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberNow
 import no.pradhan.agentview.nativeapp.app.SpecLink
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runControl
@@ -31,17 +42,6 @@ import no.pradhan.agentview.nativeapp.chat.workedMinutes
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.ROW_TITLE_LINES
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 
 private class Tap(val label: String, val go: () -> Unit)
 
@@ -86,7 +86,7 @@ private fun AskingTask(hub: Hub, facts: BuildFacts, t: FlowTask) = Column {
         "Task ${t.n} \u00b7 ${plainTitle(t.text)}",
         Modifier.padding(horizontal = Tokens.listPad),
         style = Type.footnote,
-        color = av.fgMuted
+        color = palette.fgMuted
     )
     PendingList(facts.pending, facts.mode, hub, facts.live.provider)
 }
@@ -117,11 +117,11 @@ private fun TaskLine(t: FlowTask, time: String, tap: Tap?, open: Boolean, below:
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         FirstLine(Modifier.widthIn(min = Tokens.leadWidth)) {
-            Text("${t.n}", style = Type.meta, color = av.fgMuted)
+            Text("${t.n}", style = Type.meta, color = palette.fgMuted)
         }
         Column(Modifier.weight(1f)) {
             val title = plainTitle(t.text)
-            val color = if (t.active || t.merged) av.fg else av.fgMuted
+            val color = if (t.active || t.merged) palette.fg else palette.fgMuted
             if (open) {
                 Text(title, style = Type.body, color = color)
             } else {
@@ -129,8 +129,8 @@ private fun TaskLine(t: FlowTask, time: String, tap: Tap?, open: Boolean, below:
             }
             below()
         }
-        if (time.isNotEmpty()) FirstLine { Text(time, style = Type.meta, color = av.fgMuted) }
-        if (t.merged) FirstLine { AvIcon("check", "Done", Tokens.icon, tint = av.fgMuted) }
+        if (time.isNotEmpty()) FirstLine { Text(time, style = Type.meta, color = palette.fgMuted) }
+        if (t.merged) FirstLine { TileworkIcon("check", "Done", Tokens.icon, tint = palette.fgMuted) }
     }
 }
 
@@ -141,7 +141,7 @@ private fun FirstLine(modifier: Modifier = Modifier, content: @Composable () -> 
 
 @Composable
 private fun Meta(text: String?) {
-    if (!text.isNullOrEmpty()) Text(text, style = Type.meta, color = av.fgMuted)
+    if (!text.isNullOrEmpty()) Text(text, style = Type.meta, color = palette.fgMuted)
 }
 
 // The main agent has its task since the last round ended.
@@ -162,7 +162,7 @@ private fun WorkLine(facts: BuildFacts, t: FlowTask, helper: RunningAgent?) {
     OneLine(
         listOfNotNull(t.agent, step?.ifEmpty { null }).joinToString(" \u00b7 "),
         style = Type.meta,
-        color = av.fgMuted,
+        color = palette.fgMuted,
         inRow = true
     )
 }

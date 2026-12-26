@@ -25,6 +25,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -43,10 +47,6 @@ import no.pradhan.agentview.nativeapp.chat.design.designHtml
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
 import no.pradhan.agentview.nativeapp.chat.transcript.decodeSampled
 import no.pradhan.agentview.nativeapp.net.ApiError
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.SKETCH_WIDE
 import no.pradhan.agentview.nativeapp.workspace.widePage
@@ -96,7 +96,7 @@ internal fun PageShot(
     val shape = RoundedCornerShape(if (small) Tokens.radius else Tokens.radiusLg)
     Box(
         modifier.fillMaxWidth().clip(shape)
-            .then(if (edge) Modifier.border(Tokens.hairline, av.borderCard, shape) else Modifier),
+            .then(if (edge) Modifier.border(Tokens.hairline, palette.borderCard, shape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         val data = load.data
@@ -108,7 +108,7 @@ internal fun PageShot(
                 when {
                     small -> Unit
                     load.error.isEmpty() -> Loading("Loading the picture")
-                    else -> FailedState("Could not load the picture", reload, details = load.error, small = true)
+                    else -> ErrorState("Could not load the picture", small = true, raw = load.error, onRetry = reload)
                 }
             }
         }

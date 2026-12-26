@@ -12,6 +12,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.TextDialog
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
+import io.github.anshuman13.tilework.stateLine
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.PageAsk
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -23,18 +32,9 @@ import no.pradhan.agentview.nativeapp.codex.search.parseQuery
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.TextDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.itemGroup
-import no.pradhan.agentview.nativeapp.ui.plural
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val PAGES_SHOWN = 5
 private const val HITS_SHOWN = 20
@@ -199,7 +199,7 @@ private fun PageRow(
     pageTitle(p),
     { onOpen(p) },
     RowLead.None,
-    line = if (review) stateLine("Needs review", av.needsYou, latest) else latest,
+    line = if (review) stateLine("Needs review", palette.warn, latest.orEmpty()) else latest,
     menu = if (actions == null) {
         null
     } else {
@@ -242,7 +242,7 @@ private fun ClaimHit(f: Row, found: Found, onClaim: (Row) -> Unit) = ItemRow(
 @Composable
 private fun NothingFound(query: String, onAsk: (() -> Unit)?) = EmptyState(
     "Nothing matches “$query”",
-    onAsk?.let { "Ask sends it to a new chat with every claim" },
+    hint = onAsk?.let { "Ask sends it to a new chat with every claim" },
     action = onAsk?.let { ask -> { Button("Ask the library", ask) } }
 )
 

@@ -486,9 +486,7 @@ impl TaskPage {
         if set == Cadence::Never {
             return out;
         }
-        let mut never = entry("Does not repeat".into(), Cadence::Never).apart();
-        never.on = false;
-        out.push(never);
+        out.push(entry("Does not repeat".into(), Cadence::Never).apart().on(false));
         // Done makes the next copy of an open task; this moves the task itself on.
         if let Some(to) = skip_target(&row, now).filter(|_| due.is_some() && text(&row, "status") == "open") {
             let me = me.clone();

@@ -21,7 +21,7 @@ use super::undo::Note;
 use super::wiki::AskChat;
 use crate::sidebar::Page;
 use crate::store::{ASK, Drafts};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{local, now_ms};
 use rules::{ask_text, is_question, recipe};
@@ -183,8 +183,7 @@ impl AskBar {
                 cx.notify();
             }
         }));
-        let undo =
-            kit::quiet_button("ask-undo", "Undo", c).on_click(cx.listener(|a, _, window, cx| a.undo(window, cx)));
+        let undo = kit::action("ask-undo", "Undo", "", c).on_click(cx.listener(|a, _, window, cx| a.undo(window, cx)));
         Some(
             div()
                 .flex()
@@ -336,13 +335,13 @@ impl Render for AskBar {
             .flex_none()
             .items_center()
             .justify_center()
-            .size(px(28.))
+            .size(tokens::H_CONTROL)
             .rounded_full()
             .when(typed, |d| d.bg(c.primary).cursor_pointer())
             .when(!typed, |d| d.bg(c.border))
             .child(kit::icon(
                 "arrow-up",
-                px(15.),
+                tokens::ICON_ROW,
                 if typed { c.on_primary } else { c.fg_muted },
             ))
             .on_click(cx.listener(|a, _, window, cx| a.submit(None, window, cx)));
@@ -350,14 +349,14 @@ impl Render for AskBar {
         let status = self.hub.read(cx).status().map(|s| {
             div()
                 .absolute()
-                .bottom(px(2.))
+                .bottom(tokens::SPACE_2)
                 .left_0()
                 .right_0()
                 .flex()
                 .justify_center()
-                .px(px(44.))
+                .px(tokens::SPACE_40)
                 .text_size(tokens::TEXT_META)
-                .line_height(px(16.))
+                .line_height(tokens::LINE_SMALL)
                 .text_color(c.fg_muted)
                 .child(div().min_w_0().truncate().child(s))
         });
@@ -372,9 +371,9 @@ impl Render for AskBar {
             .relative()
             .flex()
             .justify_center()
-            .px(px(32.))
+            .px(tokens::SPACE_32)
             .pt(tokens::SPACE_8)
-            .pb(px(20.))
+            .pb(tokens::SPACE_16)
             .children(status)
             .child(
                 div()
@@ -394,7 +393,7 @@ impl Render for AskBar {
                             .pl(tokens::SPACE_12)
                             .pr(tokens::SPACE_8)
                             .py(tokens::SPACE_8)
-                            .rounded(tokens::R_COMPOSER)
+                            .rounded(tokens::RADIUS_XLARGE)
                             .border_1()
                             .border_color(c.border_card)
                             .bg(c.surf_bg)

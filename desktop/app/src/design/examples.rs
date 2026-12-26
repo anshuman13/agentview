@@ -87,7 +87,7 @@ fn loud_row(c: &Colors) -> Div {
                 .bg(c.primary)
                 .text_color(c.on_primary)
                 .font_weight(FontWeight::MEDIUM)
-                .child(kit::icon("calendar", px(18.), c.on_primary))
+                .child(kit::icon("calendar", tokens::ICON_LARGE, c.on_primary))
                 .child(div().flex_1().child("WEEKLY REVIEW"))
                 .child(kit::pill("Fri 10:00", c.on_primary))
                 .into_any_element(),
@@ -163,7 +163,7 @@ fn template_detail(c: &Colors) -> Div {
 fn template_settings(c: &Colors) -> Div {
     let toggle = kit::still_row("wrap")
         .child(kit::lines("Word wrap", None, c))
-        .child(kit::toggle("wrap-on", true, c));
+        .child(kit::toggle("wrap-on", "Word wrap", true, c));
     let rows = vec![text_row("Autopilot", "Away", c), toggle.into_any_element()];
     kit::group(kit::section("General", c), list(rows, c))
 }
@@ -212,12 +212,12 @@ fn status_prose(c: &Colors) -> Div {
 }
 
 fn colour_only(c: &Colors) -> Div {
-    line().children([c.ok, c.warn, c.err].map(|tone| div().size(px(10.)).rounded_full().bg(tone)))
+    line().children([c.ok, c.warn, c.err].map(|tone| div().size(tokens::SPACE_8).rounded_full().bg(tone)))
 }
 
 fn icon_with(name: &'static str, c: &Colors) -> Div {
     line()
-        .child(kit::icon_button("icon", "refresh", c))
+        .child(kit::icon_button("icon", "Refresh", "refresh", c))
         .child(kit::meta(name, c.fg_muted))
 }
 

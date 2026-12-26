@@ -7,18 +7,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.codex.wiki.chatOf
 import no.pradhan.agentview.nativeapp.codex.wiki.contestOf
 import no.pradhan.agentview.nativeapp.codex.wiki.replacedClaim
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.codex.Row as Fact
 
 private enum class Stands { Waits, Retired, Told }
@@ -34,7 +34,7 @@ private fun standsOf(f: Fact) = when (f.str("state")) {
 @Composable
 internal fun ColumnScope.OnePage(v: MemoryView, onBack: () -> Unit) {
     val f = v.page.about.firstOrNull()?.let(v::find)?.takeIf { it.str("state") != "rejected" }
-    PageHeader("", onBack) {
+    PageHeader("", onBack = onBack) {
         if (f != null && standsOf(f) == Stands.Told) OneMenu(v, f)
     }
     if (f == null) return if (v.st.loaded) GoneLine() else Loading("Loading memories…")

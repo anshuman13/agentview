@@ -67,7 +67,7 @@ Mordin pages carry the Ask bar under them only where the chat has no room ([Mord
 ### Menus and dialogs
 
 A menu has its keys at the right and its destructive entry last, in red under a line (`kit::menu_item` is an entry with a
-key). A dialog (`desktop/app/src/theme/dialog.rs`, drawn with `kit::dialog`) has a question as its title, one sentence,
+key). A dialog (`theme::dialog`) has a question as its title, one sentence,
 Cancel and one filled button named for the act. Enter answers it, but not when it deletes: there Tab goes to the button
 first. Escape or a click beside it cancels, and the focus returns to where it was. Delete in the Explorer, Undo All and
 Stage All & Commit ask this way. Delete for good has Cancel as its filled button and Delete for good in a red outline (`for_good`). A chat is archived at once, with Undo.

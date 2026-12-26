@@ -19,8 +19,8 @@ use crate::protocol::LiveChat;
 use crate::shell::history::{PageScroll, Spot};
 use crate::sidebar::parts;
 use crate::store::{Changed, Store};
+use crate::theme::Colors;
 use crate::theme::in_view::rows_in_view;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{now_ms, parse};
 use crate::workspace::editor::gutter::age;
@@ -28,7 +28,7 @@ use crate::workspace::editor::gutter::age;
 actions!(pulls, [Back]);
 
 const CONTEXT: &str = "Pulls";
-const PR_ROW_H: Pixels = px(48.);
+const PR_ROW_H: Pixels = tokens::H_ROW_TWO;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -305,7 +305,7 @@ impl Pulls {
             .flex()
             .items_center()
             .gap(tokens::SPACE_6)
-            .h(px(22.))
+            .h(tokens::H_PILL)
             .child(
                 div()
                     .flex_1()
@@ -335,10 +335,10 @@ impl Pulls {
             .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
             .child(
                 div()
-                    .h(px(22.))
+                    .h(tokens::H_PILL)
                     .flex()
                     .items_center()
-                    .child(parts::icon(check, px(14.), check_color)),
+                    .child(parts::icon(check, tokens::ICON, check_color)),
             )
             .child(
                 div().flex().flex_col().flex_1().min_w_0().child(title).child(
@@ -488,10 +488,10 @@ fn chip(text: &'static str, color: Hsla, c: &Colors) -> Div {
     div()
         .flex_none()
         .px(tokens::SPACE_6)
-        .h(px(18.))
+        .h(tokens::LINE_SMALL)
         .flex()
         .items_center()
-        .rounded(px(9.))
+        .rounded(tokens::RADIUS_PILL)
         .border_1()
         .border_color(c.border)
         .text_size(tokens::TEXT_META)

@@ -14,7 +14,8 @@ use crate::hub::memory::Approve;
 use crate::hub::undo::{Change, obj};
 use crate::hub::wiki::rules::new_fact;
 use crate::net::Api;
-use crate::theme::rest::REST;
+// How long a new card rests in Tilework.
+const REST: std::time::Duration = std::time::Duration::from_millis(500);
 
 fn chat(events: &Value, running: bool, shell: &Entity<Shell>, cx: &mut VisualTestContext) {
     let msg = json!({ "type": "init", "state": {

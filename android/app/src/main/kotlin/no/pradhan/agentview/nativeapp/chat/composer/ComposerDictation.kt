@@ -11,15 +11,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.LevelLine
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.voice.Dictation
 import no.pradhan.agentview.nativeapp.chat.voice.VoiceControl
 import no.pradhan.agentview.nativeapp.chat.voice.rememberVoice
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.LevelLine
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 
 // Dictation into the composer's own text.
 @Stable
@@ -75,6 +75,6 @@ internal fun RowScope.DictationControls(d: ComposerDictation, ready: Boolean) {
     LevelLine({ d.voice.levels }, Modifier.weight(1f).padding(horizontal = Tokens.sp4))
     if (!d.talking) IconBtn("debug-stop", "Stop dictation", d::stop)
     SendCircle("Send", ready, d::send) {
-        AvIcon("arrow-up", null, Tokens.iconLg, tint = if (ready) av.bg else av.fgFaint)
+        TileworkIcon("arrow-up", null, Tokens.iconLg, tint = if (ready) palette.bg else palette.fgFaint)
     }
 }

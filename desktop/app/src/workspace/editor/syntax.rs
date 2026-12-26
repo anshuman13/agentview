@@ -8,9 +8,9 @@ use gpui_kit::Hsla;
 use gpui_kit::component::highlighter::{HighlightTheme, LanguageRegistry};
 use serde_json::{Value, json};
 
-use crate::theme::{Colors, hex};
+use crate::theme::hex;
 
-fn theme_json(c: &Colors, dark: bool) -> Value {
+fn theme_json(c: &tilework_gpui::Colors, dark: bool) -> Value {
     let color = |h: Hsla| json!({ "color": hex(h) });
     let italic = |h: Hsla| json!({ "color": hex(h), "font_style": "italic" });
     json!({
@@ -118,7 +118,7 @@ pub fn tune_grammars() -> usize {
     applied
 }
 
-pub fn highlight_theme(c: &Colors, dark: bool) -> Arc<HighlightTheme> {
+pub fn highlight_theme(c: &tilework_gpui::Colors, dark: bool) -> Arc<HighlightTheme> {
     Arc::new(serde_json::from_value(theme_json(c, dark)).expect("the highlight theme parses"))
 }
 

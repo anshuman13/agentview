@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.sessions
 
-import no.pradhan.agentview.nativeapp.ui.RowState
+import io.github.anshuman13.tilework.RowState
 
 // The facts of a chat's and a build's row.
 // shared/fixtures/session-row.json holds the cases.

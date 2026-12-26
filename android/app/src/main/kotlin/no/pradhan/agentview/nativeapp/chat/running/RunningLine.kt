@@ -20,6 +20,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.ChatTalk
 import no.pradhan.agentview.nativeapp.chat.allwork.openAllWork
@@ -27,11 +32,6 @@ import no.pradhan.agentview.nativeapp.chat.rememberReading
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
 import no.pradhan.agentview.nativeapp.chat.work.Families
 import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The line above the box: All work of this chat, and the other chats that run or need you. withChats is false where the
@@ -65,7 +65,7 @@ private fun rememberUnderReply(hub: Hub, talk: ChatTalk): Boolean {
 
 @Composable
 private fun Here(needsYou: Boolean, onClick: () -> Unit) {
-    val needs = av.needsYou
+    val needs = palette.warn
     Row(
         Modifier.heightIn(min = Tokens.touch).clickable(onClick = onClick)
             .padding(start = Tokens.listPad, end = Tokens.sp4),
@@ -81,9 +81,9 @@ private fun Here(needsYou: Boolean, onClick: () -> Unit) {
                 }
             },
             style = Type.footnote,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
-        AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+        TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
     }
 }
 
@@ -94,8 +94,8 @@ private fun Elsewhere(work: RunningWork, onClick: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
 ) {
-    Text(work.elsewhere, style = Type.footnote, color = if (work.needsElsewhere) av.needsYou else av.fgMuted)
-    AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+    Text(work.elsewhere, style = Type.footnote, color = if (work.needsElsewhere) palette.warn else palette.fgMuted)
+    TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
 }
 
 @Composable

@@ -6,8 +6,8 @@ use super::Start;
 use super::rules::{Choice, PERMISSIONS, STYLES, permitted};
 use crate::chat::head::permission;
 use crate::store::How;
-use crate::theme::dialog::{Answer, CONTEXT, Dismiss};
 use crate::theme::{Colors, kit, tokens};
+use tilework_gpui::{Button, Modal};
 
 impl Start {
     fn group(
@@ -25,9 +25,9 @@ impl Start {
                 .id(choice.value)
                 .flex()
                 .gap(tokens::SPACE_12)
-                .px(px(14.))
-                .py(px(10.))
-                .rounded(px(10.))
+                .px(tokens::SPACE_12)
+                .py(tokens::SPACE_8)
+                .rounded(tokens::R_CARD)
                 .border_1()
                 .border_color(if on { c.primary } else { c.border_card })
                 .cursor_pointer()
@@ -59,7 +59,7 @@ impl Start {
             .children(rows)
     }
 
-    pub(super) fn sheet(&self, c: &Colors, window: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn sheet(&self, c: &Colors, cx: &Context<Self>) -> impl IntoElement + use<> {
         let store = self.store.read(cx);
         let (how, session) = (store.box_how(), store.box_session());
         let may = permission(how.mode.as_deref(), how.review == Some(true));
@@ -77,42 +77,24 @@ impl Start {
             };
             self.group("How it writes", STYLES, style, pick, c, cx)
         });
-        let card = div()
-            .id("start-sheet")
+        let close = cx.listener(|s, _, window, cx| s.close(window, cx));
+        let done = cx.listener(|s, _, window, cx| s.close(window, cx));
+        let body = div()
             .track_focus(&self.more_keys)
-            .key_context(CONTEXT)
-            .on_action(cx.listener(|s, _: &Dismiss, window, cx| s.close(window, cx)))
-            .on_action(cx.listener(|s, _: &Answer, window, cx| s.close(window, cx)))
+            .on_key_down(cx.listener(|s, e: &KeyDownEvent, window, cx| {
+                if s.more_keys.is_focused(window) && e.keystroke.key == "enter" && !e.is_held {
+                    s.close(window, cx);
+                }
+            }))
             .flex()
             .flex_col()
             .gap(tokens::SPACE_16)
-            .w(px(460.))
-            .max_h(relative(0.9))
-            .overflow_y_scroll()
-            .p(px(20.))
-            .rounded(tokens::R_DIALOG)
-            .border_1()
-            .border_color(c.border_strong)
-            .bg(c.surf_overlay)
-            .shadow_lg()
             .text_size(tokens::TEXT_SMALL)
-            .text_color(c.fg)
-            .on_mouse_down_out(cx.listener(|s, _, window, cx| s.close(window, cx)))
             .child(permissions)
-            .children(styles)
-            .child(div().flex().child(
-                kit::primary("start-done", "Done", "", c).on_click(cx.listener(|s, _, window, cx| s.close(window, cx))),
-            ));
-        let size = window.viewport_size();
-        let layer = div()
-            .occlude()
-            .flex()
-            .items_center()
-            .justify_center()
-            .w(size.width)
-            .h(size.height)
-            .bg(c.surf_bg.opacity(0.6))
-            .child(card);
-        deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
+            .children(styles);
+        Modal::new("start-sheet", "More choices", close)
+            .focus(&self.more_keys)
+            .child(body)
+            .button(Button::new("start-done", "Done").primary().on_click(done))
     }
 }

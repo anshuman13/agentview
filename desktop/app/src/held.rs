@@ -12,7 +12,7 @@ use gpui_kit::*;
 use serde::{Deserialize, Serialize};
 
 use crate::store::{read_list, write_list};
-use crate::theme::{Colors, kit};
+use crate::theme::{Colors, kit, tokens};
 
 const FILE: &str = "gpui-unsaved.json";
 const MAX_KEPT: usize = 30;
@@ -404,7 +404,17 @@ impl<S: TextInput> Field<S> {
                 button(Pick::Other, "Keep the other"),
                 button(Pick::Mine, "Keep this one"),
             ];
-            return Some(kit::changed(&self.text(cx), row, from, buttons, c));
+            let mine = self.text(cx);
+            return Some(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(tokens::SPACE_8)
+                    .py(tokens::SPACE_8)
+                    .child(kit::hint_line("This text was changed in two places.", c).px_0())
+                    .child(kit::versions(("Here, now", &mine), (from, row), c))
+                    .child(div().flex().justify_end().gap(tokens::SPACE_8).children(buttons)),
+            );
         }
         let (_, kept) = self.passed.as_ref()?;
         let said = if *kept == Pick::Mine {
@@ -412,7 +422,11 @@ impl<S: TextInput> Field<S> {
         } else {
             "Kept the other text"
         };
-        Some(kit::chosen(said, button(Pick::Undo, "Undo"), c))
+        Some(
+            kit::notice(c)
+                .child(kit::hint_line(said, c).flex_1().p_0())
+                .child(button(Pick::Undo, "Undo")),
+        )
     }
 }
 

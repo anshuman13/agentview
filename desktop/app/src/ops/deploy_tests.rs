@@ -82,7 +82,6 @@ fn page(cx: &mut TestAppContext) -> (Sent, Entity<Deploy>, &mut VisualTestContex
     });
     let store = cx.update(|cx| {
         gpui_kit::init(cx);
-        crate::theme::dialog::init(cx);
         super::init(cx);
         Theme::follow(WindowAppearance::Dark, cx);
         Store::connect(Api::new("http://127.0.0.1:9"), "", cx)

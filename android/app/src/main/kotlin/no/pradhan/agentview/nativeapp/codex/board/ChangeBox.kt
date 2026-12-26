@@ -15,6 +15,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.InlineField
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.chat.composer.SendCircle
 import no.pradhan.agentview.nativeapp.chat.design.DESIGN_STATES
 import no.pradhan.agentview.nativeapp.chat.design.NoteBook
@@ -22,19 +35,6 @@ import no.pradhan.agentview.nativeapp.chat.design.NoteEdit
 import no.pradhan.agentview.nativeapp.chat.design.NoteEditor
 import no.pradhan.agentview.nativeapp.chat.design.NotesToSend
 import no.pradhan.agentview.nativeapp.net.ScreenVersion
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.InlineField
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 private const val LINES = 6
 
@@ -80,7 +80,7 @@ private fun Line(text: String, modifier: Modifier = Modifier, failed: Boolean = 
     text,
     modifier.padding(top = Tokens.sp4),
     style = Type.subheadline,
-    color = if (failed) av.err else av.fgMuted
+    color = if (failed) palette.err else palette.fgMuted
 )
 
 // Without a version yet the place of the picture says that one is drawn.
@@ -94,7 +94,7 @@ private fun NextVersion(work: TaskWork, key: SketchKey, drawing: SketchDrawing, 
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
             val why = drawing.why?.let { ": $it" }.orEmpty()
-            Text("Version $n was not drawn$why", Modifier.weight(1f), style = Type.subheadline, color = av.err)
+            Text("Version $n was not drawn$why", Modifier.weight(1f), style = Type.subheadline, color = palette.err)
             if (work.refines) {
                 val busy = work.changeOf(key).busy
                 Button("Retry", { work.sendChange(key) }, size = ButtonSize.Sm, enabled = !busy)
@@ -107,7 +107,7 @@ private fun NextVersion(work: TaskWork, key: SketchKey, drawing: SketchDrawing, 
     OneLine(
         "Next: ${next.ifEmpty { "your notes" }.replace('\n', ' ')}",
         style = Type.subheadline,
-        color = av.fgMuted
+        color = palette.fgMuted
     )
 }
 
@@ -119,6 +119,7 @@ private fun ChangeField(change: SketchChange, hasNotes: Boolean, onSend: () -> U
     InlineField(
         change.text,
         change::type,
+        "What should change in this sketch?",
         Modifier.weight(1f).align(Alignment.CenterVertically).padding(vertical = Tokens.sp4),
         placeholder = "What should change in this sketch?",
         style = Type.callout,
@@ -127,7 +128,7 @@ private fun ChangeField(change: SketchChange, hasNotes: Boolean, onSend: () -> U
     )
     val canSend = !change.busy && (hasNotes || change.text.isNotBlank())
     SendCircle("Send", canSend, onSend) {
-        AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) av.bg else av.fgMuted)
+        TileworkIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) palette.bg else palette.fgMuted)
     }
 }
 
@@ -149,7 +150,7 @@ internal fun DrawSheet(first: FirstSketch, onDraw: () -> Unit) = Sheet(
             minLines = 2,
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
         )
-        first.refused?.let { Text(it, style = Type.subheadline, color = av.err) }
+        first.refused?.let { Text(it, style = Type.subheadline, color = palette.err) }
         Button(
             if (first.busy) "Starting the drawing\u2026" else "Draw",
             onDraw,

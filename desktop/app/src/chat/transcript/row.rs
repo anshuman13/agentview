@@ -1,8 +1,8 @@
 // One transcript row as its own view, so new content redraws the row it belongs to and no other.
-use gpui_kit::component::button::Button;
 use gpui_kit::component::text::{RangeHighlight, TextViewState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::found::{Mark, Reveal};
 use super::output::Whole;
@@ -286,12 +286,12 @@ impl Render for RowView {
                     .child(div().flex_1().child(format!("Blocked: {reason}")))
                     .when(!allowed, |d| {
                         d.child(
-                            Button::new(ElementId::Name(format!("allow-{id}").into()))
-                                .label(label)
-                                .on_click(move |_, _, cx| {
+                            Button::new(ElementId::Name(format!("allow-{id}").into()), label).on_click(
+                                move |_, _, cx| {
                                     let id = id.clone();
                                     entity.update(cx, |t, cx| t.send(ClientMessage::AllowBlocked { id }, cx));
-                                }),
+                                },
+                            ),
                         )
                     })
                     .into_any_element()

@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use crate::finance::Finance;
 use crate::finance::data::{Account, Bar, FinanceData, Quote};
 use crate::finance::market::{Line, PERIODS, Period, Today, against, realised_in, today_change};
 use crate::finance::rules::{
@@ -20,12 +21,13 @@ use crate::finance::rules::{
 use crate::finance::view::{
     Group, Row, empty_with, link, list_row, nb, nok, pct1, period_words, signed_nok, today, tone, value_row, when,
 };
-use crate::finance::{Finance, page};
+use crate::theme::Colors;
 use crate::theme::chart::{self, Chart, Cursor, Series};
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::Colors;
+use crate::theme::menu::Entry;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day_start, day_text, now_ms};
+use tilework_gpui::Button;
 
 pub(super) const PAGES: [(&str, &str); 4] = [
     ("returns", "Returns"),
@@ -194,7 +196,7 @@ impl Finance {
             )),
             None => Some(chart::chart("fn-value", &self.chart, vec![values], |n| nb(n, 0, 2))),
         };
-        let none = (!many).then(|| kit::note_line("No earlier values for this period", &c).p_0());
+        let none = (!many).then(|| kit::hint_line("No earlier values for this period", &c).p_0());
         let picker = self.seg(
             "fn-range",
             &periods(),
@@ -241,8 +243,7 @@ impl Finance {
         against: Option<&[Line]>,
         other: Option<String>,
         cx: &mut Context<Self>,
-    ) -> Option<Div> {
-        let c = Theme::of(cx).c;
+    ) -> Option<Button> {
         let chosen = self.compared();
         let known: Vec<(&'static str, &'static str)> = INDEXES
             .into_iter()
@@ -260,41 +261,20 @@ impl Finance {
             (Some(name), None) => name.to_string(),
             (None, _) => "Compare".to_string(),
         };
-        let button = kit::button("fn-compare", label, &c)
-            .gap(tokens::SPACE_4)
-            .child(kit::icon("chevron-down", px(12.), c.fg_muted))
-            .on_click(cx.listener(|f, _, _, cx| {
-                f.comparing = !f.comparing;
-                cx.notify();
-            }))
-            .when_some(name.zip(other), |b, (name, other)| {
-                b.tip(format!("{name} is in USD, {other}"))
-            });
-        let menu = self.comparing.then(|| {
-            let choices = std::iter::once((None, "None")).chain(known.into_iter().map(|(s, name)| (Some(s), name)));
-            let items: Vec<Stateful<Div>> = choices
-                .map(|(symbol, name)| {
-                    let lead = if chosen == symbol { "check" } else { "" };
-                    page::menu_item(SharedString::from(format!("fn-compare-{name}")), lead, name, &c).on_click(
-                        cx.listener(move |f, _, _, cx| {
-                            f.comparing = false;
-                            f.set_compare(symbol, cx);
-                        }),
-                    )
-                })
-                .collect();
-            page::menu(
-                items,
-                cx.listener(|f, _: &MouseDownEvent, _, cx| {
-                    f.comparing = false;
-                    cx.notify();
-                }),
-                &c,
-            )
+        let finance = cx.entity();
+        let choices = std::iter::once((None, "None")).chain(known.into_iter().map(|(s, name)| (Some(s), name)));
+        let entries = choices.map(|(symbol, name)| {
+            let finance = finance.clone();
+            Entry::new(name, "", move |_, cx| {
+                finance.update(cx, |f, cx| f.set_compare(symbol, cx));
+            })
+            .on(chosen == symbol)
         });
-        // A gap between the button and its menu.
-        let menu = menu.map(|m| div().absolute().top(px(8.)).right_0().child(m));
-        Some(div().relative().flex_none().child(button).children(menu))
+        let button = Button::new("fn-compare", label).menu(entries.collect());
+        Some(match name.zip(other) {
+            Some((name, other)) => button.tip(format!("{name} is in USD, {other}")),
+            None => button,
+        })
     }
 
     // The way to the sub pages, each with its one number.
@@ -338,7 +318,7 @@ impl Finance {
                     }
                     None => (None, None),
                 };
-                let open = kit::icon("chevron-right", px(14.), c.fg_muted).into_any_element();
+                let open = kit::icon("chevron-right", tokens::ICON, c.fg_muted).into_any_element();
                 let row = list_row(
                     SharedString::from(format!("fn-page-{page}")),
                     None,
@@ -392,7 +372,7 @@ impl Finance {
         div()
             .child(row)
             .when(st.stale && a.last_error.is_none(), |d| {
-                d.child(kit::note_line("Not updated for over 3 days", c))
+                d.child(kit::hint_line("Not updated for over 3 days", c))
             })
             .children(failed)
     }
@@ -419,7 +399,7 @@ impl Finance {
             let title = PAGES.iter().find(|(p, _)| *p == page).map_or("", |p| p.1);
             let back = div().flex().child(
                 kit::action("fn-page-back", "Portfolio", "arrow-left", &c)
-                    .ml(px(-8.))
+                    .ml(-tokens::SPACE_8)
                     .on_click(cx.listener(|f, _, _, cx| f.open_page(None, cx))),
             );
             let head = div()
@@ -465,7 +445,7 @@ impl Finance {
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .children(accounts_failure(&d.accounts, now_ms()).map(|f| self.sync_failed_el(f, cx)))
             .children(self.overview_el(&d, cx))
             .child(self.holdings_el(&d, cx))

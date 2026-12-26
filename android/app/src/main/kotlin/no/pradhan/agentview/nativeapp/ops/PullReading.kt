@@ -3,9 +3,9 @@ package no.pradhan.agentview.nativeapp.ops
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.anshuman13.tilework.plural
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.diffParts
 
 // What came after the pull request was read: how many commits, and the files that are different now.

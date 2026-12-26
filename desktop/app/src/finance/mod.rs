@@ -5,7 +5,6 @@
 pub mod data;
 pub mod market;
 pub mod markets;
-pub mod page;
 pub mod personal;
 mod portfolio;
 pub mod rules;
@@ -45,7 +44,6 @@ const MAX_STATEMENT: u64 = 20_000_000;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Back, Some(CONTEXT))]);
-    chart::init(cx);
 }
 
 // Sends one statement file, and says what came of it.
@@ -122,10 +120,9 @@ pub struct Finance {
     pub all_holdings: bool,
     // What Allocation is split by.
     pub split: &'static str,
-    // The index beside the portfolio's line, the one beside a stock's, and whether the menu to choose one is open.
+    // The index beside the portfolio's line and the one beside a stock's.
     pub compare: Option<&'static str>,
     pub stock_compare: Option<&'static str>,
-    pub comparing: bool,
     // Every close of the indexes, which the market data has for 3 months only.
     indexes: HashMap<&'static str, Vec<Bar>>,
     pub watch_sort: Sort,
@@ -150,10 +147,8 @@ pub struct Finance {
     pub txn: TxnFilter,
     pub txn_text: Entity<InputState>,
     pub note: Option<String>,
-    pub menu: bool,
     // The day the shown chart points at; one page shows one chart.
     pub chart: Entity<chart::Cursor>,
-    pub heat_w: std::rc::Rc<std::cell::Cell<f32>>,
     // The list keeps its place while a stock or instrument is open over it.
     pub scroll: ScrollHandle,
     // Where the view stood when the page behind it was opened.
@@ -209,7 +204,6 @@ impl Finance {
             split: "holdings",
             compare: None,
             stock_compare: None,
-            comparing: false,
             indexes: HashMap::new(),
             watch_sort: Sort::up("name"),
             held_only: false,
@@ -228,9 +222,7 @@ impl Finance {
             txn: TxnFilter::default(),
             txn_text,
             note: None,
-            menu: false,
             chart: chart::cursor(cx),
-            heat_w: Default::default(),
             scroll: ScrollHandle::new(),
             view_top: Top::default(),
             detail_scroll: PageScroll::default(),
@@ -539,7 +531,6 @@ impl Finance {
     pub fn open(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
         self.detail_scroll.put(&key, Top::default());
         self.detail = Some(key);
-        self.comparing = false;
         self.note = None;
         self.stock = Load::default();
         self.instrument = Load::default();
@@ -558,9 +549,7 @@ impl Finance {
     }
 
     fn back_key(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
-        if std::mem::take(&mut self.menu) | std::mem::take(&mut self.comparing) {
-            cx.notify();
-        } else if self.open_form().is_some() {
+        if self.open_form().is_some() {
             self.close_form(window, cx);
         } else if self.search_field() != self.find.text || !self.clear_find(window, cx) {
             self.back(window, cx);
@@ -716,7 +705,6 @@ impl Finance {
         }
         if detail.is_empty() {
             self.detail = None;
-            self.comparing = false;
             spot.top.put(&self.scroll);
         } else {
             if self.detail.as_deref() != Some(*detail) {

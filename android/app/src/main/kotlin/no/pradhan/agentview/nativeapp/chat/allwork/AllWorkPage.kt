@@ -16,31 +16,31 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberNow
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.work.openOver
 import no.pradhan.agentview.nativeapp.net.WorkRow
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.ChatSign
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
 private enum class Look { All, Failed, Search }
@@ -60,9 +60,9 @@ internal fun AllWorkPage(hub: Hub, chat: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         when (look) {
             Look.All -> AllHeader(hub, chat, rows.orEmpty(), onBack) { look = it }
-            Look.Failed -> PageHeader("All work", all, subtitle = { Sub("Failed") })
+            Look.Failed -> PageHeader("All work", onBack = all, subtitle = { Sub("Failed") })
             Look.Search -> {
-                PageHeader("Search in the work", all)
+                PageHeader("Search in the work", onBack = all)
                 SearchField(query, { query = it }, "Search in the work", focus = true)
             }
         }
@@ -79,7 +79,7 @@ private fun AllHeader(hub: Hub, chat: String, rows: List<WorkRow>, onBack: () ->
     val title by hub.store.state.select(chat) { st -> st.live.firstOrNull { it.id == chat }?.title.orEmpty() }
     val stops = ordered(rows).filter { it.stop }
     val stopAll = rememberStopAll(hub, chat, stops)
-    PageHeader("All work", onBack, subtitle = if (title.isBlank()) null else ({ Sub(title) })) {
+    PageHeader("All work", onBack = onBack, subtitle = if (title.isBlank()) null else ({ Sub(title) })) {
         IconBtn("search", "Search in the work", { onLook(Look.Search) })
         MoreButton { close ->
             MenuItem("Failed", "error", {
@@ -112,13 +112,13 @@ private fun rememberStopAll(hub: Hub, chat: String, stops: List<WorkRow>): () ->
 @Composable
 private fun StopSheet(titles: List<String>, onAnswer: (Boolean) -> Unit) =
     Sheet({ onAnswer(false) }, "Stop everything in this chat?") {
-        Text(stopText(titles), Modifier.padding(bottom = Tokens.sp8), style = Type.body, color = av.fgMuted)
+        Text(stopText(titles), Modifier.padding(bottom = Tokens.sp8), style = Type.body, color = palette.fgMuted)
         Button("Cancel", { onAnswer(false) }, variant = ButtonVariant.Filled, fill = true)
         Button("Stop all", { onAnswer(true) }, variant = ButtonVariant.Danger, fill = true)
     }
 
 @Composable
-internal fun Sub(text: String) = OneLine(text, style = Type.meta, color = av.fgMuted)
+internal fun Sub(text: String) = OneLine(text, style = Type.meta, color = palette.fgMuted)
 
 @Composable
 private fun NotRead(hub: Hub, chat: String) {
@@ -133,7 +133,7 @@ internal fun Missing(text: String, onRetry: () -> Unit) = Column(
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp8),
     verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
 ) {
-    Text(text, style = Type.body, color = av.fgMuted)
+    Text(text, style = Type.body, color = palette.fgMuted)
     Button("Retry", onRetry, variant = ButtonVariant.Raised)
 }
 
@@ -144,7 +144,7 @@ private fun WorkList(hub: Hub, chat: String, rows: List<WorkRow>, look: Look) {
     if (rows.isEmpty()) return EmptyState("Nothing found")
     LazyColumn(Modifier.fillMaxSize()) {
         for ((group, some) in groups) {
-            if (group != null) item(key = group.name) { GroupHeading(group.head, muted = true) }
+            if (group != null) item(key = group.name) { SectionHeader(group.head) }
             items(some, key = { it.id }) {
                 Row(hub, chat, it) { clock.value }
                 Box(Modifier.padding(end = Tokens.listPad)) { Hairline() }
@@ -163,7 +163,7 @@ private fun Row(hub: Hub, chat: String, r: WorkRow, now: () -> Long) {
         }
     }
     val stop: (@Composable () -> Unit)? = if (r.stop) ({ StopButton(hub, r) }) else null
-    ItemRow(r.title, open, sign(r), time = rowTime(r, now()), middle = true, trailing = stop)
+    ItemRow(r.title, open, sign(r), time = rowTime(r, now()), trailing = stop)
 }
 
 @Composable

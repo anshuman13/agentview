@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.ui
 
-import no.pradhan.agentview.nativeapp.ui.colors.DarkColors
-import no.pradhan.agentview.nativeapp.ui.colors.LightColors
+import io.github.anshuman13.tilework.colors.DarkColors
+import io.github.anshuman13.tilework.colors.LightColors
 import no.pradhan.agentview.nativeapp.workspace.termColors
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -22,6 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.readingDensity
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
@@ -31,7 +35,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.FullLine
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
 import no.pradhan.agentview.nativeapp.chat.find.FindBar
 import no.pradhan.agentview.nativeapp.chat.later.LaterLine
-import no.pradhan.agentview.nativeapp.chat.old.Found
+import no.pradhan.agentview.nativeapp.chat.old.FoundMessage
 import no.pradhan.agentview.nativeapp.chat.old.RestoreFoot
 import no.pradhan.agentview.nativeapp.chat.running.Running
 import no.pradhan.agentview.nativeapp.chat.running.RunningWork
@@ -52,16 +56,12 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.net.providerLabel
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.LocalOpenFile
 import no.pradhan.agentview.nativeapp.ui.LocalRunShell
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.transcriptDensity
 
 // A find that waits for the messages, and what it found.
-class ChatFinds(val here: FindRequest?, val found: MutableState<Found?>, val onMissed: () -> Unit = {})
+class ChatFinds(val here: FindRequest?, val found: MutableState<FoundMessage?>, val onMissed: () -> Unit = {})
 
 // The chat whose conversation shows.
 internal class ChatTalk(
@@ -97,7 +97,7 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
         CompositionLocalProvider(
             LocalOpenFile provides openFile,
             LocalRunShell provides runShell,
-            LocalDensity provides transcriptDensity()
+            LocalDensity provides readingDensity()
         ) { if (tasks == null) Messages(hub, talk) else OldTasks(hub, talk, tasks, tasksList) }
     }
     if (tasks == null) ChatAsks(hub, talk, stops = talk.running)

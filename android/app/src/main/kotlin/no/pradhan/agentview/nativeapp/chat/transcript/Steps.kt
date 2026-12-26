@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat.transcript
 
 import androidx.compose.runtime.Immutable
+import io.github.anshuman13.tilework.plural
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -10,7 +11,6 @@ import no.pradhan.agentview.nativeapp.chat.running.workTime
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.dollars
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.isMarkdown
 
 // The transcript items built from the flat event list.

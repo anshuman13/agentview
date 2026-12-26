@@ -14,7 +14,7 @@ actions!(find, [NextHit, PreviousHit, LeaveFind]);
 const BAR: &str = "FindBar";
 const WIDTH: Pixels = px(330.);
 // With the space above it.
-pub(in crate::chat) const BAR_H: Pixels = px(48.);
+pub(in crate::chat) const BAR_H: Pixels = tokens::H_BAR;
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -28,7 +28,7 @@ impl FindPage {
     pub fn bar(&self, c: &Colors, cx: &Context<Self>) -> Option<Stateful<Div>> {
         let at = self.at.filter(|_| !self.open)?;
         let arrow = |id: &'static str, icon: &'static str, tip: &'static str, on: bool| {
-            kit::icon_button(id, icon, c)
+            kit::icon_button(id, tip, icon, c)
                 .debug_selector(|| id.into())
                 .tip(tip)
                 .on_click(cx.listener(move |f, _, _, cx| f.step(on, cx)))
@@ -60,17 +60,17 @@ impl FindPage {
             .flex()
             .items_center()
             .gap(tokens::SPACE_4)
-            .py(px(5.))
+            .py(tokens::SPACE_4)
             .pl(tokens::SPACE_12)
             .pr(tokens::SPACE_6)
-            .rounded(px(10.))
+            .rounded(tokens::R_CARD)
             .border_1()
             .border_color(c.border_strong)
             .bg(c.surf_overlay)
             .shadow_md()
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg)
-            .child(kit::icon("search", px(14.), c.fg_muted))
+            .child(kit::icon("search", tokens::ICON, c.fg_muted))
             .child(words)
             .child(
                 div()
@@ -81,7 +81,7 @@ impl FindPage {
             .child(arrow("find-previous", "arrow-up", "Previous (⇧Enter)", false))
             .child(arrow("find-next", "arrow-down", "Next (Enter)", true))
             .child(
-                kit::icon_button("find-close", "close", c)
+                kit::icon_button("find-close", "Close", "close", c)
                     .debug_selector(|| "find-close".into())
                     .tip("Close")
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(Find::Leave))),

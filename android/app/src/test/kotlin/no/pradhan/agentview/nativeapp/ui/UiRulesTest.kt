@@ -8,7 +8,7 @@ class UiRulesTest {
     private val dir = listOf(File("src/main/kotlin"), File("app/src/main/kotlin")).first { it.exists() }
 
     private fun lines(skip: (File) -> Boolean = { false }) = dir.walkTopDown()
-        .filter { it.extension == "kt" && it.name != "Codicons.kt" && it.name != "Tokens.kt" && !skip(it) }
+        .filter { it.extension == "kt" && it.name != "Tokens.kt" && !skip(it) }
         .flatMap { f -> f.readLines().mapIndexed { i, l -> Triple(f, i, l) } }
         .toList()
 
@@ -19,7 +19,7 @@ class UiRulesTest {
         fails(
             "Text coloured fgFaint",
             lines().filter {
-                Regex("""\bText\(""").containsMatchIn(it.third) && it.third.contains("color = av.fgFaint")
+                Regex("""\bText\(""").containsMatchIn(it.third) && it.third.contains("color = palette.fgFaint")
             }
         )
     }
@@ -43,12 +43,12 @@ class UiRulesTest {
     }
 
     // Work going on shows with WorkArc, which turns, or with WorkDots or StatusDot, which change once a second
-    // (rememberBeat). Besides WorkArc only voice and the spinner of a short load draw every frame.
+    // (rememberBeat). Besides those only voice draws every frame.
     private val everyFrame = Regex(
         """\b(?:rememberInfiniteTransition|infiniteRepeatable|InfiniteTransition|withInfiniteAnimationFrame\w*|""" +
             """CircularProgressIndicator|Spinner)\b"""
     )
-    private val mayDrawEveryFrame = setOf("Badges.kt", "Voice.kt", "Data.kt", "Components.kt", "Composer.kt")
+    private val mayDrawEveryFrame = setOf("Voice.kt")
 
     // A progress bar without a value moves for ever.
     private val barWithoutValue = Regex("""\bLinearProgressIndicator\((?!\s*\{)""")

@@ -10,7 +10,7 @@ use crate::chat::findings::over_box;
 use crate::net::NetResult;
 use crate::protocol::{ChangedSince, ChatEvent, ClientMessage, ReviewFile};
 use crate::store::Store;
-use crate::theme::{Colors, kit, tokens};
+use crate::theme::{Colors, dialog, kit, tokens};
 use crate::time;
 
 const KEPT_MS: i64 = 30 * 86_400_000;
@@ -112,7 +112,7 @@ fn line(this: &Entity<Transcript>, event: &ChatEvent, can: bool, c: &Colors) -> 
             .px(tokens::SPACE_12)
             .py(tokens::SPACE_8)
             .rounded(tokens::R_CARD)
-            .bg(c.field)
+            .bg(c.background_quiet)
             .text_size(tokens::TEXT_SMALL)
             .text_color(c.fg)
             .child(div().flex_1().min_w_0().child(said))
@@ -155,7 +155,7 @@ pub(super) fn review(this: &Entity<Transcript>, event: &ChatEvent, store: &Store
         .cursor_pointer()
         .hover(move |d| d.text_color(hover))
         .child(says)
-        .child(kit::icon("chevron-right", px(12.), c.fg_muted))
+        .child(kit::icon("chevron-right", tokens::ICON_SMALL, c.fg_muted))
         .on_click(move |_, window, cx| {
             list.read(cx)
                 .changes
@@ -308,8 +308,8 @@ impl Transcript {
             cx.notify();
         });
         Some(
-            kit::dialog("bring-back", title, text, act, yes, no)
-                .files(files, None)
+            dialog::dialog("bring-back", title, text, act, yes, no)
+                .files(files)
                 .into_any_element(),
         )
     }
@@ -388,7 +388,6 @@ mod tests {
     fn a_file_changed_since_is_named_before_it_is_written_over(cx: &mut TestAppContext) {
         let answers = Answers::default();
         let mut page = Page::at(&serve(answers.clone()), cx);
-        page.cx.update(|_, cx| crate::theme::dialog::init(cx));
         let user = |id: &str| json!({ "id": id, "kind": "user", "text": "Prices", "at": 1 });
         let files = json!([{ "path": "a.ts", "hunks": [], "created": true, "state": "undone" }]);
         let review = json!({ "id": "r1", "kind": "review", "files": files, "result": "Undid 1", "undoneAt": time::now_ms(), "at": 2 });
@@ -396,7 +395,7 @@ mod tests {
         answer(&answers, "/api/review/changed r1", &json!({ "files": ["a.ts"] }));
         page.follow("bring-back");
         until(&mut page, |asks| *asks == json!(["a.ts"]));
-        page.follow("dialog-act");
+        page.follow("question-act");
         until(&mut page, Value::is_null);
         let sent = page.sent().pop();
         assert!(

@@ -10,7 +10,6 @@ use crate::store::How;
 fn page(cx: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
     let (shell, cx) = window(cx);
     cx.update(|_, cx| cx.bind_keys(bindings()));
-    cx.update(|_, cx| crate::theme::dialog::init(cx));
     cx.simulate_keystrokes("cmd-n");
     cx.run_until_parked();
     (shell, cx)

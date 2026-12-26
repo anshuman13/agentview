@@ -319,18 +319,18 @@ impl Meetings {
 
     fn week_head(&self, w: &Week, some: bool, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
-        let earlier = kit::icon_button("week-earlier", "chevron-left", &c)
+        let earlier = kit::icon_button("week-earlier", "Earlier week", "chevron-left", &c)
             .tip("Earlier week")
             .on_click(cx.listener(|p, _, _, cx| p.step_week(1, cx)));
         let later = if self.week.back > 0 {
-            kit::icon_button("week-later", "chevron-right", &c)
+            kit::icon_button("week-later", "Later week", "chevron-right", &c)
                 .tip("Later week")
                 .on_click(cx.listener(|p, _, _, cx| p.step_week(-1, cx)))
         } else {
-            kit::icon_button_off("week-later", "chevron-right", &c)
+            kit::icon_button_off("week-later", "Later week", "chevron-right", &c)
         };
         let copy = some.then(|| {
-            kit::icon_button("week-copy", "copy", &c)
+            kit::icon_button("week-copy", "Copy as Markdown", "copy", &c)
                 .tip("Copy as Markdown")
                 .on_click(cx.listener(|p, _, _, cx| p.copy_week(cx)))
         });
@@ -338,7 +338,7 @@ impl Meetings {
             .flex()
             .items_center()
             .gap(tokens::SPACE_4)
-            .min_h(px(28.))
+            .min_h(tokens::H_CONTROL)
             .child(earlier)
             .child(
                 div()
@@ -392,7 +392,7 @@ impl Meetings {
         let entries = Rc::new(entries);
         let lead = match &o.task {
             Some(r) => self.done_check(&id, r, &c, cx).into_any_element(),
-            None => kit::icon("mail", px(18.), c.fg_muted).into_any_element(),
+            None => kit::icon("mail", tokens::ICON_LARGE, c.fg_muted).into_any_element(),
         };
         let row = if o.task.is_some() || o.url.starts_with("https://") {
             let at = id.clone();
@@ -438,7 +438,10 @@ impl Meetings {
             let c = Theme::of(cx).c;
             let above = |first: bool| if first { tokens::SPACE_8 } else { px(0.) };
             let el = match items[i] {
-                Item::Label(label) => in_column(header(label, &c), if i == 0 { tokens::SPACE_4 } else { px(28.) }),
+                Item::Label(label) => in_column(
+                    header(label, &c),
+                    if i == 0 { tokens::SPACE_4 } else { tokens::SPACE_24 },
+                ),
                 Item::Done(j) => {
                     let ends = (j == 0, j + 1 == w.done.len());
                     in_column(p.week_done(&w.done[j], ends, cx), above(j == 0))
@@ -466,7 +469,8 @@ impl Meetings {
                     tokens::SPACE_4,
                 ),
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         }));
         kit::held(head, list)
     }

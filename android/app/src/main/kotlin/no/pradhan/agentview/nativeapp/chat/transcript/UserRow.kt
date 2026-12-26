@@ -31,6 +31,16 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.anshuman13.tilework.FoundText
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuLabel
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.LATE_AFTER_MS
@@ -38,17 +48,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.markName
 import no.pradhan.agentview.nativeapp.chat.composer.sentFiles
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.FoundText
 import no.pradhan.agentview.nativeapp.ui.LocalFoundQuery
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuLabel
-import no.pradhan.agentview.nativeapp.ui.MoreRow
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -57,7 +57,7 @@ internal fun UserBubble(onLongClick: (() -> Unit)? = null, content: @Composable 
         Column(
             Modifier.widthIn(
                 max = maxWidth * 0.85f
-            ).clip(RoundedCornerShape(Tokens.radiusLg)).background(av.fg.copy(alpha = 0.05f))
+            ).clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.fg.copy(alpha = 0.05f))
                 .then(
                     if (onLongClick != null) {
                         Modifier.combinedClickable(
@@ -101,7 +101,13 @@ internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             if (it.voice) {
-                AvIcon("mic", "Spoken", Tokens.iconSm, Modifier.padding(top = Tokens.gapXs), tint = av.fgMuted)
+                TileworkIcon(
+                    "mic",
+                    "Spoken",
+                    Tokens.iconSm,
+                    Modifier.padding(top = Tokens.gapXs),
+                    tint = palette.fgMuted
+                )
             }
             Said(hub, chat, it, Modifier.weight(1f, fill = false))
         }
@@ -117,7 +123,7 @@ private fun Said(hub: Hub, chat: String, it: Item.User, modifier: Modifier = Mod
     Column(verticalArrangement = gap) { Parts(hub, chat, it, userParts(sent.words)) }
     if (sent.line != null) {
         var open by rememberSaveable(it.id) { mutableStateOf(false) }
-        Text(sent.line, Modifier.clickable { open = !open }, style = Type.body, color = av.fgMuted)
+        Text(sent.line, Modifier.clickable { open = !open }, style = Type.body, color = palette.fgMuted)
         if (open) {
             Column(Modifier.padding(top = Tokens.sp4), verticalArrangement = gap) { Parts(hub, chat, it, sent.files) }
         }
@@ -127,20 +133,20 @@ private fun Said(hub: Hub, chat: String, it: Item.User, modifier: Modifier = Mod
 @Composable
 private fun Parts(hub: Hub, chat: String, it: Item.User, parts: List<Part>) = parts.forEachIndexed { i, p ->
     when (p) {
-        is Part.Text -> FoldText("${it.id}:$i", p.text, if (it.sending) av.fgMuted else av.fg)
+        is Part.Text -> FoldText("${it.id}:$i", p.text, if (it.sending) palette.fgMuted else palette.fg)
         is Part.Image -> ChatImage(hub, chat, p.path)
-        is Part.File -> Text(markName(p.path), style = Type.footnote, color = av.fgMuted)
+        is Part.File -> Text(markName(p.path), style = Type.footnote, color = palette.fgMuted)
     }
 }
 
 @Composable
 private fun SendState(it: Item.User) {
     if (it.stopping) {
-        Text("Stopping the agent to send this", style = Type.footnote, color = av.fgMuted)
+        Text("Stopping the agent to send this", style = Type.footnote, color = palette.fgMuted)
     } else if (it.sending) {
         Late(it.id)
     } else if (it.alreadyRead) {
-        Text("Already read", style = Type.footnote, color = av.fgMuted)
+        Text("Already read", style = Type.footnote, color = palette.fgMuted)
     }
 }
 
@@ -152,7 +158,7 @@ internal fun Late(id: String) {
         delay(LATE_AFTER_MS)
         late = true
     }
-    if (late) Text("Sending…", style = Type.footnote, color = av.fgMuted)
+    if (late) Text("Sending…", style = Type.footnote, color = palette.fgMuted)
 }
 
 private const val FOLD_LINES = 6

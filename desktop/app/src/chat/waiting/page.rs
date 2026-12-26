@@ -14,11 +14,11 @@ use crate::chat::head;
 use crate::protocol::{ChatEvent, ClientMessage, Sending};
 use crate::shell::frames;
 use crate::store::{Changed, Chats, Store};
-use crate::theme::dialog::{CONTEXT, Dismiss};
 use crate::theme::kit::Tip as _;
+use crate::theme::press::on;
 use crate::theme::{Colors, Theme, kit, tokens};
+use tilework_gpui::{Breadcrumbs, Button, Modal};
 
-const HEAD_H: Pixels = px(49.);
 const UNDO_FOR: Duration = Duration::from_secs(8);
 
 // What the agent has done with a message.
@@ -295,33 +295,10 @@ impl WaitingPage {
                 .debug_selector(|| "waiting-remove-all".into())
                 .on_click(cx.listener(|p, _, _, cx| p.remove_all(cx)))
         });
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_12)
-            .h(HEAD_H)
-            .pl(px(22.))
-            .pr(tokens::SPACE_16)
-            .text_size(tokens::TEXT_SMALL)
-            .border_b_1()
-            .border_color(c.border)
-            .child(
-                kit::crumb("waiting-back", head::title(self.store.read(cx)), c)
-                    .on_click(cx.listener(|p, _, _, cx| p.close(cx))),
-            )
-            .child(kit::icon("chevron-right", px(12.), c.fg_muted))
-            // A long title of the chat is cut, never the page's name.
-            .child(
-                div()
-                    .debug_selector(|| "waiting-name".into())
-                    .flex_none()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child("Waiting messages"),
-            )
-            .child(div().flex_1())
-            .children(all)
+        let path = Breadcrumbs::new("waiting-path")
+            .step(head::title(self.store.read(cx)), on(cx, |p, _, cx| p.close(cx)))
+            .here("Waiting messages");
+        kit::page_bar(c).child(path).children(all)
     }
 
     fn row(&self, at: usize, m: &Message, c: &Colors, cx: &Context<Self>) -> Div {
@@ -341,7 +318,7 @@ impl WaitingPage {
         };
         let remove = m.can_change().then(|| {
             let id = m.id.clone();
-            kit::icon_button(SharedString::from(format!("waiting-remove-{id}")), "trash", c)
+            kit::icon_button(SharedString::from(format!("waiting-remove-{id}")), "Remove", "trash", c)
                 .debug_selector(|| format!("waiting-remove-{}", m.id))
                 .tip("Remove")
                 .on_click(cx.listener(move |p, _, _, cx| p.remove(vec![id.clone()], cx)))
@@ -351,14 +328,14 @@ impl WaitingPage {
             .flex()
             .items_center()
             .gap(tokens::SPACE_16)
-            .min_h(px(42.))
+            .min_h(tokens::ROW_H)
             .px(tokens::SPACE_8)
             .border_b_1()
             .border_color(c.border)
             .child(
                 div()
                     .flex_none()
-                    .w(px(18.))
+                    .w(tokens::MARK)
                     .text_color(c.fg_muted)
                     .child((at + 1).to_string()),
             )
@@ -367,7 +344,7 @@ impl WaitingPage {
             .children(remove)
     }
 
-    fn dialog(&self, ch: &Changing, window: &Window, c: &Colors, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn dialog(&self, ch: &Changing, c: &Colors, cx: &Context<Self>) -> impl IntoElement + use<> {
         let line = |text: String, color: Hsla| {
             div()
                 .pt(tokens::SPACE_8)
@@ -389,86 +366,50 @@ impl WaitingPage {
             (_, true) => "Retry",
             _ => "Save",
         };
-        let save = if self.written(cx).is_some() && ch.saving.is_none() {
-            kit::primary("waiting-save", act, "", c).on_click(cx.listener(|p, _, _, cx| p.save(cx)))
-        } else {
-            kit::primary_off("waiting-save", act, "", c)
-        };
+        let save = cx.listener(|p, _, _, cx| p.save(cx));
+        let save = Button::new("waiting-save", act)
+            .primary()
+            .disabled(self.written(cx).is_none() || ch.saving.is_some())
+            .on_click(save);
         let id = ch.id.clone();
         let remove = (!ch.read).then(|| {
-            kit::button("waiting-drop", "Remove", c)
-                .text_color(c.err)
-                .debug_selector(|| "waiting-drop".into())
+            Button::new("waiting-drop", "Remove")
+                .danger()
                 .on_click(cx.listener(move |p, _, _, cx| p.remove(vec![id.clone()], cx)))
         });
-        let cancel = kit::button("waiting-cancel", "Cancel", c)
-            .debug_selector(|| "waiting-cancel".into())
-            .on_click(cx.listener(|p, _, _, cx| p.cancel(cx)));
-        let card = div()
-            .key_context(CONTEXT)
-            .on_action(cx.listener(|p, _: &Dismiss, _, cx| p.cancel(cx)))
+        let cancel = Button::new("waiting-cancel", "Cancel").on_click(cx.listener(|p, _, _, cx| p.cancel(cx)));
+        let body = div()
             .capture_action(cx.listener(|p, _: &Escape, _, cx| p.cancel(cx)))
-            .flex()
-            .flex_col()
-            .w(px(520.))
-            .p(px(20.))
-            .rounded(tokens::R_DIALOG)
-            .border_1()
-            .border_color(c.border_strong)
-            .bg(c.surf_overlay)
-            .shadow_lg()
-            .text_color(c.fg)
-            .child(
-                div()
-                    .pb(tokens::SPACE_6)
-                    .text_size(tokens::TEXT_TITLE)
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child("Change the message"),
-            )
             .child(Textarea::new(&self.field))
             .children(files)
             .children(read)
-            .children(failed)
-            .child(
-                div()
-                    .flex()
-                    .gap(tokens::SPACE_8)
-                    .pt(tokens::SPACE_16)
-                    .children(remove)
-                    .child(div().flex_1())
-                    .child(cancel)
-                    .child(save.debug_selector(|| "waiting-save".into())),
-            );
-        let size = window.viewport_size();
-        let layer = div()
-            .occlude()
-            .flex()
-            .items_center()
-            .justify_center()
-            .w(size.width)
-            .h(size.height)
-            .bg(c.surf_bg.opacity(0.6))
-            .child(card);
-        deferred(anchored().position(point(px(0.), px(0.))).child(layer)).with_priority(2)
+            .children(failed);
+        let close = cx.listener(|p, _, _, cx| p.cancel(cx));
+        let change = Modal::new("waiting-change", "Change the message", close)
+            .held()
+            .width(px(520.))
+            .focus(&self.field.focus_handle(cx))
+            .child(body);
+        let change = remove.into_iter().fold(change, Modal::button);
+        change.button(cancel).button(save)
     }
 
-    fn note_el(&self, window: &Window, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
+    fn note_el(&self, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
         let note = self.note.as_ref()?;
         if note.ids.is_empty() {
             return Some(kit::note(note.text.clone(), c.fg_strong, Vec::new(), c).into_any_element());
         }
-        let undo = kit::toast_action("waiting-undo", "Undo")
+        let undo = kit::button("waiting-undo", "Undo", c)
             .debug_selector(|| "waiting-undo".into())
             .on_click(cx.listener(|p, _, _, cx| {
                 p.undo(cx);
             }));
-        Some(kit::toast(note.text.clone(), Some(undo), window, c).into_any_element())
+        Some(kit::note(note.text.clone(), c.fg_strong, vec![undo], c).into_any_element())
     }
 }
 
 impl Render for WaitingPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("waiting page", cx);
         let c = Theme::of(cx).c;
         let says = "They are read one at a time, when it has finished what it does now.";
@@ -486,8 +427,8 @@ impl Render for WaitingPage {
             .max_w(px(640. + 48.))
             .mx_auto()
             .px(tokens::SPACE_24)
-            .pt(px(32.))
-            .pb(px(48.))
+            .pt(tokens::SPACE_32)
+            .pb(tokens::SPACE_48)
             .child(kit::title_bar("Waiting messages", Some(says.to_owned()), &c))
             .child(list);
         div()
@@ -507,8 +448,8 @@ impl Render for WaitingPage {
                     .overflow_y_scroll()
                     .child(column),
             )
-            .children(self.changing.as_ref().map(|ch| self.dialog(ch, window, &c, cx)))
-            .children(self.note_el(window, &c, cx))
+            .children(self.changing.as_ref().map(|ch| self.dialog(ch, &c, cx)))
+            .children(self.note_el(&c, cx))
     }
 }
 

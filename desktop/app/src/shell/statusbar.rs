@@ -16,11 +16,12 @@ use crate::settings::rules::MacLine;
 use crate::sidebar::{Page, RowState, Sidebar, row_state};
 use crate::store::{Changed, Store};
 use crate::theme::kit::Tip;
-use crate::theme::menu::{self, Entry};
-use crate::theme::{Colors, Theme, icons, tokens};
+use crate::theme::menu::Entry;
+use crate::theme::{Colors, Theme, kit, tokens};
 use crate::time::now_ms;
+use tilework_gpui::status_item;
 
-pub const H: Pixels = px(22.);
+pub const H: Pixels = tokens::H_TREE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
@@ -178,9 +179,9 @@ impl StatusBar {
             .flex_none()
             .items_center()
             .gap(tokens::SPACE_4)
-            .h(px(21.))
-            .mx(px(3.))
-            .px(px(5.))
+            .h(tokens::H_PILL)
+            .mx(tokens::SPACE_4)
+            .px(tokens::SPACE_6)
             .text_color(c.fg_muted)
     }
 
@@ -189,30 +190,25 @@ impl StatusBar {
     }
 
     fn icon(name: &str, color: Hsla) -> Svg {
-        svg()
-            .path(icons::path(name))
-            .size(px(14.))
-            .flex_none()
-            .text_color(color)
+        kit::icon(name, tokens::ICON, color)
     }
 
     // The Macs of Settings > Macs, in a menu that switches as it does.
-    fn macs(&self, c: &Colors) -> impl IntoElement + use<> {
-        let muted = c.fg_muted;
-        let lines = move |settings: &Entity<Settings>, cx: &App| {
-            let entry = |line: MacLine| {
-                let (settings, mac) = (settings.clone(), line.mac);
-                Entry::toggle(mac.name.clone(), line.on, move |window, cx| {
-                    settings.update(cx, |s, cx| s.use_mac(&mac, window, cx));
-                })
-                .mark("vm", muted)
-                .note(line.note)
-            };
-            settings.read(cx).mac_lines().into_iter().map(entry).collect::<Vec<_>>()
+    fn macs(&self, c: &Colors, cx: &App) -> impl IntoElement + use<> {
+        let entry = |line: MacLine| {
+            let (settings, mac) = (self.settings.clone(), line.mac);
+            Entry::toggle(mac.name.clone(), line.on, move |window, cx| {
+                settings.update(cx, |s, cx| s.use_mac(&mac, window, cx));
+            })
+            .mark("vm", c.fg_muted)
+            .note(line.note)
         };
-        let words = ("Mac", format!("Mac: {}", self.mac));
-        let of = self.settings.clone();
-        menu::status("status-mac", "vm", words, of, lines, Settings::load_macs, muted)
+        let entries = self.settings.read(cx).mac_lines().into_iter().map(entry).collect();
+        let settings = self.settings.clone();
+        status_item("status-mac", format!("Mac: {}", self.mac), "vm", c)
+            .icon_only()
+            .menu(entries)
+            .on_open(move |window, cx| settings.update(cx, |s, cx| s.load_macs(window, cx)))
     }
 
     fn open(&self, page: Page, cx: &mut App) {
@@ -270,7 +266,7 @@ impl Render for StatusBar {
             state_icon,
             match tone {
                 // Yellow as in the list of chats.
-                Tone::Running if linked => c.needs,
+                Tone::Running if linked => c.modified,
                 _ => c.fg_muted,
             },
         );
@@ -291,8 +287,8 @@ impl Render for StatusBar {
         let needs = (waiting > 0).then(|| {
             Self::press(Self::item("needs", &c), &c)
                 .debug_selector(|| "status-needs".into())
-                .text_color(c.needs)
-                .child(Self::icon("bell", c.needs))
+                .text_color(c.modified)
+                .child(Self::icon("bell", c.modified))
                 .child(format!("{waiting} {} you", if waiting == 1 { "needs" } else { "need" }))
                 .tip("All that need you")
                 .on_click(cx.listener(|s, _, _, cx| s.sidebar.update(cx, |b, cx| b.open_waiting(cx))))
@@ -353,7 +349,7 @@ impl Render for StatusBar {
             .child(div().flex_1())
             .children(update)
             .children(needs)
-            .child(self.macs(&c))
+            .child(self.macs(&c, cx))
     }
 }
 

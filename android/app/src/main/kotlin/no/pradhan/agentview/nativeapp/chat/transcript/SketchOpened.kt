@@ -16,6 +16,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.readFile
 import no.pradhan.agentview.nativeapp.app.sketchLink
@@ -25,15 +34,6 @@ import no.pradhan.agentview.nativeapp.chat.design.WebFrame
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
 import no.pradhan.agentview.nativeapp.codex.board.figure
 import no.pradhan.agentview.nativeapp.codex.board.rememberSketchDoc
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.sketchHeading
 import no.pradhan.agentview.nativeapp.workspace.sketchProblem
@@ -51,8 +51,8 @@ internal fun SketchOpened(hub: Hub, path: String, frame: DesignFrame = WebFrame)
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
-            AvIcon("sketch", null, Tokens.iconSm, tint = av.fgMuted)
-            OneLine(sketchHeading(html.orEmpty(), path), style = Type.callout, color = av.fg)
+            TileworkIcon("panels", null, Tokens.iconSm, tint = palette.fgMuted)
+            OneLine(sketchHeading(html.orEmpty(), path), style = Type.callout, color = palette.fg)
         }
         Divider()
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds(), contentAlignment = Alignment.Center) {
@@ -66,7 +66,7 @@ internal fun SketchOpened(hub: Hub, path: String, frame: DesignFrame = WebFrame)
                 problem == "large" -> EmptyState("This sketch is too large to show")
                 problem != null -> EmptyState("This sketch is gone")
                 load.error.isEmpty() -> Loading("Loading the sketch")
-                else -> FailedState("Could not load the sketch", reload, details = load.error, small = true)
+                else -> ErrorState("Could not load the sketch", small = true, raw = load.error, onRetry = reload)
             }
         }
     }

@@ -32,6 +32,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.Dialog
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MenuSeparator
+import io.github.anshuman13.tilework.Mono
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.SwipeAction
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TextRole
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -49,38 +73,14 @@ import no.pradhan.agentview.nativeapp.app.hub.undoFiles
 import no.pradhan.agentview.nativeapp.app.pageText
 import no.pradhan.agentview.nativeapp.codex.autopilot.GitCommit
 import no.pradhan.agentview.nativeapp.sessions.metaLine
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.Dialog
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.GROUP_ROWS
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.LoadState
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.PageBody
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.RowSwipe
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.TextRole
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
@@ -307,7 +307,7 @@ private fun ChangesPage(
     val groups = rememberSaveable(chat) { mutableStateOf(listOf<String>()) }
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Source control", onBack) {
+        PageHeader("Source control", onBack = onBack) {
             MoreButton { close ->
                 ChangesMenu(ops, close) {
                     reload()
@@ -377,7 +377,14 @@ private fun BranchProblem(load: Loaded<BranchDiff>, onRetry: () -> Unit) {
 @Composable
 private fun UndoAllDialog(ops: GitOps, onDismiss: () -> Unit) {
     val (title, detail) = undoAllAsk(ops.canUndo.size, ops.canUndo.any { it.status == "?" })
-    ConfirmDialog(title, detail, "Undo all", { ops.undo(ops.canUndo) }, danger = false, onDismiss = onDismiss)
+    ConfirmDialog(
+        title,
+        detail,
+        "Undo all",
+        { ops.undo(ops.canUndo) },
+        danger = false,
+        onDismiss = onDismiss
+    )
 }
 
 private fun LazyListScope.workingFiles(
@@ -387,7 +394,7 @@ private fun LazyListScope.workingFiles(
     counts: Map<String, PrFile>,
     groups: MutableState<List<String>>
 ) {
-    item { Hint(place) }
+    item { HintLine(place) }
     if (ops.files.isNotEmpty()) {
         item { CommitBox(message, ops) }
         item { AlsoCommits(ops.alsoCommits) }
@@ -474,17 +481,17 @@ private fun LazyListScope.fileGroup(
 private fun ChangeRow(f: GitFile, ops: GitOps, lines: PrFile?) {
     val viewed = ops.isViewed(f)
     val move = if (f.staged) {
-        RowSwipe("Unstage", "remove") { ops.unstage(listOf(f)) }
+        SwipeAction("Unstage", "remove") { ops.unstage(listOf(f)) }
     } else {
-        RowSwipe("Stage", "add") { ops.stage(listOf(f)) }
+        SwipeAction("Stage", "add") { ops.stage(listOf(f)) }
     }
-    val mark = RowSwipe(if (viewed) "Mark as not viewed" else "Mark as viewed", "check") { ops.toggleViewed(f) }
+    val mark = SwipeAction(if (viewed) "Mark as not viewed" else "Mark as viewed", "check") { ops.toggleViewed(f) }
         .takeIf { ops.canView(f) }
     ItemRow(
         AnnotatedString(
             f.path.substringAfterLast('/'),
             SpanStyle(
-                color = if (viewed) av.fgMuted else av.fg,
+                color = if (viewed) palette.fgMuted else palette.fg,
                 textDecoration = if (f.status == "D") TextDecoration.LineThrough else null
             )
         ),
@@ -498,11 +505,11 @@ private fun ChangeRow(f: GitFile, ops: GitOps, lines: PrFile?) {
 }
 
 @Composable
-private fun ChangeMenu(f: GitFile, ops: GitOps, swipes: List<RowSwipe>, close: () -> Unit) {
+private fun ChangeMenu(f: GitFile, ops: GitOps, swipes: List<SwipeAction>, close: () -> Unit) {
     swipes.forEach { s ->
-        MenuItem(s.label, s.icon, {
+        MenuItem(s.label, s.icon.orEmpty(), {
             close()
-            s.run()
+            s.onSwipe()
         })
     }
     MenuItem("Attach as context", "mention", {
@@ -597,7 +604,7 @@ private fun rememberCommitted(
 @Composable
 private fun BaseSheet(list: BranchList, current: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) =
     Sheet(onDismiss, "Compare against", padded = false, full = false) {
-        if (list.branches.isEmpty()) Hint("No other branches")
+        if (list.branches.isEmpty()) HintLine("No other branches")
         list.branches.forEach { b ->
             ChoiceRow(b, if (b == list.base) "Default" else null, checked = b == current, onClick = {
                 onDismiss()
@@ -610,7 +617,7 @@ private fun LazyListScope.committedSection(s: Committed) {
     val b = s.branch
     item {
         Row(Modifier.padding(end = Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
-            GroupHeading(committedLabel(s.current, b.base, b.scope), Modifier.weight(1f))
+            SectionHeader(committedLabel(s.current, b.base, b.scope), Modifier.weight(1f))
             // The heading has more room above its text than below; the dots move down with the text.
             Box(Modifier.offset(y = (Tokens.sp10 - Tokens.sp2) / 2)) { MoreButton { close -> CommittedMenu(s, close) } }
         }
@@ -627,8 +634,8 @@ private fun LazyListScope.committedSection(s: Committed) {
         }
         return
     }
-    if (files.isEmpty()) item { Hint("No changes") }
-    if (files.isNotEmpty() && b.commits.size > 1) item { GroupHeading("Files changed") }
+    if (files.isEmpty()) item { HintLine("No changes") }
+    if (files.isNotEmpty() && b.commits.size > 1) item { SectionHeader("Files changed") }
     val few = shownRows(files.size, Committed.FILES in s.open.value)
     items(files.take(few), key = { "since:${it.path}" }) { CommittedFile(it, s) }
     if (few < files.size) {
@@ -719,7 +726,7 @@ fun ChangesPager(
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize()) {
-        PageHeader(path.substringAfterLast('/'), onBack, trailing = "${at + 1} of ${paths.size}")
+        PageHeader(path.substringAfterLast('/'), onBack = onBack, trailing = "${at + 1} of ${paths.size}")
         HorizontalPager(pager, Modifier.weight(1f), key = { paths.getOrElse(it) { "" } }) { page ->
             ReviewPage(hub, paths[page]) { comment = it }
         }
@@ -755,7 +762,7 @@ private fun ReviewPage(hub: Hub, path: String, onComment: (LineComment) -> Unit)
     val file = load.data
     when {
         file == null -> LoadState("the file", load, reload)
-        file.error != null -> FailedState(fileError(file.error), reload, details = file.error)
+        file.error != null -> ErrorState(fileError(file.error), small = false, raw = file.error, onRetry = reload)
         file.image -> EmptyState("Image file", small = false)
         file.binary -> EmptyState("Binary file", small = false)
         else -> {
@@ -788,7 +795,7 @@ fun CommentSheet(
             Modifier.padding(horizontal = Tokens.listPad),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
         ) {
-            Text(quote, style = Mono, color = av.fgMuted)
+            Text(quote, style = Mono, color = palette.fgMuted)
             TextField(text, { text = it }, placeholder = "Comment", minLines = 2, maxLines = 6)
         }
         ButtonRow(Modifier.padding(top = Tokens.sp8)) {

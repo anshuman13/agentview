@@ -9,8 +9,8 @@ use super::projects::task_menu;
 use super::rules::{Card, FIRST_COLUMN, Progress};
 use super::task::{TaskEvent, TaskPage, one_line};
 use super::view::{count_el, status_mark, titled};
+use crate::theme::Colors;
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::Colors;
 use crate::theme::{kit, menu, tokens};
 
 fn line(c: &Colors) -> Div {
@@ -18,7 +18,7 @@ fn line(c: &Colors) -> Div {
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
-        .h(px(44.))
+        .h(tokens::ROW_H)
         .px(tokens::SPACE_8)
         .border_b_1()
         .border_color(c.border)
@@ -97,8 +97,8 @@ impl TaskPage {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .h(px(34.))
-            .mt(px(32.))
+            .h(tokens::H_LIST)
+            .mt(tokens::SPACE_32)
             .px(tokens::SPACE_2)
             .border_b_1()
             .border_color(c.border)
@@ -112,7 +112,7 @@ impl TaskPage {
                     .text_color(c.fg_muted)
                     .when(!all.is_empty(), |d| {
                         d.cursor_pointer()
-                            .child(kit::icon(arrow, px(14.), c.fg_muted))
+                            .child(kit::icon(arrow, tokens::ICON, c.fg_muted))
                             .on_click(cx.listener(|p, _, _, cx| {
                                 p.folded = !p.folded;
                                 cx.notify();
@@ -123,7 +123,7 @@ impl TaskPage {
             )
             .child(div().flex_1())
             .child(
-                kit::icon_button("subtask-add", "add", c)
+                kit::icon_button("subtask-add", "New subtask", "add", c)
                     .debug_selector(|| "subtask-add".into())
                     .tip("New subtask")
                     .on_click(cx.listener(|p, _, window, cx| p.write_subtask(window, cx))),
@@ -134,9 +134,12 @@ impl TaskPage {
             all.iter().map(|card| self.subtask_el(card, c, cx)).collect()
         };
         let field = self.subtask.as_ref().map(|(input, _)| {
-            line(c)
-                .child(status_mark(FIRST_COLUMN, c).flex_none())
-                .child(div().flex_1().ml(px(-12.)).child(Input::new(input).appearance(false)))
+            line(c).child(status_mark(FIRST_COLUMN, c).flex_none()).child(
+                div()
+                    .flex_1()
+                    .ml(-tokens::SPACE_12)
+                    .child(Input::new(input).appearance(false)),
+            )
         });
         Some(div().child(head).children(rows).children(field))
     }

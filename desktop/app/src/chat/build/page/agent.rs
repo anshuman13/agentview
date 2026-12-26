@@ -14,7 +14,7 @@ use super::{BuildPage, Log};
 use crate::chat::transcript::{self, timeline};
 use crate::protocol::{BuildAct, BuildNeeds, BuildState, BuildTask, BuildTry, TaskState};
 use crate::theme::kit::Tip as _;
-use crate::theme::{Colors, kit, tokens};
+use crate::theme::{Colors, dialog, kit, tokens};
 
 // What this body keeps for itself: its fields and folds.
 pub(super) struct State {
@@ -147,7 +147,7 @@ impl BuildPage {
     }
 
     pub(super) fn start_over_dialog(n: u32, cx: &Context<Self>) -> impl IntoElement + use<> {
-        kit::dialog(
+        dialog::dialog(
             "build-task-over-ask",
             "Start this task over?",
             "Its agent stops, and a new one gets the task. It does not know what this one did.",
@@ -240,9 +240,10 @@ impl BuildPage {
     fn message_foot(&self, c: &Colors, cx: &Context<Self>) -> Div {
         let (stale, input) = (self.agent_state.stale.clone(), self.agent_state.input.clone());
         let send = if self.busy {
-            kit::icon_button_off("build-task-send", "arrow-up", c)
+            kit::icon_button_off("build-task-send", "Send", "arrow-up", c)
         } else {
-            kit::icon_button("build-task-send", "arrow-up", c).on_click(cx.listener(|p, _, _, cx| p.send_message(cx)))
+            kit::icon_button("build-task-send", "Send", "arrow-up", c)
+                .on_click(cx.listener(|p, _, _, cx| p.send_message(cx)))
         };
         let field = kit::field(c)
             .debug_selector(|| "build-task-message".into())

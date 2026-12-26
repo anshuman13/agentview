@@ -22,6 +22,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import io.github.anshuman13.tilework.Badge
+import io.github.anshuman13.tilework.BadgeTone
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Chevron
+import io.github.anshuman13.tilework.Group
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberCopyText
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
@@ -38,30 +58,9 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
 import no.pradhan.agentview.nativeapp.codex.wiki.agoText
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.sessions.queryWords
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Chevron
-import no.pradhan.agentview.nativeapp.ui.Group
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.shownRows
 import androidx.compose.foundation.layout.Row as LayoutRow
 
@@ -104,7 +103,7 @@ fun JobPageView(
                         edit?.invoke()
                     }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
                     style = Type.body,
-                    color = av.fg
+                    color = palette.fg
                 )
             }
         }
@@ -208,7 +207,7 @@ private fun LazyListScope.jobTasksSection(job: Row, tasks: List<Row>, now: Long,
     item {
         var all by rememberSaveable(job.key) { mutableStateOf(false) }
         val shown = shownRows(tasks.size, all, TASKS_SHOWN)
-        if (tasks.isNotEmpty()) GroupHeading("Tasks it added")
+        if (tasks.isNotEmpty()) SectionHeader("Tasks it added")
         tasks.take(shown).forEach { t ->
             val ago = agoText(t.madeAt, now)
             ItemRow(shownTitle(t), { onTask(t) }, RowLead.Ring(taskRing(t)), line = ago)
@@ -303,14 +302,14 @@ private fun SearchedOutput(output: String) {
             Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(matchLabel(count), Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
+            Text(matchLabel(count), Modifier.weight(1f), style = Type.subheadline, color = palette.fgMuted)
             IconBtn("arrow-up", "Previous match", { step(-1) }, enabled = count > 0)
             IconBtn("arrow-down", "Next match", { step(1) }, enabled = count > 0)
         }
     }
     if (query.isBlank()) return Markdown(output, OutputPad)
-    val soft = SpanStyle(background = av.accentSoft)
-    val strong = SpanStyle(background = av.primaryContainer, color = av.onPrimaryContainer)
+    val soft = SpanStyle(background = palette.accentSoft)
+    val strong = SpanStyle(background = palette.primaryContainer, color = palette.onPrimaryContainer)
     Column(OutputPad) {
         lines.forEachIndexed { i, line ->
             var k = 0
@@ -323,7 +322,7 @@ private fun SearchedOutput(output: String) {
                     append(s.text)
                 }
             }
-            Text(shown, Modifier.bringIntoViewRequester(views[i]), style = Type.body, color = av.fg)
+            Text(shown, Modifier.bringIntoViewRequester(views[i]), style = Type.body, color = palette.fg)
         }
     }
 }

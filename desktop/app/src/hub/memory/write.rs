@@ -14,10 +14,11 @@ use crate::hub::undo::Change;
 use crate::hub::wiki::claims::state;
 use crate::hub::wiki::never_store::never_store;
 use crate::hub::wiki::rules::restated_claim;
-use crate::theme::press::{Look, press};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::press::{edged, press};
 use crate::theme::{kit, tokens};
 use crate::time::now_ms;
+use tilework_gpui::Button;
 
 const NEW: &str = "memory:new";
 const NEW_PROFILE: &str = "work";
@@ -294,17 +295,16 @@ impl Memory {
                 self.failed_line(cx)
                     .map(|t| kit::notice(c).mb(tokens::SPACE_12).text_color(c.fg).child(t)),
             )
-            .child(self.save_el(save, first, c, cx))
+            .child(self.save_el(save, first, cx))
     }
 
-    fn save_el(&self, save: &'static str, first: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
+    fn save_el(&self, save: &'static str, first: bool, cx: &mut Context<Self>) -> Div {
         let button = if self.failed == Some(Failed::Away) {
             press(
                 "memory-retry-save",
                 "Retry",
-                Look::Filled,
+                Button::primary,
                 self.saving,
-                c,
                 cx,
                 |m, window, cx| {
                     m.save_words(window, cx);
@@ -312,22 +312,14 @@ impl Memory {
             )
         } else {
             let off = self.saving || self.typed(cx).is_empty();
-            press("memory-save", save, Look::Filled, off, c, cx, |m, window, cx| {
+            press("memory-save", save, Button::primary, off, cx, |m, window, cx| {
                 m.save_words(window, cx);
             })
         };
         let cancel = (!first).then(|| {
-            press(
-                "memory-cancel",
-                "Cancel",
-                Look::Outlined,
-                false,
-                c,
-                cx,
-                |m, window, cx| {
-                    m.cancel_words(window, cx);
-                },
-            )
+            press("memory-cancel", "Cancel", edged, false, cx, |m, window, cx| {
+                m.cancel_words(window, cx);
+            })
         });
         super::page::buttons([button].into_iter().chain(cancel))
     }

@@ -31,6 +31,24 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.showDesignOf
@@ -46,24 +64,6 @@ import no.pradhan.agentview.nativeapp.chat.design.designHtml
 import no.pradhan.agentview.nativeapp.chat.design.isDarkApp
 import no.pradhan.agentview.nativeapp.chat.transcript.decodeSampled
 import no.pradhan.agentview.nativeapp.net.ApiError
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.workspace.SKETCH_WIDE
 import no.pradhan.agentview.nativeapp.workspace.widePage
@@ -75,8 +75,8 @@ private const val PHONE_APP = "phone"
 @Composable
 internal fun Modifier.figure(): Modifier {
     val shape = RoundedCornerShape(Tokens.radiusSheet)
-    return padding(vertical = Tokens.sp8).fillMaxWidth().clip(shape).background(av.groupCard)
-        .border(Tokens.hairline, av.borderCard, shape)
+    return padding(vertical = Tokens.sp8).fillMaxWidth().clip(shape).background(palette.groupCard)
+        .border(Tokens.hairline, palette.borderCard, shape)
 }
 
 // A sketch in the description, link i of its text: its top in a square, as it is in the newest version.
@@ -100,7 +100,7 @@ internal fun LargerSketch(work: TaskWork, key: SketchKey) {
     val i = work.text.slots.indexOfFirst { ((it as? Slot.Link)?.part as? TextPart.Sketch)?.key == key }
     val part = (work.text.slots.getOrNull(i) as? Slot.Link)?.part as? TextPart.Sketch ?: return
     val book = rememberSketchNotes(work, key)
-    Column(Modifier.fillMaxSize().background(av.bg).clickable(indication = null, interactionSource = null) {}) {
+    Column(Modifier.fillMaxSize().background(palette.bg).clickable(indication = null, interactionSource = null) {}) {
         SketchBar(work, i, part) {
             IconBtn("screen-normal", "Smaller", { work.larger = null }, iconSize = Tokens.iconSm)
         }
@@ -120,13 +120,13 @@ private fun SketchBar(work: TaskWork, i: Int, part: TextPart.Sketch, button: @Co
 ) {
     val state = work.sketches[part.key]
     val shown = state.shown
-    AvIcon("sketch", null, Tokens.iconSm, tint = av.fgMuted)
+    TileworkIcon("panels", null, Tokens.iconSm, tint = palette.fgMuted)
     Row(Modifier.weight(1f).padding(start = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
         OneLine(
             shown?.sketch?.name?.ifEmpty { null } ?: part.name.ifEmpty { part.screen },
             Modifier.weight(1f, fill = false),
             style = Type.callout,
-            color = av.fg
+            color = palette.fg
         )
         if (shown != null) VersionPick(work, part.key, state, shown)
     }
@@ -149,8 +149,8 @@ private fun VersionPick(work: TaskWork, key: SketchKey, state: SketchState, show
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
-        Text("Version $now", style = Type.subheadline, color = av.fgMuted)
-        AvIcon("chevron-down", null, Tokens.size2xs, tint = av.fgMuted)
+        Text("Version $now", style = Type.subheadline, color = palette.fgMuted)
+        TileworkIcon("chevron-down", null, Tokens.size2xs, tint = palette.fgMuted)
     }
     if (open) VersionSheet(state.versions, now, state::pick, { open = false }, newest)
 }
@@ -161,7 +161,7 @@ private fun entriesOf(work: TaskWork, i: Int, key: SketchKey, shown: Shown?): Li
     if (work.readOnly) return listOfNotNull(open)
     return listOfNotNull(
         open,
-        MenuEntry("Replace", "sketch") { work.linking = Linking(key) },
+        MenuEntry("Replace", "refresh") { work.linking = Linking(key) },
         MenuEntry("Remove from the task", "remove") { work.remove(i) }
     )
 }
@@ -174,7 +174,7 @@ private fun SketchStage(work: TaskWork, key: SketchKey, book: NoteBook? = null) 
     val shown = state.shown
     when (val got = state.got) {
         Got.Wait -> Loading("Loading the sketch")
-        is Got.Failed -> FailedState("Could not load the sketch", state::again, details = got.why, small = true)
+        is Got.Failed -> ErrorState("Could not load the sketch", small = true, raw = got.why, onRetry = state::again)
         else -> if (shown == null) NoVersion(work, key, state.drawing) else SketchPage(work, shown, book)
     }
 }
@@ -219,7 +219,7 @@ private fun SketchPage(work: TaskWork, shown: Shown, book: NoteBook?) {
             }
         }
         load.error.isEmpty() -> Loading("Loading the sketch")
-        else -> FailedState("Could not load the sketch", reload, details = load.error, small = true)
+        else -> ErrorState("Could not load the sketch", small = true, raw = load.error, onRetry = reload)
     }
 }
 
@@ -259,7 +259,7 @@ internal fun ImageFigure(work: TaskWork, i: Int, part: TextPart.Image) {
                 contentScale = ContentScale.FillWidth
             )
             load.error.isEmpty() -> Loading("Loading the image")
-            else -> FailedState("Could not load ${part.name}", reload, details = load.error, small = true)
+            else -> ErrorState("Could not load ${part.name}", small = true, raw = load.error, onRetry = reload)
         }
         Menu(more, { more = false }) {
             MenuEntries(listOf(MenuEntry("Remove from the task", "remove") { work.remove(i) }), { more = false })

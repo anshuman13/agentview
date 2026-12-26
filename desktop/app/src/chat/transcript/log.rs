@@ -88,7 +88,7 @@ impl Log<'_> {
                 .toggles(&row.key, c)
                 .child(kit::icon(
                     if fold.open { "chevron-down" } else { "chevron-right" },
-                    px(12.),
+                    tokens::ICON_SMALL,
                     c.fg_muted,
                 ))
                 .child(div().min_w_0().child(fold.words.clone()))
@@ -173,6 +173,6 @@ fn opens(id: &str, words: String, open: On, c: &Colors) -> Stateful<Div> {
         .debug_selector(|| name)
         .text_size(tokens::TEXT_BODY)
         .child(div().min_w_0().truncate().child(words))
-        .child(kit::icon("chevron-right", px(12.), c.fg_muted))
+        .child(kit::icon("chevron-right", tokens::ICON_SMALL, c.fg_muted))
         .on_click(move |_, _, cx| open(&step, cx))
 }

@@ -81,7 +81,8 @@ class MainActivity : ComponentActivity() {
         })
         setContent {
             val theme by hub.theme.collectAsStateWithLifecycle()
-            AgentViewTheme(theme) { App(hub) }
+            val look by hub.look.collectAsStateWithLifecycle()
+            AgentViewTheme(theme, look) { App(hub) }
         }
     }
 

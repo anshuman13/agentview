@@ -1,10 +1,10 @@
 package no.pradhan.agentview.nativeapp.chat.buildpage
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.net.BuildNeeds
 import no.pradhan.agentview.nativeapp.net.BuildTranscript
 import no.pradhan.agentview.nativeapp.net.BuildTry
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.plural
 
 // A task, or a step after the last one. notes: what its page says of it.
 data class Work(

@@ -20,10 +20,10 @@ use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Scope};
 use crate::sidebar::Page;
 use crate::store::Store;
+use crate::theme::Colors;
 use crate::theme::dialog::Dialog;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::{Theme, dialog, keys, kit, tokens};
 use crate::time::{clock, day, day_start, now_ms, parse, stamp};
 use crate::workspace::editor::gutter::age;
 
@@ -531,7 +531,7 @@ impl Deploy {
         let commits = matches!(waits, Waiting::Commits(_)).then_some(&env.changes);
         let open = commits.is_some() && self.open.as_ref() == Some(name);
         let news = match (running(env), failed(env)) {
-            (Some(l), _) => Some((step_text(l), c.agent)),
+            (Some(l), _) => Some((step_text(l), c.fg_muted)),
             (_, Some(l)) => Some((failed_text(l), c.err)),
             _ => None,
         };
@@ -553,7 +553,7 @@ impl Deploy {
                     .child(format!("{} behind", plural(n, "change")))
                     .child(kit::icon(
                         if open { "chevron-down" } else { "chevron-right" },
-                        px(12.),
+                        tokens::ICON_SMALL,
                         c.fg_muted,
                     )),
             ),
@@ -563,7 +563,7 @@ impl Deploy {
         let deploy = waits.can_deploy().then(|| {
             let env = env.clone();
             kit::button(SharedString::from(format!("dp-deploy-{name}")), "Deploy", c)
-                .when(self.sending || self.look.is_some(), |b| b.opacity(0.4))
+                .when(self.sending || self.look.is_some(), |b| b.opacity(tokens::OFF))
                 .on_click(cx.listener(move |d, _, _, cx| {
                     // The row under it shows the commits.
                     cx.stop_propagation();
@@ -576,7 +576,7 @@ impl Deploy {
             kit::stop(kit::row(id, c), c, cx)
                 .on_click(cx.listener(move |d, _, _, cx| d.toggle_commits(name.clone(), cx)))
         } else {
-            kit::still_row(id)
+            kit::still_row(id).into()
         };
         let lines = kit::lines(env.label.clone(), Some(deployed_text(env)), c).children(news);
         // What waits stands under the text where it would leave that too little room.
@@ -697,7 +697,7 @@ impl Deploy {
             }
         };
         Some(
-            kit::dialog(
+            dialog::dialog(
                 "dp-ask",
                 title,
                 text,
@@ -708,7 +708,7 @@ impl Deploy {
                     cx.notify();
                 }),
             )
-            .without_enter(),
+            .careful(),
         )
     }
 
@@ -716,7 +716,7 @@ impl Deploy {
         let c = Theme::of(cx).c;
         let env = &self.job_env;
         let (text, color) = match (job.done, job.ok) {
-            (false, _) => (format!("Deploying to {env}"), c.agent),
+            (false, _) => (format!("Deploying to {env}"), c.fg_muted),
             (true, true) => (format!("Deployed to {env}"), c.ok),
             (true, false) => (format!("The deploy to {env} did not succeed"), c.err),
         };
@@ -793,7 +793,7 @@ impl Render for Deploy {
         }
         let refresh = if self.loading { "loading" } else { "refresh" };
         let head = head.child(
-            kit::icon_button("dp-refresh", refresh, &c)
+            kit::icon_button("dp-refresh", "Refresh", refresh, &c)
                 .tip("Refresh")
                 .on_click(cx.listener(|d, _, _, cx| d.load(cx))),
         );
@@ -819,7 +819,7 @@ impl Render for Deploy {
             let url = st.service_url.clone();
             let service = kit::stop(kit::row("dp-service", &c), &c, cx)
                 .child(kit::lines("Open in the deploy service", None, &c))
-                .child(kit::icon("link-external", px(14.), c.fg_muted))
+                .child(kit::icon("link-external", tokens::ICON, c.fg_muted))
                 .on_click(move |_, _, cx| cx.open_url(&url));
             body = body
                 .child(kit::group(
@@ -834,7 +834,7 @@ impl Render for Deploy {
             body = body.child(self.job_el(&job, cx));
         }
         let note = self.refused.clone().map(|e| {
-            let close = kit::icon_button("dp-note-close", "close", &c)
+            let close = kit::icon_button("dp-note-close", "Close", "close", &c)
                 .tip("Close")
                 .on_click(cx.listener(|d, _, _, cx| {
                     d.refused = None;

@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.sessions.all
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.sessions.ChatState
@@ -11,7 +12,6 @@ import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.sessions.rowAge
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId

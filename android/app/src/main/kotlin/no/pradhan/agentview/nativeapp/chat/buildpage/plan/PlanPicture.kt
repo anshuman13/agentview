@@ -21,6 +21,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.OneLine
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.chat.buildpage.Body
 import no.pradhan.agentview.nativeapp.chat.buildpage.BuildPage
 import no.pradhan.agentview.nativeapp.chat.buildpage.PageShot
@@ -34,17 +45,6 @@ import no.pradhan.agentview.nativeapp.chat.design.Spot
 import no.pradhan.agentview.nativeapp.chat.design.StateMenu
 import no.pradhan.agentview.nativeapp.net.BuildPlan
 import no.pradhan.agentview.nativeapp.net.PlanPart
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 
 // The states a drawing can be shown in.
 internal fun Drawn.states(): List<String> =
@@ -90,7 +90,7 @@ private fun Shown(
         LargeShot(page, drawn.shot.copy(state = state), page.notes.pins(drawn.screen, state), point)
         Hairline()
         if (!drawn.shot.isDrawing) {
-            PageText(TODAY, Type.footnote, av.fgMuted)
+            PageText(TODAY, Type.footnote, palette.fgMuted)
             if (drawn.screen.why.isNotEmpty()) PageText(drawn.screen.why)
         }
     }
@@ -175,6 +175,6 @@ private fun SpotLine(spot: SpotNote, onDrop: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically
 ) {
     val at = if (spot.under.isEmpty()) "Note ${spot.n}" else "Note ${spot.n} on \u201c${spot.under}\u201d"
-    OneLine(at, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+    OneLine(at, Modifier.weight(1f), style = Type.footnote, color = palette.fgMuted)
     IconBtn("close", "Remove this note", onDrop)
 }

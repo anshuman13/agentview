@@ -10,25 +10,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.usage
 import no.pradhan.agentview.nativeapp.ops.UsageAccount
 import no.pradhan.agentview.nativeapp.ops.limitRows
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Hint
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private const val CODEX = "codex"
@@ -47,7 +46,7 @@ fun AccountsPage(hub: Hub, onRouter: () -> Unit, modifier: Modifier = Modifier) 
     WhileStarted(connected) { if (connected) setup.readAccounts() }
     val got = setup.accounts
     Column(modifier) {
-        GroupHeading("Claude")
+        SectionHeader("Claude")
         when {
             got != null -> got.accounts.forEach { a ->
                 AccountRow(
@@ -58,11 +57,11 @@ fun AccountsPage(hub: Hub, onRouter: () -> Unit, modifier: Modifier = Modifier) 
                     onOpen = { opened = a.id }.takeIf { a.state == "in" }
                 )
             }
-            setup.accountsFailed != null -> FailedState(
+            setup.accountsFailed != null -> ErrorState(
                 "Could not read the accounts",
-                setup::readAccounts,
-                details = setup.accountsFailed,
-                small = true
+                small = true,
+                raw = setup.accountsFailed,
+                onRetry = setup::readAccounts
             )
             else -> Loading("Reading the accounts")
         }
@@ -89,7 +88,7 @@ private fun OtherAccounts(
 ) {
     val providers by hub.providers.collectAsStateWithLifecycle()
     Column {
-        GroupHeading("Other")
+        SectionHeader("Other")
         providers.firstOrNull { it.id == CODEX }?.let { p ->
             AccountRow(
                 "ChatGPT",
@@ -120,7 +119,7 @@ private fun AccountRow(
 ) {
     val end: (@Composable RowScope.() -> Unit)? = when {
         onSignIn != null -> ({ Button("Sign in", onSignIn, size = ButtonSize.Sm) })
-        onOpen != null && week.isNotEmpty() -> ({ Text(week, style = Type.meta, color = av.fgMuted) })
+        onOpen != null && week.isNotEmpty() -> ({ Text(week, style = Type.meta, color = palette.fgMuted) })
         else -> null
     }
     ListRow(name, line, trailing = end, dense = true, onClick = onOpen)
@@ -135,13 +134,16 @@ private fun AccountSheet(
     onSignIn: (() -> Unit)?,
     onDismiss: () -> Unit
 ) = Sheet(onDismiss, name, padded = false, full = false) {
-    account?.email?.let { FactRow("Email", it) }
-    account?.org?.let { FactRow("Organisation", it) }
+    account?.email?.let { SettingsRow("Email", value = it) }
+    account?.org?.let { SettingsRow("Organisation", value = it) }
     val latest = usage?.latest?.copy(models = emptyList(), extra = null)
     limitRows(latest, System.currentTimeMillis()).forEach { r ->
-        FactRow(r.label, listOf("${r.pct}% used", r.text).filter { it.isNotEmpty() }.joinToString(", "))
+        SettingsRow(
+            r.label,
+            value = listOf("${r.pct}% used", r.text).filter { it.isNotEmpty() }.joinToString(", ")
+        )
     }
-    account?.same?.let { Hint(it, av.warn) }
+    account?.same?.let { Text(it, style = Type.meta, color = palette.warn) }
     if (onSignIn != null) {
         ButtonRow {
             Button("Sign in as someone else", {

@@ -4,6 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use jiff::tz::TimeZone;
 use serde_json::{Value, json};
+use tilework_gpui::{Progress, Tone};
 
 use super::data::{UsageAccount, UsageReport};
 use super::usage::{self, TOKEN_KINDS};
@@ -12,8 +13,8 @@ use crate::format::plural;
 use crate::net::Api;
 use crate::page_text::PageText;
 use crate::shell::history::{Spot, Top};
+use crate::theme::Colors;
 use crate::theme::chart::{self, Series};
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, day_start, day_text, now_ms, week_day};
 
@@ -153,13 +154,13 @@ impl UsagePage {
         let rows = rows
             .into_iter()
             .map(|r| {
-                let fill = if r.pct >= 90.0 {
-                    c.err
-                } else if r.pct >= 70.0 {
-                    c.warn
-                } else {
-                    c.primary
+                let tone = match r.pct {
+                    p if p >= 90.0 => Some(Tone::Err),
+                    p if p >= 70.0 => Some(Tone::Warn),
+                    _ => None,
                 };
+                let name = SharedString::from(format!("usage-{}", r.label));
+                let meter = Progress::new(name, r.label.clone()).done((r.pct / 100.0) as f32);
                 let pace = r.full.map(|at| pace_text(at, now));
                 let text: Vec<String> = pace.into_iter().chain([r.text]).filter(|t| !t.is_empty()).collect();
                 let text = text.join(" · ");
@@ -182,15 +183,10 @@ impl UsagePage {
                                     .child(format!("{}%", r.pct)),
                             ),
                     )
-                    .child(
-                        div().h(px(6.)).w_full().rounded_full().bg(c.border).child(
-                            div()
-                                .h_full()
-                                .rounded_full()
-                                .bg(fill)
-                                .w(relative((r.pct / 100.0).clamp(0.0, 1.0) as f32)),
-                        ),
-                    )
+                    .child(match tone {
+                        Some(tone) => meter.tone(tone),
+                        None => meter,
+                    })
                     .when(!text.is_empty(), |d| {
                         d.child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(text))
                     })
@@ -228,7 +224,7 @@ impl UsagePage {
             .child(kit::lines("Tokens per day", Some(sub), &c))
             .child(kit::icon(
                 if open { "chevron-down" } else { "chevron-right" },
-                px(14.),
+                tokens::ICON,
                 c.fg_muted,
             ))
             .on_click(cx.listener(|p, _, _, cx| {
@@ -249,27 +245,17 @@ impl UsagePage {
         let bars = usage::day_bars(&a.days);
         let n = bars.len();
         let shown = if self.all_days { n } else { n.min(kit::FOLD) };
-        let max = bars.iter().map(|b| b.total).fold(0.0, f64::max);
+        let scale = chart::Scale::of(bars.iter().map(|b| b.total));
         let lines = bars.into_iter().rev().take(shown).map(|b| {
-            let share = if max > 0.0 { (b.total / max) as f32 } else { 0.0 };
             div()
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_12)
-                .h(px(20.))
+                .h(tokens::H_PILL)
                 .text_size(tokens::TEXT_SMALL)
                 .text_color(c.fg_muted)
                 .child(div().w(px(56.)).flex_none().child(day_text(&b.day, now)))
-                .child(
-                    div().flex().flex_1().items_center().h(px(12.)).child(
-                        div()
-                            .h(px(10.))
-                            .when(share > 0.0, |d| d.min_w(px(4.)))
-                            .rounded_full()
-                            .bg(c.primary)
-                            .w(relative(share)),
-                    ),
-                )
+                .child(chart::bar(b.total, scale, c.primary, c))
                 .child(
                     div()
                         .flex_none()
@@ -311,7 +297,7 @@ impl UsagePage {
             div()
                 .flex()
                 .items_center()
-                .h(px(28.))
+                .h(tokens::H_CONTROL)
                 .child(div().flex_1().text_color(c.fg).child(*label))
                 .child(div().text_color(c.fg_muted).child(usage::tokens(v)))
         });

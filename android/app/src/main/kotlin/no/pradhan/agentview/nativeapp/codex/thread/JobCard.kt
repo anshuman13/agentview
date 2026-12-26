@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.thread
 
+import io.github.anshuman13.tilework.plural
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.AskMode
@@ -7,7 +8,6 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.askMode
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.ui.RingState
-import no.pradhan.agentview.nativeapp.ui.plural
 
 // A longer job: one card with its steps, its question to you and its result.
 

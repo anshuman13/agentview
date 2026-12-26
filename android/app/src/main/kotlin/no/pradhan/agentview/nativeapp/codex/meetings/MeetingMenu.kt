@@ -7,6 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
+import io.github.anshuman13.tilework.CopyText
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.rememberCopyText
 import no.pradhan.agentview.nativeapp.app.hub.askCodex
 import no.pradhan.agentview.nativeapp.app.hub.readWithRoomMic
 import no.pradhan.agentview.nativeapp.app.hub.rewriteSummary
@@ -14,10 +18,6 @@ import no.pradhan.agentview.nativeapp.app.hub.summaryPicks
 import no.pradhan.agentview.nativeapp.codex.meetingAsk
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.theirActions
-import no.pradhan.agentview.nativeapp.ui.CopyText
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
 // The More menu of a meeting's page: what is used less often, and what deletes.
 
@@ -37,7 +37,7 @@ internal fun ColumnScope.MeetingMenu(c: MeetingCtx, v: MeetingView, onNotes: () 
         v.notes.rewritten { "" }
     }
     val entries = listOfNotNull(
-        MenuEntry(if (hasNotes) "Go to your notes" else "Write notes", "edit", run = onNotes),
+        MenuEntry(if (hasNotes) "Go to your notes" else "Write notes", "edit", onClick = onNotes),
         MenuEntry("Ask the agent", "sparkle") { c.hub.askCodex(meetingAsk(c.m, v.all, c.now), c.m.profile) },
         calendar
     ) + copies + recordEntries(c, v) { formats = true } + roomEntries(c, v.folds) +
@@ -71,7 +71,7 @@ private fun recordEntries(c: MeetingCtx, v: MeetingView, onFormats: () -> Unit):
     }
     return listOfNotNull(
         MenuEntry("Pin from the summary", "pin") { v.folds.toggle(PIN) }.takeIf { summary },
-        MenuEntry("Summary format", "list-unordered", stays = true, run = onFormats).takeIf { summary && reads },
+        MenuEntry("Summary format", "list-unordered", stays = true, onClick = onFormats).takeIf { summary && reads },
         again.takeIf { reads && over },
         dismiss.takeIf { v.state == MState.Missing }
     )

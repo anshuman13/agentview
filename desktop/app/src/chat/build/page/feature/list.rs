@@ -14,10 +14,10 @@ const TASKS_W: Pixels = px(48.);
 // The hexagon of a project on the Board, but a question and what is not built read as those of a task.
 fn feature_mark(at: Mark, c: &Colors) -> Svg {
     let (name, tone) = match at {
-        Mark::Waiting => ("project-empty", c.fg_muted),
-        Mark::Working => ("project-half", c.needs),
-        Mark::Planning => ("project-empty", c.needs),
-        Mark::Done => ("project-done", c.ok),
+        Mark::Waiting => ("hexagon", c.fg_muted),
+        Mark::Working => ("hexagon-half", c.modified),
+        Mark::Planning => ("hexagon", c.modified),
+        Mark::Done => ("hexagon-done", c.ok),
         Mark::NeedsYou | Mark::NotBuilt => return super::mark(at, c),
     };
     kit::icon(name, MARK, tone)

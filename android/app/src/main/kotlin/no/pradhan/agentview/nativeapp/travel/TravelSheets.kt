@@ -29,27 +29,27 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.DateDialog
+import io.github.anshuman13.tilework.FormSheet
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.TimeDialog
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.DateDialog
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.FormSheet
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.TimeDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
@@ -106,7 +106,11 @@ private fun DayRow(label: String, value: String, optional: Boolean = true, onPic
         if (day.isNotEmpty() || optional) onPick(day)
         picking = false
     }
-    FactRow(label, if (value.isEmpty()) NOT_SET else dayLabel(value, ""), leads = true, onClick = { picking = true })
+    SettingsRow(
+        label,
+        value = if (value.isEmpty()) NOT_SET else dayLabel(value, ""),
+        onClick = { picking = true }
+    )
     if (picking) {
         val clear = optional && value.isNotEmpty()
         DateDialog(
@@ -124,7 +128,7 @@ private fun DayRow(label: String, value: String, optional: Boolean = true, onPic
 @Composable
 private fun TimeRow(label: String, value: String, from: String = "", onPick: (String) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    FactRow(label, value.ifEmpty { NOT_SET }, leads = true, onClick = { picking = true })
+    SettingsRow(label, value = value.ifEmpty { NOT_SET }, onClick = { picking = true })
     if (picking) {
         val at = listOf(value, from).firstNotNullOfOrNull { runCatching { LocalTime.parse(it) }.getOrNull() }
             ?: LocalTime.of(MORNING, 0)
@@ -142,7 +146,7 @@ private fun TimeRow(label: String, value: String, from: String = "", onPick: (St
 @Composable
 private fun PickRow(label: String, value: String, choices: List<String>, onPick: (String) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    FactRow(label, capital(value), leads = true, onClick = { picking = true })
+    SettingsRow(label, value = capital(value), onClick = { picking = true })
     if (picking) {
         Sheet({ picking = false }, label, padded = false, full = false) {
             choices.forEach { c ->
@@ -384,7 +388,7 @@ private fun ReadAs(form: ReceiptForm, field: ReceiptField, type: (ReceiptField, 
         verticalAlignment = Alignment.CenterVertically
     ) {
         val shown = if (field == ReceiptField.Date) dayLabel(read, "") else read
-        Text("Mekk read $shown", Modifier.weight(1f, fill = false), style = Type.label, color = av.fgMuted)
+        Text("Mekk read $shown", Modifier.weight(1f, fill = false), style = Type.label, color = palette.fgMuted)
         Button("Use this", { type(field, read) }, size = ButtonSize.Sm)
     }
 }
@@ -438,7 +442,7 @@ private fun SheetError(text: String?) {
             Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
                 .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             style = Type.subheadline,
-            color = av.err
+            color = palette.err
         )
     }
 }

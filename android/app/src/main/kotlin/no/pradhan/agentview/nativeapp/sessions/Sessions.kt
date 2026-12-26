@@ -19,25 +19,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PullToRefresh
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.openNew
 import no.pradhan.agentview.nativeapp.app.hub.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.menu.NoMac
 import no.pradhan.agentview.nativeapp.sessions.all.AllChats
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MoreRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PullToRefresh
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.RowText
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 
 // Where you are in Sessions: its list is the start, and a page you open is put on top.
@@ -133,7 +134,7 @@ private fun Chats(rows: SessionRows, list: ChatList, onRetry: (() -> Unit)?, onP
 
 private fun LazyListScope.group(title: String, list: List<SessionEntry>, row: @Composable (SessionEntry) -> Unit) {
     if (list.isEmpty()) return
-    item(key = "group-$title") { GroupHeading(title, muted = true) }
+    item(key = "group-$title") { SectionHeader(title) }
     lined(list, { it.key }, row)
 }
 
@@ -153,7 +154,7 @@ private fun PageLink(text: String, onClick: () -> Unit) = MoreRow(text, onClick,
 private fun SessionRows.Listed(e: SessionEntry) = Column {
     Row(e)
     if (e.state == ChatState.Later && !hub.readOnly) {
-        val pad = Modifier.padding(start = Tokens.ringText, bottom = Tokens.sp6)
+        val pad = Modifier.padding(start = RowText, bottom = Tokens.sp6)
         Button("Answer now", { answerNow(e) }, pad, size = ButtonSize.Sm)
     }
 }
@@ -162,7 +163,7 @@ private fun SessionRows.Listed(e: SessionEntry) = Column {
 @Composable
 private fun ColumnScope.NeedsPage(rows: SessionRows, onBack: () -> Unit) {
     val waiting = remember(rows.live, rows.ws) { sessionGroups(rows.live, rows.ws).waiting() }
-    PageHeader("Needs you", onBack)
+    PageHeader("Needs you", onBack = onBack)
     if (waiting.isEmpty()) return EmptyState("Nothing needs you", small = false)
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
         lined(waiting, { it.key }) { rows.NeedsRow(it) }
@@ -178,7 +179,7 @@ private fun ColumnScope.ProjectPage(
     onPage: (String) -> Unit
 ) {
     val chats = remember(rows.live, rows.ws, project) { sessionGroups(rows.live, rows.ws).inProject(project) }
-    PageHeader(folderName(project), onBack) {
+    PageHeader(folderName(project), onBack = onBack) {
         IconBtn("search", "Search", { onPage(SEARCH) })
         if (!rows.hub.readOnly) IconBtn("add", "New chat", { rows.hub.openNew(project) })
     }
@@ -203,12 +204,12 @@ private fun OfflineChats(rows: SessionRows) {
     val saved = remember { rows.hub.savedChats() }
     if (saved.isEmpty()) return EmptyState("Waiting for the server", icon = "plug", small = false)
     LazyColumn(Modifier.fillMaxSize()) {
-        item(key = "saved") { GroupHeading("Saved on this phone", muted = true) }
+        item(key = "saved") { SectionHeader("Saved on this phone") }
         lined(saved, { it.first }) { (id, title) ->
             ItemRow(title.ifBlank { UNTITLED }, {
                 rows.hub.open(id)
                 rows.onOpen()
-            }, RowLead.Blank, middle = true)
+            }, RowLead.Blank)
         }
     }
 }

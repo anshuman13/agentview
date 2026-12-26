@@ -18,6 +18,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.changedSince
@@ -31,16 +41,6 @@ import no.pradhan.agentview.nativeapp.net.ReviewFile
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.bringBackCmd
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.select
 
 // What you decided about a turn's changes, in one line, and the way to bring undone ones back: over the box for the
@@ -118,8 +118,8 @@ internal fun ReviewLine(ev: ChatEvent, hub: Hub) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             val says = if (decided) decidedLine(ev.files, ev.back) else changedLine(ev.files.size)
-            Text(says, style = Type.subheadline, color = av.fgMuted)
-            AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+            Text(says, style = Type.subheadline, color = palette.fgMuted)
+            TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
         }
         if (decided && last != ev.id && !archived) UndoneRow(hub, hub.store.wanted, ev)
     }
@@ -127,12 +127,12 @@ internal fun ReviewLine(ev: ChatEvent, hub: Hub) {
 
 @Composable
 internal fun LineOverBox(text: String, modifier: Modifier = Modifier, action: @Composable () -> Unit) = Row(
-    modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+    modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(palette.sunken)
         .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
 ) {
-    Text(text, Modifier.weight(1f), style = Type.subheadline, color = av.fg)
+    Text(text, Modifier.weight(1f), style = Type.subheadline, color = palette.fg)
     action()
 }
 
@@ -190,8 +190,8 @@ private fun WriteOver(files: List<String>, onBring: () -> Unit, onDismiss: () ->
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AvIcon("file-code", null, Tokens.icon, tint = av.fgMuted)
-            Text(it, style = Type.body, color = av.fg)
+            TileworkIcon("file-code", null, Tokens.icon, tint = palette.fgMuted)
+            Text(it, style = Type.body, color = palette.fg)
         }
     }
 }
@@ -210,7 +210,7 @@ private fun Question(
     more: @Composable () -> Unit
 ) = Sheet(onDismiss, title) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        Text(text, style = Type.body, color = av.fgMuted)
+        Text(text, style = Type.body, color = palette.fgMuted)
         more()
         Button(act, onAct, variant = ButtonVariant.Filled, fill = true)
         Button("Cancel", onDismiss, variant = ButtonVariant.Plain, fill = true)

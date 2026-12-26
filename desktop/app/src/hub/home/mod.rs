@@ -50,14 +50,15 @@ use crate::shell::history::{Spot, Top};
 use crate::shell::wake::{self, Every, Scope};
 use crate::sidebar::Page;
 use crate::store::Store;
-use crate::theme::rest::Rest;
-use crate::theme::tokens::Colors;
+use crate::theme::Rest;
+use crate::theme::press::on;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, local, now_ms};
 use kept::Kept;
 use plan_page::Planning;
 use same::Batch;
 use send::Sending;
+use tilework_gpui::Breadcrumbs;
 use today::{Today, today};
 use trouble::Trouble;
 
@@ -447,14 +448,15 @@ impl Home {
     }
 
     // Where you are, and the pages it was opened from.
-    fn crumbs(&self, name: String, c: &Colors, cx: &Context<Self>) -> Div {
+    fn path(&self, name: String, cx: &Context<Self>) -> Breadcrumbs {
         let mut over = Vec::new();
         let mut at = self.view;
         while at != View::Now {
             at = at.out();
             over.push(at);
         }
-        let backs = over.into_iter().rev().map(|v| {
+        let path = Breadcrumbs::new("home-path");
+        let path = over.into_iter().rev().fold(path, |path, v| {
             let label = match v {
                 View::Now if self.from_tasks => "Tasks",
                 View::Now => "Home",
@@ -464,11 +466,9 @@ impl Home {
                 View::PlanNext => plan::On::Tomorrow.title(),
                 _ => "",
             };
-            kit::crumb_button(("home-crumb", v as usize), label, c)
-                .debug_selector(|| format!("home-crumb-{}", v.name()))
-                .on_click(cx.listener(move |h, _, window, cx| h.step_to(v, window, cx)))
+            path.step(label, on(cx, move |h, window, cx| h.step_to(v, window, cx)))
         });
-        kit::crumbs(backs, name, c)
+        path.here(name)
     }
 }
 
@@ -489,7 +489,7 @@ impl Render for Home {
             ),
             View::Today => {
                 let t = self.with_unsaved(now, cx).unwrap_or(t);
-                end = self.plan_button(&t, &c, cx);
+                end = self.plan_button(&t, cx);
                 ("All of today".into(), self.today_page(&t, now, cx))
             }
             View::Any => ("Any time today".into(), self.any_page(&t, now, cx)),
@@ -508,9 +508,9 @@ impl Render for Home {
                 (name, body)
             }
         };
-        let head = kit::bar(&c)
+        let head = kit::page_bar(&c)
             .gap(tokens::SPACE_8)
-            .child(self.crumbs(name, &c, cx))
+            .child(self.path(name, cx))
             .children(end);
         let page = kit::page(("home", self.view as usize), body).track_scroll(&self.scroll);
         let page = div()

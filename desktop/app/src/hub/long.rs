@@ -9,7 +9,7 @@ use gpui_kit::component::ElementExt;
 use gpui_kit::*;
 
 use crate::shell::history::Top;
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
 use crate::theme::{kit, tokens};
 
 // Rows this far out of view are measured too, so a fast scroll does not stop at rows without a height.
@@ -228,7 +228,7 @@ pub fn in_column(row: impl IntoElement, above: Pixels) -> Div {
             .w_full()
             .max_w(kit::COLUMN_W)
             .mx_auto()
-            .px(px(32.))
+            .px(tokens::SPACE_32)
             .pt(above)
             .child(row),
     )
@@ -239,7 +239,13 @@ pub const TEXT_W: Pixels = px(640. + 2. * 32.);
 
 // The same in the narrower column of a page that is read.
 pub fn in_text(row: impl IntoElement, above: Pixels) -> Div {
-    let row = div().w_full().max_w(TEXT_W).mx_auto().px(px(32.)).pt(above).child(row);
+    let row = div()
+        .w_full()
+        .max_w(TEXT_W)
+        .mx_auto()
+        .px(tokens::SPACE_32)
+        .pt(above)
+        .child(row);
     div().child(row)
 }
 
@@ -254,7 +260,7 @@ pub fn ruled_row(id: String, words: String, c: &Colors) -> Stateful<Div> {
         .flex()
         .items_center()
         .gap(tokens::SPACE_16)
-        .min_h(px(42.))
+        .min_h(tokens::ROW_H)
         .px(tokens::SPACE_8)
         .border_b_1()
         .border_color(c.border)
@@ -265,7 +271,10 @@ pub fn ruled_row(id: String, words: String, c: &Colors) -> Stateful<Div> {
 // One row of a `kit::list` card, drawn on its own: the sides, the top or bottom edge of the first and last
 // row, and a separator from `inset` over the others.
 pub fn card_row(mut row: AnyElement, first: bool, last: bool, inset: Option<Pixels>, c: &Colors) -> Div {
-    kit::round_row(&mut row, first, last);
+    if let Some(row) = row.downcast_mut::<Stateful<Div>>() {
+        let style = std::mem::take(row.style());
+        *row.style() = kit::round_ends(style, first, last);
+    }
     let mut part = div()
         .border_l_1()
         .border_r_1()
@@ -274,7 +283,7 @@ pub fn card_row(mut row: AnyElement, first: bool, last: bool, inset: Option<Pixe
     if first {
         part = part.border_t_1().rounded_t(tokens::R_CARD);
     } else if let Some(inset) = inset {
-        part = part.child(div().ml(inset).h(px(1.)).bg(c.border));
+        part = part.child(div().ml(inset).h(tokens::LINE).bg(c.border));
     }
     if last {
         part = part.border_b_1().rounded_b(tokens::R_CARD);

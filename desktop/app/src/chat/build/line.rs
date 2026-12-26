@@ -1,10 +1,9 @@
 // The build's line above the box: what is being built or what needs you, and Show or Hide for the list. A second one is
 // for its design while that is not beside the chat.
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::{Value, json};
+use tilework_gpui::Button;
 
 use super::Build;
 use super::panel::{dot, mark_ask};
@@ -170,7 +169,7 @@ impl Render for BuildLine {
 }
 
 fn mark_slot(mark: impl IntoElement) -> Div {
-    div().flex().flex_none().w(px(14.)).justify_center().child(mark)
+    div().flex().flex_none().w(tokens::ICON).justify_center().child(mark)
 }
 
 fn title(text: String, c: &Colors) -> Div {
@@ -215,15 +214,12 @@ impl BuildLine {
     fn row(&self, s: Said, c: &Colors, cx: &Context<Self>) -> Stateful<Div> {
         let mark = match s.mark {
             Mark::Needs => mark_ask(c),
-            Mark::Working => dot(c.agent),
+            Mark::Working => dot(c.fg_muted),
             Mark::Rest => dot(c.fg_muted),
         };
         let act = s.act.map(|(act, primary)| {
             let build = self.build.clone();
-            Button::new("build-line-act")
-                .label(act.label())
-                .debug_selector(|| "build-line-act".into())
-                .xsmall()
+            Button::new("build-line-act", act.label())
                 .when(primary, |b| b.primary())
                 .on_click(move |_, _, cx| {
                     cx.stop_propagation();
@@ -232,14 +228,10 @@ impl BuildLine {
         });
         let start = s.start.then(|| {
             let build = self.build.clone();
-            Button::new("build-line-design")
-                .label("Start design")
-                .debug_selector(|| "build-line-design".into())
-                .xsmall()
-                .on_click(move |_, _, cx| {
-                    cx.stop_propagation();
-                    build.update(cx, |b, cx| b.start_design(cx));
-                })
+            Button::new("build-line-design", "Start design").on_click(move |_, _, cx| {
+                cx.stop_propagation();
+                build.update(cx, |b, cx| b.start_design(cx));
+            })
         });
         above::row()
             .id("build-line-row")

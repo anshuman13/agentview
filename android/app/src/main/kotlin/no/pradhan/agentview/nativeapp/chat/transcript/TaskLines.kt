@@ -29,6 +29,17 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.Menu
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.WorkArc
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberBeat
+import io.github.anshuman13.tilework.rememberNow
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.app.hub.Hub
@@ -38,19 +49,8 @@ import no.pradhan.agentview.nativeapp.chat.running.Now
 import no.pradhan.agentview.nativeapp.chat.running.nowLine
 import no.pradhan.agentview.nativeapp.chat.running.workTime
 import no.pradhan.agentview.nativeapp.codex.memory.MemorySheet
-import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ChatSign
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.SignIcon
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.WorkArc
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberBeat
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
 // A run of tool steps as one quiet line in words; a tap opens its steps.
@@ -86,7 +86,7 @@ internal fun TaskLines(
 private fun ThoughtLine(thinking: String) = Text(
     thinking,
     style = Type.footnote,
-    color = av.fgMuted,
+    color = palette.fgMuted,
     fontStyle = FontStyle.Italic
 )
 
@@ -100,7 +100,7 @@ private fun StepsLine(
 ) {
     val items = claimItems(fold)
     var menu by remember { mutableStateOf(false) }
-    val err = av.err
+    val err = palette.err
     Row(
         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).combinedClickable(
             onClickLabel = "Show steps",
@@ -120,9 +120,9 @@ private fun StepsLine(
             },
             Modifier.weight(1f, fill = false),
             style = Type.footnote,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
-        AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
+        TileworkIcon("chevron-right", null, Tokens.iconSm, tint = palette.fgMuted)
         Menu(menu, { menu = false }) {
             items.forEach { (list, label) ->
                 MenuItem(label, "", {
@@ -159,7 +159,7 @@ private fun UsedClaims(hub: Hub, claims: List<Claim>) {
                 min = Tokens.touchSm
             ).clickable { hub.link.value = DeepLink(codexRoute = claimRoute(fact)) }
         }
-        Text(used.text, tap.padding(start = Tokens.sp8), style = Type.footnote, color = av.fgMuted)
+        Text(used.text, tap.padding(start = Tokens.sp8), style = Type.footnote, color = palette.fgMuted)
     }
 }
 
@@ -171,7 +171,7 @@ private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
             proposalLine(facts, p),
             Modifier.padding(start = Tokens.sp8),
             style = Type.footnote,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
     }
 }
@@ -188,9 +188,9 @@ internal fun Working(hub: Hub, view: ChatView, cwd: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        WorkArc(Modifier.size(Tokens.icon), av.needsYou)
-        Text(line.text, Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
-        line.since?.let { Text(workTime(now - it), style = Type.footnote, color = av.fgMuted) }
+        WorkArc(Modifier.size(Tokens.icon), palette.warn)
+        Text(line.text, Modifier.weight(1f), style = Type.footnote, color = palette.fgMuted)
+        line.since?.let { Text(workTime(now - it), style = Type.footnote, color = palette.fgMuted) }
     }
 }
 
@@ -199,7 +199,7 @@ internal fun Working(hub: Hub, view: ChatView, cwd: String) {
 internal fun FinishedThings(titles: List<String>, onAllWork: () -> Unit) = Column(
     Modifier.fillMaxWidth().padding(top = Tokens.sp4)
 ) {
-    Divider(color = av.border, thickness = Tokens.hairline)
+    Divider(color = palette.border, thickness = Tokens.hairline)
     Column(Modifier.padding(top = Tokens.sp4)) {
         titles.forEach { title ->
             Row(
@@ -208,13 +208,13 @@ internal fun FinishedThings(titles: List<String>, onAllWork: () -> Unit) = Colum
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
             ) {
                 SignIcon(ChatSign.Ready, label = "Done")
-                Text(title, Modifier.weight(1f), style = Type.body, color = av.fg)
+                Text(title, Modifier.weight(1f), style = Type.body, color = palette.fg)
             }
         }
         Box(
             Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClick = onAllWork),
             contentAlignment = Alignment.CenterStart
-        ) { Text("All work", style = Type.body, color = av.fgMuted) }
+        ) { Text("All work", style = Type.body, color = palette.fgMuted) }
     }
 }
 
@@ -226,7 +226,7 @@ internal fun StoppedLine() = Row(
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
     SignIcon(ChatSign.Ended, label = "")
-    Text("You stopped it here", Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+    Text("You stopped it here", Modifier.weight(1f), style = Type.footnote, color = palette.fgMuted)
 }
 
 // Two dots that swap which one is bright each second.
@@ -241,7 +241,7 @@ internal fun WorkDots() {
         repeat(2) { i ->
             Box(
                 Modifier.size(Tokens.sp2).graphicsLayer { alpha = if (beat() % 2 == i) 1f else DOT_REST_ALPHA }
-                    .clip(CircleShape).background(av.agent)
+                    .clip(CircleShape).background(palette.fgMuted)
             )
         }
     }

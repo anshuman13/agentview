@@ -1,16 +1,14 @@
 // One live demo per component page, in the current theme. A demo button names itself under the demo when it is clicked.
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::switch::Switch;
 use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::{Button, Checkbox, Switch};
 
 use super::Design;
 use crate::finance::view as finance;
 use crate::ops;
 use crate::theme::{Colors, Theme, chart, kit, tokens};
+use tilework_gpui::Breadcrumbs;
 
 pub const SEG_OPTIONS: [(&str, &str); 3] = [("day", "Day"), ("week", "Week"), ("month", "Month")];
 
@@ -49,7 +47,11 @@ pub fn page(_: &Design, cx: &mut Cx) -> AnyElement {
     let head = kit::title_bar("Meetings", Some("3 today".into()), &c)
         .child(kit::primary("ds-page-new", "New meeting", "add", &c).on_click(press("New meeting", cx)));
     let column = kit::column()
-        .child(kit::crumb("ds-page-back", "Home", &c).on_click(press("Home", cx)))
+        .child(
+            Breadcrumbs::new("ds-page-back")
+                .step("Home", |_, _| {})
+                .here("Meetings"),
+        )
         .child(head)
         .children((1..=4).map(|n| kit::empty(format!("Section {n}"), &c)));
     div()
@@ -134,13 +136,13 @@ pub fn check(d: &Design, cx: &mut Cx) -> AnyElement {
     kit::list(
         vec![
             kit::row("ds-check", &c)
-                .child(kit::done_check(d.on, &c))
+                .child(kit::check(d.on, &c))
                 .child(kit::lines("Book the room", None, &c))
                 .on_click(flip(cx))
                 .into_any_element(),
             kit::still_row("ds-toggle-row")
                 .child(kit::lines("Remind me", None, &c))
-                .child(kit::toggle("ds-toggle", d.on, &c).on_click(flip(cx)))
+                .child(kit::toggle("ds-toggle", "On", d.on, &c).on_click(flip(cx)))
                 .into_any_element(),
         ],
         kit::ROW_PAD,
@@ -152,11 +154,11 @@ pub fn check(d: &Design, cx: &mut Cx) -> AnyElement {
 pub fn tile(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     line()
-        .child(kit::icon("search", px(16.), c.fg_muted))
-        .child(kit::icon("calendar", px(16.), c.fg))
-        .child(kit::icon("check", px(16.), c.ok))
+        .child(kit::icon("search", tokens::ICON_ROW, c.fg_muted))
+        .child(kit::icon("calendar", tokens::ICON_ROW, c.fg))
+        .child(kit::icon("check", tokens::ICON_ROW, c.ok))
         .child(kit::tile("calendar", c.accent))
-        .child(kit::tile("book", c.agent))
+        .child(kit::tile("book", c.fg_muted))
         .child(kit::tile("bell", c.warn))
         .into_any_element()
 }
@@ -189,19 +191,23 @@ pub fn failed(_: &Design, cx: &mut Cx) -> AnyElement {
 pub fn changed(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     let mut button = |id, label| kit::button(id, label, &c).on_click(press(label, cx));
-    let buttons = [
-        button("ds-changed-other", "Keep the other"),
-        button("ds-changed-mine", "Keep this one"),
-    ];
-    let (mine, other) = ("Call the venue before noon", "Call the venue on Friday");
-    kit::changed(mine, other, "On the phone, 09:38", buttons, &c).into_any_element()
+    let mine = button("ds-changed-mine", "Keep this one");
+    let other = button("ds-changed-other", "Keep the other");
+    let (here, phone) = ("Call the venue before noon", "Call the venue on Friday");
+    div()
+        .flex()
+        .flex_col()
+        .gap(tokens::SPACE_8)
+        .child(kit::versions(("Here", here), ("On the phone, 09:38", phone), &c))
+        .child(kit::changed("The phone changed this too.", mine, other, &c))
+        .into_any_element()
 }
 
 pub fn page_note(d: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     let end = vec![
         kit::action("ds-note-undo", "Undo", "history", &c).on_click(flip(cx)),
-        kit::icon_button("ds-note-close", "close", &c).on_click(flip(cx)),
+        kit::icon_button("ds-note-close", "Close", "close", &c).on_click(flip(cx)),
     ];
     div()
         .relative()
@@ -253,14 +259,14 @@ pub fn icon_button(_: &Design, cx: &mut Cx) -> AnyElement {
     stack()
         .child(
             line()
-                .child(kit::icon_button("ds-icon", "refresh", &c).on_click(press("Refresh", cx)))
-                .child(kit::icon_button_off("ds-icon-off", "refresh", &c)),
+                .child(kit::icon_button("ds-icon", "Refresh", "refresh", &c).on_click(press("Refresh", cx)))
+                .child(kit::icon_button_off("ds-icon-off", "Refresh", "refresh", &c)),
         )
         .child(kit::list(
             vec![
                 kit::still_row("ds-icon-row")
                     .child(kit::lines("Hover this row", None, &c))
-                    .child(kit::hover_button("ds-icon-hover", "trash", &c).on_click(press("Delete", cx)))
+                    .child(kit::hover_button("ds-icon-hover", "Delete", "trash", &c).on_click(press("Delete", cx)))
                     .into_any_element(),
             ],
             kit::ROW_PAD,
@@ -332,7 +338,7 @@ pub fn stat(_: &Design, cx: &mut Cx) -> AnyElement {
 pub fn note(_: &Design, cx: &mut Cx) -> AnyElement {
     let c = colors(cx);
     div()
-        .child(kit::note_line("Saved 2 min ago", &c))
+        .child(kit::hint_line("Saved 2 min ago", &c))
         .child(kit::error_line("Could not reach Mordin", &c))
         .into_any_element()
 }
@@ -343,42 +349,22 @@ pub fn code(_: &Design, cx: &mut Cx) -> AnyElement {
 
 pub fn button(_: &Design, cx: &mut Cx) -> AnyElement {
     line()
-        .child(
-            Button::new("ds-save")
-                .label("Save")
-                .primary()
-                .small()
-                .on_click(press("Save", cx)),
-        )
-        .child(
-            Button::new("ds-cancel")
-                .label("Cancel")
-                .ghost()
-                .small()
-                .on_click(press("Cancel", cx)),
-        )
+        .child(Button::new("ds-save", "Save").primary().on_click(press("Save", cx)))
+        .child(Button::new("ds-cancel", "Cancel").quiet().on_click(press("Cancel", cx)))
         .into_any_element()
 }
 
 pub fn checkbox(d: &Design, cx: &mut Cx) -> AnyElement {
-    let set = |d: &mut Design, on: &bool, _: &mut Window, cx: &mut Cx| {
-        d.on = *on;
-        cx.notify();
+    let design = cx.entity();
+    let set = move |on: &bool, _: &mut Window, cx: &mut App| {
+        design.update(cx, |d, cx| {
+            d.on = *on;
+            cx.notify();
+        })
     };
     stack()
-        .child(
-            Checkbox::new("ds-checkbox")
-                .label("Book the room")
-                .checked(d.on)
-                .on_click(cx.listener(set)),
-        )
-        .child(
-            Switch::new("ds-switch")
-                .color(crate::theme::Theme::of(cx).c.accent)
-                .label("Word wrap")
-                .checked(d.on)
-                .on_click(cx.listener(set)),
-        )
+        .child(Checkbox::new("ds-checkbox", "Book the room", d.on).on_change(set.clone()))
+        .child(Switch::new("ds-switch", "Word wrap", d.on).on_change(set))
         .into_any_element()
 }
 

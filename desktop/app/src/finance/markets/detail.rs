@@ -19,9 +19,9 @@ use crate::finance::view::{
     today, tone, value_row, when,
 };
 use crate::hub::wiki::AskChat;
+use crate::theme::Colors;
 use crate::theme::chart::{self, Series};
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day, day_text, local, now_ms};
 
@@ -146,8 +146,8 @@ fn facts(facts: impl IntoIterator<Item = Option<Fact>>, c: &Colors) -> Vec<Div> 
         .map(|two| {
             div()
                 .flex()
-                .gap(px(40.))
-                .min_h(px(40.))
+                .gap(tokens::SPACE_40)
+                .min_h(tokens::ROW_H)
                 .px(kit::ROW_PAD)
                 .child(half(two.first()))
                 .when(known.len() > 1, |d| d.child(half(two.get(1))))
@@ -162,9 +162,9 @@ fn year_el(p: &Price, low: Option<f64>, high: Option<f64>, c: &Colors) -> Option
         div()
             .absolute()
             .left(relative(part))
-            .ml(px(-4.))
-            .top(px(-2.))
-            .size(px(8.))
+            .ml(-tokens::SPACE_4)
+            .top(-tokens::SPACE_2)
+            .size(tokens::SPACE_8)
             .rounded_full()
             .bg(c.fg)
     });
@@ -182,7 +182,7 @@ fn year_el(p: &Price, low: Option<f64>, high: Option<f64>, c: &Colors) -> Option
         .flex()
         .items_center()
         .gap(tokens::SPACE_12)
-        .min_h(px(40.))
+        .min_h(tokens::ROW_H)
         .px(kit::ROW_PAD)
         .child(div().flex_none().text_color(c.fg_muted).child("52-week range"))
         .child(end(low))
@@ -275,7 +275,7 @@ fn options_table(o: &OptionSnap) -> table::Table {
             let label = div().text_color(c.fg_muted).child(*label).into_any_element();
             let sides = sides.iter().map(|text| number(text.clone(), c.fg_strong, None, &c));
             table::Row {
-                frame: div().id(("fn-option", i)),
+                frame: div().id(("fn-option", i)).into(),
                 cells: std::iter::once(label).chain(sides).collect(),
             }
         },
@@ -298,7 +298,7 @@ impl Finance {
             .child(
                 div().flex().child(
                     kit::action("fn-back", from.map_or("Finance", |(_, name)| *name), "arrow-left", &c)
-                        .ml(px(-8.))
+                        .ml(-tokens::SPACE_8)
                         .on_click(cx.listener(|f, _, window, cx| f.back(window, cx))),
                 ),
             )
@@ -418,7 +418,7 @@ impl Finance {
             .gap(tokens::SPACE_16)
             .child(ends().children(head).children(now))
             .children(many.then_some(plot))
-            .children((!many).then(|| kit::note_line("No price history for this period", &c).p_0()))
+            .children((!many).then(|| kit::hint_line("No price history for this period", &c).p_0()))
             .child(ends().items_center().child(picker).child(right))
     }
 
@@ -474,7 +474,7 @@ impl Finance {
             let at = o.map_or("No options read yet".into(), |o| format!("As of {}", when(o.at)));
             let refresh = watched.then(|| {
                 if self.reading.contains(&symbol) {
-                    return kit::note_line("Reading from IB, this can take 2 minutes", &c);
+                    return kit::hint_line("Reading from IB, this can take 2 minutes", &c);
                 }
                 let button = kit::action("fn-options-refresh", "Refresh options", "refresh", &c)
                     .on_click(cx.listener(move |f, _, _, cx| f.refresh_options(symbol.clone(), cx)));
@@ -484,7 +484,7 @@ impl Finance {
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(kit::note_line(at, &c))
+                .child(kit::hint_line(at, &c))
                 .children(refresh);
             div()
                 .flex()
@@ -574,7 +574,7 @@ impl Finance {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_12)
-                .child(kit::note_line(text, &c).flex_1().min_w_0())
+                .child(kit::hint_line(text, &c).flex_1().min_w_0())
                 .child(add)
         });
         let percent = |n: Option<f64>| n.map(|n| format!("{}%", nb(n, 2, 2)));
@@ -596,7 +596,7 @@ impl Finance {
         let body = div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(self.price_el(&p, cx))
             .children(position)
             .children(gap)
@@ -624,11 +624,11 @@ impl Finance {
         let top = self.top_el(&name, Some(sub.join(" · ")), None, cx);
         if p.status != "ok" {
             let body = if p.status == "unavailable" {
-                kit::note_line(no_data_text(&p.status, p.reason.as_deref()), &c)
+                kit::hint_line(no_data_text(&p.status, p.reason.as_deref()), &c)
             } else if p.loading {
                 kit::loading("fn-history-loading", 6)
             } else {
-                kit::note_line("Not synced yet", &c)
+                kit::hint_line("Not synced yet", &c)
             };
             return (top, body);
         }
@@ -699,7 +699,7 @@ impl Finance {
         let body = div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(self.price_el(&price_of, cx))
             .children(vix)
             .children(key_group(year_el(&price_of, low, high, &c), changes, &c));

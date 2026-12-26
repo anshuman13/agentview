@@ -154,7 +154,7 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   Enter alone never allows. ⌘Y, ⇧⌘Y and ⌘D answer the one that shows from anywhere on the chat's page.
 - **A new card rests** for half a second: its buttons are grey and take no press or key, so the second press of a double one
   does not answer it. Cards that move up after an answer rest too. The same holds for the questions of a build and the
-  memories to approve, in the Library too (`theme/rest.rs`, phone `ui/Buttons.kt`)
+  memories to approve, in the Library too (Tilework's `Rest`)
 - **Undo of an answer**: a permission, a plan, a question or another card of a build you answer becomes one line in its
   place, such as "Allowed: Run the tests", with Undo for 5 seconds. Then the answer goes to the agent (`store/held.rs`, phone
   `app/hub/HeldAnswers.kt`). Undo, or ⌘Z on the Mac, brings the card back with what you wrote. One that does not arrive

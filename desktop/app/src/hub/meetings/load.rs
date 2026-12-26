@@ -8,6 +8,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, num, text};
 use serde_json::{Value, json};
+use tilework_gpui::Progress;
 
 use super::list::header;
 use super::rules::{DAY, display_name, ends, is_event, list_of, people_of, series_title, starts};
@@ -16,8 +17,8 @@ use crate::format::plural;
 use crate::hub::long::{card_row, in_column};
 use crate::hub::memo::Memo;
 use crate::hub::rows::{key, live, meeting_title};
+use crate::theme::Colors;
 use crate::theme::menu;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{at_hour, day, hour_minute, local, now_ms};
 
@@ -281,7 +282,7 @@ fn weeks_el(weeks: &[LoadWeek], c: &Colors) -> Div {
                     .w_full()
                     .max_w(px(48.))
                     .h(px((w.hours / most) as f32 * CHART_H))
-                    .rounded_t(px(4.))
+                    .rounded_t(tokens::R_ROW)
                     .bg(bar),
             )
     });
@@ -391,7 +392,7 @@ impl Meetings {
             let icon = if by == now { "check" } else { "blank" };
             self.entry(by.label(), icon, move |p, _, cx| p.sort_load(by, cx), cx)
         });
-        header(SERIES, &c).child(menu::select("load-sort", now.label(), Rc::new(entries.to_vec()), &c))
+        header(SERIES, &c).child(menu::select("load-sort", now.label(), Rc::new(entries.to_vec())))
     }
 
     // A row that opens what its key says.
@@ -411,13 +412,8 @@ impl Meetings {
     fn series_row(&self, id: &str, s: &SeriesTime, most: i64, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = Theme::of(cx).c;
         let full = (s.ms as f64 / most.max(1) as f64) as f32;
-        let meter = div()
-            .flex_none()
-            .w(METER_W)
-            .h(px(6.))
-            .rounded_full()
-            .bg(c.card_hover)
-            .child(div().h_full().w(relative(full)).rounded_full().bg(c.primary));
+        let meter = Progress::new("meter", meeting_title(&s.latest)).done(full);
+        let meter = div().flex_none().w(METER_W).child(meter);
         self.load_row(id, cx)
             .child(kit::lines(meeting_title(&s.latest), Some(came_out(s)), &c))
             .child(meter)
@@ -456,7 +452,7 @@ impl Meetings {
             };
             let el = match *item {
                 Item::Weeks => in_column(weeks_el(&load.weeks, &c), tokens::SPACE_4),
-                Item::Label => in_column(p.series_label(cx), px(28.)),
+                Item::Label => in_column(p.series_label(cx), tokens::SPACE_24),
                 Item::Series(s, at, last) => {
                     // The series stand by hours, so the first took the most.
                     let row = p.series_row(k, &load.series[s], load.series[0].ms, cx);
@@ -471,7 +467,7 @@ impl Meetings {
                         }));
                     card(more, false, true)
                 }
-                Item::People => in_column(p.people_label(cx), px(28.)),
+                Item::People => in_column(p.people_label(cx), tokens::SPACE_24),
                 Item::Person(j) => {
                     let (name, ms) = &load.people[j];
                     let row = p
@@ -490,7 +486,8 @@ impl Meetings {
                     tokens::SPACE_4,
                 ),
             };
-            el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
+            el.when(i + 1 == items.len(), |d| d.pb(tokens::SPACE_48))
+                .into_any_element()
         }));
         kit::held(self.title_el(cx), list)
     }

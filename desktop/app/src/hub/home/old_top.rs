@@ -5,13 +5,14 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::Row;
 
-use super::top::{Look, foot, press, words};
+use super::top::{foot, press, words};
 use super::{GoThrough, Home};
 use crate::hub::rows::key;
 use crate::hub::tasks::old::{self, Answer, Asks, DAYS};
 use crate::hub::tasks::parts::task_title;
+use crate::theme::Colors;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
+use crate::theme::press::edged;
 use crate::time::now_ms;
 
 // The key of the line about many.
@@ -30,17 +31,9 @@ impl Home {
             return div();
         };
         let (head, line) = old::many_words(n, oldest, now);
-        let go = press(
-            "home-through",
-            old::THROUGH,
-            Look::Outlined,
-            rests,
-            c,
-            cx,
-            |_, _, cx| {
-                cx.emit(GoThrough);
-            },
-        );
+        let go = press("home-through", old::THROUGH, edged, rests, cx, |_, _, cx| {
+            cx.emit(GoThrough);
+        });
         words(head, line, c).child(foot([go]))
     }
 
@@ -48,7 +41,7 @@ impl Home {
         let row = Rc::new(r.clone());
         let answer = |id, label, answer: Answer| {
             let row = row.clone();
-            press(id, label, Look::Outlined, rests, c, cx, move |h, _, cx| {
+            press(id, label, edged, rests, cx, move |h, _, cx| {
                 h.act(answer.deed(std::slice::from_ref(&row), now_ms()), cx);
             })
         };
@@ -59,7 +52,9 @@ impl Home {
                 let _ = home.update(cx, |h, cx| h.act(deed, cx));
             })
         });
-        let day = menu::choices("home-old-day", "Another day", days.collect(), c).into_any_element();
+        let day = menu::choose("home-old-day", days.collect())
+            .none("Another day")
+            .into_any_element();
         words(task_title(r), old::question(r, now), c).child(foot([
             answer("home-old-drop", "Drop it", Answer::Drop),
             day,

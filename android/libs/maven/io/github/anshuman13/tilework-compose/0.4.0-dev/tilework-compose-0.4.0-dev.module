@@ -1,0 +1,188 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.anshuman13",
+    "module": "tilework-compose",
+    "version": "0.4.0-dev",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.9.4"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2026.03.01"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          },
+          "endorseStrictVersions": true
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui"
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "androidx.compose.animation",
+          "module": "animation"
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "tilework-compose-0.4.0-dev.aar",
+          "url": "tilework-compose-0.4.0-dev.aar",
+          "size": 1653537,
+          "sha512": "16af60eace804fb0e08cc0d3934067b44a32ee6aabbb53007f136a7599a4b1fa004e614b8445c6f33fdc4f4c0251d3aeb5b7bb5c158c046f4f2e781ef194bbbd",
+          "sha256": "a079bd3bacf63939f58b314e7846fa99d79f51c91f3f46304ad8cffdb6e80505",
+          "sha1": "11456643ade81caebc363578e4e48bb56ab0e607",
+          "md5": "eace1e74f0fb8c307b5e8ea80c649904"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose.material3",
+          "module": "material3"
+        },
+        {
+          "group": "androidx.activity",
+          "module": "activity-compose",
+          "version": {
+            "requires": "1.12.4"
+          }
+        },
+        {
+          "group": "androidx.core",
+          "module": "core-ktx",
+          "version": {
+            "requires": "1.17.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "org.commonmark",
+          "module": "commonmark",
+          "version": {
+            "requires": "0.24.0"
+          }
+        },
+        {
+          "group": "org.commonmark",
+          "module": "commonmark-ext-gfm-tables",
+          "version": {
+            "requires": "0.24.0"
+          }
+        },
+        {
+          "group": "org.commonmark",
+          "module": "commonmark-ext-gfm-strikethrough",
+          "version": {
+            "requires": "0.24.0"
+          }
+        },
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2026.03.01"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          },
+          "endorseStrictVersions": true
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui"
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "androidx.compose.animation",
+          "module": "animation"
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "tilework-compose-0.4.0-dev.aar",
+          "url": "tilework-compose-0.4.0-dev.aar",
+          "size": 1653537,
+          "sha512": "16af60eace804fb0e08cc0d3934067b44a32ee6aabbb53007f136a7599a4b1fa004e614b8445c6f33fdc4f4c0251d3aeb5b7bb5c158c046f4f2e781ef194bbbd",
+          "sha256": "a079bd3bacf63939f58b314e7846fa99d79f51c91f3f46304ad8cffdb6e80505",
+          "sha1": "11456643ade81caebc363578e4e48bb56ab0e607",
+          "md5": "eace1e74f0fb8c307b5e8ea80c649904"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "tilework-compose-0.4.0-dev-sources.jar",
+          "url": "tilework-compose-0.4.0-dev-sources.jar",
+          "size": 127775,
+          "sha512": "54240621ea3fe756f7f9f506fe054a48a84a9ccb44d1109c8e9e5b41a325cdf15bd1b7b9a654a916aa9a6f3a9fda2462c22bb56284583416eed32a0f5e359023",
+          "sha256": "48bdeed322f68b204a81c4f426733c83fc6d55907bf5febb9da01a44d6d28294",
+          "sha1": "57a578409512025c43a6b84e6d409ab1f16f23a4",
+          "md5": "c2b9fdcca0e3ac63e0921a530913a6a8"
+        }
+      ]
+    }
+  ]
+}

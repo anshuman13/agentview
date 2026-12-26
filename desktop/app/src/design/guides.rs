@@ -44,11 +44,7 @@ pub const GUIDES: [Guide; 10] = [
         "Colour usage",
         "Surfaces, list colours, the accent, status and hues"
     ),
-    guide!(
-        "iconography",
-        "Iconography",
-        "Codicons and line icons, sizes and the action-to-icon table"
-    ),
+    guide!("iconography", "Iconography", "Sizes and the action-to-icon table"),
     guide!(
         "motion-usage",
         "Motion",

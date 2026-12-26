@@ -8,10 +8,12 @@ use super::{Filter, Memory, OpenSession, Place, groups};
 use crate::hub::long::TEXT_W;
 use crate::hub::rows::key;
 use crate::hub::wiki::claims::state;
-use crate::theme::press::{Look, press};
-use crate::theme::tokens::Colors;
+use crate::theme::Colors;
+use crate::theme::press::on;
+use crate::theme::press::{edged, press};
 use crate::theme::{keys, kit, tokens};
 use crate::time::{now_ms, stamp};
+use tilework_gpui::{Breadcrumbs, Button};
 
 const ALL: &str = "All memories";
 
@@ -35,7 +37,7 @@ pub(super) fn is_closed(f: &Row) -> bool {
 
 // The muted line over a memory or a field.
 pub(super) fn lead(t: impl Into<SharedString>, c: &Colors) -> Div {
-    div().mb(px(10.)).text_color(c.fg_muted).child(t.into())
+    div().mb(tokens::SPACE_8).text_color(c.fg_muted).child(t.into())
 }
 
 pub(super) fn memory_text(f: &Row, (size, line): (f32, f32), c: &Colors) -> Div {
@@ -51,7 +53,7 @@ pub(super) fn block(head: AnyElement, lines: Vec<String>, c: &Colors) -> Div {
     div()
         .flex()
         .flex_col()
-        .gap(px(3.))
+        .gap(tokens::SPACE_4)
         .mb(tokens::SPACE_16)
         .child(div().text_color(c.fg_muted).child(head))
         .children(lines.into_iter().map(|t| div().text_color(c.fg).child(t)))
@@ -102,24 +104,21 @@ impl Memory {
             Place::Folder(_) => vec![Place::Ask, Place::All],
             _ => vec![Place::Ask],
         };
-        let over: Vec<_> = over
-            .into_iter()
-            .map(|to| {
-                let id = SharedString::from(format!("memory-crumb-{}", name_of(&to)));
-                let name = id.to_string();
-                let title = match (&to, &self.place) {
-                    (Place::All, Place::Folder(_)) => Filter::Folders.name().to_owned(),
-                    _ => self.title_of(&to, cx),
-                };
-                kit::crumb_button(id, title, c)
-                    .debug_selector(|| name)
-                    .on_click(cx.listener(move |m, _, window, cx| match &to {
-                        Place::All => m.back_to_all(window, cx),
-                        Place::Folder(_) => m.folder.update(cx, |f, cx| f.leave_file(window, cx)),
-                        to => m.go(to.clone(), window, cx),
-                    }))
-            })
-            .collect();
+        let path = Breadcrumbs::new("memory-path");
+        let path = over.into_iter().fold(path, |path, to| {
+            let title = match (&to, &self.place) {
+                (Place::All, Place::Folder(_)) => Filter::Folders.name().to_owned(),
+                _ => self.title_of(&to, cx),
+            };
+            path.step(
+                title,
+                on(cx, move |m, window, cx| match &to {
+                    Place::All => m.back_to_all(window, cx),
+                    Place::Folder(_) => m.folder.update(cx, |f, cx| f.leave_file(window, cx)),
+                    to => m.go(to.clone(), window, cx),
+                }),
+            )
+        });
         let hub = self.hub.read(cx);
         let ready = hub.unsynced.is_none() && !hub.reading();
         let adds = match self.place {
@@ -128,7 +127,7 @@ impl Memory {
             _ => false,
         };
         let add = adds.then(|| {
-            kit::icon_button("memory-add", "add", c)
+            kit::icon_button("memory-add", "Add", "add", c)
                 .debug_selector(|| "memory-add".into())
                 .role(Role::Button)
                 .aria_label("New memory")
@@ -136,22 +135,22 @@ impl Memory {
         });
         let here = self.folder.read(cx).file_name();
         let here = here.unwrap_or_else(|| self.title_of(&self.place, cx));
-        kit::bar(c)
-            .child(kit::crumbs(over, here, c))
+        kit::page_bar(c)
+            .child(div().flex_1().min_w_0().child(path.here(here)))
             .children(add)
             .children(self.more_el(cx))
     }
 
     // The question with its answers, or a page with a field.
     pub(super) fn page_el(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        let column = kit::column().max_w(TEXT_W).pt(px(32.)).gap(px(0.));
+        let column = kit::column().max_w(TEXT_W).pt(tokens::SPACE_32).gap_0();
         let (reading, away) = {
             let hub = self.hub.read(cx);
             (hub.reading(), hub.unsynced.is_some())
         };
         let ready = !reading;
         let column = if reading {
-            column.child(kit::loading_lines("memory-loading", &kit::BARS))
+            column.child(kit::loading_lines("memory-loading", 6))
         } else if let Place::One(k) = &self.place {
             let notice = away.then(|| self.away_el(c, cx));
             column.children(notice).child(self.one_el(&k.clone(), away, c, cx))
@@ -174,12 +173,12 @@ impl Memory {
         let at = self.hub.read(cx).synced_at;
         let as_of = at.map_or_else(String::new, |at| format!(" As it was at {}.", stamp(at, now_ms())));
         let line = format!("{} does not answer.{as_of}", self.home.read(cx).mac());
-        let retry = press("memory-retry", "Retry", Look::Outlined, false, c, cx, |m, _, cx| {
+        let retry = press("memory-retry", "Retry", edged, false, cx, |m, _, cx| {
             m.hub.update(cx, |h, cx| h.sync(cx));
             m.load(cx);
         });
         kit::notice(c)
-            .mb(px(10.))
+            .mb(tokens::SPACE_8)
             .child(div().flex_1().min_w(px(200.)).text_color(c.fg).child(line))
             .child(retry)
     }
@@ -189,7 +188,7 @@ impl Memory {
             .debug_selector(|| "memory-all".into())
             .mx(-kit::ROW_PAD)
             .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(ALL))
-            .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+            .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
             .on_click(cx.listener(|m, _, window, cx| {
                 m.filter = Filter::All;
                 m.go(Place::All, window, cx);
@@ -231,12 +230,12 @@ impl Memory {
         let now = now_ms();
         let rests = self.rest.of(&ask.id(), cx);
         let el = div().flex().flex_col();
-        let main = |f: &Row| memory_text(f, (19., 27.), c).mt(tokens::SPACE_4).mb(px(18.));
+        let main = |f: &Row| memory_text(f, (19., 27.), c).mt(tokens::SPACE_4).mb(tokens::SPACE_16);
         match ask {
             // Without an answer from the hub, an empty copy says nothing.
             Ask::First if away => el,
             Ask::First => el
-                .child(kit::title("Nothing is remembered yet", c).mb(tokens::SPACE_8))
+                .child(kit::item_title("Nothing is remembered yet", c).mb(tokens::SPACE_8))
                 .child(lead(
                     "Write what every new chat should know, such as how you want prices shown. Chats suggest more as you \
                      work.",
@@ -255,7 +254,7 @@ impl Memory {
                     .border_color(c.border_card)
                     .cursor_pointer()
                     .text_color(c.fg)
-                    .child(kit::icon("search", px(14.), c.fg_muted))
+                    .child(kit::icon("search", tokens::ICON, c.fg_muted))
                     .child("Search what chats remember")
                     .on_click(cx.listener(|m, _, window, cx| m.find(window, cx))),
             ),
@@ -265,13 +264,13 @@ impl Memory {
                 let (yes, edit, no) = (fact.clone(), key(fact), fact.clone());
                 let answers = (!away).then(|| {
                     buttons([
-                        press("memory-approve", "Approve", Look::Filled, rests, c, cx, move |m, _, cx| {
+                        press("memory-approve", "Approve", Button::primary, rests, cx, move |m, _, cx| {
                             m.decide(&yes, true, cx);
                         }),
-                        press("memory-edit", "Edit", Look::Outlined, rests, c, cx, move |m, window, cx| {
+                        press("memory-edit", "Edit", edged, rests, cx, move |m, window, cx| {
                             m.go(Place::Words(edit.clone()), window, cx);
                         }),
-                        press("memory-reject", "Reject", Look::Outlined, rests, c, cx, move |m, _, cx| {
+                        press("memory-reject", "Reject", edged, rests, cx, move |m, _, cx| {
                             m.decide(&no, false, cx);
                         }),
                     ])
@@ -285,7 +284,7 @@ impl Memory {
             Ask::Disagree { new, old } => {
                 let card = |ids: [&'static str; 2], f: &Row, other: &Row, cx: &mut Context<Self>| {
                     let (kept, gone) = (f.clone(), other.clone());
-                    let keep = press(ids[1], "Keep this one", Look::Outlined, rests, c, cx, move |m, _, cx| {
+                    let keep = press(ids[1], "Keep this one", edged, rests, cx, move |m, _, cx| {
                         m.answer(keep_one(&kept, &gone, now_ms()), "Saved", cx);
                     });
                     div()
@@ -293,12 +292,12 @@ impl Memory {
                         .flex_col()
                         .mb(tokens::SPACE_12)
                         .px(tokens::SPACE_16)
-                        .py(px(14.))
+                        .py(tokens::SPACE_12)
                         .rounded(tokens::R_CONTROL)
                         .border_1()
                         .border_color(c.border)
                         .child(memory_text(f, (16., 23.), c).mb(tokens::SPACE_8))
-                        .child(self.source_el(ids[0], f, now, c, cx).mb(px(0.)))
+                        .child(self.source_el(ids[0], f, now, c, cx).mb_0())
                         .children((!away).then(|| buttons([keep]).mt(tokens::SPACE_12)))
                 };
                 let first = card(["memory-from", "memory-keep"], new, old, cx);
@@ -309,21 +308,20 @@ impl Memory {
                         press(
                             "memory-again",
                             "Write it again",
-                            Look::Outlined,
+                            edged,
                             rests,
-                            c,
                             cx,
                             move |m, window, cx| {
                                 let (new, old) = keys.clone();
                                 m.go(Place::Again(new, old), window, cx);
                             },
                         ),
-                        press("memory-both", "Keep both", Look::Outlined, rests, c, cx, move |m, _, cx| {
+                        press("memory-both", "Keep both", edged, rests, cx, move |m, _, cx| {
                             m.answer(vec![keep_both(&both.0, &both.1)], "Saved", cx);
                         }),
                     ])
                 });
-                el.child(kit::title("These two disagree", c).mb(tokens::SPACE_8))
+                el.child(kit::item_title("These two disagree", c).mb(tokens::SPACE_8))
                     .child(lead("New chats are told both.", c))
                     .child(first)
                     .child(second)
@@ -333,13 +331,13 @@ impl Memory {
                 let (yes, edit, no) = (fact.clone(), key(fact), fact.clone());
                 let answers = (!away).then(|| {
                     buttons([
-                        press("memory-true", "Still true", Look::Filled, rests, c, cx, move |m, _, cx| {
+                        press("memory-true", "Still true", Button::primary, rests, cx, move |m, _, cx| {
                             m.answer(vec![still_true(&yes, now_ms())], "Saved", cx);
                         }),
-                        press("memory-edit", "Edit", Look::Outlined, rests, c, cx, move |m, window, cx| {
+                        press("memory-edit", "Edit", edged, rests, cx, move |m, window, cx| {
                             m.go(Place::Words(edit.clone()), window, cx);
                         }),
-                        press("memory-retire", "Retire", Look::Outlined, rests, c, cx, move |m, _, cx| {
+                        press("memory-retire", "Retire", edged, rests, cx, move |m, _, cx| {
                             m.answer(
                                 vec![retired(&no, now_ms())],
                                 "Retired. New chats are not told it.",

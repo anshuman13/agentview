@@ -19,30 +19,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.Panel
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.readNow
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.LeadLine
-import no.pradhan.agentview.nativeapp.ui.Panel
-import no.pradhan.agentview.nativeapp.ui.RaisedSearch
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The Decisions pages: the five meetings that decided something last, all decisions by month with a search, and a
 // decision that was changed later.
 
 @Composable
-private fun NoDecisions() = EmptyState("No decisions yet", "Decisions from your meeting summaries appear here")
+private fun NoDecisions() = EmptyState("No decisions yet", hint = "Decisions from your meeting summaries appear here")
 
 @Composable
 internal fun LatestDecisions(p: FindPage) {
@@ -66,7 +66,11 @@ internal fun LatestDecisions(p: FindPage) {
             }
         }
         if (log.isEmpty() && lines.isEmpty()) item(key = "none") { NoDecisions() }
-        if (log.isNotEmpty()) item(key = "all") { LeadLine("All decisions", { p.links.push(ALL_DECISIONS) }) }
+        if (log.isNotEmpty()) {
+            item(
+                key = "all"
+            ) { MoreRow("All decisions", { p.links.push(ALL_DECISIONS) }, icon = "chevron-right") }
+        }
     }
 }
 
@@ -107,10 +111,10 @@ internal fun AllDecisions(p: FindPage) {
     val words = query.trim()
     val months = remember(log, words) { byMonth(findDecisions(log, words), p.now) { it.meeting.startsAt ?: 0L } }
     Column(Modifier.fillMaxSize()) {
-        RaisedSearch(query, { query = it }, "Find a decision, a meeting or a person")
+        SearchField(query, { query = it }, "Find a decision, a meeting or a person", raised = true)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
             val shown = if (words.isEmpty()) open else months.size
-            monthRows(months, shown, { it.key }, { GroupHeading(it) }, { open++ }) { d ->
+            monthRows(months, shown, { it.key }, { SectionHeader(it) }, { open++ }) { d ->
                 DecisionRow(d, p.now, p.links, marks = words)
             }
             if (months.isEmpty()) {
@@ -144,8 +148,8 @@ private fun DecidedAgain(d: LoggedDecision, now: Long, onOpen: () -> Unit) =
         Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).clickable(onClick = onOpen)) {
             Column {
                 val day = d.meeting.startsAt?.let { longDay(it, now) }.orEmpty()
-                Text("Decided again on $day", style = Type.meta, color = av.fgMuted)
-                Text(d.text, style = Type.body, color = av.fg)
+                Text("Decided again on $day", style = Type.meta, color = palette.fgMuted)
+                Text(d.text, style = Type.body, color = palette.fg)
             }
         }
     }

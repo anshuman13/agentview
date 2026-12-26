@@ -4,17 +4,18 @@
 use crate::page_text::PageText;
 use crate::theme::kit::Tip as _;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
+use crate::theme::menu::{self, Entry};
 use gpui_kit::component::Sizable;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::menu::{ContextMenuExt, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{OpenFile, PreviewFile, TREE, TreeRow, fetch, join, moved_path, outline, parent_of, tree_rows};
 use crate::net::{Api, GraphCommit, NO_ANSWER, NO_SERVER, NetResult, TreeEntry, has_language};
 use crate::sidebar::parts;
-use crate::theme::{Theme, file_icon, icons, kit, tokens};
+use crate::theme::{Theme, dialog, file_icon, kit, tokens};
 
 // A repo with up to this many files and folders at its top opens with those folders unfolded.
 const FEW: usize = 8;
@@ -602,13 +603,7 @@ impl Render for Explorer {
         let this = cx.entity();
         let has_sel = self.selected.is_some();
         let keys = self.focus.is_focused(window);
-        let icon = |name: &str, color: Hsla| {
-            svg()
-                .path(icons::path(name))
-                .size(px(16.))
-                .flex_none()
-                .text_color(color)
-        };
+        let icon = |name: &str, color: Hsla| kit::icon(name, tokens::ICON_ROW, color);
         let act = |id: &'static str, name: &'static str, tip: &'static str| parts::act(id, name, &c).tip(tip);
         let header = |id: &'static str, label: &'static str, fold: Option<(usize, bool)>| {
             parts::section(id, label, fold.map(|(_, open)| open), &c)
@@ -650,7 +645,7 @@ impl Render for Explorer {
             .flex_none()
             .items_center()
             .gap(tokens::SPACE_6)
-            .h(px(26.))
+            .h(tokens::H_CONTROL)
             .px(tokens::SPACE_12)
             .child(icon("repo", c.fg_muted))
             .child(div().text_color(c.fg).child(self.root.clone()))
@@ -708,19 +703,19 @@ impl Render for Explorer {
                     let letter = change
                         .filter(|s| !s.is_empty())
                         .map(|s| if s == "?" { "U".to_owned() } else { s });
-                    div()
+                    let line = div()
                         .id(ElementId::Name(row.path.clone().into()))
                         .flex()
                         .w_full()
                         .items_center()
                         .h(tokens::H_TREE)
-                        .pl(tokens::SPACE_12 + px(8.) * row.depth as f32)
+                        .pl(tokens::SPACE_12 + tokens::SPACE_8 * row.depth as f32)
                         .pr(tokens::SPACE_12)
                         .whitespace_nowrap()
                         .cursor_pointer()
                         .when(on, |d| kit::picked(d, keys, &c))
                         .when(!on, |d| d.hover(|d| d.bg(c.list_hover)))
-                        .child(div().flex().flex_none().w(px(16.)).when(row.dir, |d| {
+                        .child(div().flex().flex_none().w(tokens::ICON_ROW).when(row.dir, |d| {
                             d.child(icon(if open { "chevron-down" } else { "chevron-right" }, c.fg))
                         }))
                         .child(file_icon::icon(&row.name, row.dir, open))
@@ -749,35 +744,34 @@ impl Render for Explorer {
                                     e.click(&row, ev.click_count() < 2, cx)
                                 })
                             }
+                        });
+                    type Act = fn(&mut Explorer, &mut Window, &mut Context<Explorer>);
+                    let entry = |label: &'static str, act: Act| {
+                        let (this, path) = (this.clone(), row.path.clone());
+                        Entry::new(label, "", move |window, cx| {
+                            this.update(cx, |e, cx| {
+                                e.selected = Some(path.clone());
+                                act(e, window, cx);
+                            });
                         })
-                        .context_menu(move |m, _, _| {
-                            type Act = fn(&mut Explorer, &mut Window, &mut Context<Explorer>);
-                            let on = |entry: PopupMenuItem, act: Act| {
-                                let (this, path) = (this.clone(), row.path.clone());
-                                entry.on_click(move |_, window, cx| {
-                                    this.update(cx, |e, cx| {
-                                        e.selected = Some(path.clone());
-                                        act(e, window, cx);
-                                    })
-                                })
-                            };
-                            let item = |label: &'static str, act: Act| on(PopupMenuItem::new(label), act);
-                            m.item(item("New File...", |e, w, cx| e.create(false, w, cx)))
-                                .item(item("New Folder...", |e, w, cx| e.create(true, w, cx)))
-                                .separator()
-                                .item(on(kit::menu_item("Rename...", "F2", false), |e, w, cx| e.rename(w, cx)))
-                                .item(item("Copy Path", |e, _, cx| {
-                                    let p = e.selected.clone().unwrap_or_default();
-                                    e.copy_path(&p, true, cx)
-                                }))
-                                .item(item("Copy Relative Path", |e, _, cx| {
-                                    let p = e.selected.clone().unwrap_or_default();
-                                    e.copy_path(&p, false, cx)
-                                }))
-                                .separator()
-                                .item(on(kit::menu_item("Delete...", "⌘⌫", true), |e, _, cx| e.delete(cx)))
-                        })
-                        .into_any_element()
+                    };
+                    let entries = vec![
+                        entry("New File...", |e, w, cx| e.create(false, w, cx)),
+                        entry("New Folder...", |e, w, cx| e.create(true, w, cx)),
+                        entry("Rename...", |e, w, cx| e.rename(w, cx)).keys("f2").apart(),
+                        entry("Copy Path", |e, _, cx| {
+                            let p = e.selected.clone().unwrap_or_default();
+                            e.copy_path(&p, true, cx);
+                        }),
+                        entry("Copy Relative Path", |e, _, cx| {
+                            let p = e.selected.clone().unwrap_or_default();
+                            e.copy_path(&p, false, cx);
+                        }),
+                        entry("Delete...", |e, _, cx| e.delete(cx))
+                            .keys("secondary-backspace")
+                            .danger(),
+                    ];
+                    menu::on_right_click(&row.path, line, Rc::new(entries))
                 })
                 .collect()
         })
@@ -798,7 +792,7 @@ impl Render for Explorer {
                 .items_center()
                 .gap(tokens::SPACE_6)
                 .h(tokens::H_TREE)
-                .pl(px(28.) + px(8.) * depth as f32)
+                .pl(px(28.) + tokens::SPACE_8 * depth as f32)
                 .pr(tokens::SPACE_12)
                 .whitespace_nowrap()
                 .overflow_hidden()
@@ -824,7 +818,13 @@ impl Render for Explorer {
                 .overflow_y_scroll()
                 .restrict_scroll_to_axis()
                 .when(rows.is_empty(), |d| {
-                    d.child(div().h(tokens::H_TREE).pl(px(28.)).text_color(c.fg_muted).child(empty))
+                    d.child(
+                        div()
+                            .h(tokens::H_TREE)
+                            .pl(tokens::SPACE_24)
+                            .text_color(c.fg_muted)
+                            .child(empty),
+                    )
                 })
                 .children(rows)
         };
@@ -892,7 +892,7 @@ impl Render for Explorer {
             .children(self.confirm_delete.then(|| {
                 let path = self.selected.as_deref().unwrap_or_default();
                 let name = path.rsplit('/').next().unwrap_or(path);
-                kit::dialog(
+                dialog::dialog(
                     "ex-delete",
                     format!("Move {name} to the Trash?"),
                     "You can put it back from the Trash in Finder.",

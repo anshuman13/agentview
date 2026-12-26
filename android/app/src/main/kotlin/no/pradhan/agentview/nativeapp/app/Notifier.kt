@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
+import io.github.anshuman13.tilework.plural
 import kotlinx.serialization.encodeToString
 import no.pradhan.agentview.nativeapp.MainActivity
 import no.pradhan.agentview.nativeapp.NoticeReceiver
@@ -25,7 +26,6 @@ import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.plural
 
 private const val WAITING_CHANNEL = "needs"
 private const val WAITING_ID = 1

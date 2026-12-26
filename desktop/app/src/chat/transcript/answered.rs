@@ -119,7 +119,7 @@ pub fn denied(
             } else {
                 "chevron-right"
             },
-            px(14.),
+            tokens::ICON,
             c.fg_muted,
         ))
         .on_click(move |_, _, cx| entity.update(cx, |t, cx| t.toggle(&id, cx)));

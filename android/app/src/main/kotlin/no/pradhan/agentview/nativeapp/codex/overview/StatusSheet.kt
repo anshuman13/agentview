@@ -11,6 +11,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.setCodexFilter
@@ -27,15 +36,6 @@ import no.pradhan.agentview.nativeapp.codex.setup.SetupList
 import no.pradhan.agentview.nativeapp.codex.setup.goOn
 import no.pradhan.agentview.nativeapp.codex.syncLine
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.av
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -148,7 +148,7 @@ private fun StatusSettings(hub: Hub, st: CodexState, now: Long) {
         val calendars = failedCalendars(st.scans)
         shownScans(st.scans).forEach { h ->
             val (text, bad) = scanText(h, now)
-            val line = if (bad) AnnotatedString(text, SpanStyle(color = av.err)) else text
+            val line = if (bad) AnnotatedString(text, SpanStyle(color = palette.err)) else text
             if (h in calendars && !hub.readOnly) CalendarRow(hub, h, line) else ListRow(line)
         }
     }

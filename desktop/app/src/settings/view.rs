@@ -3,11 +3,11 @@
 // are a menu beside the search.
 use std::rc::Rc;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::Sizable;
 use gpui_kit::component::input::Input;
-use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::prefs::{CODE_FONT_SIZES, Prefs, TAB_SIZES, THEMES};
 use super::rules;
@@ -15,9 +15,9 @@ use super::{CONTEXT, GROUPS, Settings};
 use crate::hub::home::Go;
 use crate::page_picture;
 use crate::sidebar::Page;
+use crate::theme::Colors;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
-use crate::theme::{Theme, keys, kit, tokens};
+use crate::theme::{Theme, keys, kit, themes, tokens};
 
 // Room for the list of groups and the settings beside it.
 const BOTH_MIN: Pixels = px(900.);
@@ -39,9 +39,15 @@ fn seg(id: &str, options: Vec<(String, String)>, current: &str, pick: Pick, cx: 
     kit::segmented(items, &c).into_any_element()
 }
 
-fn on_off(id: &str, on: bool, set: fn(&mut Prefs, bool), cx: &mut Context<Settings>) -> AnyElement {
+fn on_off(
+    id: &str,
+    label: &'static str,
+    on: bool,
+    set: fn(&mut Prefs, bool),
+    cx: &mut Context<Settings>,
+) -> AnyElement {
     let c = Theme::of(cx).c;
-    kit::toggle(SharedString::from(id.to_string()), on, &c)
+    kit::toggle(SharedString::from(id.to_string()), label, on, &c)
         .on_click(cx.listener(move |s, _, window, cx| s.set_prefs(|p| set(p, !on), window, cx)))
         .into_any_element()
 }
@@ -103,7 +109,23 @@ impl Settings {
             }),
             cx,
         );
-        vec![setting("theme", "Theme", "System follows macOS", theme, &c)]
+        let look = seg(
+            "st-look",
+            themes::ALL
+                .iter()
+                .map(|t| (t.id().to_owned(), t.name().to_owned()))
+                .collect(),
+            &p.look,
+            Box::new(|s, v, window, cx| {
+                let v = v.to_string();
+                s.set_prefs(|p| p.look = v, window, cx);
+            }),
+            cx,
+        );
+        vec![
+            setting("theme", "Theme", "System follows macOS", theme, &c),
+            setting("look", "Colours", "", look, &c),
+        ]
     }
 
     fn editor(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -138,14 +160,20 @@ impl Settings {
                 "spaces",
                 "Insert spaces",
                 "Tab inserts spaces",
-                on_off("st-spaces", p.insert_spaces, |p, on| p.insert_spaces = on, cx),
+                on_off(
+                    "st-spaces",
+                    "Insert spaces",
+                    p.insert_spaces,
+                    |p, on| p.insert_spaces = on,
+                    cx,
+                ),
                 &c,
             ),
             setting(
                 "wrap",
                 "Word wrap",
                 "Wrap lines at 80 characters in files and diffs",
-                on_off("st-wrap", p.word_wrap, |p, on| p.word_wrap = on, cx),
+                on_off("st-wrap", "Word wrap", p.word_wrap, |p, on| p.word_wrap = on, cx),
                 &c,
             ),
         ]
@@ -264,7 +292,7 @@ impl Settings {
                 .flex()
                 .items_center()
                 .gap(tokens::SPACE_8)
-                .h(px(28.))
+                .h(tokens::H_CONTROL)
                 .px(tokens::SPACE_8)
                 .rounded(tokens::R_ROW)
                 .cursor_pointer()
@@ -287,9 +315,7 @@ impl Settings {
                 )
             );
             let billing = ch.billing;
-            let set = Button::new("st-set-default")
-                .label(rules::accept_label(billing))
-                .xsmall()
+            let set = Button::new("st-set-default", rules::accept_label(billing))
                 .primary()
                 .disabled(ch.blocked)
                 .on_click(cx.listener(move |s, _, window, cx| {
@@ -301,15 +327,15 @@ impl Settings {
                 .flex()
                 .flex_col()
                 .gap(tokens::SPACE_4)
-                .child(kit::note_line(text, &c))
+                .child(kit::hint_line(text, &c))
                 .child(div().flex().px(tokens::SPACE_8).child(set))
         });
         let stale = view
             .is_some_and(|v| v.catalog.stale)
-            .then(|| kit::note_line("Catalog unavailable. Refresh before selecting a model.", &c));
+            .then(|| kit::hint_line("Catalog unavailable. Refresh before selecting a model.", &c));
         let current = view
             .and_then(|v| v.selection.as_ref())
-            .map(|s| kit::note_line(format!("Default · {} · {}", s.id, s.billing), &c));
+            .map(|s| kit::hint_line(format!("Default · {} · {}", s.id, s.billing), &c));
         div()
             .flex()
             .flex_col()
@@ -423,13 +449,17 @@ impl Settings {
                     .flex_none()
                     .items_center()
                     .gap(tokens::SPACE_8)
-                    .h(px(36.))
+                    .h(tokens::H_HEADER)
                     .px(tokens::SPACE_6)
                     .rounded(tokens::R_ROW)
                     .cursor_pointer()
                     .when(on, |d| d.bg(c.list_focus_selected))
                     .when(!on, |d| d.hover(|d| d.bg(c.card_hover)))
-                    .child(kit::tile(group_icon(g), c.fg_muted).size(px(24.)).rounded(px(6.)))
+                    .child(
+                        kit::tile(group_icon(g), c.fg_muted)
+                            .size(tokens::H_TREE)
+                            .rounded(tokens::R_CONTROL),
+                    )
                     .child(
                         div()
                             .flex_1()
@@ -439,7 +469,7 @@ impl Settings {
                     )
                     .on_click(cx.listener(move |s, _, window, cx| s.open(g, window, cx)));
                 // While a search shows, the arrows go over what it found.
-                if searches { row } else { kit::stop(row, &c, cx) }
+                if searches { row.into() } else { kit::stop(row, &c, cx) }
             })
             .collect();
         kit::card(&c)
@@ -450,13 +480,12 @@ impl Settings {
             .overflow_y_scroll()
             .track_scroll(&self.list_scroll)
             .p(tokens::SPACE_4)
-            .gap(px(2.))
+            .gap(tokens::SPACE_2)
             .children(rows)
     }
 
     // The same groups as a menu, where the list has no room.
     fn groups_menu(&self, cx: &mut Context<Self>) -> Div {
-        let c = Theme::of(cx).c;
         let entries = GROUPS.map(|g| {
             let me = cx.entity().downgrade();
             Entry::toggle(g, g == self.group, move |window, cx| {
@@ -465,7 +494,7 @@ impl Settings {
         });
         div()
             .flex_none()
-            .child(menu::select("st-groups", self.group, Rc::new(entries.into()), &c))
+            .child(menu::select("st-groups", self.group, Rc::new(entries.into())))
     }
 
     // What the search found; a click opens the setting's group.
@@ -476,7 +505,7 @@ impl Settings {
             .map(|(group, name)| {
                 kit::stop(kit::row(format!("st-found-{name}"), &c), &c, cx)
                     .child(kit::lines(name, Some(group.to_string()), &c))
-                    .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+                    .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
                     .on_click(cx.listener(move |s, _, window, cx| s.open(group, window, cx)))
                     .into_any_element()
             })
@@ -577,7 +606,7 @@ impl Render for Settings {
                     .overflow_y_scroll()
                     .restrict_scroll_to_axis()
                     .track_scroll(scroll)
-                    .child(div().pb(px(48.)).child(content)),
+                    .child(div().pb(tokens::SPACE_48).child(content)),
             );
         let body = div()
             .flex()
@@ -586,12 +615,12 @@ impl Render for Settings {
             .size_full()
             .max_w(kit::COLUMN_W)
             .mx_auto()
-            .px(px(32.))
+            .px(tokens::SPACE_32)
             .children(list)
             .child(pane);
         let tone = if self.note_ok { c.fg_strong } else { c.err };
         let note = self.note.clone().map(|n| {
-            let close = kit::icon_button("st-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
+            let close = kit::icon_button("st-note-close", "Close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
                 s.note = None;
                 cx.notify();
             }));

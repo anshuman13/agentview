@@ -39,9 +39,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.core.content.ContextCompat
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 
 fun speechError(code: Int): String? = when (code) {
     SpeechRecognizer.ERROR_CLIENT -> null
@@ -352,7 +352,7 @@ fun ListeningRing(level: Float, size: Dp = Tokens.controlMd) {
         1f
     }
     val voice by animateFloatAsState(if (motion) level else 0f, tween(Tokens.durFast), label = "level")
-    val c = av
+    val c = palette
     Box(
         Modifier.size(
             size

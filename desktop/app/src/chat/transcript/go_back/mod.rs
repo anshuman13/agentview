@@ -12,7 +12,7 @@ use crate::net::NetResult;
 use crate::protocol::{ChatEvent, ClientMessage, RewindPreview, SessionInfo};
 use crate::store::Store;
 use crate::theme::menu::Entry;
-use crate::theme::{Colors, kit};
+use crate::theme::{Colors, dialog, kit};
 
 const TITLE: &str = "Go back to before this answer?";
 const BACK: &str = "Your message comes back into the box.";
@@ -260,23 +260,26 @@ impl Transcript {
             t.going_back.take_if(|g| !matches!(g.state, State::Going));
             cx.notify();
         });
-        let mut dialog = kit::dialog("go-back", TITLE, text, act, yes, no);
+        let mut dialog = dialog::dialog("go-back", TITLE, text, act, yes, no);
         if !can {
             dialog = dialog.off("Go back");
         }
         if let Some(p) = known.flatten().filter(|_| can) {
-            dialog = dialog.files(p.files.clone().unwrap_or_default(), p.note.clone());
+            dialog = dialog.files(p.files.clone().unwrap_or_default());
+            if let Some(note) = &p.note {
+                dialog = dialog.note(note.clone());
+            }
         }
         Some(dialog.into_any_element())
     }
 
-    pub(in crate::chat) fn undo_back(&self, window: &Window, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
+    pub(in crate::chat) fn undo_back(&self, c: &Colors, cx: &Context<Self>) -> Option<AnyElement> {
         let session = &self.store.read(cx).chats.session;
         let (_, files) = went_back(session)?;
-        let undo = kit::toast_action("back-undo", "Undo")
+        let undo = kit::button("back-undo", "Undo", c)
             .debug_selector(|| "back-undo".into())
             .on_click(cx.listener(|t, _, window, cx| t.undo_go_back(window, cx)));
-        Some(kit::toast(went_line(files), Some(undo), window, c).into_any_element())
+        Some(kit::note(went_line(files), c.fg_strong, vec![undo], c).into_any_element())
     }
 
     fn undo_go_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {

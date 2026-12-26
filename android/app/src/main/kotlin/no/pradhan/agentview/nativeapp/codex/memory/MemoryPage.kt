@@ -17,6 +17,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PageTitle
+import io.github.anshuman13.tilework.Tokens
 import no.pradhan.agentview.nativeapp.app.TellPage
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.pageText
@@ -28,11 +33,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.wiki.proposalProfile
 import no.pradhan.agentview.nativeapp.net.Drafts
 import no.pradhan.agentview.nativeapp.sessions.folderName
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PageHeading
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
@@ -294,11 +294,11 @@ private fun FolderPage(hub: Hub, folder: String, onChange: () -> Unit, onClose: 
         val back = shown.onBack ?: onClose
         BackHandler(onBack = back)
         Column(Modifier.fillMaxSize()) {
-            PageHeader("", back) {
+            PageHeader("", onBack = back) {
                 if (shown.menu.isNotEmpty()) MoreButton { MenuEntries(shown.menu, it) }
             }
             Column(Modifier.weight(1f).verticalScroll(shown.scroll)) {
-                PageHeading(shown.title ?: folderName(folder))
+                PageTitle(shown.title ?: folderName(folder))
                 shown.body(this)
                 Spacer(Modifier.padding(bottom = Tokens.sp16))
             }

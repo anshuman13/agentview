@@ -17,21 +17,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.ConfirmDialog
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PullToRefresh
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
-import no.pradhan.agentview.nativeapp.ui.Hint
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PullToRefresh
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // Settings, OpenRouter: the key while there is none, then only the model new chats use. The key itself is changed from
 // the menu.
@@ -41,8 +41,8 @@ fun RouterPage(hub: Hub, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val view = router.view
     var replace by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf(false) }
-    Column(modifier.fillMaxSize().background(av.bg)) {
-        PageHeader("OpenRouter", onBack) {
+    Column(modifier.fillMaxSize().background(palette.bg)) {
+        PageHeader("OpenRouter", onBack = onBack) {
             if (view?.hasKey == true && !hub.readOnly) {
                 MoreButton { close ->
                     MenuItem("Replace key", "key", {
@@ -81,7 +81,7 @@ private fun RouterBody(hub: Hub, router: RouterState) {
         when {
             view == null -> NoModels(router)
             view.hasKey -> {
-                router.failed?.let { Hint(it, av.err) }
+                router.failed?.let { HintLine(it, error = true) }
                 RouterModels(
                     router,
                     view,
@@ -91,7 +91,7 @@ private fun RouterBody(hub: Hub, router: RouterState) {
                     onUse = router::use
                 )
             }
-            hub.readOnly -> Hint("No key is saved on the Mac")
+            hub.readOnly -> HintLine("No key is saved on the Mac")
             else -> KeyForm(router, "Save", {}, Modifier.padding(Tokens.listPad))
         }
     }
@@ -113,7 +113,7 @@ private fun KeyForm(router: RouterState, action: String, onDone: () -> Unit, mod
         Text(
             "Pay per use for models from many makers. The key is kept on your Mac.",
             style = Type.body,
-            color = av.fg
+            color = palette.fg
         )
         TextField(
             key,
@@ -127,7 +127,7 @@ private fun KeyForm(router: RouterState, action: String, onDone: () -> Unit, mod
             ),
             keyboardActions = KeyboardActions(onDone = { save() })
         )
-        router.failed?.let { Text(it, style = Type.subheadline, color = av.err) }
+        router.failed?.let { Text(it, style = Type.subheadline, color = palette.err) }
         Button(
             action,
             save,

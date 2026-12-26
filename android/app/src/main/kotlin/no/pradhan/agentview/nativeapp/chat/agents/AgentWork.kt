@@ -10,13 +10,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.Tokens
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow
 import no.pradhan.agentview.nativeapp.chat.transcript.UserRow
-import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.Markdown
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.select
 
 // report: null while it runs, or when it gave none.
@@ -59,6 +59,6 @@ fun AgentBody(
             }
         }
         if (a.running) older()
-        if (a.running && a.steps.isEmpty()) item { Hint("No steps yet") }
+        if (a.running && a.steps.isEmpty()) item { HintLine("No steps yet") }
     }
 }

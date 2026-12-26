@@ -1,8 +1,7 @@
 // A task in place of the list: what its helper did and does, with Stop helper, or the commits of a finished one.
-use gpui_kit::component::button::Button;
-use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use tilework_gpui::Button;
 
 use super::rules::{self, Work};
 use super::{Build, Shown, agent_event};
@@ -112,10 +111,7 @@ impl Build {
         let id = self.stops(cx)?;
         let busy = self.stopping.as_ref() == Some(&id);
         Some(
-            Button::new("build-stop")
-                .label(if busy { "Stopping…" } else { "Stop helper" })
-                .debug_selector(|| "build-stop".into())
-                .small()
+            Button::new("build-stop", if busy { "Stopping…" } else { "Stop helper" })
                 .disabled(busy)
                 .on_click(cx.listener(move |b, _, _, cx| b.stop(id.clone(), cx))),
         )
@@ -138,7 +134,7 @@ impl Build {
             .flex()
             .flex_col()
             .flex_none()
-            .px(px(14.))
+            .px(tokens::SPACE_12)
             .pt(tokens::SPACE_12)
             .pb(tokens::SPACE_4)
             .child(
@@ -157,7 +153,7 @@ impl Build {
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(&shown.scroll)
-            .px(px(14.))
+            .px(tokens::SPACE_12)
             .py(tokens::SPACE_8);
         let body = match t.state {
             FlowState::Merged => body.children(t.commits.iter().map(|k| self.commit(k, c, cx))),
@@ -243,7 +239,7 @@ impl Build {
                 .flex_none()
                 .py(tokens::SPACE_4)
                 .text_size(tokens::TEXT_SMALL)
-                .text_color(c.agent)
+                .text_color(c.fg_muted)
                 .child(n)
                 .into_any_element()
         }));
@@ -270,7 +266,7 @@ impl Build {
             .flex()
             .items_center()
             .gap(tokens::SPACE_4)
-            .ml(px(-3.))
+            .ml(-tokens::SPACE_4)
             .py(tokens::SPACE_4)
             .cursor_pointer()
             .hover(move |d| d.text_color(strong))
@@ -284,7 +280,7 @@ impl Build {
             }))
             .child(kit::icon(
                 if open { "chevron-down" } else { "chevron-right" },
-                px(14.),
+                tokens::ICON,
                 c.fg_muted,
             ))
             .child(div().min_w_0().child(words.to_owned()))
@@ -293,7 +289,7 @@ impl Build {
             });
         let rows = steps.iter().filter(|_| open).map(|s| {
             div()
-                .pl(px(18.))
+                .pl(tokens::SPACE_16)
                 .py(tokens::SPACE_2)
                 .child(div().line_clamp(2).text_ellipsis().child(s.clone()))
         });

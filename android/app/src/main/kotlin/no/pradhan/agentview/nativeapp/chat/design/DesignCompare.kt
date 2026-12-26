@@ -28,6 +28,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.TabItem
+import io.github.anshuman13.tilework.Tabs
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextField
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.aboveSnacks
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -39,21 +54,6 @@ import no.pradhan.agentview.nativeapp.net.DesignDifference
 import no.pradhan.agentview.nativeapp.net.DesignScreen
 import no.pradhan.agentview.nativeapp.net.acceptAct
 import no.pradhan.agentview.nativeapp.net.backAct
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.TabItem
-import no.pradhan.agentview.nativeapp.ui.Tabs
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextField
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.aboveSnacks
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 private const val PICTURE_PX = 1280
@@ -148,10 +148,10 @@ private fun Built(hub: Hub, facts: DesignFacts, screen: DesignScreen, state: Str
 private fun Reason(text: String) {
     val shape = RoundedCornerShape(Tokens.radius)
     Box(
-        Modifier.fillMaxWidth().clip(shape).border(Tokens.hairline, av.borderStrong, shape)
+        Modifier.fillMaxWidth().clip(shape).border(Tokens.hairline, palette.borderStrong, shape)
             .heightIn(min = Tokens.fileError).padding(Tokens.sp8),
         contentAlignment = Alignment.Center
-    ) { Text(text, style = Type.subheadline, color = av.fgMuted) }
+    ) { Text(text, style = Type.subheadline, color = palette.fgMuted) }
 }
 
 @Composable
@@ -170,12 +170,12 @@ private fun Picture(
             ?: throw ApiError("The picture could not be read")
     }
     val corners = RoundedCornerShape(Tokens.radius)
-    Box(Modifier.fillMaxWidth().clip(corners).border(Tokens.hairline, av.borderStrong, corners)) {
+    Box(Modifier.fillMaxWidth().clip(corners).border(Tokens.hairline, palette.borderStrong, corners)) {
         val picture = load.data
         when {
             picture != null -> PinnedPicture(picture, label, pins)
             load.error.isEmpty() -> Box(Modifier.fillMaxWidth().aspectRatio(shape)) { Loading("Loading the picture") }
-            else -> FailedState("Could not load the picture", reload, details = load.error, small = true)
+            else -> ErrorState("Could not load the picture", small = true, raw = load.error, onRetry = reload)
         }
     }
 }
@@ -205,7 +205,7 @@ private fun Difference(n: Int, one: DesignDifference, shown: Boolean, onShow: ()
     Text(
         if (shown) one.text else "${stateLabel(one.state)}: ${one.text}",
         style = Type.subheadline,
-        color = if (shown) av.fg else av.fgMuted
+        color = if (shown) palette.fg else palette.fgMuted
     )
 }
 
@@ -221,7 +221,7 @@ private fun CompareFoot(hub: Hub, facts: DesignFacts, screen: DesignScreen, onDo
             compareFoot(facts.design, screen),
             Modifier.padding(horizontal = Tokens.listPad),
             style = Type.footnote,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
         if (takesLook(screen, facts.run, facts.running)) CompareAnswer(hub, facts, screen, onDone)
     }
@@ -262,7 +262,7 @@ private fun SendBackSheet(screen: DesignScreen, onSend: (String) -> Unit, onDism
             Text(
                 if (needs) "Say what to change on this screen" else "The numbered differences go along",
                 style = Type.footnote,
-                color = av.fgMuted
+                color = palette.fgMuted
             )
             TextField(
                 text,

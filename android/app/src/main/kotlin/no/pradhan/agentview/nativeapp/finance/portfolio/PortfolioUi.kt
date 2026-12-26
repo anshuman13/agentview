@@ -15,6 +15,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import io.github.anshuman13.tilework.BarChart
+import io.github.anshuman13.tilework.BarRow
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ChartPoint
+import io.github.anshuman13.tilework.ChartSeries
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.LineChart
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.SettingsRow
+import io.github.anshuman13.tilework.ShareBar
+import io.github.anshuman13.tilework.ShareSlice
+import io.github.anshuman13.tilework.StatTile
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.chartColor
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.finance.BigNumber
 import no.pradhan.agentview.nativeapp.finance.FinanceData
@@ -48,27 +67,7 @@ import no.pradhan.agentview.nativeapp.finance.summary
 import no.pradhan.agentview.nativeapp.finance.tone
 import no.pradhan.agentview.nativeapp.finance.tradeGap
 import no.pradhan.agentview.nativeapp.finance.valueSeries
-import no.pradhan.agentview.nativeapp.ui.BarChart
-import no.pradhan.agentview.nativeapp.ui.BarRow
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ChartPoint
-import no.pradhan.agentview.nativeapp.ui.ChartSeries
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.LineChart
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.SettingsRow
-import no.pradhan.agentview.nativeapp.ui.ShareBar
-import no.pradhan.agentview.nativeapp.ui.ShareSlice
-import no.pradhan.agentview.nativeapp.ui.StatTile
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.chartColor
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import java.text.NumberFormat
 import java.util.Locale
@@ -143,7 +142,7 @@ private fun ValueOverTime(data: FinanceData, today: String) {
 @Composable
 private fun PortfolioRows(data: FinanceData, mine: Boolean, onPage: (FinancePage) -> Unit) = Column {
     val row = @Composable { page: FinancePage, value: String ->
-        FactRow(page.title, value, leads = true, onClick = { onPage(page) })
+        SettingsRow(page.title, value = value, onClick = { onPage(page) })
     }
     val failed = data.accounts.any { it.lastError != null }
     row(FinancePage.Accounts, if (failed) "Sync failed" else "${data.accounts.size}")
@@ -177,7 +176,7 @@ private fun VsIndexes(hub: Hub, data: FinanceData, range: String, today: String)
     val missing = INDEX_SYMBOLS.filterIndexed { i, _ -> lines[i + 1].points.isEmpty() }
     Column {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            Text(SOURCE_LABEL[line.source] ?: "", style = Type.caption, color = av.fgMuted)
+            Text(SOURCE_LABEL[line.source] ?: "", style = Type.caption, color = palette.fgMuted)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
                 verticalAlignment = Alignment.CenterVertically
@@ -209,7 +208,7 @@ private fun VsIndexes(hub: Hub, data: FinanceData, range: String, today: String)
                 Text(
                     "No price history for ${missing.joinToString(" and ")} yet",
                     style = Type.caption,
-                    color = av.fgMuted
+                    color = palette.fgMuted
                 )
             }
         }

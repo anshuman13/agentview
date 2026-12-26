@@ -15,6 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.PageHeader
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.closeChat
 import no.pradhan.agentview.nativeapp.app.hub.closeTranscript
@@ -38,7 +40,7 @@ import no.pradhan.agentview.nativeapp.chat.composer.ComposerSheets
 import no.pradhan.agentview.nativeapp.chat.composer.Picker
 import no.pradhan.agentview.nativeapp.chat.find.ChatFind
 import no.pradhan.agentview.nativeapp.chat.find.FindPage
-import no.pradhan.agentview.nativeapp.chat.old.Found
+import no.pradhan.agentview.nativeapp.chat.old.FoundMessage
 import no.pradhan.agentview.nativeapp.chat.running.JobSheet
 import no.pradhan.agentview.nativeapp.chat.running.rememberRunningWork
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatView
@@ -59,10 +61,8 @@ import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.branchPr
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
-import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.LocalOpenFile
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
@@ -87,7 +87,7 @@ class ChatPanels {
     internal val look = ChatFind()
 
     // What a search found here, while its line stands out.
-    internal val found = mutableStateOf<Found?>(null)
+    internal val found = mutableStateOf<FoundMessage?>(null)
 
     // The fold whose steps show over the chat.
     var steps by mutableStateOf<String?>(null)
@@ -158,8 +158,8 @@ fun ChatScreen(hub: Hub, onBack: (() -> Unit)? = null) {
     val live = rememberShownChat(hub, hasEvents)
     if (live == null) {
         Column(Modifier.fillMaxSize()) {
-            PageHeader("Chat", onBack)
-            EmptyState("No chat open", "Open a chat from Sessions")
+            PageHeader("Chat", onBack = onBack)
+            EmptyState("No chat open", hint = "Open a chat from Sessions")
         }
         return
     }

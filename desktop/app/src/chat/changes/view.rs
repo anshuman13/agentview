@@ -3,12 +3,14 @@ use gpui_kit::*;
 
 use super::Changes;
 use super::rules::{Change, changed, changes, undo_all};
-use crate::chat::head::{self, HEAD_H};
+use crate::chat::head::{self};
 use crate::chat::work::column;
 use crate::shell::frames;
-use crate::theme::{Colors, Theme, kit, tokens};
+use crate::theme::press::on;
+use crate::theme::{Colors, Theme, dialog, kit, tokens};
+use tilework_gpui::Breadcrumbs;
 
-const ROW_H: Pixels = px(42.);
+const ROW_H: Pixels = tokens::ROW_H;
 const FILE_W: Pixels = px(160.);
 const STATE_W: Pixels = px(130.);
 
@@ -22,7 +24,7 @@ pub fn look_line(files: usize, c: &Colors) -> (Div, Stateful<Div>) {
         .px(tokens::SPACE_12)
         .py(tokens::SPACE_8)
         .rounded(tokens::R_CARD)
-        .bg(c.field)
+        .bg(c.background_quiet)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg)
         .child(div().flex_1().min_w_0().child(format!("{}.", changed(files))));
@@ -32,9 +34,9 @@ pub fn look_line(files: usize, c: &Colors) -> (Div, Stateful<Div>) {
 
 fn state(change: &Change, c: &Colors) -> Div {
     let (icon, color, word) = match change.state() {
-        Some("undone") => ("sign-ended", c.fg_muted, "Undone"),
-        Some(_) => ("sign-ready", c.ok, "Kept"),
-        None => ("sign-ended", c.fg_muted, "Not looked at"),
+        Some("undone") => ("mark-empty", c.fg_muted, "Undone"),
+        Some(_) => ("mark-done", c.ok, "Kept"),
+        None => ("mark-empty", c.fg_muted, "Not looked at"),
     };
     div()
         .flex()
@@ -44,7 +46,7 @@ fn state(change: &Change, c: &Colors) -> Div {
         .w(STATE_W)
         .whitespace_nowrap()
         .text_color(c.fg_muted)
-        .child(kit::icon(icon, px(16.), color))
+        .child(kit::icon(icon, tokens::ICON_ROW, color))
         .child(word)
 }
 
@@ -60,47 +62,15 @@ fn line(c: &Colors) -> Div {
 
 impl Changes {
     fn header(&self, c: &Colors, cx: &Context<Self>) -> Div {
-        let next = || kit::icon("chevron-right", px(12.), c.fg_muted);
-        let name = if self.at.is_some() { "Changes" } else { "All changes" };
-        let up = self.at.is_none().then(|| {
-            kit::crumb("changes-one", "Changes", c)
-                .flex_none()
-                .on_click(cx.listener(|w, _, _, cx| w.resume(cx)))
-        });
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(tokens::SPACE_12)
-            .h(HEAD_H)
-            .pl(px(22.))
-            .pr(tokens::SPACE_16)
-            .text_size(tokens::TEXT_SMALL)
-            .border_b_1()
-            .border_color(c.border)
-            .child(
-                kit::crumb("changes-back", head::title(self.store.read(cx)), c)
-                    .on_click(cx.listener(|w, _, _, cx| w.close(cx))),
-            )
-            .child(next())
-            .children(up.map(|up| {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_12)
-                    .child(up)
-                    .child(next())
-            }))
-            .child(
-                div()
-                    .min_w(px(60.))
-                    .truncate()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(c.fg_strong)
-                    .child(name),
-            )
-            .child(div().flex_1())
-            .child(self.acts(c, cx))
+        let path =
+            Breadcrumbs::new("changes-path").step(head::title(self.store.read(cx)), on(cx, |w, _, cx| w.close(cx)));
+        let path = match self.at {
+            Some(_) => path.here("Changes"),
+            None => path
+                .step("Changes", on(cx, |w, _, cx| w.resume(cx)))
+                .here("All changes"),
+        };
+        kit::page_bar(c).child(path).child(self.acts(c, cx))
     }
 
     fn acts(&self, c: &Colors, cx: &Context<Self>) -> Div {
@@ -140,7 +110,7 @@ impl Changes {
             Some((i, code)) if *i == at => div()
                 .py(tokens::SPACE_8)
                 .rounded(tokens::R_CARD)
-                .bg(c.field)
+                .bg(c.background_quiet)
                 .overflow_hidden()
                 .child(code.draw(cx)),
             _ => div().text_color(c.fg_muted).child(match change.file.large {
@@ -150,7 +120,7 @@ impl Changes {
         };
         let body = column()
             .gap(tokens::SPACE_12)
-            .child(kit::side_title(change.name(), Some(change.file.path.clone()), c))
+            .child(kit::heading(change.name(), Some(change.file.path.clone()), c))
             .child(code);
         let page = div()
             .id("change")
@@ -188,7 +158,7 @@ impl Changes {
             .child(keep);
         div().flex_none().border_t_1().border_color(c.border).child(
             column()
-                .py(px(14.))
+                .py(tokens::SPACE_12)
                 .gap(tokens::SPACE_8)
                 .children(self.failure(c))
                 .child(row),
@@ -198,12 +168,12 @@ impl Changes {
     fn list(&self, all: &[Change], c: &Colors, cx: &Context<Self>) -> Div {
         let top = column()
             .flex_none()
-            .pb(px(0.))
+            .pb_0()
             .gap(tokens::SPACE_12)
-            .child(kit::side_title("All changes", None, c))
+            .child(kit::heading("All changes", None, c))
             .children(self.failure(c));
         let head = line(c)
-            .h(px(32.))
+            .h(tokens::H_LIST)
             .text_size(tokens::TEXT_META)
             .text_color(c.fg_muted)
             .child(div().flex_1().child("Change"))
@@ -225,7 +195,7 @@ impl Changes {
             .flex_col()
             .size_full()
             .child(top)
-            .child(column().flex_none().pt(tokens::SPACE_4).pb(px(0.)).child(head))
+            .child(column().flex_none().pt(tokens::SPACE_4).pb_0().child(head))
             .child(div().flex_1().min_h_0().child(rows))
     }
 }
@@ -249,11 +219,11 @@ fn row(at: usize, change: &Change, c: &Colors, cx: &Context<Changes>) -> Div {
                 .child(change.file.path.clone()),
         )
         .child(state(change, c));
-    column().pt(px(0.)).pb(px(0.)).child(row)
+    column().pt_0().pb_0().child(row)
 }
 
 impl Render for Changes {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("changes", cx);
         let c = Theme::of(cx).c;
         let all = changes(self.files(cx));
@@ -263,10 +233,10 @@ impl Render for Changes {
         };
         let count = all.len();
         let note = self.note.as_ref().map(|n| {
-            let undo = kit::toast_action("change-back", "Undo")
+            let undo = kit::button("change-back", "Undo", &c)
                 .debug_selector(|| "change-back".into())
                 .on_click(cx.listener(|w, _, _, cx| w.take_back(cx)));
-            kit::toast(n.text.clone(), Some(undo), window, &c)
+            kit::note(n.text.clone(), c.fg_strong, vec![undo], &c)
         });
         let ask = self.asks.then(|| {
             let yes = cx.listener(|w, _, _, cx| w.decide_all("undo", cx));
@@ -276,7 +246,7 @@ impl Render for Changes {
             });
             let text =
                 "The files get the text they had before this answer. You can bring the changes back from the chat.";
-            kit::dialog("undo-all", undo_all(count), text, "Undo all", yes, no).for_good()
+            dialog::dialog("undo-all", undo_all(count), text, "Undo all", yes, no).for_good()
         });
         div()
             .track_focus(&self.keys)

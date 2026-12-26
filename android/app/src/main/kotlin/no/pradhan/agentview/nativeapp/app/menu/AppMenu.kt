@@ -21,20 +21,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.SideDrawer
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.rememberSideDrawer
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.track
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.SideDrawer
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.openWithMotion
-import no.pradhan.agentview.nativeapp.ui.rememberSideDrawer
 
 // What the button at the top left of a page does.
 fun Hub.openMenu() {
@@ -53,7 +52,7 @@ fun AppMenu(hub: Hub, go: (String) -> Unit, content: @Composable () -> Unit) {
         hub.shell.menu.filter { it }.collect {
             hub.shell.menu.value = false
             focus.clearFocus()
-            scope.launch { drawer.openWithMotion() }
+            scope.launch { drawer.open() }
         }
     }
     // A link opens its page under the menu, so the menu goes.
@@ -88,7 +87,12 @@ private fun MenuList(hub: Hub, onVoice: () -> Unit, go: (String) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
-        Text("Mordin", Modifier.padding(horizontal = inset, vertical = Tokens.sp4), style = Type.title, color = av.fg)
+        Text(
+            "Mordin",
+            Modifier.padding(horizontal = inset, vertical = Tokens.sp4),
+            style = Type.title,
+            color = palette.fg
+        )
         if (!hub.readOnly) MenuRow("Ask by voice", "mic", null, onVoice)
         shownGroups(MENU, deploy, hidden).forEach { g ->
             g.label?.let {
@@ -96,7 +100,7 @@ private fun MenuList(hub: Hub, onVoice: () -> Unit, go: (String) -> Unit) {
                     it,
                     Modifier.padding(start = inset, top = Tokens.sp8, bottom = Tokens.sp2),
                     style = Type.label,
-                    color = av.fgMuted
+                    color = palette.fgMuted
                 )
             }
             g.pages.forEach { p ->
@@ -115,7 +119,7 @@ private fun MenuList(hub: Hub, onVoice: () -> Unit, go: (String) -> Unit) {
 private fun MenuRow(label: String, icon: String, line: String?, onClick: () -> Unit) = ListRow(
     label,
     line,
-    leading = { AvIcon(icon) },
+    leading = { TileworkIcon(icon) },
     // The icon box is as wide as the glyph, so icons, title and group names all start 24dp in.
     leadMin = Tokens.icon,
     compact = true,

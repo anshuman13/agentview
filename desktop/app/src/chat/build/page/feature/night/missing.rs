@@ -7,7 +7,7 @@ use super::super::feature_of;
 use super::super::problem::{Card, card};
 use super::rules::{Missing, Of, Waiting, is_night, missing_now};
 use crate::protocol::{BuildAct, BuildView};
-use crate::theme::rest::unless;
+use crate::theme::press::{edged, press};
 use crate::theme::{Colors, kit};
 use crate::time::now_ms;
 
@@ -94,10 +94,16 @@ impl BuildPage {
         let out = it.out.then(|| {
             let (id, act) = (out_id(run, &it.of), leave_out(&it.of));
             let label = "Leave it out";
-            let button = kit::button("build-missing-out", label, c);
-            unless(rests, button.debug_selector(|| "build-missing-out".into()), |b| {
-                b.on_click(cx.listener(move |p, _, _, cx| p.hold_card(&id, label, act.clone(), cx)))
-            })
+            press(
+                "build-missing-out",
+                label,
+                edged,
+                rests,
+                cx,
+                move |p: &mut BuildPage, _, cx| {
+                    p.hold_card(&id, label, act.clone(), cx);
+                },
+            )
         });
         let again = it.again.map(|label| {
             let id = "build-missing-again";
@@ -108,7 +114,7 @@ impl BuildPage {
                 kit::primary(id, label, "", c)
                     .on_click(cx.listener(move |p, _, _, cx| p.hold_card(&rest, label, BuildAct::BuildRest, cx)))
             };
-            button.debug_selector(move || id.into())
+            button.debug_selector(move || id.into()).into_any_element()
         });
         card(
             "build-missing",

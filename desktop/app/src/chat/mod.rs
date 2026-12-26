@@ -806,7 +806,7 @@ impl Transcript {
             .flex()
             .flex_none()
             .items_center()
-            .h(px(44.))
+            .h(tokens::ROW_H)
             .px(tokens::SPACE_8)
             .child(back)
     }
@@ -1039,7 +1039,7 @@ impl Render for Transcript {
         }
         let beside = (fit == Room::Beside).then(|| list(px(build::PANEL_W).into()));
         let room = total - beside.as_ref().map_or(px(0.), |_| px(build::PANEL_W));
-        self.wide = room.min(tokens::CHAT_W);
+        self.wide = room.min(tokens::W_COLUMN);
         self.composer.update(cx, |b, cx| b.stand_in(self.wide, cx));
         let line = !paged && self.build_line.view.read(cx).shows();
         let line = line.then(|| self.build_line.element(self.wide));
@@ -1124,7 +1124,7 @@ impl Render for Transcript {
             let under = under.clone().filter(|_| last == Some(ix));
             div()
                 .w_full()
-                .max_w(tokens::CHAT_W)
+                .max_w(tokens::W_COLUMN)
                 .mx_auto()
                 .child(row)
                 .children(later)
@@ -1259,7 +1259,7 @@ impl Render for Transcript {
             .child(chat)
             .children(design)
             .children(beside)
-            .children(self.undo_back(window, &c, cx))
+            .children(self.undo_back(&c, cx))
             .children(self.back_question(cx))
             .children(self.bring_question(cx))
             .children(self.used.as_ref().map(|(used, _)| used.clone()))

@@ -16,8 +16,9 @@ use crate::hub::home::OpenTask;
 use crate::hub::rows::{key, meeting_title};
 use crate::hub::tasks::actions::{self, Deed, Shift};
 use crate::hub::tasks::parts::task_title;
+use crate::theme::Colors;
 use crate::theme::menu::Entry;
-use crate::theme::tokens::Colors;
+use crate::theme::tokens;
 use crate::theme::{Theme, kit};
 use crate::time::{at_time, now_ms, week_day, when};
 
@@ -27,7 +28,7 @@ const MENU_PEOPLE: usize = 8;
 // The last row of a card: a field that adds a row on Enter.
 pub(super) fn add_line(id: &'static str, icon: &str, input: &Entity<InputState>, c: &Colors) -> Stateful<Div> {
     kit::still_row(id)
-        .child(kit::icon(icon, px(14.), c.fg_muted))
+        .child(kit::icon(icon, tokens::ICON, c.fg_muted))
         .child(div().flex_1().min_w_0().child(Input::new(input).appearance(false)))
 }
 
@@ -66,7 +67,7 @@ impl Meetings {
     }
 
     // A row that opens its task on Tasks.
-    fn task_row(&self, id: &str, r: &Row, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn task_row(&self, id: &str, r: &Row, cx: &mut Context<Self>) -> kit::Stop {
         let c = Theme::of(cx).c;
         let open = r.clone();
         kit::stop(kit::row(SharedString::from(id.to_string()), &c), &c, cx)
@@ -219,7 +220,7 @@ impl Meetings {
     pub(super) fn said_row(
         &self,
         id: &str,
-        row: Stateful<Div>,
+        row: impl Into<kit::Stop>,
         said: &str,
         m: &Row,
         to: &[String],

@@ -37,6 +37,18 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonSize
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.MenuEntries
+import io.github.anshuman13.tilework.MenuEntry
+import io.github.anshuman13.tilework.MoreButton
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.codex.overview.isAsk
 import no.pradhan.agentview.nativeapp.codex.search.checkLabel
 import no.pradhan.agentview.nativeapp.codex.search.matchHits
@@ -54,20 +66,8 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskLine
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MenuEntries
-import no.pradhan.agentview.nativeapp.ui.MenuEntry
-import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 import no.pradhan.agentview.nativeapp.ui.laterSwipe
 import no.pradhan.agentview.nativeapp.ui.select
@@ -103,15 +103,15 @@ fun CheckCircle(done: Boolean, label: String, ring: Color? = null, onClick: () -
                 ).then(
                     if (done) {
                         Modifier.background(
-                            av.okContainer
+                            palette.okContainer
                         )
                     } else {
-                        Modifier.border(Tokens.stroke, ring ?: av.fgFaint, CircleShape)
+                        Modifier.border(Tokens.stroke, ring ?: palette.fgFaint, CircleShape)
                     }
                 ),
                 contentAlignment = Alignment.Center
             ) {
-                if (done) AvIcon("check", null, Tokens.size2xs, tint = av.onOkContainer)
+                if (done) TileworkIcon("check", null, Tokens.size2xs, tint = palette.onOkContainer)
             }
         }
     }
@@ -246,7 +246,7 @@ private fun rowTitle(row: Row, mark: String): AnnotatedString {
     val title = bolded(taskTitle(row), if (mark.isBlank()) "" else searchPlain(mark))
     if (!isClosed(row)) return title
     return buildAnnotatedString {
-        withStyle(SpanStyle(color = av.fgMuted)) { append(title) }
+        withStyle(SpanStyle(color = palette.fgMuted)) { append(title) }
     }
 }
 
@@ -261,7 +261,7 @@ private fun rowLine(row: Row, end: End, now: Long, mark: String, store: CodexSto
 @Composable
 fun endText(row: Row, end: End, now: Long): CharSequence? {
     val text = taskEnd(row, end, now) ?: return null
-    return if (taskLate(row, now) == null) text else AnnotatedString(text, SpanStyle(color = av.err))
+    return if (taskLate(row, now) == null) text else AnnotatedString(text, SpanStyle(color = palette.err))
 }
 
 // The long press of a task. Its row opens it and its ring is Done, so neither is here.
@@ -276,7 +276,7 @@ fun ColumnScope.TaskMenu(
     val other = if (row.profile == WORK) PERSONAL else WORK
     val entries = ownerEntries(row, actions) +
         whenEntries(row, late, actions) + listOfNotNull(
-            onSelect?.let { MenuEntry("Select", "checklist", run = it) },
+            onSelect?.let { MenuEntry("Select", "checklist", onClick = it) },
             MenuEntry("Make it ${profileLabel(other).lowercase()}", "arrow-swap") { actions.move(row, other) },
             MenuEntry("Delete", "trash", danger = true) { actions.delete(row) }
         )
@@ -314,14 +314,14 @@ fun ChangedElsewhere(field: TwoTexts, modifier: Modifier = Modifier) {
     if (!field.clash) {
         val mine = field.keptMine ?: return
         Row(modifier, Arrangement.spacedBy(Tokens.sp8), Alignment.CenterVertically) {
-            Text(if (mine) "Kept this text" else "Kept the other text", style = Type.label, color = av.fgMuted)
+            Text(if (mine) "Kept this text" else "Kept the other text", style = Type.label, color = palette.fgMuted)
             Button("Undo", field::undo, size = ButtonSize.Sm)
         }
         return
     }
     val (inMine, inOther) = remember(field.typed, field.other) { wordMarks(field.typed, field.other) }
     Column(modifier, Arrangement.spacedBy(Tokens.sp8)) {
-        Text("This text was changed in two places.", style = Type.label, color = av.fgMuted)
+        Text("This text was changed in two places.", style = Type.label, color = palette.fgMuted)
         OneOfTwo("Here, now", field.typed, inMine)
         OneOfTwo(field.otherFrom(System.currentTimeMillis()), field.other, inOther)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
@@ -335,16 +335,16 @@ fun ChangedElsewhere(field: TwoTexts, modifier: Modifier = Modifier) {
 @Composable
 private fun OneOfTwo(head: String, text: String, marks: List<IntRange>) {
     val shape = RoundedCornerShape(Tokens.sp12)
-    Column(Modifier.fillMaxWidth().border(1.dp, av.border, shape).padding(Tokens.sp12)) {
-        Text(head, style = Type.label, color = av.fgMuted)
+    Column(Modifier.fillMaxWidth().border(1.dp, palette.border, shape).padding(Tokens.sp12)) {
+        Text(head, style = Type.label, color = palette.fgMuted)
         if (text.isBlank()) {
-            Text("No text", style = Type.callout, color = av.fgMuted)
+            Text("No text", style = Type.callout, color = palette.fgMuted)
         } else {
-            val mark = SpanStyle(background = av.accentSoft)
+            val mark = SpanStyle(background = palette.accentSoft)
             Text(
                 AnnotatedString(text, marks.map { AnnotatedString.Range(mark, it.first, it.last + 1) }),
                 style = Type.callout,
-                color = av.fg
+                color = palette.fg
             )
         }
     }
@@ -361,14 +361,14 @@ fun SelectionBar(
 ) {
     val on = count > 0
     Row(
-        modifier.fillMaxWidth().background(av.groupCard).padding(horizontal = Tokens.sp4),
+        modifier.fillMaxWidth().background(palette.groupCard).padding(horizontal = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconBtn("close", "Exit selection", exit)
-        Text("$count selected", Modifier.weight(1f), color = av.fg, style = Type.callout)
+        Text("$count selected", Modifier.weight(1f), color = palette.fg, style = Type.callout)
         IconBtn("check", "Done", { bulk(BulkKind.Done) }, enabled = on)
         IconBtn("calendar", "Move", onMove, enabled = on)
-        IconBtn("trash", "Delete", { bulk(BulkKind.Delete) }, enabled = on, tint = av.err)
+        IconBtn("trash", "Delete", { bulk(BulkKind.Delete) }, enabled = on, tint = palette.err)
         if (menu != null) MoreButton(content = menu)
     }
 }

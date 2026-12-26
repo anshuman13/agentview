@@ -1,10 +1,10 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
+import io.github.anshuman13.tilework.plural
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.plural
 
 private const val DAYS_PER_MONTH = 30
 

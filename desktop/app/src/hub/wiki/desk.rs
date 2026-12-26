@@ -18,8 +18,8 @@ use crate::hub::Hub;
 use crate::hub::memo::Memo;
 use crate::hub::rows::{key, written};
 use crate::hub::undo::{Change, Note, obj};
+use crate::theme::Colors;
 use crate::theme::tokens;
-use crate::theme::tokens::Colors;
 use crate::time::now_ms;
 
 pub struct Desk {
@@ -54,7 +54,7 @@ fn beside(said: Div, label: &str, c: &Colors) -> Div {
     div()
         .flex()
         .gap(tokens::SPACE_6)
-        .px(px(14.))
+        .px(tokens::SPACE_12)
         .text_size(tokens::TEXT_SMALL)
         .text_color(c.fg_muted)
         .child(div().flex_none().child(label.to_string()))
@@ -260,7 +260,7 @@ impl Desk {
         let k = Some(key(f));
         let mut out: Vec<Div> = Vec::new();
         if self.contesting == k {
-            out.push(div().px(px(14.)).child(Input::new(&self.edit.input).small()));
+            out.push(div().px(tokens::SPACE_12).child(Input::new(&self.edit.input).small()));
         }
         if (self.editing == k || self.contesting == k)
             && let Some((_, row)) = self.edited(cx)
@@ -268,7 +268,7 @@ impl Desk {
             let field = if self.contesting == k { "contested" } else { "text" };
             let from = written(f, field, now_ms());
             let line = self.edit.line("claim-line", &row, &from, settle, c, cx);
-            out.extend(line.map(|l| l.px(px(14.))));
+            out.extend(line.map(|l| l.px(tokens::SPACE_12)));
         }
         out.extend(old.iter().map(|o| struck(text(o, "text"), "Replaces", c)));
         if let Some(s) = self.similar(cx).get(&key(f)) {

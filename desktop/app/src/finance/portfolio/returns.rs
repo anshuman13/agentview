@@ -3,17 +3,16 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use super::{INDEXES, periods};
+use crate::finance::Finance;
 use crate::finance::data::FinanceData;
 use crate::finance::market::{
     GainBar, Line, Period, cut, gain_bars, period_from, realised_gain, realised_in, rebased, tax_estimate,
 };
 use crate::finance::rules::{holding_rows, trade_gap};
 use crate::finance::view::{nok, pct1, section, signed_nok, stat, stats, today, tone};
-use crate::finance::{Finance, page};
 use crate::format::plural;
 use crate::theme::chart::{self, Series};
 use crate::theme::kit::Tip as _;
-use crate::theme::tokens::Colors;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::{day_text, now_ms};
 
@@ -25,51 +24,6 @@ fn largest(mut bars: Vec<GainBar>, n: usize) -> Vec<GainBar> {
     bars
 }
 
-// Where 0 lies between the lowest and the highest of some values, and how long a bar of 1 is, in parts of the width.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Zero {
-    at: f64,
-    one: f64,
-}
-
-impl Zero {
-    fn of(values: impl IntoIterator<Item = f64>) -> Self {
-        let (lo, hi) = values
-            .into_iter()
-            .fold((0.0_f64, 0.0_f64), |(lo, hi), v| (lo.min(v), hi.max(v)));
-        let span = hi - lo;
-        if span <= 0.0 {
-            return Self { at: 0.0, one: 0.0 };
-        }
-        Self {
-            at: -lo / span,
-            one: 1.0 / span,
-        }
-    }
-
-    // A row's bar: a gain to the right of the line and a loss to its left.
-    fn bar(self, value: f64, c: &Colors) -> Div {
-        let line = div()
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .left(relative(self.at as f32))
-            .w(px(1.))
-            .bg(page::marks(c).grid);
-        let bar = div()
-            .absolute()
-            .top(px(3.))
-            .h(px(12.))
-            .w(relative((value.abs() * self.one) as f32))
-            .bg(tone(Some(value), c))
-            .when(value >= 0.0, |d| d.left(relative(self.at as f32)).rounded_r(px(4.)))
-            .when(value < 0.0, |d| {
-                d.right(relative(1.0 - self.at as f32)).rounded_l(px(4.))
-            });
-        div().relative().flex_1().h(px(18.)).child(line).child(bar)
-    }
-}
-
 impl Finance {
     pub(super) fn returns_el(&self, d: &FinanceData, cx: &mut Context<Self>) -> AnyElement {
         let today = today();
@@ -77,7 +31,7 @@ impl Finance {
         div()
             .flex()
             .flex_col()
-            .gap(px(28.))
+            .gap(tokens::SPACE_24)
             .child(self.lines_el(&p, &today, cx))
             .children(self.gains_el(d, &p, &today, cx))
             .children(self.gain_bars_el(d, cx))
@@ -133,9 +87,9 @@ impl Finance {
             .gap(tokens::SPACE_16)
             .children((!series.is_empty()).then(|| chart::chart("fn-returns", &self.chart, series, pct1).percent()))
             .child(picker)
-            .when(own, |d| d.child(kit::note_line(source, &c).p_0()))
+            .when(own, |d| d.child(kit::hint_line(source, &c).p_0()))
             .when(!missing.is_empty(), |d| {
-                d.child(kit::note_line(format!("No history for {} yet", missing.join(" and ")), &c).p_0())
+                d.child(kit::hint_line(format!("No history for {} yet", missing.join(" and ")), &c).p_0())
             })
     }
 
@@ -226,10 +180,10 @@ impl Finance {
         .flatten()
         .collect();
         if numbers.is_empty() {
-            return left_out.map(|text| kit::card(&c).child(kit::note_line(text, &c)));
+            return left_out.map(|text| kit::card(&c).child(kit::hint_line(text, &c)));
         }
         Some(kit::card(&c).child(stats(numbers)).children(left_out.map(|text| {
-            kit::note_line(text, &c)
+            kit::hint_line(text, &c)
                 .pt_0()
                 .pb(tokens::SPACE_12)
                 .px(tokens::SPACE_16)
@@ -245,7 +199,7 @@ impl Finance {
         }
         let shown = if self.all_rows { n } else { kit::FOLD };
         let bars = largest(all, shown);
-        let zero = Zero::of(bars.iter().map(|b| b.gain_nok));
+        let scale = chart::Scale::of(bars.iter().map(|b| b.gain_nok));
         let mut card = kit::card(&c).py(tokens::SPACE_6);
         for b in &bars {
             let name = if b.name.is_empty() { &b.symbol } else { &b.name };
@@ -257,7 +211,7 @@ impl Finance {
                 .h(tokens::ROW_H)
                 .px(kit::ROW_PAD)
                 .child(kit::cut(name.clone()).flex_none().w(px(160.)).text_color(c.fg_strong))
-                .child(zero.bar(b.gain_nok, &c))
+                .child(chart::bar(b.gain_nok, scale, tone(Some(b.gain_nok), &c), &c))
                 .child(kit::end(signed_nok(Some(b.gain_nok)), tone(Some(b.gain_nok), &c)));
             card = card.child(self.to_stock(row, &b.symbol, cx));
         }
@@ -286,14 +240,5 @@ mod tests {
         };
         assert_eq!(gains(3), [900.0, 40.0, -700.0]);
         assert_eq!(gains(7), [900.0, 40.0, 5.0, -30.0, -700.0]);
-    }
-
-    #[test]
-    fn gains_and_losses_share_one_scale() {
-        let zero = |values: &[f64]| Zero::of(values.iter().copied());
-        assert_eq!(zero(&[300.0, -100.0]), Zero { at: 0.25, one: 0.0025 });
-        assert_eq!(zero(&[4.0, 2.0]), Zero { at: 0.0, one: 0.25 });
-        assert_eq!(zero(&[-4.0]), Zero { at: 1.0, one: 0.25 });
-        assert_eq!(zero(&[0.0]), Zero { at: 0.0, one: 0.0 });
     }
 }

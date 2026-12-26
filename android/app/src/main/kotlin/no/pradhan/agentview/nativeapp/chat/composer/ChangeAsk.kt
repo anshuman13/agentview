@@ -18,19 +18,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.plural
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.deny
 import no.pradhan.agentview.nativeapp.app.hub.permission
 import no.pradhan.agentview.nativeapp.net.Pending
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lineDiff
-import no.pradhan.agentview.nativeapp.ui.plural
 
 // Null when the change can't be read.
 private fun parts(p: Pending.Permission): List<ReadPart>? =
@@ -96,13 +96,13 @@ internal fun ChangeAsk(p: Pending.Permission, hub: Hub) {
 private fun FileRow(name: String, lines: Int?, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clip(shape).border(Tokens.hairline, av.border, shape)
+        Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clip(shape).border(Tokens.hairline, palette.border, shape)
             .clickable(onClick = onClick).padding(horizontal = Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        AvIcon("file", null, Tokens.iconSm, tint = av.fgMuted)
+        TileworkIcon("file", null, Tokens.iconSm, tint = palette.fgMuted)
         Text(name, Modifier.weight(1f), style = Type.subheadline)
-        if (lines != null) Text(plural(lines, "line"), style = Type.subheadline, color = av.fgMuted)
+        if (lines != null) Text(plural(lines, "line"), style = Type.subheadline, color = palette.fgMuted)
     }
 }

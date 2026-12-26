@@ -11,17 +11,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.ErrorState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.Loading
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.sessions.queryWords
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.FailedState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.SearchField
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import androidx.compose.foundation.layout.Row as LRow
 
 // The transcript of a meeting that is over, with its own search.
@@ -68,11 +68,11 @@ private fun NoTranscript(t: Transcript) {
     val text = t.text
     when {
         text == null -> Loading("Loading the transcript…")
-        text.isFailure -> FailedState(
+        text.isFailure -> ErrorState(
             "Could not load the transcript",
-            t.reload,
-            details = text.exceptionOrNull()?.message,
-            small = true
+            small = true,
+            raw = text.exceptionOrNull()?.message,
+            onRetry = t.reload
         )
         else -> EmptyState("No transcript kept for this meeting")
     }
@@ -93,7 +93,7 @@ private fun TranscriptSearch(folds: MeetingFolds, count: Int, onStep: (Int) -> U
             Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(matchLabel(count), Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
+            Text(matchLabel(count), Modifier.weight(1f), style = Type.subheadline, color = palette.fgMuted)
             IconBtn("arrow-up", "Previous match", { onStep(-1) }, enabled = count > 0)
             IconBtn("arrow-down", "Next match", { onStep(1) }, enabled = count > 0)
         }
@@ -103,8 +103,8 @@ private fun TranscriptSearch(folds: MeetingFolds, count: Int, onStep: (Int) -> U
 // current is which match of this line the search is at, another number when it is in another line.
 @Composable
 private fun TranscriptLine(line: List<Segment>, current: Int) {
-    val soft = SpanStyle(background = av.accentSoft)
-    val strong = SpanStyle(background = av.primaryContainer, color = av.onPrimaryContainer)
+    val soft = SpanStyle(background = palette.accentSoft)
+    val strong = SpanStyle(background = palette.primaryContainer, color = palette.onPrimaryContainer)
     var hit = 0
     val shown = buildAnnotatedString {
         for (s in line) {
@@ -115,6 +115,6 @@ private fun TranscriptLine(line: List<Segment>, current: Int) {
         shown,
         Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
         style = Type.subheadline,
-        color = av.fgMuted
+        color = palette.fgMuted
     )
 }

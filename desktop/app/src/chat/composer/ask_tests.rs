@@ -56,7 +56,7 @@ impl Page<'_> {
         let held = (store.clone(), drafts.clone());
         let (chat, cx) = cx.add_window_view(|window, cx| Transcript::new(held.0, held.1, window, cx));
         // As the shell does.
-        chat.update(cx, |t, _| t.room = tokens::CHAT_W);
+        chat.update(cx, |t, _| t.room = tokens::W_COLUMN);
         Page {
             chat,
             store,

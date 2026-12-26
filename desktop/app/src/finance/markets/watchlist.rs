@@ -156,7 +156,7 @@ impl Finance {
         let newest = at.unwrap_or(now);
         let as_of = quotes
             .filter(|_| !failed)
-            .map(|q| kit::note_line(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
+            .map(|q| kit::hint_line(format!("Quotes as of {}, {}", when(q.at), q.session), &c));
         let rows: Rc<[WatchRow]> = rows.into();
         let (n, of_menu, me) = (rows.len(), rows.clone(), cx.entity());
         let today = crate::finance::view::today();
@@ -210,12 +210,17 @@ impl Finance {
                 .group_hover(kit::ROW_GROUP, |d| d.opacity(1.))
                 .bg(c.card_hover)
                 .child(
-                    kit::icon_button(SharedString::from(format!("fn-unwatch-{}", r.symbol)), "close", &c)
-                        .tip("Remove")
-                        .on_click(cx.listener(move |f, _, _, cx| {
-                            cx.stop_propagation();
-                            f.unwatch(symbol.clone(), cx);
-                        })),
+                    kit::icon_button(
+                        SharedString::from(format!("fn-unwatch-{}", r.symbol)),
+                        "Remove",
+                        "close",
+                        &c,
+                    )
+                    .tip("Remove")
+                    .on_click(cx.listener(move |f, _, _, cx| {
+                        cx.stop_propagation();
+                        f.unwatch(symbol.clone(), cx);
+                    })),
                 )
         });
         let name = div()

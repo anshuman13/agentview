@@ -10,6 +10,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.Divider
+import io.github.anshuman13.tilework.Rest
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.DeepLink
 import no.pradhan.agentview.nativeapp.app.MEMORY_ROUTE
 import no.pradhan.agentview.nativeapp.app.claimRoute
@@ -18,16 +27,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.pageProposals
 import no.pradhan.agentview.nativeapp.codex.wiki.replacedClaim
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.ui.AskedInChat
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.Rests
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
 
 // What you did with the memory on the card.
@@ -111,13 +111,18 @@ internal fun LearnedLines(hub: Hub, learned: LearnedTurn) {
     val card = learned.card(facts) ?: return
     Column(Modifier.padding(top = Tokens.sp10)) {
         Divider(Modifier.padding(bottom = Tokens.sp8))
-        Text(card.head, style = Type.body, color = av.fgMuted)
+        Text(card.head, style = Type.body, color = palette.fgMuted)
         card.text?.let {
-            Text(it, Modifier.padding(top = Tokens.gapXs), style = AskedInChat, color = av.fgStrong)
+            Text(
+                it,
+                Modifier.padding(top = Tokens.gapXs),
+                style = Type.body.copy(fontWeight = FontWeight.Medium),
+                color = palette.fgStrong
+            )
         }
         card.old?.let { About("In place of", it, Modifier.padding(top = Tokens.sp6)) }
         // The next one comes up where the last one was answered.
-        Rests(card.fact.key to card.asks) { CardButtons(hub, learned, card) }
+        Rest(card.fact.key to card.asks) { CardButtons(hub, learned, card) }
     }
 }
 

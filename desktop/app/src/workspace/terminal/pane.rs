@@ -13,7 +13,7 @@ use crate::net::{Api, TermEvent, TermInfo, TermSocket, clear_frame, input_frame,
 use crate::theme::{Colors, Theme, tokens};
 
 const LINE_H: Pixels = px(17.);
-const PAD: Pixels = px(6.);
+const PAD: Pixels = tokens::SPACE_6;
 
 // The pane's cell size and where its grid starts, measured while painting.
 #[derive(Clone, Copy, Default)]

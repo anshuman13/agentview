@@ -3,14 +3,12 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use gpui_kit::component::Disableable;
 use gpui_kit::component::ElementExt;
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Escape;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
+use tilework_gpui::Button;
 
 use super::actions::{self, Bulk, Deed, other_profile, profile_label};
 use super::old;
@@ -21,16 +19,18 @@ use super::{TaskDrag, Tasks, pickable};
 use crate::hub::home::{lined, part, row};
 use crate::hub::rows::{key, live, title_of};
 use crate::ops::mcp::CONNECTORS_URL;
+use crate::theme::Colors;
 use crate::theme::kit::Tip;
 use crate::theme::menu::{self, Entry};
-use crate::theme::tokens::Colors;
+use crate::theme::press::on;
 use crate::theme::{Theme, kit, tokens};
 use crate::time::now_ms;
 use crate::workspace::files::char_ranges;
+use tilework_gpui::Breadcrumbs;
 
 // A new task that the hub does not have, while it cannot be reached.
 const ONLY_HERE: &str = "Only on this device so far";
-const COLUMN: Pixels = px(664.);
+const COLUMN: Pixels = tokens::W_READING;
 // The week's columns take more room, and under this width its days stand under each other.
 const WEEK_W: Pixels = px(844.);
 const COLUMNS_MIN: Pixels = px(520.);
@@ -63,7 +63,7 @@ enum Item {
 pub(super) fn dragged(row: Stateful<Div>, r: &Row) -> Stateful<Div> {
     row.on_drag(TaskDrag(r.clone()), |d, _, _, cx| {
         let title = task_title(&d.0);
-        cx.new(|_| kit::Ghost(title))
+        cx.new(|_| kit::Dragged::new(title))
     })
 }
 
@@ -72,7 +72,7 @@ fn leads(id: SharedString, label: SharedString, c: &Colors) -> Stateful<Div> {
     row(id, c)
         .gap(tokens::SPACE_6)
         .text_color(c.fg_muted)
-        .child(kit::icon("chevron-right", px(14.), c.fg_muted))
+        .child(kit::icon("chevron-right", tokens::ICON, c.fg_muted))
         .child(label)
 }
 
@@ -101,17 +101,17 @@ impl Tasks {
                 .flex()
                 .items_center()
                 .justify_center()
-                .size(px(18.))
-                .rounded(px(5.))
+                .size(tokens::MARK)
+                .rounded(tokens::R_ROW)
                 .border(px(1.5))
                 .border_color(c.control)
                 .when(picked, |d| {
                     d.bg(c.primary)
                         .border_color(c.primary)
-                        .child(kit::icon("check", px(12.), c.on_primary))
+                        .child(kit::icon("check", tokens::ICON_SMALL, c.on_primary))
                 })
         } else {
-            kit::done_check(done, &c)
+            kit::check(done, &c)
         };
         let tone = if late(r, now).is_some() { c.err } else { c.fg_muted };
         let entries = (!picking).then(|| self.menu(r, cx));
@@ -119,7 +119,7 @@ impl Tasks {
         let timed = time.is_some();
         row(SharedString::from(format!("task-{k}")), &c)
             .when(self.cursor.as_ref() == Some(&k), |d| kit::at(d, Some(&self.focus), &c))
-            .when(!marks, |d| d.child(kit::icon("note", px(18.), c.fg_muted)))
+            .when(!marks, |d| d.child(kit::icon("note", tokens::ICON_LARGE, c.fg_muted)))
             .when(marks, |d| {
                 d.child(
                     div()
@@ -235,13 +235,13 @@ impl Tasks {
         let c = Theme::of(cx).c;
         let first = self.view == View::First;
         let over = self.path();
-        let backs = over.into_iter().map(|(label, view)| {
-            kit::crumb_button(SharedString::from(format!("tasks-crumb-{label}")), label, &c)
-                .on_click(cx.listener(move |t, _, window, cx| t.show(view, window, cx)))
+        let path = Breadcrumbs::new("tasks-path");
+        let path = over.into_iter().fold(path, |path, (label, view)| {
+            path.step(label, on(cx, move |t, window, cx| t.show(view, window, cx)))
         });
-        let crumbs = kit::crumbs(backs, self.title(), &c);
+        let path = div().flex_1().min_w_0().child(path.here(self.title()));
         let find = first.then(|| {
-            kit::icon_button("tasks-search", "search", &c)
+            kit::icon_button("tasks-search", "Search", "search", &c)
                 .tip("Search")
                 .on_click(cx.listener(|t, _, window, cx| t.start_search(window, cx)))
         });
@@ -251,9 +251,9 @@ impl Tasks {
         });
         let tick = self.tick_in_bar(cx);
         let picking = self.picked.is_some();
-        kit::bar(&c)
+        kit::page_bar(&c)
             .gap(tokens::SPACE_8)
-            .child(crumbs)
+            .child(path)
             .when(!picking, |d| d.children(find).children(add))
             .children(tick)
     }
@@ -273,7 +273,7 @@ impl Tasks {
             .items_center()
             .gap(tokens::SPACE_8)
             .child(kit::search(&self.search, &c).flex_1())
-            .child(menu::choices("tasks-show", shown.label(), choices.collect(), &c))
+            .child(menu::choose("tasks-show", choices.collect()))
     }
 
     // The page's rows in order, handed to the list with the row the cursor is on.
@@ -341,9 +341,9 @@ impl Tasks {
     fn item_el(&self, item: Item, page: &Page, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let wide = if self.columns_shown() { WEEK_W } else { COLUMN };
-        let put = |el: AnyElement| div().child(div().w_full().max_w(wide).mx_auto().px(px(32.)).child(el));
+        let put = |el: AnyElement| div().child(div().w_full().max_w(wide).mx_auto().px(tokens::SPACE_32).child(el));
         match item {
-            Item::Title => put(kit::title(self.title(), &c).pb(tokens::SPACE_8).into_any_element()),
+            Item::Title => put(kit::item_title(self.title(), &c).pb(tokens::SPACE_8).into_any_element()),
             Item::Find => {
                 let View::All(show) = self.view else { return div() };
                 put(self.find_el(show, cx).pb(tokens::SPACE_8).into_any_element())
@@ -359,7 +359,7 @@ impl Tasks {
             }
             Item::Old => put(self.old_head(cx).into_any_element()),
             Item::Add => put(self.add_el(cx).into_any_element()),
-            Item::Loading => put(kit::loading_lines("tasks-loading", &kit::BARS).into_any_element()),
+            Item::Loading => put(kit::loading_lines("tasks-loading", 6).into_any_element()),
             Item::Says(text) => {
                 let tone = if text == NO_TASKS { c.fg } else { c.fg_muted };
                 put(div()
@@ -371,7 +371,7 @@ impl Tasks {
             Item::Start => {
                 let add = kit::primary("tasks-first", "Add task", "", &c)
                     .on_click(cx.listener(|t, _, window, cx| t.start_add(window, cx)));
-                let reads = kit::quiet_button("tasks-reads", "Choose what Mordin reads", &c)
+                let reads = kit::action("tasks-reads", "Choose what Mordin reads", "", &c)
                     .on_click(|_, _, cx| cx.open_url(CONNECTORS_URL));
                 let buttons = div().flex().gap(tokens::SPACE_8).pt(tokens::SPACE_8);
                 let add = (!self.adding).then_some(add);
@@ -426,16 +426,14 @@ impl Tasks {
         let c = Theme::of(cx).c;
         let enabled = n > 0;
         let act = |id: &'static str, label: &'static str, kind: Bulk| {
-            Button::new(id)
-                .label(label)
-                .small()
+            Button::new(id, label)
                 .disabled(!enabled)
                 .on_click(cx.listener(move |t, _, _, cx| t.bulk(kind, cx)))
         };
         let buttons = if self.is_old() {
             self.answers_el(enabled, cx)
         } else {
-            let shift = Button::new("bulk-move").label("Move").small().disabled(!enabled);
+            let shift = Button::new("bulk-move", "Move").disabled(!enabled);
             [
                 act("bulk-done", "Done", Bulk::Done),
                 shift.on_click(cx.listener(|t, _, window, cx| t.choose_move(t.picked_rows(cx), window, cx))),
@@ -474,10 +472,8 @@ impl Tasks {
                     .gap(tokens::SPACE_8)
                     .children(buttons)
                     .child(
-                        Button::new("bulk-cancel")
-                            .label("Cancel")
-                            .ghost()
-                            .small()
+                        Button::new("bulk-cancel", "Cancel")
+                            .quiet()
                             .on_click(cx.listener(|t, _, _, cx| {
                                 t.picked = None;
                                 cx.notify();
@@ -509,7 +505,7 @@ impl Tasks {
             let last = i + 1 == items.len();
             let row = t.item_el(items[i], &page, cx);
             row.when(i == 0, |d| d.pt(tokens::SPACE_24))
-                .when(last, |d| d.pb(if first { tokens::SPACE_16 } else { px(48.) }))
+                .when(last, |d| d.pb(if first { tokens::SPACE_16 } else { tokens::SPACE_48 }))
                 .into_any_element()
         }));
         let list = div()

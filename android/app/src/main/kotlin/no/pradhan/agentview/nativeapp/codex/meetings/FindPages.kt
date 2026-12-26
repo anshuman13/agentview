@@ -13,6 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonRow
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.PageTitle
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
@@ -21,15 +30,6 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.neverSynced
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.LeadLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.PageHeading
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The pages that find what was said and decided, and their routes. All meetings and All decisions have their name in
 // the header; the others, whose route starts with MEETING_PAGES, only a way back, with the title on the page.
@@ -82,7 +82,7 @@ internal fun FindPages(route: String, hub: Hub, st: CodexState, profile: String?
     if (noMeetings(st)) {
         val scope = rememberCoroutineScope()
         return Column(Modifier.fillMaxSize()) {
-            if (route.startsWith(MEETING_PAGES)) PageHeader("", links.pop)
+            if (route.startsWith(MEETING_PAGES)) PageHeader("", onBack = links.pop)
             NotLoaded { scope.launch { hub.codex.sync() } }
         }
     }
@@ -125,11 +125,11 @@ internal fun TitledPage(
     foot: Pair<String, () -> Unit>? = null,
     content: LazyListScope.() -> Unit
 ) = Column(Modifier.fillMaxSize()) {
-    PageHeader("", onBack)
+    PageHeader("", onBack = onBack)
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
         item(key = "title") {
             Column(Modifier.padding(bottom = Tokens.sp4)) {
-                PageHeading(title)
+                PageTitle(title)
                 if (under.isNotEmpty()) HeadLine(under)
             }
         }
@@ -159,10 +159,10 @@ internal fun <T> LazyListScope.monthRows(
         item(key = "month-${m.label}") { heading(m.label) }
         items(m.rows, key = { "row-${key(it)}" }) { row(it) }
     }
-    olderLabel(months, open)?.let { item(key = "older") { LeadLine(it, onMore) } }
+    olderLabel(months, open)?.let { item(key = "older") { MoreRow(it, onMore, icon = "chevron-right") } }
 }
 
 // What a page says when it has nothing for the words, with the ways on.
 @Composable
 internal fun ColumnScope.NothingSaid(text: String) =
-    Text(text, Modifier.padding(bottom = Tokens.sp8), style = Type.body, color = av.fg)
+    Text(text, Modifier.padding(bottom = Tokens.sp8), style = Type.body, color = palette.fg)

@@ -6,14 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.SearchField
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Sheet
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.FilterSearch
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.Sheet
 
 private val SHOW_FILTERS = listOf(SearchShow.ALL, WORK, PERSONAL)
 
@@ -42,9 +42,16 @@ internal fun filtered(show: SearchShow, words: SearchWords) = filtersOn(show, wo
 @Composable
 internal fun SearchTop(show: SearchShow, words: SearchWords) {
     var filtering by remember { mutableStateOf(false) }
-    FilterSearch(words.query, words::ask, "Search tasks, meetings and more", filtered(show, words), {
-        filtering = true
-    })
+    SearchField(
+        words.query,
+        words::ask,
+        "Search tasks, meetings and more",
+        focus = true,
+        filtered = filtered(show, words),
+        onFilter = {
+            filtering = true
+        }
+    )
     if (filtering) SearchFilterSheet(show, words) { filtering = false }
 }
 
@@ -64,7 +71,7 @@ internal fun SearchFilterSheet(show: SearchShow, words: SearchWords, onDismiss: 
                 show.set(f)
             })
         }
-        GroupHeading("Tasks")
+        SectionHeader("Tasks")
         TASK_CHIPS.forEach { (token, label) ->
             ChoiceRow(label, checked = hasToken(words.query, token), onClick = {
                 onDismiss()

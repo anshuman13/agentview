@@ -15,6 +15,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.MoreRow
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
+import io.github.anshuman13.tilework.stateLine
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatCrons
 import no.pradhan.agentview.nativeapp.codex.CodexState
@@ -24,18 +30,12 @@ import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.net.attempt
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
-import no.pradhan.agentview.nativeapp.ui.MoreRow
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.shownRows
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 private const val ROUTINES_SHOWN = 7
 
@@ -73,7 +73,7 @@ fun RoutinesPage(
             noRoutines(hub.readOnly) { making = presetForm(it) }
         }
         routineSection(groups.routines, rows, ON in opened) { open(ON) }
-        item(key = "watching") { GroupHeading("Watching") }
+        item(key = "watching") { SectionHeader("Watching") }
         item(key = "slack") { SlackRow(hub, st.items, now, nav.onTask) }
         inChatsSection(groups.inChats, now, IN_CHATS in opened, { open(IN_CHATS) }, nav.onChat)
         itemGroup(
@@ -147,7 +147,7 @@ private fun rememberChatCrons(hub: Hub, chats: List<OpenChat>): List<ChatCron> {
 
 private fun LazyListScope.noRoutines(readOnly: Boolean, onPick: (JobPreset) -> Unit) {
     item(key = "none") {
-        EmptyState("No routines yet", "A routine runs a prompt on a schedule and sends you the result")
+        EmptyState("No routines yet", hint = "A routine runs a prompt on a schedule and sends you the result")
     }
     if (readOnly) return
     itemGroup("Start with", JOB_PRESETS, { it.name }, true, {}) { p ->
@@ -174,7 +174,7 @@ private fun JobRow(rows: JobRows, j: Row) {
 
 @Composable
 private fun JobState.color() = when (this) {
-    JobState.Running -> av.agent
-    JobState.Failed -> av.err
-    JobState.Queued, JobState.Off -> av.fgMuted
+    JobState.Running -> palette.fgMuted
+    JobState.Failed -> palette.err
+    JobState.Queued, JobState.Off -> palette.fgMuted
 }

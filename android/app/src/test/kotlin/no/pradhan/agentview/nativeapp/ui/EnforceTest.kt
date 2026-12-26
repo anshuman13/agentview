@@ -12,9 +12,9 @@ import java.io.File
 
 /**
  * Structure rules for the app source, each applied to the files its scope matches (path relative to nativeapp/):
- * - feature packages (everything outside ui/) build UI from ui/ composables and Tokens: no material3 imports, no
- *   fully qualified androidx.compose.material3 names and no numeric .dp / .sp literals other than 0.dp and 1.dp;
- * - the old spacing tokens sp1/sp3/sp5/sp7 appear only in the generated ui/Tokens.kt;
+ * - every file draws with Tilework's parts, colours and Tokens: no material3 imports, no fully qualified
+ *   androidx.compose.material3 names, no colours of its own and no numeric .dp / .sp literals other than 0.dp and 1.dp;
+ * - feature packages (everything outside ui/) draw no charts or paths of their own;
  * - server calls (hub.api. or "/api/) live in net/, app/hub/ and *Api.kt files;
  * - suspend calls use attempt, not runCatching, which would swallow cancellation;
  * - net/ and ui/ sit below the features and import none of them;
@@ -29,7 +29,7 @@ class EnforceTest {
     private val baselineFile = File(module, "src/test/resources/enforce-baseline.json")
 
     private val unit = Regex("""(?<![\w.])(\d+(?:\.\d+)?)f?\.(dp|sp)\b""")
-    private val oldSpace = Regex("""\bTokens\.sp[1357]\b""")
+    private val rawColour = Regex("""\bColor\(0x|\bparseColor\b|\b0x[0-9A-Fa-f]{8}\b|"#[0-9A-Fa-f]{6,8}"""")
     private val serverCall = Regex("""\bhub\.api\.|"/api/""")
     private val featureImport = Regex(
         """^\s*import\s+no\.pradhan\.agentview\.nativeapp\.(?:app|chat|codex|ops|sessions|workspace|finance|travel)\."""
@@ -47,7 +47,6 @@ class EnforceTest {
     private class Rule(val name: String, val applies: (String) -> Boolean, val count: (String) -> Int)
 
     private val feature = { path: String -> !path.startsWith("ui/") }
-    private val notTokens = { path: String -> path != "ui/Tokens.kt" }
     private val netOrUi = { path: String -> path.startsWith("net/") || path.startsWith("ui/") }
     private val notApi = { path: String ->
         !path.startsWith("net/") && !path.startsWith("app/hub/") && !path.substringAfterLast('/').endsWith("Api.kt")
@@ -61,13 +60,13 @@ class EnforceTest {
     private fun lineHas(found: Boolean) = if (found) 1 else 0
 
     private val rules = listOf(
-        Rule("material3-import", feature) { lineHas(it.trimStart().startsWith("import androidx.compose.material3")) },
-        Rule("material3-qualified", feature) {
+        Rule("material3-import", { true }) { lineHas(it.trimStart().startsWith("import androidx.compose.material3")) },
+        Rule("material3-qualified", { true }) {
             if (it.trimStart().startsWith("import ")) 0 else material3Name.findAll(it).count()
         },
-        Rule("raw-dp", feature) { rawUnits(it, sp = false) },
-        Rule("raw-sp", feature) { rawUnits(it, sp = true) },
-        Rule("old-space-token", notTokens) { oldSpace.findAll(it).count() },
+        Rule("raw-dp", { true }) { rawUnits(it, sp = false) },
+        Rule("raw-sp", { true }) { rawUnits(it, sp = true) },
+        Rule("raw-colour", { true }) { rawColour.findAll(it).count() },
         Rule("server-call", notApi) { serverCall.findAll(it).count() },
         Rule("swallowed-cancel", { true }) { swallowedCancel.findAll(it).count() },
         Rule("package-direction", netOrUi) { lineHas(featureImport.containsMatchIn(it)) },

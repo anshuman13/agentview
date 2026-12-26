@@ -14,23 +14,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Button
+import io.github.anshuman13.tilework.ButtonVariant
+import io.github.anshuman13.tilework.EmptyState
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.MenuItem
+import io.github.anshuman13.tilework.PageHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.TextDialog
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.neverSynced
-import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
-import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.ProjectMark
 import no.pradhan.agentview.nativeapp.ui.Stage
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.TextDialog
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.codex.Row as ItemRow
 
 private val ProgressState.stage get() = when (this) {
@@ -42,12 +42,12 @@ private val ProgressState.stage get() = when (this) {
 // The mark and the percent at the end of a row, in one width so they stand under each other.
 @Composable
 internal fun StatusCell(percent: Int?, modifier: Modifier = Modifier, mark: @Composable () -> Unit) = Row(
-    modifier.width(Tokens.statusW),
+    modifier.width(Tokens.rowStateW),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
 ) {
     mark()
-    if (percent != null) Text("$percent%", style = Type.subheadline, color = av.fgMuted)
+    if (percent != null) Text("$percent%", style = Type.subheadline, color = palette.fgMuted)
 }
 
 @Composable
@@ -105,7 +105,7 @@ internal fun ProjectsPage(
     var renaming by remember { mutableStateOf<String?>(null) }
     when {
         !st.loaded -> LoadingRows("Loading projects")
-        neverSynced(st) -> EmptyState("The projects could not be loaded", "They are safe.", small = false) {
+        neverSynced(st) -> EmptyState("The projects could not be loaded", hint = "They are safe.", small = false) {
             Button("Retry", onRetry)
         }
         list.isEmpty() -> EmptyState(

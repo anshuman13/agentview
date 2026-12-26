@@ -17,24 +17,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.anshuman13.tilework.BarChart
+import io.github.anshuman13.tilework.BarRow
+import io.github.anshuman13.tilework.Chip
+import io.github.anshuman13.tilework.ChipRow
+import io.github.anshuman13.tilework.HeatLegend
+import io.github.anshuman13.tilework.HeatTile
+import io.github.anshuman13.tilework.HintLine
+import io.github.anshuman13.tilework.SectionHeader
+import io.github.anshuman13.tilework.Text
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Treemap
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.finance.FinancePage
 import no.pradhan.agentview.nativeapp.finance.PriceRow
 import no.pradhan.agentview.nativeapp.finance.Waiting
-import no.pradhan.agentview.nativeapp.ui.BarChart
-import no.pradhan.agentview.nativeapp.ui.BarRow
-import no.pradhan.agentview.nativeapp.ui.Chip
-import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.GroupHeading
-import no.pradhan.agentview.nativeapp.ui.HeatLegend
-import no.pradhan.agentview.nativeapp.ui.HeatTile
-import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.Loaded
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Treemap
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -78,8 +78,8 @@ private fun LazyListScope.moverLists(world: WorldView, market: MarketData?, acts
     val watched = market?.let { watchMoverRows(it.watchlist, it.quotes) }.orEmpty()
     val m = movers(world, MOVERS_SHOWN, watched)
     listOf("Top gainers" to m.gainers, "Top losers" to m.losers).forEach { (label, rows) ->
-        item(key = label) { GroupHeading(label) }
-        if (rows.isEmpty()) item(key = "$label-none") { Hint("None") }
+        item(key = label) { SectionHeader(label) }
+        if (rows.isEmpty()) item(key = "$label-none") { HintLine("None") }
         items(rows, key = { "$label:${it.key}" }) { r ->
             PriceRow(r.name.ifEmpty { r.symbol }, "${r.symbol} · ${lastPrice(r)} ${r.currency}", r.changes.day) {
                 acts.onOpen(r.key)
@@ -169,13 +169,13 @@ private fun CompaniesHeat(s: WorldSection, rows: List<WorldRow>, onOpen: (String
         if (sized.isNotEmpty()) {
             Treemap(sized.map(::heatTile), "Biggest companies by market cap, coloured by day change", onOpen)
         } else {
-            Text("No market caps yet", style = Type.caption, color = av.fgMuted)
+            Text("No market caps yet", style = Type.caption, color = palette.fgMuted)
         }
         val note = if (notSized > 0) " · $notSized not sized" else ""
         Text(
             "Size: shares outstanding as of ${shortDate(s.sharesAsOf)}$note",
             style = Type.caption,
-            color = av.fgMuted
+            color = palette.fgMuted
         )
     }
 }
@@ -187,7 +187,7 @@ private fun NoDataLine(rows: List<WorldRow>, hint: (String) -> Unit) {
     Text(
         "No data: ${rows.joinToString(", ") { it.name }}",
         style = Type.caption,
-        color = av.fgMuted,
+        color = palette.fgMuted,
         modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Show why") { hint(why) }
             .padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
     )

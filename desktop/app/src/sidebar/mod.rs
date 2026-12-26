@@ -36,8 +36,7 @@ use crate::settings::prefs::Prefs;
 use crate::shell::frames;
 use crate::shell::wake::{self, Every, Scope};
 use crate::store::{Changed, Kept, Marked, Restored, Store, ToAllChats};
-use crate::theme::icons;
-use crate::theme::{Theme, tokens};
+use crate::theme::{Theme, kit, tokens};
 
 actions!(sidebar, [SelectPrev, SelectNext, OpenSelected]);
 
@@ -46,7 +45,7 @@ const ACTIVITY_W: Pixels = px(48.);
 
 // The list's width: at most 30% of a small window, so that the page beside it keeps the most of it.
 fn list_w(window: Pixels) -> Pixels {
-    tokens::SIDEBAR_W.min(window * 0.3)
+    tokens::W_LIST.min(window * 0.3)
 }
 
 // The page rows in sidebar order with their titles.
@@ -235,7 +234,7 @@ const CODEX: [(&str, &[(&str, Page)]); 2] = [
         "Planning",
         &[
             ("project", Page::Board),
-            ("project-empty", Page::Projects),
+            ("hexagon", Page::Projects),
             ("history", Page::Jobs),
         ],
     ),
@@ -308,7 +307,6 @@ pub struct Sidebar {
     renaming: Option<row_menu::Renaming>,
     note: Option<row_menu::Note>,
     // The chat whose menu is open from its button.
-    menu_of: Option<String>,
     // The chats ⇧⌘N opened in a row; going anywhere else ends it.
     walk: Vec<String>,
 }
@@ -344,7 +342,6 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("down", SelectNext, Some(CONTEXT)),
         KeyBinding::new("enter", OpenSelected, Some(CONTEXT)),
     ]);
-    crate::theme::dialog::init(cx);
 }
 
 fn now() -> f64 {
@@ -452,7 +449,6 @@ impl Sidebar {
             edits: 0,
             renaming: None,
             note: None,
-            menu_of: None,
             walk: Vec::new(),
             store,
             focus: cx.focus_handle(),
@@ -631,7 +627,6 @@ impl Sidebar {
             "saved": rows.collect::<Vec<_>>(),
             "needsYou": needs.collect::<Vec<_>>(),
             "renaming": self.renaming.as_ref().map(|r| r.text(cx)),
-            "menu": self.menu_of,
             "note": self.note.as_ref().map(|n| &n.text),
             "walk": self.walk,
             "icon": self.selected_icon().map(|t| match t {
@@ -958,14 +953,14 @@ impl Sidebar {
     }
 
     fn icon(name: &str, size: Pixels, color: Hsla) -> Svg {
-        svg().path(icons::path(name)).size(size).flex_none().text_color(color)
+        kit::icon(name, size, color)
     }
 
     fn activity(&self, id: &str, icon: &str, on: bool, c: &crate::theme::Colors) -> Stateful<Div> {
         // These glyphs fill their box; the others leave a margin and show 16px of 18.
         let size = match icon {
-            "files" | "git-branch" | "source-control" | "github" | "settings-gear" => px(16.),
-            _ => px(18.),
+            "files" | "git-branch" | "source-control" | "github" | "settings-gear" => tokens::ICON_ROW,
+            _ => tokens::ICON_LARGE,
         };
         let name = format!("act-{id}");
         div()
@@ -976,9 +971,9 @@ impl Sidebar {
             .items_center()
             .justify_center()
             .w_full()
-            .h(px(40.))
+            .h(tokens::ROW_H)
             // In a low window the icons move closer before the bar scrolls.
-            .min_h(px(32.))
+            .min_h(tokens::H_LIST)
             .py(tokens::SPACE_2)
             .cursor_pointer()
             .group("activity")
@@ -989,7 +984,7 @@ impl Sidebar {
                     .justify_center()
                     .w(px(36.))
                     .h_full()
-                    .rounded(px(9.))
+                    .rounded(tokens::RADIUS_PILL)
                     .border_1()
                     .border_color(if on { c.border_strong } else { transparent_black() })
                     .when(on, |d| d.bg(c.list_selected))
@@ -1002,9 +997,9 @@ impl Sidebar {
                         .absolute()
                         .left_0()
                         .top(relative(0.25))
-                        .w(px(3.))
+                        .w(tokens::SPACE_4)
                         .h(relative(0.5))
-                        .rounded_r(px(3.))
+                        .rounded_r(tokens::R_ROW)
                         .bg(c.fg),
                 )
             })
@@ -1014,7 +1009,7 @@ impl Sidebar {
         div()
             .flex_none()
             .w(tokens::SPACE_24)
-            .h(px(1.))
+            .h(tokens::LINE)
             .my(tokens::SPACE_4)
             .mx_auto()
             .bg(c.border)
@@ -1185,9 +1180,7 @@ impl Render for Sidebar {
                                     _ => self.sessions_view(focused, cx),
                                 }),
                         )
-                        .when(self.view == View::Sessions, |d| {
-                            d.children(self.note_el(window, &c, cx))
-                        }),
+                        .when(self.view == View::Sessions, |d| d.children(self.note_el(&c, cx))),
                 )
                 .when(!linked, |d| {
                     d.child(

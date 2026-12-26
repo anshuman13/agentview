@@ -23,7 +23,7 @@ import no.pradhan.agentview.nativeapp.chat.CHAT
 import no.pradhan.agentview.nativeapp.chat.CWD
 import no.pradhan.agentview.nativeapp.chat.ChatFinds
 import no.pradhan.agentview.nativeapp.chat.ChatFixture
-import no.pradhan.agentview.nativeapp.chat.old.Found
+import no.pradhan.agentview.nativeapp.chat.old.FoundMessage
 import no.pradhan.agentview.nativeapp.chat.transcript.Transcript
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
@@ -91,7 +91,7 @@ class FindScreenTest {
         rule.setContent {
             AgentViewTheme("light") {
                 val view by fx.hub.transcript.view.collectAsStateWithLifecycle()
-                val found = remember { mutableStateOf<Found?>(null) }
+                val found = remember { mutableStateOf<FoundMessage?>(null) }
                 Column {
                     if (!page) FindBar(fx.hub, find, { page = true }) { find.at = null }
                     Transcript(

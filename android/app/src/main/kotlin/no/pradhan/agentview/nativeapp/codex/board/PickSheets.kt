@@ -1,17 +1,17 @@
 package no.pradhan.agentview.nativeapp.codex.board
 
 import androidx.compose.runtime.Composable
-import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.ChoiceRow
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.ListRow
+import io.github.anshuman13.tilework.ChoiceRow
+import io.github.anshuman13.tilework.Hairline
+import io.github.anshuman13.tilework.IconBtn
+import io.github.anshuman13.tilework.ListRow
+import io.github.anshuman13.tilework.Sheet
+import io.github.anshuman13.tilework.TileworkIcon
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.ui.ProjectMark
-import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Stage
 import no.pradhan.agentview.nativeapp.ui.StageMark
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.av
 
 // A choice that a tap makes and that closes its sheet.
 @Composable
@@ -54,7 +54,11 @@ internal fun ProjectSheet(
 ) {
     val new: (@Composable () -> Unit)? = onNew?.let { ask ->
         {
-            ListRow("New project", leading = { AvIcon("add", null, Tokens.icon, tint = av.fgMuted) }, onClick = ask)
+            ListRow(
+                "New project",
+                leading = { TileworkIcon("add", null, Tokens.icon, tint = palette.fgMuted) },
+                onClick = ask
+            )
         }
     }
     // One that was just named has no other task yet.

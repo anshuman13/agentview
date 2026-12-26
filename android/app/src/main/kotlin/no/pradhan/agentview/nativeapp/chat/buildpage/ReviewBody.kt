@@ -8,11 +8,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import io.github.anshuman13.tilework.Tokens
+import io.github.anshuman13.tilework.Type
+import io.github.anshuman13.tilework.palette
 import no.pradhan.agentview.nativeapp.net.BuildPart
 import no.pradhan.agentview.nativeapp.net.EngineBuild
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.av
 
 // The page of a feature's review: the tests, then each screen, which opens the task that made it.
 @Composable
@@ -23,7 +23,7 @@ internal fun ReviewBody(page: BuildPage, build: EngineBuild, part: BuildPart, mo
     val screens = remember(build, part) { screenRows(build, part) }
     val problem = steps.lastOrNull()?.problem
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = Tokens.sp12)) {
-        item(key = "name") { PageText("Review", Type.title, av.fgStrong) }
+        item(key = "name") { PageText("Review", Type.title, palette.fgStrong) }
         item(key = "text") { PageText(reviewText(build, part)) }
         if (problem != null) item(key = "problem") { PageText(problem) }
         item(key = "asks") { QuestionPanel(page, build, asks) }
