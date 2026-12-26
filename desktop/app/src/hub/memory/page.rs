@@ -196,7 +196,6 @@ impl Memory {
             }));
         div()
             .mt(tokens::SPACE_16)
-            .border_t_1()
             .border_b_1()
             .border_color(c.border)
             .child(row)
