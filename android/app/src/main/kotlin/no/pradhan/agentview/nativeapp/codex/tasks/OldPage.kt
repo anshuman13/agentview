@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +55,7 @@ internal fun OldOnTop(ask: OldAsk, now: Long, actions: TaskActions, through: () 
     val around = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
     when (ask) {
         is OldAsk.One -> AskCard(taskTitle(ask.row), around) {
-            Text(oldQuestion(ask.row, now), style = Type.body, color = av.fgMuted)
+            Text(oldQuestion(ask.row, now), style = Type.body, color = av.fg)
             // The next question comes up under the finger that answered the last one.
             Rests(ask.row.key) { AskButtons(ask.row, now, actions) }
         }
@@ -105,7 +107,18 @@ internal fun DaySheet(onDismiss: () -> Unit, onPick: (Shift) -> Unit) = Sheet(on
 // What became of the last answer on the page: what is said when nothing waits any more, and what could not be saved.
 private class Told {
     var over by mutableStateOf<String?>(null)
-    var failed by mutableStateOf<Pair<OldAnswer, Set<String>>?>(null)
+    private var failed by mutableStateOf<Pair<OldAnswer, Set<String>>?>(null)
+
+    // Remembers what could not be saved, and gives the ticks to keep.
+    fun keep(a: OldAnswer, rows: List<TaskRow>): Set<String>? {
+        val keys = rows.mapTo(HashSet()) { it.key }.ifEmpty { null }
+        failed = keys?.let { a to it }
+        return keys
+    }
+
+    fun left(waiting: List<TaskRow>) = waiting.filter { it.key in failed?.second.orEmpty() }
+
+    fun again(answer: (OldAnswer) -> Unit) = failed?.let { (a, _) -> answer(a) }
 }
 
 // All that wait, to tick some and answer them together.
@@ -123,31 +136,29 @@ internal fun OldTasksPage(
     val waiting = remember(st.items, profile) { oldTasks(st.items, profile) }
     val page = remember(waiting, month, now / MINUTE_MS) { taskPage(waiting, null, TaskView.Old(month), now) }
     val chosen = waiting.filter { picks.keys?.contains(it.key) == true }
+    val left = told.left(waiting)
+    // What could not be saved stays ticked and has Retry, so the answers wait until the ticks change.
+    val picking = chosen.isNotEmpty() && chosen != left
     val answer = { a: OldAnswer, rows: List<TaskRow> ->
         val failed = actions.answerOld(rows, a) {
             told.over = allAnswered(a, it, now)
             answerSaid(a, it, now)
         }
-        told.failed = (a to failed.mapTo(HashSet()) { it.key }).takeIf { failed.isNotEmpty() }
-        picks.set(null)
+        picks.set(told.keep(a, failed))
     }
     Column(Modifier.fillMaxSize()) {
-        OldHeader(chosen.size, { picks.set(null) }) { if (month == null) links.back() else month = null }
+        val back = { if (month == null) links.back() else month = null }
+        OldHeader(if (picking) chosen.size else 0, { picks.set(null) }, back)
         if (waiting.isEmpty()) return@Column AllAnswered(told.over ?: WENT_THROUGH) { links.go(TaskView.First) }
         LazyColumn(Modifier.weight(1f)) {
             item(key = "head") {
-                val left = told.failed?.let { (_, keys) -> waiting.filter { it.key in keys } }.orEmpty()
-                if (left.isNotEmpty()) {
-                    NotSaved(left.map(::taskTitle)) { told.failed?.let { (a, _) -> answer(a, left) } }
-                } else {
-                    Intro(month == null, chosen.size == waiting.size) { all ->
-                        picks.set(waiting.mapTo(HashSet()) { it.key }.takeIf { all })
-                    }
+                OldHead(left, { told.again { answer(it, left) } }, month == null, chosen.size == waiting.size) { all ->
+                    picks.set(waiting.mapTo(HashSet()) { it.key }.takeIf { all })
                 }
             }
             oldRows(page, now, actions, picks) { month = (it as? TaskView.Old)?.month }
         }
-        if (chosen.isNotEmpty()) {
+        if (picking) {
             AnswerRow(chosen.size, { countToday(st.items, profile, now) }) { answer(it, chosen) }
         }
     }
@@ -180,6 +191,11 @@ private fun OldHeader(n: Int, clear: () -> Unit, back: () -> Unit) {
     }
 }
 
+// What could not be saved, else what the page is for.
+@Composable
+private fun OldHead(left: List<TaskRow>, retry: () -> Unit, first: Boolean, all: Boolean, tick: (Boolean) -> Unit) =
+    if (left.isNotEmpty()) NotSaved(left.map(::taskTitle), retry) else Intro(first, all, tick)
+
 @Composable
 private fun Intro(first: Boolean, all: Boolean, tick: (Boolean) -> Unit) = Column(
     Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
@@ -191,12 +207,13 @@ private fun Intro(first: Boolean, all: Boolean, tick: (Boolean) -> Unit) = Colum
 
 @Composable
 private fun NotSaved(titles: List<String>, retry: () -> Unit) = Row(
-    Modifier.fillMaxWidth().padding(Tokens.listPad),
+    Modifier.padding(Tokens.listPad).fillMaxWidth().background(av.sunken, RoundedCornerShape(Tokens.radiusLg))
+        .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
     Arrangement.spacedBy(Tokens.sp6),
     Alignment.CenterVertically
 ) {
     Text(notSaved(titles), Modifier.weight(1f), style = Type.body, color = av.fg)
-    Button("Retry", retry, size = ButtonSize.Sm)
+    Button("Retry", retry, variant = ButtonVariant.Raised, size = ButtonSize.Sm)
 }
 
 @Composable
