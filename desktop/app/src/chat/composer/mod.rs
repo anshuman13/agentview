@@ -847,9 +847,17 @@ impl Composer {
             .track_focus(&self.keys[Control::Mode as usize])
             .ghost()
             .small()
+            .min_w_0()
+            .flex_shrink(1.)
             .text_color(c.fg_muted)
             .child(icon("shield", px(16.), c.fg_muted))
-            .child(div().text_size(tokens::TEXT_SMALL).child(label.to_owned()))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(tokens::TEXT_SMALL)
+                    .child(label.to_owned()),
+            )
             .child(icon("chevron-down", px(14.), c.fg_muted))
             .on_click(cx.listener(|_, _, _, cx| cx.emit(OpenMore)))
             .into_any_element()
@@ -874,10 +882,14 @@ impl Composer {
             .track_focus(&self.keys[Control::Mode as usize])
             .ghost()
             .small()
+            .min_w_0()
+            .flex_shrink(1.)
             .text_color(c.fg_muted)
             .child(icon(mode_icon(Some(&mode)), px(16.), c.fg_muted))
             .child(
                 div()
+                    .min_w_0()
+                    .truncate()
                     .text_size(tokens::TEXT_SMALL)
                     .child(mode_label(Some(&mode)).to_owned()),
             )
@@ -927,8 +939,23 @@ impl Composer {
             .track_focus(&self.keys[Control::Model as usize])
             .ghost()
             .small()
-            .child(div().text_size(tokens::TEXT_SMALL).text_color(c.fg).child(name))
-            .children(level.map(|l| div().text_size(tokens::TEXT_SMALL).text_color(c.fg_muted).child(l)))
+            .min_w_0()
+            .flex_shrink(1.)
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg)
+                    .child(name),
+            )
+            .children(level.map(|l| {
+                div()
+                    .flex_none()
+                    .text_size(tokens::TEXT_SMALL)
+                    .text_color(c.fg_muted)
+                    .child(l)
+            }))
             .child(icon("chevron-down", px(14.), c.fg_muted))
             .dropdown_menu_with_anchor(Anchor::BottomRight, move |m, window, cx| {
                 let mut m = m.action_context(field.clone());
@@ -1088,6 +1115,7 @@ impl Render for Composer {
                 .child(icon(name, px(16.), c.fg))
         };
         let action = key(div().id("send"), Control::Send)
+            .debug_selector(|| "send".into())
             .flex()
             .flex_none()
             .items_center()
@@ -1121,6 +1149,11 @@ impl Render for Composer {
                     if stops { c.stop(cx) } else { c.submit(false, window, cx) }
                 })
             });
+        // Beside a page there is not room for both names: the permission gives way first, then the model.
+        let gives = |first: bool| {
+            let share = if first { 1000. } else { 1. };
+            div().flex().flex_col().min_w(px(56.)).flex_shrink(share)
+        };
         let foot = div()
             .flex()
             .items_center()
@@ -1129,9 +1162,9 @@ impl Render for Composer {
             .pr(tokens::SPACE_4)
             .pb(tokens::SPACE_4)
             .pl(px(2.))
-            .child(mode)
+            .child(gives(true).child(mode))
             .child(div().flex_1())
-            .child(self.model_menu(cx))
+            .child(gives(false).child(self.model_menu(cx)))
             .when(attachments, |d| {
                 d.child(
                     toolbar(Control::Attach, "file-add")

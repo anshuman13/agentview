@@ -2,7 +2,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use gpui_kit::{AppContext, Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance};
+use gpui_kit::{AppContext, Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance, px, size};
 use serde_json::{Value, json};
 
 use super::ask::AskCard;
@@ -512,4 +512,22 @@ fn a_plan_starts_the_way_that_is_chosen(cx: &mut TestAppContext) {
     assert_eq!(start("p2", true, &[], &mut page), json!(true));
     assert_eq!(start("p3", false, &["goes-change"], &mut page), json!(true));
     assert_eq!(start("p4", true, &["goes-ask"], &mut page), json!(false));
+}
+
+#[gpui_kit::test]
+fn the_row_under_the_message_fits_beside_a_page(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let session = json!({
+        "id": "c1", "cwd": "/w", "permissionMode": "default", "reviewEdits": true,
+        "model": "a-model-with-a-rather-long-name", "effort": "high",
+    });
+    page.say(&json!({ "type": "init", "state": { "session": session, "status": "", "events": [], "pending": [] } }));
+    page.chat.update(page.cx, |t, cx| {
+        t.room = px(350.);
+        cx.notify();
+    });
+    page.cx.simulate_resize(size(px(350.), px(700.)));
+    page.cx.run_until_parked();
+    let send = page.cx.debug_bounds("send").expect("send");
+    assert!(send.right() <= px(334.), "{send:?}");
 }

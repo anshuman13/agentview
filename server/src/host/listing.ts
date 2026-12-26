@@ -108,15 +108,21 @@ let liveTimer: NodeJS.Timeout | null = null;
 let runsSent = -1;
 const sendLive = sendWhenChanged((chats: LiveChat[]) => broadcast({ type: 'live', chats }));
 const sendRuns = sendWhenChanged((list: ChatRun[]) => broadcast({ type: 'runs', runs: list }));
+function tellLive() {
+  liveTimer = null;
+  for (const { chat } of live.values()) chat.watchHistory(viewers(chat) > 0);
+  sendLive(liveList());
+  if (runs.version !== runsSent) {
+    runsSent = runs.version;
+    sendRuns(runs.shown());
+  }
+}
 export function broadcastLive() {
-  if (liveTimer) return;
-  liveTimer = setTimeout(() => {
-    liveTimer = null;
-    for (const { chat } of live.values()) chat.watchHistory(viewers(chat) > 0);
-    sendLive(liveList());
-    if (runs.version !== runsSent) {
-      runsSent = runs.version;
-      sendRuns(runs.shown());
-    }
-  }, 100);
+  liveTimer ??= setTimeout(tellLive, 100);
+}
+// Sends a list that waits at once.
+export function flushLive() {
+  if (!liveTimer) return;
+  clearTimeout(liveTimer);
+  tellLive();
 }

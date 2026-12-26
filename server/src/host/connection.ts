@@ -5,7 +5,8 @@ import { lines } from '../socket.js';
 import type { HostRequest } from './protocol.js';
 
 // The state of a chat is sent before any later broadcast for it, since replies and broadcasts share one ordered socket.
-export const connection = (handle: (req: HostRequest) => Promise<unknown>) => (sock: Socket) => {
+// `flushLive` goes before it: whoever gets the state asks the API server about the chat, which knows it from the list.
+export const connection = (handle: (req: HostRequest) => Promise<unknown>, flushLive: () => void) => (sock: Socket) => {
   let api = false;
   const send = lines(sock, (v) => {
     const { n, ...req } = v as HostRequest & { n: number };
@@ -13,6 +14,7 @@ export const connection = (handle: (req: HostRequest) => Promise<unknown>) => (s
     // Answered at once, not after an await, so no broadcast for the chat can slip in between.
     if (req.op === 'state') {
       try {
+        flushLive();
         send({ n, ok: true, r: get(req.id).view(req.limit) });
       } catch (err) {
         fail(err);

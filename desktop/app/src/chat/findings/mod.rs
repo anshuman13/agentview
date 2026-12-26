@@ -57,7 +57,8 @@ impl Findings {
         let subs = [
             cx.subscribe(&store, |w: &mut Self, _, changed: &Changed, cx| {
                 if changed.chat() || changed.link {
-                    w.follow(changed.link, cx);
+                    // A server that just started may have refused the first time.
+                    w.follow(changed.link || changed.all && w.not_read, cx);
                 }
             }),
             cx.subscribe(&store, |w: &mut Self, _, found: &Found, cx| w.took(found.0.clone(), cx)),
@@ -106,7 +107,7 @@ impl Findings {
         cx.notify();
     }
 
-    fn follow(&mut self, linked: bool, cx: &mut Context<Self>) {
+    fn follow(&mut self, again: bool, cx: &mut Context<Self>) {
         let store = self.store.read(cx);
         if !store.chats.settled {
             return;
@@ -117,7 +118,7 @@ impl Findings {
             (self.review, self.not_read, self.going) = (None, false, None);
             self.close(cx);
         }
-        if (moved || linked) && !self.chat.is_empty() {
+        if (moved || again) && !self.chat.is_empty() {
             self.load(cx);
         }
     }
@@ -385,6 +386,16 @@ mod tests {
             matches!(&sent, Some(ClientMessage::Prompt { text, .. }) if text == "/code-review"),
             "{sent:?}"
         );
+
+        // Refused at first, it is read when the chat comes again.
+        answers.lock().unwrap().clear();
+        let session = |id: &str| json!({ "type": "init", "state": { "session": { "id": id }, "status": "", "events": [], "pending": [] } });
+        page.say(&session("c2"));
+        until(&mut page, |s| s["notRead"] == true);
+        answer(&answers, "/api/findings/chat ", &Value::Null);
+        page.say(&session("c2"));
+        until(&mut page, |s| s["notRead"] == false);
+        page.say(&session("c1"));
 
         page.say(&json!({ "type": "findings", "review": review(&["One"]) }));
         assert_eq!(state(&mut page)["line"], "1 finding is left");

@@ -82,6 +82,9 @@ fun highlighted(line: String, spans: List<SynSpan>): AnnotatedString {
     }
 }
 
+// How strongly an added or removed line is coloured, as on the Mac (diff/view.rs).
+private const val LINE_TINT = 0.16f
+
 @Composable
 fun CodeLine(
     number: String,
@@ -95,8 +98,8 @@ fun CodeLine(
     onClick: (() -> Unit)? = null
 ) {
     val c = av
-    val bg = when (mark) { '+' -> c.diffAddSoft
-        '-' -> c.diffDelSoft
+    val bg = when (mark) { '+' -> c.ok.copy(alpha = LINE_TINT)
+        '-' -> c.err.copy(alpha = LINE_TINT)
         '@' -> c.hover
         else -> Color.Transparent }
     Row(

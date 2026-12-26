@@ -26,7 +26,7 @@ import {
   restored,
   reviseRun,
 } from './chats.js';
-import { liveList, broadcastLive, runs } from './listing.js';
+import { liveList, broadcastLive, flushLive, runs } from './listing.js';
 import { sketchDraws } from './cardSketches.js';
 import { buildOp, flow, stopBuild } from './builds.js';
 import { resumeEngineBuilds } from './engine.js';
@@ -249,7 +249,7 @@ async function handle(req: HostRequest): Promise<unknown> {
 mkdirSync(path.dirname(SOCK), { recursive: true });
 let markReady!: () => void;
 const ready = new Promise<void>((ok) => (markReady = ok));
-const host = net.createServer(connection(handle));
+const host = net.createServer(connection(handle, flushLive));
 // Two hosts can start at once; the one that loses the socket leaves before it opens any chat.
 const socketLock = pidLock(`${SOCK}.lock`);
 const won = await takeOver({
