@@ -652,7 +652,7 @@ People, Practices or Pages; claims without a page are Memory, which has its own 
   from a chat idle for 5 minutes ([codex-wiki.md](../codex-wiki.md)). It does not propose a claim like a rejected one, from
   a source you mostly reject, or about one task, file or ticket
 
-The desktop shows what mentions a claim only on the claim the keys are at. The desktop page is `desktop/app/src/hub/wiki/`; its `desk.rs` holds the claim actions the Memory page uses too; it has no rename, Notes, or opening of a mentioned task or
+The desktop shows what mentions a claim only on the claim the keys are at. The desktop page is `desktop/app/src/hub/wiki/`; it has no rename, Notes, or opening of a mentioned task or
 meeting. The phone also has Notes, Rename, Copy as Markdown, Open chat on a claim a chat proposed, and swipes to approve
 and reject. In read-only mode it hides every write.
 
@@ -672,9 +672,19 @@ same question in the same words (`shared/fixtures/memory-ask.json`, `memory-from
      not again for 90 days after an answer
 - **Nothing to ask**: a search over All memories. Before the first memory, a field to write one
 - **+** saves a memory at once, in place of one it restates
-- **All memories** has one search and a filter: All, Waiting for you, Folders and Retired, with Work and Personal on the
-  desktop; the phone follows its own work and personal filter. A search under All covers everything, files too.
-  Pinned ones come first, then the newest (`memory-groups.json`)
+- **All memories** has one search and a filter: All, Work, Personal, Waiting for you, Folders and Retired. A row is the
+  memory alone, pinned ones first, then the newest (`memory-groups.json`), 20 rows and then Show more. A row says Work or
+  Personal only when both have a memory with the same words. A search under All covers everything, files too, and one
+  that finds nothing offers Clear search
+- **One memory** has its own page, from a row, a search hit, a `wiki:memory` link or an answer in a chat
+  ([chats.md](chats.md#memory)): the words, where they came from and which chats are told them (up to 6000 characters fit,
+  `memory-page.json`). The ••• menu has Pin, Open the chat it came from and Copy
+- **Edit** puts the words in a field on that page, over the sentence they came from. After Save the page says "You changed
+  it" with the words before (`before` in the `doubt` column)
+- Save, Retire and Restore lead back to the list with one line and Undo. A restored memory counts as new
+- **A folder** has a line for its rules and one for each memory file (`memory-files.json`); a file opens with its text and
+  Edit. Forget, for a memory file, is in the ••• menu. Both have Undo, and the files need the Mac. A file's page says when
+  it is like a memory you rejected, repeats one or is old (`memory-marks.json`)
 - **Without an answer from Mordin's Mac** the page shows its copy, how old it is and Retry, and has no answers. Words that
   could not be saved stay in the field with Retry
 - Every answer has Undo, which brings the question back. The next question's buttons rest for half a second
@@ -685,22 +695,15 @@ same question in the same words (`shared/fixtures/memory-ask.json`, `memory-from
 
 - **By keyboard** A approves and R rejects the suggestion, and ⌘Z goes back to it. ⌘F or / opens the list, where ↑ and ↓ go
   through all rows, also those out of view
-- **A row** says where the memory came from, when, and its chat as a link when the chat has a name. Pin, Edit and Retire
-  show under the pointer or with the keys. A memory saved from your words has Undo for 14 days
-- **A folder** opens with its rules, the global instructions and its memory files, with the marks Conflicts, In wiki
-  and Stale (`memory-marks.json`). The folder's own rule file has Edit, a memory file Edit and Forget, both with Undo.
-  The files are read when the folder opens and after an edit. A file an agent changed meanwhile is not written over
-- A search hit on a memory opens it here
+- In the list Enter opens the row, and ↓ on the last one shows more
+- A folder's files are read when it opens and after an edit. A file an agent changed meanwhile is not written over
 
 #### Memory page on the phone
 
-More > Memory (`codex/memory/`). A `wiki:memory` link and a search hit on a memory open it, at that memory.
+More > Memory (`codex/memory/`). The same pages as on the desktop, with the answers at the bottom.
 
-- **Row**: the text and one muted line: pinned or contested, when, and where it came from. A tap opens the memory's own
-  page with its whole text, the chat as a link and whether new chats get it (up to 6000 characters do,
-  `preferences-left.json`). The page and a long press have Copy, Edit, Pin, Resolve, Retire and Open chat, each change with
-  Undo. Undo on a rule saved from a chat rejects it with the reason "Undone", so it is not learned again
-- **Folders** opens their files, with Edit, Forget and Add a rule. The files need the Mac
+- The list starts with the side the app shows. Back leaves a field without saving; there is no Cancel
+- A folder in the Memory sheet of a chat also has Add a rule
 
 The card a chat shows about what it learned is in [chats.md](chats.md#memory).
 

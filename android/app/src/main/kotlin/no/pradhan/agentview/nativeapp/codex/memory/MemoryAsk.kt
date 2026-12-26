@@ -9,6 +9,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.col
 import no.pradhan.agentview.nativeapp.codex.dayIn
@@ -48,27 +49,42 @@ internal data class Doubt(
     val at: Long? = null,
     val found: String? = null,
     val settled: Long? = null,
-    val beside: List<String> = emptyList()
+    val beside: List<String> = emptyList(),
+    // The words before you changed them, and when you did.
+    val before: Before? = null
 ) {
+    data class Before(val at: Long, val text: String)
+
     fun json(): String = buildJsonObject {
         at?.let { put("at", it) }
         found?.let { put("found", it) }
         settled?.let { put("settled", it) }
         if (beside.isNotEmpty()) putJsonArray("beside") { beside.forEach { add(JsonPrimitive(it)) } }
+        before?.let {
+            putJsonObject("before") {
+                put("at", it.at)
+                put("text", it.text)
+            }
+        }
     }.toString()
 
     // Answered now, so the reason to ask is gone.
-    fun settle(now: Long): String = Doubt(settled = now, beside = beside).json()
+    fun settle(now: Long) = Doubt(settled = now, beside = beside, before = before)
 }
 
 internal fun doubtOf(f: Row): Doubt = runCatching {
     val o = protocolJson.parseToJsonElement(f.str("doubt") ?: return Doubt()) as JsonObject
     fun prim(k: String) = o[k] as? JsonPrimitive
+    fun before(b: JsonObject): Doubt.Before? {
+        val text = (b["text"] as? JsonPrimitive)?.contentOrNull ?: return null
+        return Doubt.Before((b["at"] as? JsonPrimitive)?.longOrNull ?: 0L, text)
+    }
     Doubt(
         prim("at")?.longOrNull,
         prim("found")?.contentOrNull,
         prim("settled")?.longOrNull,
-        (o["beside"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        (o["beside"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+        (o["before"] as? JsonObject)?.let(::before)
     )
 }.getOrDefault(Doubt())
 
@@ -149,7 +165,7 @@ private fun dayOf(t: Long, now: Long): String = when (-daysFrom(t, now)) {
     else -> longDate(t, now)
 }
 
-private fun onDay(t: Long, now: Long) = dayOf(t, now).let { if (-daysFrom(t, now) < 2) it else "on $it" }
+internal fun onDay(t: Long, now: Long) = dayOf(t, now).let { if (-daysFrom(t, now) < 2) it else "on $it" }
 
 // The memory that may not be true any more and why. You are asked about one a day at most, and not about one you
 // answered in the last 90 days.
@@ -180,6 +196,11 @@ private fun leftOut(told: List<Row>, now: Long): MemoryAsk.Old? {
 internal class MemoryFrom(val head: String, val words: String?, val chat: String?)
 
 internal fun memoryFrom(f: Row, now: Long): MemoryFrom {
+    val before = doubtOf(f).before ?: return madeFrom(f, now)
+    return MemoryFrom("You changed it ${onDay(before.at, now)}", "Before: ${before.text}", null)
+}
+
+private fun madeFrom(f: Row, now: Long): MemoryFrom {
     // Still true gives a memory a new date, so the day it was made is asked first.
     val made = f.times["added_by"]?.takeIf { it > 0 } ?: at(f)
     val day = if (made > 0) ", ${dayOf(made, now)}" else ""
@@ -208,12 +229,18 @@ internal fun moreWait(n: Int): String? =
 private fun changed(f: Row, vararg patch: Pair<String, Any?>) =
     Change(f, mapOf(*patch), patch.associate { (k, _) -> k to f.col(k) })
 
-internal fun stillTrue(f: Row, now: Long) = changed(f, "at" to now, "doubt" to doubtOf(f).settle(now))
+internal fun stillTrue(f: Row, now: Long) = changed(f, "at" to now, "doubt" to doubtOf(f).settle(now).json())
 
-internal fun retiredNow(f: Row, now: Long) = changed(f, "state" to "retired", "doubt" to doubtOf(f).settle(now))
+internal fun retiredNow(f: Row, now: Long) =
+    changed(f, "state" to "retired", "doubt" to doubtOf(f).settle(now).json())
 
-internal fun corrected(f: Row, words: String, now: Long) =
-    changed(f, "text" to words, "at" to now, "doubt" to doubtOf(f).settle(now))
+// It counts as new, so that the hub does not retire it again for its age.
+internal fun restoredNow(f: Row, now: Long) = changed(f, "state" to null, "at" to now)
+
+internal fun corrected(f: Row, words: String, now: Long): Change {
+    val doubt = doubtOf(f).settle(now).copy(before = Doubt.Before(now, f.str("text").orEmpty()))
+    return changed(f, "text" to words, "at" to now, "doubt" to doubt.json())
+}
 
 // A suggestion with the words you gave it.
 internal fun approvedAs(f: Row, words: String, facts: List<Row>, now: Long): List<Change> {

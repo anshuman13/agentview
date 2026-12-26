@@ -2,6 +2,7 @@ import { editedPath } from '../../steps.js';
 import { WRITING_RULES } from '../../tools/status.js';
 import type { HookInput, HookJSONOutput } from '@anthropic-ai/claude-agent-sdk';
 import type { AgentHost } from '../../types.js';
+import type { Told } from '../../told.js';
 import { STATUS_REMINDER } from '../options.js';
 import { denyTool, editDenied, toolDenied } from '../unattended.js';
 import type { Unattended } from '../../unattended.js';
@@ -99,6 +100,13 @@ export class ToolHooks {
       return { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: STATUS_REMINDER } };
     }
     return {};
+  }
+
+  // Your message brings what you changed in Memory since the agent was told.
+  async onPrompt(input: HookInput, told: Told): Promise<HookJSONOutput> {
+    if (input.hook_event_name !== 'UserPromptSubmit' || input.agent_id) return {};
+    const news = await told.news();
+    return news ? { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: news } } : {};
   }
 
   async onStop(input: HookInput): Promise<HookJSONOutput> {

@@ -44,7 +44,7 @@ There is no delete or edit tool; contest, resolve and delete stay with me.
 
 ### Rules in the system prompt
 
-Every new chat, Claude, OpenRouter or Codex, also gets "The user's approved preferences:" after the rules: the chat's profile's live Memory claims (no page, not superseded, not contested), pinned first, then newest, up to 6000 characters (`preferencesText` in `tools/wiki.ts`, `shared/fixtures/preferences.json`). A memory never expires by age (`shared/wiki/claimAge.ts`): one over 90 days old and not used for 30 is still given, and the apps ask if it is still true ([hub.md](features/hub.md#memory)). What a chat is given counts as used (`used_at`). A claim that does not fit is skipped, and the text then ends with "N more: use wiki_search". It reads the server's Mordin mirror when the chat starts and pulls again for the next one, so Mordin being down adds no delay and the claim list can lag one chat start.
+Every new chat, Claude, OpenRouter or Codex, also gets "The user's approved preferences:" after the rules: the chat's profile's live Memory claims (no page, not superseded, not contested), pinned first, then newest, up to 6000 characters (`preferences` in `tools/wiki.ts`, `shared/fixtures/preferences.json`). A memory never expires by age (`shared/wiki/claimAge.ts`): one over 90 days old and not used for 30 is still given, and the apps ask if it is still true ([hub.md](features/hub.md#memory)). What a chat is given counts as used (`used_at`). A claim that does not fit is skipped, and the text then ends with "N more: use wiki_search". The server pulls from Mordin first, for at most 1.5 seconds, and uses its own copy when there is no answer. An open chat is told of a change with your next message (`server/src/agent/told.ts`).
 
 Propose facts that stay true: decisions, ownership, how a system works and people. One sentence,
 with a source (the chat link, plus Slack, Linear or PR links when known). Search first; do not repeat a live,
@@ -61,7 +61,7 @@ the chat's folder; Claude can mark a claim personal when it is about my personal
 
 | Table | New columns | Notes |
 | --- | --- | --- |
-| facts | state, replaces, added_by, pinned, doubt | `state` proposed, live or rejected (null means live, so existing rows stay live); `replaces` is the live claim a proposal would supersede; `added_by` is `<provider>:<chat id>` (`claude`, `openrouter` or `codex`), `meeting:<id>`, `slack:<id>` or `you`; `pinned` is the time a memory was pinned, or null (the phone's Memory page sets it; a change you approve keeps the pin); `doubt` is JSON with what a chat found against a memory, when you last answered, and the memories you kept beside it (`shared/wiki/doubt.ts`) |
+| facts | state, replaces, added_by, pinned, doubt | `state` proposed, live or rejected (null means live, so existing rows stay live); `replaces` is the live claim a proposal would supersede; `added_by` is `<provider>:<chat id>` (`claude`, `openrouter` or `codex`), `meeting:<id>`, `slack:<id>` or `you`; `pinned` is the time a memory was pinned, or null (the phone's Memory page sets it; a change you approve keeps the pin); `doubt` is JSON with what a chat found against a memory, when you last answered, the memories you kept beside it, and the words before you changed them (`shared/wiki/doubt.ts`) |
 | pages | state | A page Claude proposes is `proposed` until a claim on it is approved |
 
 Approving a claim sets it live, makes its proposed page live, and sets `superseded_by` on the claim it replaces.

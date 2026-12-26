@@ -1,11 +1,11 @@
 use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
-use super::ask::{Ask, Doubt, approved, ask, corrected, from, keep_both, keep_one, more_wait, still_true, written};
-use super::groups::Folder;
-use super::marks::{mark_of, where_of};
-use super::rules::{can_undo, given, learned, undone};
-use super::view::folder_line;
+use super::ask::{
+    Ask, Before, Doubt, approved, ask, corrected, from, keep_both, keep_one, more_wait, still_true, written,
+};
+use super::marks::{mark_of, title_of, where_of};
+use super::rules::{given, learned, remembered, retired_line, told_log, told_to, twins, undone};
 use crate::hub::wiki::tests::{fixture, list, row, rows};
 use crate::net::MemoryFile;
 use crate::time::{at_time, parse};
@@ -32,13 +32,9 @@ fn what_new_chats_get() {
 }
 
 #[test]
-fn undo_shows_for_two_weeks_and_is_a_rejection() {
+fn undo_of_a_memory_saved_at_once_is_a_rejection() {
     let now = 100 * DAY;
-    let said = |days: i64| fact(json!({ "id": "said:1", "at": now - days * DAY }));
-    assert!(can_undo(&said(13), now));
-    assert!(!can_undo(&said(14), now));
-    assert!(!can_undo(&fact(json!({ "id": "learn:1", "at": now })), now));
-    let c = undone(&said(1), now);
+    let c = undone(&fact(json!({ "id": "said:1", "at": now - DAY })), now);
     assert_eq!(
         json!(c.patch),
         json!({ "state": "rejected", "decided_at": now, "reject_reason": "Undone" })
@@ -83,21 +79,16 @@ fn files_say_where_they_belong() {
 }
 
 #[test]
-fn a_folder_says_what_it_has() {
-    let line = |files: &[&str]| {
-        let files: Vec<Value> = files
+fn a_folder_names_its_files() {
+    let f = fixture("memory-files");
+    for c in list(&f) {
+        let files: Vec<MemoryFile> = list(&c["files"])
             .iter()
-            .map(|p| json!({ "path": p, "name": "", "description": "" }))
+            .map(|f| serde_json::from_value(f.clone()).unwrap())
             .collect();
-        let folder: Folder = serde_json::from_value(json!({ "path": "/w", "files": files })).unwrap();
-        folder_line(&folder)
-    };
-    assert_eq!(line(&["/w/CLAUDE.md"]), "Rules");
-    assert_eq!(line(&["/m/a.md"]), "1 memory file");
-    assert_eq!(
-        line(&["/w/CLAUDE.md", "/m/a.md", "/m/b.md"]),
-        "Rules and 2 memory files"
-    );
+        let got: Vec<String> = files.iter().map(|f| title_of(f, "/w/demo", &files)).collect();
+        assert_eq!(json!(got), c["want"], "{}", c["name"]);
+    }
 }
 
 #[test]
@@ -128,12 +119,18 @@ fn timed(v: &Value) -> Row {
     if let Some(at) = at_time(v.get("made")) {
         v["field_times"] = json!(json!({ "added_by": at }).to_string());
     }
+    if let Some(at) = at_time(v.get("stated")) {
+        v["field_times"] = json!(json!({ "state": at }).to_string());
+    }
     if let Some(d) = v.get("doubt").cloned() {
         let mut d = d;
         for k in ["at", "settled"] {
             if let Some(at) = at_time(d.get(k)) {
                 d[k] = json!(at);
             }
+        }
+        if let Some(at) = at_time(d["before"].get("at")) {
+            d["before"]["at"] = json!(at);
         }
         v["doubt"] = json!(d.to_string());
     }
@@ -183,6 +180,35 @@ fn a_memory_says_where_it_came_from() {
             c["name"]
         );
     }
+}
+
+#[test]
+fn an_answer_lists_what_the_chat_knew() {
+    let f = fixture("memory-told");
+    let log = told_log(f.get("told"));
+    let facts = rows(&json!({ "profile": "work" }), &f["facts"]);
+    for c in list(&f["cases"]) {
+        let got = remembered(&log, &facts, c["at"].as_i64().unwrap(), c["said"].as_str().unwrap());
+        let ids: Vec<&str> = got.iter().map(|f| text(f, "id")).collect();
+        assert_eq!(json!(ids), c["want"], "{}", c["name"]);
+    }
+}
+
+#[test]
+fn a_memory_says_who_is_told_it() {
+    let f = fixture("memory-page");
+    for c in list(&f["told"]) {
+        let facts: Vec<Row> = list(&c["facts"]).iter().map(timed).collect();
+        assert_eq!(told_to(&facts[0], &facts), c["want"].as_str().unwrap(), "{}", c["name"]);
+    }
+    for c in list(&f["retired"]) {
+        assert_eq!(
+            retired_line(&timed(&c["fact"]), now_of(&f)),
+            c["want"].as_str().unwrap()
+        );
+    }
+    let sides: Vec<Row> = list(&f["sides"]["facts"]).iter().map(timed).collect();
+    assert_eq!(json!(twins(&sides)), f["sides"]["want"]);
 }
 
 // The rows after the changes, as the copy holds them.
@@ -238,12 +264,20 @@ fn an_answer_ends_the_question() {
         json!(json!({ "at": now - DAY, "found": "it runs on port 4100" }).to_string()),
     );
     assert!(matches!(ask(std::slice::from_ref(&port), None, now), Ask::Old { .. }));
-    for answer in [still_true(&port, now), corrected(&port, "It runs on port 4100.", now)] {
+    let before = Before {
+        at: now,
+        text: "The test shop runs on port 4000.".into(),
+    };
+    for (answer, before) in [
+        (still_true(&port, now), None),
+        (corrected(&port, "It runs on port 4100.", now), Some(before)),
+    ] {
         let left = after(vec![port.clone()], &[answer]);
         assert_eq!(
             Doubt::of(&left[0]),
             Doubt {
                 settled: Some(now),
+                before,
                 ..Doubt::default()
             }
         );

@@ -12,6 +12,7 @@ use crate::chat::{Transcript, head, note};
 use crate::hub::board::pictures::Pictures;
 use crate::protocol::{ChatEvent, ClientMessage};
 use crate::shell::frames;
+use crate::theme::menu::Entry;
 use crate::theme::{Theme, tokens};
 
 pub struct RowView {
@@ -90,6 +91,19 @@ impl RowView {
     }
 }
 
+// The menu of an answer that knew memories; the others have Copy alone.
+fn reply_menu(list: WeakEntity<Transcript>, id: &str, text: &str) -> Vec<Entry> {
+    let (answer, copy) = (id.to_owned(), text.to_owned());
+    vec![
+        Entry::new("What it remembered", "lightbulb", move |window, cx| {
+            let _ = list.update(cx, |t, cx| t.show_used(&answer, window, cx));
+        }),
+        Entry::new("Copy the answer", "copy", move |_, cx| {
+            cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()));
+        }),
+    ]
+}
+
 impl Render for RowView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("row", cx);
@@ -139,7 +153,8 @@ impl Render for RowView {
                 Some(state) if row.kind == Kind::Note => timeline::note(state, &c).into_any_element(),
                 Some(state) => {
                     let shows = row.newest || self.copy.is_focused(window);
-                    timeline::reply(id, state, &said(text), *at, shows, &self.copy, &c)
+                    let menu = t.knew(*at, cx).then(|| reply_menu(self.list.clone(), id, &said(text)));
+                    timeline::reply(id, state, &said(text), *at, (shows, &self.copy), menu, &c)
                 }
                 None => div().into_any_element(),
             },

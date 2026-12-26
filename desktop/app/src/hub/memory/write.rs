@@ -1,4 +1,4 @@
-// The page with a field: other words for the memory that waits, one memory in place of two, or a new one. What is typed
+// The page with a field: other words for a memory, one memory in place of two, or a new one. What is typed
 // stays until it is saved, also while Mordin's Mac does not answer.
 use gpui_kit::component::input::Textarea;
 use gpui_kit::prelude::*;
@@ -33,37 +33,40 @@ impl Memory {
     // The words the field starts with, and what they are kept under until they are saved.
     fn words_of(&self, cx: &App) -> (String, String) {
         match &self.place {
-            Place::Words(k) => (format!("memory:words:{k}"), self.text_of(k, cx)),
+            Place::Words(k) | Place::Edit(k) => (format!("memory:words:{k}"), self.text_of(k, cx)),
             Place::Again(new, old) => (format!("memory:again:{new}:{old}"), self.text_of(new, cx)),
             _ => (NEW.into(), String::new()),
         }
     }
 
     fn text_of(&self, k: &str, cx: &App) -> String {
-        self.desk
-            .find(k, cx)
+        self.fact(k, cx)
             .map_or_else(String::new, |f| text(&f, "text").to_owned())
     }
 
     fn has_field(&self, cx: &App) -> bool {
-        match self.place {
-            Place::Words(_) | Place::Again(..) | Place::New => true,
-            Place::Ask => *self.ask(cx) == Ask::First,
-            _ => false,
-        }
+        self.types() || self.place == Place::Ask && *self.ask(cx) == Ask::First
+    }
+
+    // A page with a field, which has Cancel.
+    pub(super) fn types(&self) -> bool {
+        matches!(
+            self.place,
+            Place::Words(_) | Place::Edit(_) | Place::Again(..) | Place::New
+        )
     }
 
     pub(super) fn fill_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (k, row) = self.words_of(cx);
         self.words.fill(k, &row, window, cx);
-        if matches!(self.place, Place::Words(_) | Place::Again(..) | Place::New) {
+        if self.types() {
             self.words.input.update(cx, |i, cx| i.focus(window, cx));
         }
     }
 
     // A field that was not typed in shows what its memory says now.
     pub(super) fn follow_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if matches!(self.place, Place::Words(_) | Place::Again(..)) {
+        if matches!(self.place, Place::Words(_) | Place::Edit(_) | Place::Again(..)) {
             let (_, row) = self.words_of(cx);
             if !row.is_empty() {
                 self.words.follow(&row, window, cx);
@@ -80,8 +83,24 @@ impl Memory {
     }
 
     pub(super) fn cancel_words(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let back = match &self.place {
+            Place::Edit(k) => Place::One(k.clone()),
+            Place::New if self.from_list => return self.leave_new(window, cx),
+            _ => Place::Ask,
+        };
         self.words.clear(window, cx);
-        self.go(Place::Ask, window, cx);
+        self.go(back, window, cx);
+    }
+
+    fn leave_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.words.clear(window, cx);
+        self.back_to_all(window, cx);
+    }
+
+    // Which chats a new memory is for: the ones the list showed.
+    pub(super) fn side(&self) -> &'static str {
+        let listed = self.place == Place::New && self.from_list;
+        self.filter.profile().filter(|_| listed).unwrap_or(NEW_PROFILE)
     }
 
     fn typed(&self, cx: &App) -> String {
@@ -92,25 +111,25 @@ impl Memory {
 
     // The memory that a new one takes the place of.
     fn restated(&self, cx: &App) -> Option<Row> {
-        restated_claim(&self.typed(cx), self.facts(cx), NEW_PROFILE).cloned()
+        restated_claim(&self.typed(cx), self.facts(cx), self.side()).cloned()
     }
 
     fn changes(&self, words: &str, cx: &App) -> Vec<Change> {
         let (facts, now) = (self.facts(cx), now_ms());
         let id = || uuid::Uuid::new_v4().to_string();
         match &self.place {
-            Place::Words(k) => match self.desk.find(k, cx) {
+            Place::Words(k) | Place::Edit(k) => match self.fact(k, cx) {
                 Some(f) if state(&f) == Some("proposed") => approved(&f, Some(words), facts, now),
                 Some(f) if matches!(state(&f), None | Some("live")) => vec![corrected(&f, words, now)],
                 _ => Vec::new(),
             },
-            Place::Again(new, old) => match (self.desk.find(new, cx), self.desk.find(old, cx)) {
+            Place::Again(new, old) => match (self.fact(new, cx), self.fact(old, cx)) {
                 (Some(new), Some(old)) => written(id(), words, text(&new, "profile"), &[&new, &old], now),
                 _ => Vec::new(),
             },
             _ => {
                 let old = self.restated(cx);
-                written(id(), words, NEW_PROFILE, &old.iter().collect::<Vec<_>>(), now)
+                written(id(), words, self.side(), &old.iter().collect::<Vec<_>>(), now)
             }
         }
     }
@@ -135,27 +154,31 @@ impl Memory {
         if !row.is_empty() && !self.words.may_save(&row, cx) {
             return;
         }
-        let changes = self.changes(&words, cx);
-        if changes.is_empty() {
+        const KNOWN: &str = "Saved. New chats know it from now on.";
+        // Saved as they were, there is nothing to take back.
+        let same = matches!(self.place, Place::Edit(_)) && words == row;
+        let changes = if same { Vec::new() } else { self.changes(&words, cx) };
+        if changes.is_empty() && !same {
             self.failed = Some(Failed::Why(
                 "Not saved. This memory is gone. Your words stay here.".into(),
             ));
             return;
         }
-        let new = matches!(self.place, Place::New | Place::Ask);
-        let back = match &self.place {
-            Place::Words(k) => Some(k.clone()),
-            _ => None,
-        };
+        let place = self.place.clone();
         self.words.clear(window, cx);
-        self.go(Place::Ask, window, cx);
-        let said = if new {
-            "Saved. New chats know it from now on."
-        } else {
-            "Saved"
-        };
-        self.answer(changes, said, cx);
-        self.decided = back;
+        match place {
+            Place::Edit(_) if same => self.done(changes, "Saved", window, cx),
+            Place::Edit(_) | Place::New => self.done(changes, KNOWN, window, cx),
+            _ => {
+                let said = if place == Place::Ask { KNOWN } else { "Saved" };
+                self.go(Place::Ask, window, cx);
+                self.answer(changes, said, cx);
+                self.decided = match place {
+                    Place::Words(k) => Some(k),
+                    _ => None,
+                };
+            }
+        }
     }
 
     // Asks the hub again, and saves once it answers.
@@ -196,28 +219,36 @@ impl Memory {
                     [from].into_iter().chain(old).collect(),
                 )
             }
+            (Place::Edit(k), _) => {
+                let from = self.fact(k, cx).map(|f| self.source_el("memory-from", &f, now, c, cx));
+                ("Change the words", "Save", from.into_iter().collect())
+            }
             (Place::Words(k), asked) => {
                 let why = match asked {
                     Ask::Old { fact, why } if key(fact) == *k => Some(from_block("Why you are asked", Some(why), c)),
                     _ => None,
                 };
-                let old = self.desk.find(k, cx).map(|f| old_block("In place of", &[&f], c));
+                let old = self.fact(k, cx).map(|f| old_block("In place of", &[&f], c));
                 ("Change the words", "Save", why.into_iter().chain(old).collect())
             }
             (Place::Again(new, old), _) => {
-                let both: Vec<Row> = [new, old].iter().filter_map(|k| self.desk.find(k, cx)).collect();
+                let both: Vec<Row> = [new, old].iter().filter_map(|k| self.fact(k, cx)).collect();
                 let both: Vec<&Row> = both.iter().collect();
                 ("Write it again", "Save", vec![old_block("In place of both", &both, c)])
             }
             _ => {
                 let old = self.restated(cx);
                 let old = old.iter().map(|o| old_block("In place of", &[o], c)).collect();
-                ("What should chats remember?", "Save", old)
+                let head = match self.side() {
+                    NEW_PROFILE => "What should chats remember?",
+                    _ => "What should personal chats remember?",
+                };
+                (head, "Save", old)
             }
         };
         let (_, row) = self.words_of(cx);
-        let clash = if let Place::Words(k) = &self.place
-            && let Some(f) = self.desk.find(k, cx)
+        let clash = if let Place::Words(k) | Place::Edit(k) = &self.place
+            && let Some(f) = self.fact(k, cx)
         {
             let settle = cx.listener(move |m, pick: &Pick, window, cx| {
                 m.words.settle(&row, *pick, window, cx);

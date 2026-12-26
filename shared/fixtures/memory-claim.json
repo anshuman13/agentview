@@ -1,5 +1,39 @@
 [
-  {"name": "trimmed, live, no page and no sources", "text": "  I prefer short replies \n", "profile": "work", "now": 1000, "expected": {"text": "I prefer short replies", "profile": "work", "state": "live", "page_id": null, "sources": null, "at": 1000, "added_by": "you"}},
-  {"name": "cut to 400 characters", "text": "Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies.", "profile": "work", "now": 3000, "expected": {"text": "Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Pref", "profile": "work", "state": "live", "page_id": null, "sources": null, "at": 3000, "added_by": "you"}},
-  {"name": "blank gives null", "text": "   \n ", "profile": "work", "now": 4000, "expected": null}
+  {
+    "name": "trimmed, live, no page and no sources",
+    "text": "  I prefer short replies \n",
+    "profile": "work",
+    "now": 1000,
+    "expected": {
+      "text": "I prefer short replies",
+      "profile": "work",
+      "state": "live",
+      "page_id": null,
+      "sources": null,
+      "at": 1000,
+      "added_by": "you"
+    }
+  },
+  {
+    "name": "cut to 400 characters",
+    "text": "Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies.",
+    "profile": "work",
+    "now": 3000,
+    "expected": {
+      "text": "Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Prefer short replies. Pref",
+      "profile": "work",
+      "state": "live",
+      "page_id": null,
+      "sources": null,
+      "at": 3000,
+      "added_by": "you"
+    }
+  },
+  {
+    "name": "blank gives null",
+    "text": "   \n ",
+    "profile": "work",
+    "now": 4000,
+    "expected": null
+  }
 ]

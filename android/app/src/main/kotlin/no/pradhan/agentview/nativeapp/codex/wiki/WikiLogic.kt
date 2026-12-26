@@ -382,9 +382,6 @@ fun givenPreferences(facts: List<Row>, profile: String): Preferences {
     return Preferences(given, left)
 }
 
-fun ungivenPreferences(facts: List<Row>): Set<String> =
-    facts.map { it.profile }.distinct().flatMap { givenPreferences(facts, it).left }.map { it.key }.toSet()
-
 class Claim(val fact: Row, val old: List<Row>)
 class ClaimGroup(val heading: String, val claims: List<Claim>)
 

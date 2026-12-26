@@ -33,12 +33,6 @@ pub fn name_of(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or("")
 }
 
-// Whether a search finds the file by its name or description.
-pub fn file_hit(file: &FolderFile, query: &str) -> bool {
-    let words = query_words(query);
-    !words.is_empty() && has_all(&words, &[&file.name, &file.description])
-}
-
 // `facts` are those of the work or personal filter. A search keeps the claims with every word, and the folders where
 // the path or one file has them all.
 pub fn memory_groups(facts: &[Row], folders: &[Folder], query: &str) -> Groups {

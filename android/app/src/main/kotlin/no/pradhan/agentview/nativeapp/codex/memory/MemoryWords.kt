@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.app.usedMac
+import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.Change
 import no.pradhan.agentview.nativeapp.codex.wiki.neverStore
@@ -37,6 +38,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 
 private const val ASK_WORDS = "What should chats remember?"
+private const val ASK_PERSONAL = "What should personal chats remember?"
 private const val FIELD_LINES = 4
 private const val RETRY_MS = 10_000L
 
@@ -49,6 +51,7 @@ internal class Words(private val v: MemoryView, private val state: WordsState) {
     // The field starts with what the memory says now.
     val text = v.page.typed[v.page.field] ?: about.firstOrNull()?.str("text").orEmpty()
     private val said = text.trim().split(Regex("\\s+")).joinToString(" ")
+    private val same = v.page.place == MemoryPlace.Edit && said == about.firstOrNull()?.str("text")
     val blank get() = said.isEmpty()
     val away get() = state.away
     val why get() = state.why
@@ -78,7 +81,18 @@ internal class Words(private val v: MemoryView, private val state: WordsState) {
             ?: "Not saved. This memory is gone. Your words stay here.".takeIf { changes.isEmpty() }
         state.away = state.why == null && !v.hub.codex.state.value.reached
         if (state.why != null || state.away) return
-        val note = if (v.page.about.isEmpty()) "Saved. New chats know it from now on." else "Saved"
+        if (v.page.place == MemoryPlace.Edit || v.page.place == MemoryPlace.New) toList(changes) else toAsk(changes)
+    }
+
+    private fun toList(changes: List<Change>) {
+        // Saved as they were, there is nothing to take back.
+        if (same) v.hub.notify("Saved") else if (!v.ops.run(changes, SAVED_NEW)) return
+        v.page.drop()
+        v.page.done()
+    }
+
+    private fun toAsk(changes: List<Change>) {
+        val note = if (v.page.about.isEmpty()) SAVED_NEW else "Saved"
         if (v.ops.run(changes, note, waits?.key)) v.page.leave()
     }
 }
@@ -106,9 +120,9 @@ internal fun ColumnScope.WordsPage(v: MemoryView) {
     ) {
         Muted(
             when (place) {
-                MemoryPlace.Words -> "Change the words"
+                MemoryPlace.Words, MemoryPlace.Edit -> "Change the words"
                 MemoryPlace.Again -> "Write it again"
-                else -> ASK_WORDS
+                else -> if (v.profile == PERSONAL && v.page.fromList) ASK_PERSONAL else ASK_WORDS
             }
         )
         WordsField(words, focus = true)
@@ -123,6 +137,7 @@ private fun WordsAbout(v: MemoryView, words: Words) {
     val ask = v.ask
     val about = v.page.about.mapNotNull(v::find)
     val one = about.singleOrNull()
+    if (v.page.place == MemoryPlace.Edit) return one?.let { FromBlock(v, it) } ?: Unit
     val old: List<Row> = when {
         words.waits != null -> listOfNotNull((ask as? MemoryAsk.Suggested)?.takeIf { it.fact.key == one?.key }?.old)
         else -> about
@@ -155,7 +170,7 @@ internal fun WordsButton(v: MemoryView, words: Words) {
     var tries by remember { mutableStateOf(false) }
     val latest by rememberUpdatedState(words)
     val mac = usedMac(v.hub)
-    BottomButtons(v) {
+    BottomButtons(v.hub) {
         val why = words.why ?: "Not saved. $mac does not answer. Your words stay here.".takeIf { words.away }
         why?.let { NotSaved(it) }
         if (words.away) {

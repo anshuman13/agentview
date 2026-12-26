@@ -1,17 +1,15 @@
 package no.pradhan.agentview.nativeapp.codex.memory
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.wiki.Change
-import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.codex.wiki.rejectChanges
 
 // What the Undo of a memory that was saved at once writes, so the hub does not learn the same rule again.
 const val UNDONE = "Undone"
+
+internal const val SAVED_NEW = "Saved. New chats know it from now on."
 
 // Each change of a memory, with one Undo.
 class MemoryOps(
@@ -22,7 +20,6 @@ class MemoryOps(
     private val onBack: (String) -> Unit = {}
 ) {
     private val actions = TaskActions(store, snack)
-    private val review = ReviewOps(store, snack, "memory", "memories")
 
     // All of them with one Undo. False when nothing can be written here.
     internal fun run(changes: List<Change>, text: String, decided: String? = null): Boolean {
@@ -43,19 +40,14 @@ class MemoryOps(
         "Rejected. It is not suggested again.",
         f.key
     )
-    fun edit(f: Row, text: String) = review.edit(f, text)
-    fun pin(f: Row) = actions.change(f, mapOf("pinned" to now()), "Pinned")
+    fun pin(f: Row) = actions.change(f, mapOf("pinned" to now()), "Pinned. It stands first in the list.")
     fun unpin(f: Row) = actions.change(f, mapOf("pinned" to null), "Unpinned")
-    fun retire(f: Row) = run(listOf(retiredNow(f, now())), "Retired")
-    fun restore(f: Row) = actions.change(f, mapOf("state" to null), "Memory restored")
-    fun resolve(f: Row) = actions.change(f, mapOf("contested" to null), "Marked as resolved")
+    fun retire(f: Row) = run(listOf(retiredNow(f, now())), "Retired. New chats are not told it.")
+    fun restore(f: Row) = run(listOf(restoredNow(f, now())), "Restored")
+    fun resolve(f: Row) = actions.change(f, mapOf("contested" to null), SAVED_NEW)
     fun undoSaved(f: Row) = actions.change(
         f,
         mapOf("state" to "rejected", "decided_at" to now(), "reject_reason" to UNDONE),
         "Memory removed"
     )
 }
-
-@Composable
-internal fun rememberMemoryOps(hub: Hub): MemoryOps =
-    remember(hub) { MemoryOps(hub.codex, { text, undo -> hub.notify(text, undo) }) }

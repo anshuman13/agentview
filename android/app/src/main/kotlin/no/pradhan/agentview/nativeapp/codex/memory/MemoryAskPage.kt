@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.menu.openMenu
 import no.pradhan.agentview.nativeapp.app.usedMac
 import no.pradhan.agentview.nativeapp.codex.clock
@@ -84,7 +85,7 @@ private fun AskHeader(v: MemoryView, onBack: (() -> Unit)?) {
 }
 
 @Composable
-private fun AwayBox(v: MemoryView) {
+internal fun AwayBox(v: MemoryView) {
     val scope = rememberCoroutineScope()
     val last = v.st.lastSync
     val day = if (daysFrom(last, v.now) == 0L) "" else "${dayIn(last, v.now)} "
@@ -141,20 +142,20 @@ private fun Answers(v: MemoryView, ask: MemoryAsk, words: Words) {
 
         MemoryAsk.Nothing -> Unit
 
-        is MemoryAsk.Suggested -> BottomButtons(v) {
+        is MemoryAsk.Suggested -> BottomButtons(v.hub) {
             Button("Approve", { v.ops.approve(ask.fact) }, variant = ButtonVariant.Filled, fill = true)
             Button("Edit", { edit(ask.fact) }, fill = true)
             Button("Reject", { v.ops.reject(ask.fact) }, fill = true)
         }
 
-        is MemoryAsk.Disagree -> BottomButtons(v) {
+        is MemoryAsk.Disagree -> BottomButtons(v.hub) {
             Button("Write it again", {
                 page.open(MemoryPlace.Again, listOf(ask.new.key, ask.old.key))
             }, fill = true)
             Button("Keep both", { v.ops.run(listOf(keepBoth(ask.new, ask.old)), "Saved") }, fill = true)
         }
 
-        is MemoryAsk.Old -> BottomButtons(v) {
+        is MemoryAsk.Old -> BottomButtons(v.hub) {
             Button("Still true", {
                 v.ops.run(listOf(stillTrue(ask.fact, System.currentTimeMillis())), "Saved")
             }, variant = ButtonVariant.Filled, fill = true)
@@ -166,8 +167,8 @@ private fun Answers(v: MemoryView, ask: MemoryAsk, words: Words) {
 
 // The answers under the page, each as wide as it.
 @Composable
-internal fun BottomButtons(v: MemoryView, buttons: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.aboveSnacks(v.hub.shell.snackFloor).padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
+internal fun BottomButtons(hub: Hub, buttons: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.aboveSnacks(hub.shell.snackFloor).padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
     Arrangement.spacedBy(Tokens.sp4),
     content = buttons
 )
@@ -194,7 +195,7 @@ private fun OneOfTwo(v: MemoryView, kept: Fact, other: Fact) {
 }
 
 @Composable
-private fun MemoryText(f: Fact) = Text(
+internal fun MemoryText(f: Fact) = Text(
     f.str("text").orEmpty(),
     Modifier.padding(top = Tokens.sp2, bottom = Tokens.sp10),
     style = AskedText,
@@ -237,7 +238,7 @@ internal fun FromBlock(v: MemoryView, f: Fact, modifier: Modifier = Modifier.pad
 @Composable
 private fun FindLine(v: MemoryView) = Row(
     Modifier.fillMaxWidth().clip(CircleShape).background(av.sunken)
-        .clickable { v.page.open(MemoryPlace.All, search = true) }.heightIn(min = Tokens.touch)
+        .clickable { v.list(search = true) }.heightIn(min = Tokens.touch)
         .padding(horizontal = Tokens.sp6),
     Arrangement.spacedBy(Tokens.sp4),
     Alignment.CenterVertically
@@ -247,7 +248,7 @@ private fun FindLine(v: MemoryView) = Row(
 }
 
 @Composable
-private fun AllLine(v: MemoryView) = Column(Modifier.clickable { v.page.open(MemoryPlace.All) }) {
+private fun AllLine(v: MemoryView) = Column(Modifier.clickable { v.list() }) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = Tokens.touch).padding(vertical = Tokens.sp6),
         Arrangement.spacedBy(Tokens.sp4),

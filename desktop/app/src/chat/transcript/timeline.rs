@@ -17,6 +17,7 @@ use crate::protocol::{ChatEvent, Sending};
 use crate::shell::RunInTerminal;
 use crate::store::{ShowFile, Store};
 use crate::theme::kit::Tip as _;
+use crate::theme::menu::{self, Entry};
 use crate::theme::{Colors, file_icon, icons, keys, kit, tokens};
 use crate::workspace::terminal::rules::runs_in_terminal;
 
@@ -349,15 +350,15 @@ pub fn note(state: &Entity<TextViewState>, c: &Colors) -> Div {
     )
 }
 
-// A reply's Copy and time lie in the gap under it, so they take no line: on hover, while Copy has the keys (`keys`), and
+// A reply's Copy, menu and time lie in the gap under it, so they take no line: on hover, while Copy has the keys (`keys`), and
 // always when `shows`.
 pub fn reply(
     id: &str,
     state: &Entity<TextViewState>,
     text: &str,
     at: i64,
-    shows: bool,
-    keys: &FocusHandle,
+    (shows, keys): (bool, &FocusHandle),
+    menu: Option<Vec<Entry>>,
     c: &Colors,
 ) -> AnyElement {
     const GROUP: &str = "reply";
@@ -384,6 +385,12 @@ pub fn reply(
                         .tip("Copy")
                         .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))),
                 )
+                .children(menu.map(|all| {
+                    let name = format!("reply-menu-{id}");
+                    div()
+                        .debug_selector(|| name.clone())
+                        .child(menu::small(name.clone(), all))
+                }))
                 .child(
                     div()
                         .text_size(tokens::TEXT_META)

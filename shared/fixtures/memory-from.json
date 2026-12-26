@@ -1,13 +1,107 @@
 {
   "now": "2027-01-13T09:42:00",
   "cases": [
-    {"name": "saved from your words", "fact": {"id": "said:a", "added_by": "claude:s1", "sources": [{"kind": "chat", "label": "Gift cards"}], "why": "Always show prices with tax", "at": "2027-01-13T08:00:00"}, "head": "You wrote in Gift cards, today", "words": "Always show prices with tax"},
-    {"name": "a suggestion in your words", "fact": {"id": "learn:a", "added_by": "claude:s1", "sources": [{"kind": "chat", "label": "Gift cards", "own": true}], "why": "Always show prices with tax", "at": "2027-01-12T08:00:00"}, "head": "You wrote in Gift cards, yesterday", "words": "Always show prices with tax"},
-    {"name": "Claude thought of it by itself", "fact": {"id": "learn:a", "added_by": "claude:s1", "sources": [{"kind": "chat", "label": "Opening hours"}], "why": "You shortened the same three texts by hand.", "at": "2027-01-11T08:00:00"}, "head": "Claude suggested this in Opening hours, Monday", "words": "You shortened the same three texts by hand."},
-    {"name": "a chat without a name", "fact": {"id": "learn:a", "added_by": "codex:s1", "sources": [{"kind": "chat", "label": ""}], "at": "2026-12-20T08:00:00"}, "head": "Claude suggested this in a chat, 20 December 2026", "words": null},
-    {"name": "written on the Memory page", "fact": {"id": "x", "added_by": "you", "at": "2027-01-03T08:00:00"}, "head": "From Memory, 3 January", "words": "Written by you"},
-    {"name": "still true moves the date it was confirmed, not when it was written", "fact": {"id": "said:a", "added_by": "claude:s1", "sources": [{"kind": "chat", "label": "Gift cards"}], "why": "Always show prices with tax", "at": "2027-01-13T08:00:00", "made": "2027-01-04T08:00:00"}, "head": "You wrote in Gift cards, 4 January", "words": "Always show prices with tax"},
-    {"name": "from somewhere else", "fact": {"id": "x", "added_by": "voice", "sources": [{"kind": "slack", "label": "#shops"}], "why": "You always sign with your first name", "at": "2027-01-12T08:00:00"}, "head": "From #shops, yesterday", "words": "You always sign with your first name"},
-    {"name": "nobody knows where from", "fact": {"id": "x"}, "head": "From Memory", "words": null}
+    {
+      "name": "other words from you",
+      "fact": {
+        "id": "said:a",
+        "added_by": "claude:s1",
+        "sources": [{ "kind": "chat", "label": "Gift cards" }],
+        "why": "Always show prices with tax",
+        "at": "2027-01-10T08:00:00",
+        "doubt": {
+          "before": {
+            "at": "2027-01-10T08:00:00",
+            "text": "Show prices without tax"
+          }
+        }
+      },
+      "head": "You changed it on Sunday",
+      "words": "Before: Show prices without tax"
+    },
+    {
+      "name": "saved from your words",
+      "fact": {
+        "id": "said:a",
+        "added_by": "claude:s1",
+        "sources": [{ "kind": "chat", "label": "Gift cards" }],
+        "why": "Always show prices with tax",
+        "at": "2027-01-13T08:00:00"
+      },
+      "head": "You wrote in Gift cards, today",
+      "words": "Always show prices with tax"
+    },
+    {
+      "name": "a suggestion in your words",
+      "fact": {
+        "id": "learn:a",
+        "added_by": "claude:s1",
+        "sources": [{ "kind": "chat", "label": "Gift cards", "own": true }],
+        "why": "Always show prices with tax",
+        "at": "2027-01-12T08:00:00"
+      },
+      "head": "You wrote in Gift cards, yesterday",
+      "words": "Always show prices with tax"
+    },
+    {
+      "name": "Claude thought of it by itself",
+      "fact": {
+        "id": "learn:a",
+        "added_by": "claude:s1",
+        "sources": [{ "kind": "chat", "label": "Opening hours" }],
+        "why": "You shortened the same three texts by hand.",
+        "at": "2027-01-11T08:00:00"
+      },
+      "head": "Claude suggested this in Opening hours, Monday",
+      "words": "You shortened the same three texts by hand."
+    },
+    {
+      "name": "a chat without a name",
+      "fact": {
+        "id": "learn:a",
+        "added_by": "codex:s1",
+        "sources": [{ "kind": "chat", "label": "" }],
+        "at": "2026-12-20T08:00:00"
+      },
+      "head": "Claude suggested this in a chat, 20 December 2026",
+      "words": null
+    },
+    {
+      "name": "written on the Memory page",
+      "fact": { "id": "x", "added_by": "you", "at": "2027-01-03T08:00:00" },
+      "head": "From Memory, 3 January",
+      "words": "Written by you"
+    },
+    {
+      "name": "still true moves the date it was confirmed, not when it was written",
+      "fact": {
+        "id": "said:a",
+        "added_by": "claude:s1",
+        "sources": [{ "kind": "chat", "label": "Gift cards" }],
+        "why": "Always show prices with tax",
+        "at": "2027-01-13T08:00:00",
+        "made": "2027-01-04T08:00:00"
+      },
+      "head": "You wrote in Gift cards, 4 January",
+      "words": "Always show prices with tax"
+    },
+    {
+      "name": "from somewhere else",
+      "fact": {
+        "id": "x",
+        "added_by": "voice",
+        "sources": [{ "kind": "slack", "label": "#shops" }],
+        "why": "You always sign with your first name",
+        "at": "2027-01-12T08:00:00"
+      },
+      "head": "From #shops, yesterday",
+      "words": "You always sign with your first name"
+    },
+    {
+      "name": "nobody knows where from",
+      "fact": { "id": "x" },
+      "head": "From Memory",
+      "words": null
+    }
   ]
 }

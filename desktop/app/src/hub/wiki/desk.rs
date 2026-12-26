@@ -1,5 +1,5 @@
-// What the Library and Memory do to a claim: approve, replace or reject a proposal, edit in place, confirm, retire and
-// restore, with the note that takes the last one back, and the parts of a claim's row both pages draw.
+// What the Library does to a claim: approve, replace or reject a proposal, edit in place, confirm, retire and
+// restore, with the note that takes the last one back, and the parts of a claim's row.
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -22,16 +22,8 @@ use crate::theme::tokens;
 use crate::theme::tokens::Colors;
 use crate::time::now_ms;
 
-// What a page calls its rows.
-#[derive(Clone, Copy, PartialEq)]
-pub enum Word {
-    Claim,
-    Memory,
-}
-
 pub struct Desk {
     hub: Entity<Hub>,
-    word: Word,
     pub note: Note,
     pub edit: Field<InputState>,
     // The claim being edited or contested, by row key.
@@ -40,18 +32,11 @@ pub struct Desk {
     similar: Memo<u64, HashMap<String, Row>>,
 }
 
-impl Word {
-    fn count(self, n: usize) -> String {
-        match (self, n) {
-            (Self::Claim, 1) => "1 claim".into(),
-            (Self::Claim, n) => format!("{n} claims"),
-            (Self::Memory, 1) => "1 memory".into(),
-            (Self::Memory, n) => format!("{n} memories"),
-        }
-    }
-
-    fn did(self, what: &str) -> String {
-        format!("{} {what}", if self == Self::Claim { "Claim" } else { "Memory" })
+fn count(n: usize) -> String {
+    if n == 1 {
+        "1 claim".into()
+    } else {
+        format!("{n} claims")
     }
 }
 
@@ -77,11 +62,10 @@ fn beside(said: Div, label: &str, c: &Colors) -> Div {
 }
 
 impl Desk {
-    pub fn new(hub: Entity<Hub>, word: Word, placeholder: &'static str, window: &mut Window, cx: &mut App) -> Self {
+    pub fn new(hub: Entity<Hub>, placeholder: &'static str, window: &mut Window, cx: &mut App) -> Self {
         let edit = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
         Self {
             hub,
-            word,
             note: Note::default(),
             edit: Field::new(edit),
             editing: None,
@@ -136,7 +120,7 @@ impl Desk {
 
     pub fn approve(&mut self, list: &[Row], cx: &mut App) {
         let changes = rules::approve_all_changes(list, self.rows("pages", cx), self.rows("facts", cx), now_ms());
-        self.run(changes, format!("Approved {}", self.word.count(list.len())), cx);
+        self.run(changes, format!("Approved {}", count(list.len())), cx);
     }
 
     pub fn replace(&mut self, fact: &Row, old: &Row, cx: &mut App) {
@@ -145,35 +129,24 @@ impl Desk {
         let mut changes = rules::approve_changes(&f, self.rows("pages", cx), self.rows("facts", cx), now_ms());
         changes[0].patch.insert("replaces".into(), json!(text(old, "id")));
         changes[0].undo.insert("replaces".into(), Value::Null);
-        self.run(
-            changes,
-            format!("Approved {}, replacing the old one", self.word.count(1)),
-            cx,
-        );
+        self.run(changes, format!("Approved {}, replacing the old one", count(1)), cx);
     }
 
     pub fn reject(&mut self, list: &[Row], reason: Option<&str>, cx: &mut App) {
         let changes = rules::reject_changes(list, self.rows("pages", cx), self.rows("facts", cx), reason, now_ms());
-        self.run(changes, format!("Rejected {}", self.word.count(list.len())), cx);
+        self.run(changes, format!("Rejected {}", count(list.len())), cx);
     }
 
     pub fn confirm(&mut self, f: &Row, cx: &mut App) {
         let undo = json!({ "at": f.get("at").cloned().unwrap_or(Value::Null) });
-        self.edit_one(
-            "facts",
-            f,
-            json!({ "at": now_ms() }),
-            undo,
-            self.word.did("confirmed"),
-            cx,
-        );
+        self.edit_one("facts", f, json!({ "at": now_ms() }), undo, "Claim confirmed", cx);
     }
 
     pub fn set_state(&mut self, f: &Row, retire: bool, cx: &mut App) {
         let (to, from, done) = if retire {
-            (json!("retired"), Value::Null, self.word.did("retired"))
+            (json!("retired"), Value::Null, "Claim retired")
         } else {
-            (Value::Null, json!("retired"), self.word.did("restored"))
+            (Value::Null, json!("retired"), "Claim restored")
         };
         self.edit_one("facts", f, json!({ "state": to }), json!({ "state": from }), done, cx);
     }
@@ -236,17 +209,7 @@ impl Desk {
     // True once the field is done with, so the page takes the keys back.
     pub fn save_edit(&mut self, window: &mut Window, cx: &mut App) -> bool {
         let Some((f, row)) = self.edited(cx) else {
-            self.note.say(
-                format!(
-                    "Not saved: {} is gone",
-                    if self.word == Word::Claim {
-                        "this claim"
-                    } else {
-                        "this memory"
-                    }
-                ),
-                Vec::new(),
-            );
+            self.note.say("Not saved: this claim is gone", Vec::new());
             return false;
         };
         self.edit.follow(&row, window, cx);
@@ -262,19 +225,12 @@ impl Desk {
         if self.editing.take().is_some() {
             if let Some(next) = edited_claim_text(Some(&row), &typed) {
                 let old = json!({ "text": row });
-                self.edit_one("facts", &f, json!({ "text": next }), old, self.word.did("updated"), cx);
+                self.edit_one("facts", &f, json!({ "text": next }), old, "Claim updated", cx);
             }
         } else if self.contesting.take().is_some() && (row.is_empty() || typed.trim() != row) {
             let c = json!({ "by": "you", "at": now_ms(), "note": typed.trim() }).to_string();
             let undo = json!({ "contested": f.get("contested").cloned().unwrap_or(Value::Null) });
-            self.edit_one(
-                "facts",
-                &f,
-                json!({ "contested": c }),
-                undo,
-                self.word.did("contested"),
-                cx,
-            );
+            self.edit_one("facts", &f, json!({ "contested": c }), undo, "Claim contested", cx);
         }
         true
     }

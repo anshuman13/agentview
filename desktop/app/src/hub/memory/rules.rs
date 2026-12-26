@@ -1,17 +1,20 @@
-// The Memory page's own rules: how many memories new chats get, what a memory saved from your words can take back, and
-// what a chat learned in its newest turn.
-use hubstore::sync::{Row, num, text};
-use serde_json::json;
+// The Memory page's own rules: which memories new chats get, which ones an answer had, and what a chat learned in its
+// newest turn. The phone has the same rules, and shared/fixtures checks both.
+use std::collections::HashMap;
 
-use crate::hub::rows::{deleted, live};
+use hubstore::sync::{Row, num, parse_times, text};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::ask::on_day;
+
+use crate::hub::rows::{deleted, key, live};
 use crate::hub::undo::Change;
-use crate::hub::wiki::claims::{DAY, chat_of, link, state};
-use crate::hub::wiki::rules::{page_of, sources_of};
+use crate::hub::wiki::claims::{chat_of, key_words, link, state};
+use crate::hub::wiki::rules::{contest_of, page_of, sources_of};
 
 // `PREFERENCE_CHARS` in shared/workspace/preferences.ts.
 const PREFERENCE_CHARS: usize = 6000;
-// How long a memory saved from your words shows Undo: kept longer it counts as approved.
-const UNDO_FOR: i64 = 14 * DAY;
 
 // The memories new chats of the profile get, pinned first and then newest, and how many do not fit.
 pub fn given<'a>(facts: &'a [Row], profile: &str) -> (Vec<&'a Row>, usize) {
@@ -42,10 +45,6 @@ pub fn is_said(f: &Row) -> bool {
     text(f, "id").starts_with("said:")
 }
 
-pub fn can_undo(f: &Row, now: i64) -> bool {
-    is_said(f) && matches!(state(f), None | Some("live")) && now - num(f, "at") < UNDO_FOR
-}
-
 // Undo of a memory saved at once is a rejection, so the learner does not save it again.
 pub fn undone(f: &Row, now: i64) -> Change {
     let patch = json!({ "state": "rejected", "decided_at": now, "reject_reason": "Undone" });
@@ -57,6 +56,78 @@ pub fn chat_title(f: &Row) -> Option<String> {
         .into_iter()
         .find(|s| s.kind == "chat" && !s.label.trim().is_empty())
         .map(|s| s.label)
+}
+
+// `ToldAt` in shared/protocol.ts: the memories a chat was told, and since when.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ToldAt {
+    at: i64,
+    ids: Vec<String>,
+}
+
+// The `told` of a session.
+pub fn told_log(told: Option<&Value>) -> Vec<ToldAt> {
+    told.and_then(|v| Vec::deserialize(v).ok()).unwrap_or_default()
+}
+
+// The ids of the memories a chat knew at `at`.
+pub fn told_at(log: &[ToldAt], at: i64) -> Option<&[String]> {
+    let told = log.iter().rev().find(|t| t.at <= at)?;
+    Some(&told.ids)
+}
+
+// The memories the chat knew when it answered at `at`. No agent says which of them it used, so the ones that share words
+// with what was `said`, your message and the answer, come first.
+pub fn remembered<'a>(log: &[ToldAt], facts: &'a [Row], at: i64, said: &str) -> Vec<&'a Row> {
+    let ids = told_at(log, at).unwrap_or_default().iter();
+    let mut out: Vec<&Row> = ids
+        .filter_map(|id| facts.iter().find(|f| text(f, "id") == id))
+        .filter(|f| !deleted(f) && state(f) != Some("rejected"))
+        .collect();
+    let said = key_words(said);
+    out.sort_by_cached_key(|f| {
+        let shared = key_words(text(f, "text")).intersection(&said).count();
+        (std::cmp::Reverse(shared), num(f, "pinned") == 0, -num(f, "at"))
+    });
+    out
+}
+
+// Which chats are told a memory.
+pub fn told_to(f: &Row, facts: &[Row]) -> String {
+    let side = text(f, "profile");
+    if let Some(c) = contest_of(f) {
+        let why = if c.note.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", c.note)
+        };
+        return format!("No new chat. It is contested by {}{why}", c.by);
+    }
+    if given(facts, side).0.iter().any(|g| key(g) == key(f)) {
+        format!("Every new {side} chat")
+    } else {
+        "No new chat. There is only room for the pinned and newest ones.".into()
+    }
+}
+
+pub fn retired_line(f: &Row, now: i64) -> String {
+    match parse_times(f.get("field_times")).get("state") {
+        Some(at) if *at > 0 => format!("Retired {}", on_day(*at, now)),
+        _ => "Retired".into(),
+    }
+}
+
+// The rows that say whether they are work or personal: those with the same words on the other side.
+pub fn twins(rows: &[Row]) -> Vec<String> {
+    let words = |f: &Row| text(f, "text").trim().to_lowercase();
+    let mut sides: HashMap<String, Vec<&str>> = HashMap::new();
+    for f in rows {
+        sides.entry(words(f)).or_default().push(text(f, "profile"));
+    }
+    rows.iter()
+        .filter(|f| sides[&words(f)].iter().any(|p| *p != text(f, "profile")))
+        .map(key)
+        .collect()
 }
 
 pub struct Learned {

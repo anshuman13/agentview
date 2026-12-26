@@ -103,7 +103,7 @@ export class AgentSession implements AgentHost {
   // PR number or "local" of the last /code-review, so a ReportFindings call knows what it reviewed.
   private reviewTarget: string | null = null;
   private reported = new Set<string>();
-  private sent: Pick<SessionInfo, 'commands' | 'mcp'> | null = null;
+  private sent: Pick<SessionInfo, 'commands' | 'mcp' | 'told'> | null = null;
   // How the /clear that left the queue started, until the provider reports the new session id.
   private clearing: SubVia | null = null;
   constructor(
@@ -152,6 +152,7 @@ export class AgentSession implements AgentHost {
     this.state.session.instructionFiles = this.driver.instructionFiles;
     this.state.session.account = this.driver.account;
     this.state.session.accounts = this.driver.accounts();
+    if (this.driver.told?.length) this.state.session.told = this.driver.told;
     if (this.driver.dirs) this.state.session.dirs = this.driver.dirs;
     this.setResumeCommand();
   }
@@ -285,16 +286,21 @@ export class AgentSession implements AgentHost {
   }
 
   private sendSession(patch: Partial<SessionInfo>) {
-    const { commands, mcp, ...rest } = this.state.session;
+    const { commands, mcp, told, ...rest } = this.state.session;
     const last = this.sent;
-    const now = { commands, mcp };
+    const now = { commands, mcp, told };
     this.sent = now;
-    // Commands and MCP tool lists are large, so they go only when a patch set them to something new.
-    const changed = (key: 'commands' | 'mcp') =>
+    // Commands, MCP tool lists and the ids of the memories are large, so they go only when a patch set them to something new.
+    const changed = (key: 'commands' | 'mcp' | 'told') =>
       !last || (key in patch && now[key] !== last[key] && JSON.stringify(now[key]) !== JSON.stringify(last[key]));
     this.emit({
       type: 'session',
-      session: { ...rest, ...(changed('commands') && { commands }), ...(changed('mcp') && { mcp }) },
+      session: {
+        ...rest,
+        ...(changed('commands') && { commands }),
+        ...(changed('mcp') && { mcp }),
+        ...(changed('told') && { told }),
+      },
     });
   }
 

@@ -33,6 +33,9 @@ import no.pradhan.agentview.nativeapp.app.hub.forkReply
 import no.pradhan.agentview.nativeapp.app.hub.rewind
 import no.pradhan.agentview.nativeapp.app.hub.rewindPreview
 import no.pradhan.agentview.nativeapp.chat.work.useInMain
+import no.pradhan.agentview.nativeapp.codex.memory.UsedItem
+import no.pradhan.agentview.nativeapp.codex.memory.UsedMemories
+import no.pradhan.agentview.nativeapp.codex.memory.rememberUsed
 import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -87,7 +90,9 @@ internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @C
     }
     val mainOf by hub.shell.mainOf.collectAsStateWithLifecycle()
     val main = mainOf?.takeIf { r.answer }?.let { { text: String -> hub.useInMain(it, text) } }
+    val used = rememberUsed(hub, r.item.id)
     val more = @Composable { close: () -> Unit ->
+        UsedItem(used, close)
         if (main != null && !last) {
             MenuItem("Use in main chat", "arrow-left", {
                 close()
@@ -99,9 +104,10 @@ internal fun Reply(hub: Hub, chat: String, r: ReplyInfo, last: Boolean, text: @C
     OlderReplyMenu(r, enabled = !last, more = more) {
         Column {
             if (last) text() else DisableSelection(text)
-            if (last) ReplyButtons(r, main, more.takeIf { r.fork || rewind != null })
+            if (last) ReplyButtons(r, main, more.takeIf { r.fork || rewind != null || used.knew })
         }
     }
+    UsedMemories(hub, used)
     asking?.let { RewindDialog(hub, chat, it) { asking = null } }
 }
 

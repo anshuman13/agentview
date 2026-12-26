@@ -213,6 +213,9 @@ export type ChatTreeInfo = { branch: string; shared?: true; dirty?: number; ahea
 
 export type AgentRuntime = 'claude-sdk' | 'codex-app-server' | 'openrouter-native';
 
+// The memories a chat was told from `at` on, by id. An answer had those of the last one before it.
+export type ToldAt = { at: number; ids: string[] };
+
 export type SessionInfo = {
   runtime?: AgentRuntime;
   id: string;
@@ -268,6 +271,7 @@ export type SessionInfo = {
   contextUsage?: ContextUsage | null;
   // Folders the agent may use besides the chat folder.
   dirs?: string[];
+  told?: ToldAt[];
   // The chat's folder is gone: the transcript shows, nothing can be sent.
   readOnly?: boolean;
 };
@@ -294,7 +298,8 @@ export type BackgroundShell = {
   exitCode?: number;
 };
 
-export type SessionUpdate = Omit<SessionInfo, 'commands' | 'mcp'> & Partial<Pick<SessionInfo, 'commands' | 'mcp'>>;
+export type SessionUpdate = Omit<SessionInfo, 'commands' | 'mcp' | 'told'> &
+  Partial<Pick<SessionInfo, 'commands' | 'mcp' | 'told'>>;
 
 // What the agent behind a chat supports.
 export type Capabilities = {

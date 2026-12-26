@@ -6,6 +6,7 @@ use hubstore::sync::{Row, text};
 use super::ask::{Ask, From, from, keep_both, keep_one, retired, still_true};
 use super::{Filter, Memory, OpenSession, Place, groups};
 use crate::hub::rows::key;
+use crate::hub::wiki::claims::state;
 use crate::theme::press::{Look, press};
 use crate::theme::tokens::Colors;
 use crate::theme::{keys, kit, tokens};
@@ -22,19 +23,15 @@ pub(super) fn name_of(place: &Place) -> &'static str {
         Place::Again(..) => "again",
         Place::New => "new",
         Place::All => "all",
+        Place::One(_) => "one",
+        Place::Edit(_) => "edit",
         Place::Folder(_) => "folder",
     }
 }
 
-fn title_of(place: &Place) -> String {
-    match place {
-        Place::Ask => "Memory".into(),
-        Place::Words(_) => "Change the words".into(),
-        Place::Again(..) => "Write it again".into(),
-        Place::New => "New".into(),
-        Place::All => ALL.into(),
-        Place::Folder(path) => groups::name_of(path).to_owned(),
-    }
+// One that waits or is retired has no other words before it is approved or restored.
+pub(super) fn is_closed(f: &Row) -> bool {
+    matches!(state(f), Some("proposed" | "retired" | "rejected"))
 }
 
 // The muted line over a memory or a field.
@@ -42,7 +39,7 @@ pub(super) fn lead(t: impl Into<SharedString>, c: &Colors) -> Div {
     div().mb(px(10.)).text_color(c.fg_muted).child(t.into())
 }
 
-fn memory_text(f: &Row, (size, line): (f32, f32), c: &Colors) -> Div {
+pub(super) fn memory_text(f: &Row, (size, line): (f32, f32), c: &Colors) -> Div {
     div()
         .text_size(px(size))
         .line_height(px(line))
@@ -51,7 +48,7 @@ fn memory_text(f: &Row, (size, line): (f32, f32), c: &Colors) -> Div {
         .child(text(f, "text").to_owned())
 }
 
-fn block(head: AnyElement, lines: Vec<String>, c: &Colors) -> Div {
+pub(super) fn block(head: AnyElement, lines: Vec<String>, c: &Colors) -> Div {
     div()
         .flex()
         .flex_col()
@@ -79,9 +76,30 @@ pub(super) fn buttons(all: impl IntoIterator<Item = AnyElement>) -> Div {
 }
 
 impl Memory {
+    fn title_of(&self, place: &Place, cx: &App) -> String {
+        match place {
+            Place::Ask => "Memory".into(),
+            Place::Words(_) | Place::Edit(_) => "Change the words".into(),
+            Place::Again(..) => "Write it again".into(),
+            Place::New => "New".into(),
+            Place::All => ALL.into(),
+            Place::One(k) => match self.fact(k, cx).as_ref().and_then(state) {
+                Some("proposed") => "Suggested".into(),
+                Some("retired") => "Retired".into(),
+                _ => "One memory".into(),
+            },
+            Place::Folder(path) => groups::name_of(path).to_owned(),
+        }
+    }
+
     pub(super) fn bar_el(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let over: Vec<Place> = match self.place {
+        let over: Vec<Place> = match &self.place {
             Place::Ask => vec![],
+            Place::New if self.from_list => vec![Place::Ask, Place::All],
+            Place::One(_) | Place::Edit(_) => vec![Place::Ask, Place::All],
+            Place::Folder(path) if self.folder.read(cx).file_name().is_some() => {
+                vec![Place::Ask, Place::Folder(path.clone())]
+            }
             Place::Folder(_) => vec![Place::Ask, Place::All],
             _ => vec![Place::Ask],
         };
@@ -90,19 +108,26 @@ impl Memory {
             .map(|to| {
                 let id = SharedString::from(format!("memory-crumb-{}", name_of(&to)));
                 let name = id.to_string();
-                kit::crumb(id, title_of(&to), c)
-                    .debug_selector(|| name)
-                    .on_click(cx.listener(move |m, _, window, cx| {
-                        if to == Place::All {
-                            m.back_to_all(window, cx);
-                        } else {
-                            m.go(to.clone(), window, cx);
-                        }
-                    }))
+                let title = match (&to, &self.place) {
+                    (Place::All, Place::Folder(_)) => Filter::Folders.name().to_owned(),
+                    _ => self.title_of(&to, cx),
+                };
+                kit::crumb(id, title, c).debug_selector(|| name).on_click(cx.listener(
+                    move |m, _, window, cx| match &to {
+                        Place::All => m.back_to_all(window, cx),
+                        Place::Folder(_) => m.folder.update(cx, |f, cx| f.leave_file(window, cx)),
+                        to => m.go(to.clone(), window, cx),
+                    },
+                ))
             })
             .collect();
         let hub = self.hub.read(cx);
-        let adds = self.place == Place::Ask && hub.unsynced.is_none() && !hub.reading() && *self.ask(cx) != Ask::First;
+        let ready = hub.unsynced.is_none() && !hub.reading();
+        let adds = match self.place {
+            Place::Ask => ready && *self.ask(cx) != Ask::First,
+            Place::All => ready && matches!(self.filter, Filter::All | Filter::Work | Filter::Personal),
+            _ => false,
+        };
         let add = adds.then(|| {
             kit::icon_button("memory-add", "add", c)
                 .debug_selector(|| "memory-add".into())
@@ -110,9 +135,12 @@ impl Memory {
                 .aria_label("New memory")
                 .on_click(cx.listener(|m, _, window, cx| m.go(Place::New, window, cx)))
         });
+        let here = self.folder.read(cx).file_name();
+        let here = here.unwrap_or_else(|| self.title_of(&self.place, cx));
         kit::bar(c)
-            .child(kit::crumbs(over, title_of(&self.place), c))
+            .child(kit::crumbs(over, here, c))
             .children(add)
+            .children(self.more_el(cx))
     }
 
     // The question with its answers, or a page with a field.
@@ -125,6 +153,9 @@ impl Memory {
         let ready = !reading;
         let column = if reading {
             column.child(kit::loading_text("memory-loading", &kit::BARS))
+        } else if let Place::One(k) = &self.place {
+            let notice = away.then(|| self.away_el(c, cx));
+            column.children(notice).child(self.one_el(&k.clone(), away, c, cx))
         } else if self.place != Place::Ask {
             column.child(self.words_el(c, cx))
         } else {
@@ -140,7 +171,7 @@ impl Memory {
         kit::page(name, column).track_scroll(scroll).into_any_element()
     }
 
-    fn away_el(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
+    pub(super) fn away_el(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
         let at = self.hub.read(cx).synced_at;
         let as_of = at.map_or_else(String::new, |at| format!(" As it was at {}.", stamp(at, now_ms())));
         let line = format!("{} does not answer.{as_of}", self.home.read(cx).mac());
@@ -309,7 +340,11 @@ impl Memory {
                             m.go(Place::Words(edit.clone()), window, cx);
                         }),
                         press("memory-retire", "Retire", Look::Outlined, rests, c, cx, move |m, _, cx| {
-                            m.answer(vec![retired(&no, now_ms())], "Retired", cx);
+                            m.answer(
+                                vec![retired(&no, now_ms())],
+                                "Retired. New chats are not told it.",
+                                cx,
+                            );
                         }),
                     ])
                 });

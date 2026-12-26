@@ -111,7 +111,7 @@ All other keys go to the shell.
 | ↑ / ↓, Enter | A Library page | Move over its claims, edit one or approve a proposal |
 | ↑ / ↓, Enter | Library's Review | Move over the claims, open the claim's page |
 | a / r / s | Library's Review | Approve, reject or skip, and go on to the next |
-| a / r | Memory, a suggestion on the page or in the list | Approve or reject it and go on to the next; ⌘Z goes back to it |
+| a / r | Memory, a suggestion on the page, on its own page or in the list | Approve or reject it and go on to the next; ⌘Z goes back to it |
 | Space | Tasks | Open the task |
 | x | Tasks | Select |
 | Enter / Space / x, s | Tasks, the old ones | Tick the task, pick another day for the ticked ones |

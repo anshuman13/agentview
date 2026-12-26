@@ -40,6 +40,16 @@ pub struct Doubt {
     pub settled: Option<i64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub beside: Vec<String>,
+    // The words before you changed them, and when you did.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before: Option<Before>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Before {
+    pub at: i64,
+    pub text: String,
 }
 
 impl Doubt {
@@ -52,13 +62,13 @@ impl Doubt {
     }
 
     // Answered now, so the reason to ask is gone.
-    fn settle(&self, now: i64) -> String {
+    fn settle(&self, now: i64) -> Self {
         Self {
             settled: Some(now),
             beside: self.beside.clone(),
+            before: self.before.clone(),
             ..Self::default()
         }
-        .text()
     }
 }
 
@@ -170,7 +180,7 @@ fn day_of(at: i64, now: i64) -> String {
     }
 }
 
-fn on_day(at: i64, now: i64) -> String {
+pub fn on_day(at: i64, now: i64) -> String {
     let day = day_of(at, now);
     if days_from(at, now) < 2 {
         day
@@ -232,6 +242,13 @@ pub struct From {
 }
 
 pub fn from(f: &Row, now: i64) -> From {
+    if let Some(b) = Doubt::of(f).before {
+        return From {
+            head: format!("You changed it {}", on_day(b.at, now)),
+            words: Some(format!("Before: {}", b.text)),
+            chat: None,
+        };
+    }
     // Still true gives a memory a new date, so the day it was made is asked first.
     let times = parse_times(f.get("field_times"));
     let made = times.get("added_by").copied().filter(|t| *t > 0);
@@ -280,18 +297,29 @@ pub fn more_wait(n: usize) -> Option<String> {
 }
 
 pub fn still_true(f: &Row, now: i64) -> Change {
-    let doubt = Doubt::of(f).settle(now);
+    let doubt = Doubt::of(f).settle(now).text();
     Change::new("facts", f, json!({ "at": now, "doubt": doubt }))
 }
 
 pub fn retired(f: &Row, now: i64) -> Change {
-    let doubt = Doubt::of(f).settle(now);
+    let doubt = Doubt::of(f).settle(now).text();
     Change::new("facts", f, json!({ "state": "retired", "doubt": doubt }))
 }
 
+// It counts as new, so that the hub does not retire it again for its age.
+pub fn restored(f: &Row, now: i64) -> Change {
+    Change::new("facts", f, json!({ "state": null, "at": now }))
+}
+
 pub fn corrected(f: &Row, words: &str, now: i64) -> Change {
-    let doubt = Doubt::of(f).settle(now);
-    Change::new("facts", f, json!({ "text": words, "at": now, "doubt": doubt }))
+    let doubt = Doubt {
+        before: Some(Before {
+            at: now,
+            text: text(f, "text").to_owned(),
+        }),
+        ..Doubt::of(f).settle(now)
+    };
+    Change::new("facts", f, json!({ "text": words, "at": now, "doubt": doubt.text() }))
 }
 
 // A suggestion with the words you gave it.

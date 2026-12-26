@@ -36,12 +36,6 @@ class MemoryPageTest {
         assertEquals("wiki:work:p#a", codexPlace("wiki:work:p#a").route)
     }
 
-    @Test fun aSavedMemoryShowsUndoForADay() {
-        assertTrue(showsUndo(fact("said:a", "at" to NOW - DAY_MS + 1), NOW))
-        assertFalse(showsUndo(fact("said:a", "at" to NOW - DAY_MS), NOW))
-        assertFalse(showsUndo(fact("learn:a", "at" to NOW), NOW))
-    }
-
     @Test fun eachActionWritesItsStateAndUndoPutsItBack() {
         val undos = ArrayList<() -> Unit>()
         val back = ArrayList<String>()
@@ -65,8 +59,13 @@ class MemoryPageTest {
         check(said, ops::undoSaved, "state" to "rejected", "reject_reason" to "Undone", "decided_at" to "$NOW")
         check(said, ops::pin, "pinned" to "$NOW")
         check(said, ops::retire, "state" to "retired", "doubt" to """{"settled":$NOW}""")
-        check(said, { ops.edit(it, "b") }, "text" to "b")
-        check(fact("r", "state" to "retired"), ops::restore, "state" to null)
+        check(
+            said,
+            { ops.run(listOf(corrected(it, "b", NOW)), SAVED_NEW) },
+            "text" to "b",
+            "doubt" to """{"settled":$NOW,"before":{"at":$NOW,"text":"a"}}"""
+        )
+        check(fact("r", "state" to "retired", "at" to 5), ops::restore, "state" to null, "at" to "$NOW")
         check(fact("p", "state" to "proposed"), ops::approve, "state" to "live")
         check(fact("q", "state" to "proposed"), ops::reject, "state" to "rejected", "reject_reason" to null)
         assertEquals(listOf("work:p", "work:q"), back)
@@ -108,15 +107,29 @@ class MemoryPageTest {
         assertEquals(3L, turnStartAt(listOf(e("tool_use", 3), e("assistant", 4))))
     }
 
-    @Test fun aFolderSaysWhatItHolds() {
-        fun folder(vararg files: String) = MemoryFolder("/w/shop", files.map { FolderFile(it, "f") })
-        val memory = "/a/.claude/projects/-w-shop/memory"
-        assertEquals(
-            "Rules and 2 memory files",
-            folderMeta(folder("/w/shop/CLAUDE.md", "$memory/a.md", "$memory/b.md"))
-        )
-        assertEquals("1 memory file", folderMeta(folder("$memory/a.md")))
-        assertEquals("Rules", folderMeta(folder("/w/shop/AGENTS.md")))
+    @Test fun theListStaysAsItWasUnderAMemory() {
+        val page = MemoryPageState()
+        page.list(MemoryShow.Personal)
+        page.search("short")
+        page.visit("personal:a")
+        page.edit("personal:a")
+        page.type("Shorter")
+        val back = MemoryPageState().restored(page.saved())
+        assertEquals("Shorter", back.typed[back.field])
+        back.leave()
+        assertEquals(MemoryPlace.One to listOf("personal:a"), back.place to back.about)
+        back.leave()
+        assertEquals(listOf(MemoryPlace.All, MemoryShow.Personal, "short"), listOf(back.place, back.show, back.query))
+        back.open(MemoryPlace.New)
+        back.leave()
+        assertEquals(MemoryPlace.All, back.place)
+        back.leave()
+        assertEquals(MemoryPlace.Ask, back.place)
+        // After Restore the list shows what chats are told.
+        back.list(MemoryShow.Retired)
+        back.visit("work:b")
+        back.done()
+        assertEquals(MemoryPlace.All to MemoryShow.All, back.place to back.show)
     }
 
     @Test fun aRuleNeedsAFileItCanGoIn() {

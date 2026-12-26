@@ -38,6 +38,7 @@ use transcript::learned::LearnedLine;
 use transcript::marked::Marked;
 use transcript::place::{Place, Seek};
 use transcript::row::RowView;
+use transcript::used::Used;
 use waiting::{Ask, TakenBack, Waiting};
 
 use crate::design::step::DesignStep;
@@ -78,6 +79,9 @@ pub struct Transcript {
     waiting: Fitted<Waiting>,
     // What the newest turn taught Memory, once the hub is there.
     learned: Option<Fitted<LearnedLine>>,
+    hub: Option<Entity<Hub>>,
+    // The memories an answer used, while they show.
+    used: Option<(Entity<Used>, Subscription)>,
     // The width the shell gives the chat and its build's list, and what of it the chat has: the heights of its rows and
     // box belong to that.
     pub room: Pixels,
@@ -184,6 +188,8 @@ impl Transcript {
             running: Fitted::new(running, cx),
             waiting: Fitted::new(waiting, cx),
             learned: None,
+            hub: None,
+            used: None,
             store,
             scroller,
             box_: Fitted::new(composer.clone(), cx),
@@ -220,6 +226,7 @@ impl Transcript {
     }
 
     pub fn follow_memory(&mut self, hub: Entity<Hub>, cx: &mut Context<Self>) {
+        self.hub = Some(hub.clone());
         let line = cx.new(|cx| LearnedLine::new(&self.store, hub, cx));
         self._subs.push(cx.observe(&line, |_, _, cx| cx.notify()));
         self._subs
@@ -862,6 +869,7 @@ impl Render for Transcript {
             .child(chat)
             .children(design)
             .children(beside)
+            .children(self.used.as_ref().map(|(used, _)| used.clone()))
     }
 }
 

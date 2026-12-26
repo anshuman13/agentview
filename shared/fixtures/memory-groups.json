@@ -18,16 +18,56 @@
       { "id": "deleted", "at": 19000000000, "deleted": true },
       { "id": "replaced", "at": 18000000000, "superseded_by": "newer" },
       { "id": "on-a-page", "at": 19000000000, "page_id": "p" },
-      { "id": "asked-on-a-page", "at": 19000000000, "page_id": "p", "state": "proposed" }
+      {
+        "id": "asked-on-a-page",
+        "at": 19000000000,
+        "page_id": "p",
+        "state": "proposed"
+      }
     ],
     "folders": [
-      { "path": "/w/zebra", "files": [{ "path": "/w/zebra/CLAUDE.md", "name": "CLAUDE.md", "description": "" }] },
-      { "path": "/x/Apple", "files": [{ "path": "/x/Apple/AGENTS.md", "name": "AGENTS.md", "description": "" }] },
-      { "path": "/a/mango", "files": [{ "path": "/a/mango/CLAUDE.md", "name": "CLAUDE.md", "description": "" }] }
+      {
+        "path": "/w/zebra",
+        "files": [
+          {
+            "path": "/w/zebra/CLAUDE.md",
+            "name": "CLAUDE.md",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "path": "/x/Apple",
+        "files": [
+          {
+            "path": "/x/Apple/AGENTS.md",
+            "name": "AGENTS.md",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "path": "/a/mango",
+        "files": [
+          {
+            "path": "/a/mango/CLAUDE.md",
+            "name": "CLAUDE.md",
+            "description": ""
+          }
+        ]
+      }
     ],
     "expected": {
       "waiting": ["asked-later", "asked"],
-      "yours": ["pinned-newer", "pinned", "older-pinned", "newer", "new", "old", "old-but-used"],
+      "yours": [
+        "pinned-newer",
+        "pinned",
+        "older-pinned",
+        "newer",
+        "new",
+        "old",
+        "old-but-used"
+      ],
       "projects": ["/x/Apple", "/a/mango", "/w/zebra"],
       "retired": ["retired-later", "retired"]
     }
@@ -38,14 +78,53 @@
     "facts": [
       { "id": "hit", "text": "First pull, then rebase", "at": 19000000000 },
       { "id": "half", "text": "Rebase often", "at": 19000000000 },
-      { "id": "waiting", "text": "Rebase the first commit", "at": 19000000000, "state": "proposed" },
+      {
+        "id": "waiting",
+        "text": "Rebase the first commit",
+        "at": 19000000000,
+        "state": "proposed"
+      },
       { "id": "old", "text": "Always rebase first", "at": 1000000000 },
-      { "id": "gone", "text": "rebase first", "at": 1000000000, "state": "retired" }
+      {
+        "id": "gone",
+        "text": "rebase first",
+        "at": 1000000000,
+        "state": "retired"
+      }
     ],
     "folders": [
-      { "path": "/w/shop", "files": [{ "path": "/m/git.md", "name": "git", "description": "Rebase first, then push" }, { "path": "/w/shop/CLAUDE.md", "name": "CLAUDE.md", "description": "" }] },
-      { "path": "/w/split", "files": [{ "path": "/m/a.md", "name": "rebase", "description": "" }, { "path": "/m/b.md", "name": "first", "description": "" }] },
-      { "path": "/w/first-rebase", "files": [{ "path": "/w/first-rebase/CLAUDE.md", "name": "CLAUDE.md", "description": "" }] }
+      {
+        "path": "/w/shop",
+        "files": [
+          {
+            "path": "/m/git.md",
+            "name": "git",
+            "description": "Rebase first, then push"
+          },
+          {
+            "path": "/w/shop/CLAUDE.md",
+            "name": "CLAUDE.md",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "path": "/w/split",
+        "files": [
+          { "path": "/m/a.md", "name": "rebase", "description": "" },
+          { "path": "/m/b.md", "name": "first", "description": "" }
+        ]
+      },
+      {
+        "path": "/w/first-rebase",
+        "files": [
+          {
+            "path": "/w/first-rebase/CLAUDE.md",
+            "name": "CLAUDE.md",
+            "description": ""
+          }
+        ]
+      }
     ],
     "expected": {
       "waiting": ["waiting"],

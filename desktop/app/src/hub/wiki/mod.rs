@@ -32,7 +32,7 @@ use crate::theme::rest::Rest;
 use crate::theme::{keys, kit};
 use crate::time::now_ms;
 use claims::{is_old, state};
-use desk::{Desk, Word};
+use desk::Desk;
 use index::{Hits, Library};
 use never_store::never_store;
 use page::PageData;
@@ -146,7 +146,7 @@ impl Wiki {
         let new_page = cx.new(|cx| InputState::new(window, cx).placeholder("Page title"));
         let ask = cx.new(|cx| InputState::new(window, cx).placeholder("Ask the Library"));
         let draft = cx.new(|cx| InputState::new(window, cx).placeholder("New claim (Enter to save)"));
-        let desk = Desk::new(hub.clone(), Word::Claim, "What is wrong or out of date?", window, cx);
+        let desk = Desk::new(hub.clone(), "What is wrong or out of date?", window, cx);
         let subs = vec![
             cx.observe_in(&hub, window, |w, _, window, cx| {
                 w.desk.follow(window, cx);

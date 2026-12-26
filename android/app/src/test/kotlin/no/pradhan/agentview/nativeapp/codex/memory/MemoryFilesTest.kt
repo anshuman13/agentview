@@ -1,25 +1,22 @@
 package no.pradhan.agentview.nativeapp.codex.memory
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
 
 class MemoryFilesTest {
-    @Test fun memoryWhereNamesRepoAccountAndMemory() {
-        val cwd = "/Users/me/repo"
-        assertEquals("Repo instructions", memoryWhere(MemoryFile("$cwd/CLAUDE.md", "CLAUDE.md"), cwd))
-        assertEquals(
-            "Global instructions · .claude-alt",
-            memoryWhere(MemoryFile("/Users/me/.claude-alt/CLAUDE.md", "CLAUDE.md"), cwd)
-        )
-        assertEquals(
-            "Memory · .claude",
-            memoryWhere(MemoryFile("/Users/me/.claude/projects/-Users-me-repo/memory/git.md", "git"), cwd)
-        )
-        assertEquals("Repo instructions", memoryWhere(MemoryFile("$cwd/AGENTS.md", "AGENTS.md"), cwd))
-        assertEquals(
-            "Global instructions · .codex",
-            memoryWhere(MemoryFile("/Users/me/.codex/AGENTS.md", "AGENTS.md"), cwd)
-        )
+    @Test fun aFolderNamesItsFiles() {
+        for (c in Json.parseToJsonElement(File("../../shared/fixtures/memory-files.json").readText()).jsonArray) {
+            val files = protocolJson.decodeFromJsonElement<List<MemoryFile>>(c.jsonObject.getValue("files"))
+            val want = c.jsonObject.getValue("want").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(want, files.map { memoryTitle(it, "/w/demo", files) })
+        }
     }
 
     @Test fun ruleFileIsTheFirstInstructionFileInTheFolder() {

@@ -7,6 +7,8 @@ export type Doubt = {
   settled?: number;
   // The memories you kept beside it, though they disagree with it.
   beside?: string[];
+  // The words before you changed them, and when you did.
+  before?: { at: number; text: string };
 };
 
 // A memory you called still true is not asked about again for this long.
@@ -25,5 +27,10 @@ export function doubtOf(json: string | null | undefined): Doubt {
 export function doubted(json: string | null | undefined, found: string, now: number): string | null {
   const d = doubtOf(json);
   if (d.found || (d.settled && now - d.settled < ASKS_AGAIN)) return null;
-  return JSON.stringify({ ...(d.beside && { beside: d.beside }), at: now, found });
+  return JSON.stringify({
+    ...(d.beside && { beside: d.beside }),
+    ...(d.before && { before: d.before }),
+    at: now,
+    found,
+  });
 }

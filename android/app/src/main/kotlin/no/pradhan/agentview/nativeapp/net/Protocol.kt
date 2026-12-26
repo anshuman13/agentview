@@ -372,6 +372,10 @@ data class ConnectorGroup(
 @Serializable
 data class CommandInfo(val name: String, val description: String = "")
 
+// The memories a chat was told, and since when.
+@Serializable
+data class ToldAt(val at: Long, val ids: List<String>)
+
 // shared/protocol.ts SessionInfo, the fields the chat screen reads.
 @Serializable
 data class SessionInfo(
@@ -391,6 +395,7 @@ data class SessionInfo(
     val stopping: Boolean = false,
     val pr: Int? = null,
     val mcp: List<McpServer> = emptyList(),
+    val told: List<ToldAt> = emptyList(),
     val account: String? = null,
     val accounts: List<String> = emptyList(),
     val usage: PlanUsage? = null,
@@ -499,7 +504,8 @@ sealed interface ServerMessage {
         val pending: List<Pending> = emptyList(),
     ) : ServerMessage
 
-    // A merge: `commands` and `mcp` are absent from the payload while unchanged, so `keeps` names the fields to keep.
+    // A merge: `commands`, `mcp` and `told` are absent from the payload while unchanged, so `keeps` names the fields
+    // to keep.
     data class SessionUpdate(val session: SessionInfo, val keeps: Set<String> = emptySet()) : ServerMessage
     data class PendingAdded(val request: Pending) : ServerMessage
     data class Resolved(val id: String) : ServerMessage
@@ -557,7 +563,7 @@ fun parseMessage(data: String): ServerMessage {
         "session" -> o["session"]!!.jsonObject.let { s ->
             ServerMessage.SessionUpdate(
                 protocolJson.decodeFromJsonElement(SessionInfo.serializer(), s),
-                setOf("commands", "mcp").filter { it !in s }.toSet()
+                setOf("commands", "mcp", "told").filter { it !in s }.toSet()
             )
         }
         "pending" -> parsePending(o["request"]!!)?.let { ServerMessage.PendingAdded(it) } ?: ServerMessage.Other(type)

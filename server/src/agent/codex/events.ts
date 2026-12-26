@@ -126,9 +126,12 @@ export function reasoningEvent(
   return thinkingEvent(item.id, { thinking: item.summary.join('\n') || streamed || item.content.join('\n') }, at);
 }
 
+export const MEMORY_NEWS = '<memory-news>';
+
 const userText = (item: Extract<ThreadItem, { type: 'userMessage' }>) =>
   item.content
     .map((c) => c.text ?? '')
+    .filter((t) => !t.startsWith(MEMORY_NEWS))
     .join('\n')
     .trim();
 

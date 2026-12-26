@@ -7,15 +7,19 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.wiki.Change
+import no.pradhan.agentview.nativeapp.net.ToldAt
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -43,15 +47,22 @@ class MemoryAskTest {
 
     // The times of a case are read as local ones, also those in doubt.
     private fun value(k: String, v: JsonElement): JsonElement = when {
-        v is JsonObject -> JsonPrimitive(JsonObject(v.mapValues { (at, x) -> value(at, x) }).toString())
+        v is JsonObject -> JsonPrimitive(times(v).toString())
         v is JsonArray && k == "sources" -> JsonPrimitive(v.toString())
         k in listOf("at", "used_at", "settled") && v !is JsonNull -> JsonPrimitive(time(v.jsonPrimitive.content))
         else -> v
     }
 
+    private fun times(o: JsonObject): JsonObject = JsonObject(
+        o.mapValues { (k, v) -> if (v is JsonObject) times(v) else value(k, v) }
+    )
+
     private fun fact(o: JsonObject): Row {
         val f = SYNCED_FIELDS.getValue("facts").associateWith { k -> o[k]?.let { value(k, it) } ?: JsonNull }
-        val made = o.str("made")?.let { mapOf("added_by" to time(it)) }.orEmpty()
+        val made = listOfNotNull(
+            o.str("made")?.let { "added_by" to time(it) },
+            o.str("stated")?.let { "state" to time(it) }
+        ).toMap()
         return Row("facts", o.str("id")!!, o.str("profile") ?: WORK, deleted = "deleted" in o, times = made, f = f)
     }
 
@@ -87,6 +98,37 @@ class MemoryAskTest {
             val from = memoryFrom(fact(c.getValue("fact").jsonObject), now)
             assertEquals(c.str("name"), c.str("head") to c.str("words"), from.head to from.words)
         }
+    }
+
+    @Test fun whatAnAnswerHad() {
+        val all = file("memory-told")
+        val told = protocolJson.decodeFromJsonElement<List<ToldAt>>(all.getValue("told"))
+        val facts = all.getValue("facts").jsonArray.map { it.jsonObject }.map { o ->
+            Row("facts", o.str("id")!!, WORK, f = o)
+        }
+        for (c in all.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val got = remembered(told, facts, c.getValue("at").jsonPrimitive.long, c.str("said")!!)
+            assertEquals(
+                c.str("name"),
+                c.getValue("want").jsonArray.map { it.jsonPrimitive.content },
+                got.map { it.id }
+            )
+        }
+    }
+
+    @Test fun whoIsToldAMemory() {
+        val all = file("memory-page")
+        val now = time(all.str("now")!!)
+        fun facts(o: JsonObject) = o.getValue("facts").jsonArray.map { fact(it.jsonObject) }
+        for (c in all.getValue("told").jsonArray.map { it.jsonObject }) {
+            val facts = facts(c)
+            assertEquals(c.str("name"), c.str("want"), toldTo(facts.first(), facts))
+        }
+        for (c in all.getValue("retired").jsonArray.map { it.jsonObject }) {
+            assertEquals(c.str("want"), retiredLine(fact(c.getValue("fact").jsonObject), now))
+        }
+        val sides = all.getValue("sides").jsonObject
+        assertEquals(sides.getValue("want").jsonArray.map { it.jsonPrimitive.content }, twins(facts(sides)).toList())
     }
 
     private fun live(id: String, vararg f: Pair<String, String>) =

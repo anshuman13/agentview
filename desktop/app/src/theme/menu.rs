@@ -327,6 +327,16 @@ pub fn more(id: impl Into<ElementId>, entries: Vec<Entry>) -> impl IntoElement {
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
 }
 
+// The same in a line of text.
+pub fn small(id: impl Into<ElementId>, entries: Vec<Entry>) -> impl IntoElement {
+    Button::new(id)
+        .icon(icon("ellipsis"))
+        .ghost()
+        .xsmall()
+        .tooltip("More")
+        .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| fill(m, &entries))
+}
+
 // The filters of a page, at the right of its search field. It stays lit while one is on.
 pub fn filter(id: &'static str, entries: Vec<Entry>) -> impl IntoElement {
     let on = entries.iter().any(|e| e.on);
