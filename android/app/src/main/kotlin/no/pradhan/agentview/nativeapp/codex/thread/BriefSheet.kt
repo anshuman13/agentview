@@ -31,6 +31,7 @@ import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.TallSheet
@@ -90,7 +91,10 @@ private fun Things(
     onStart: (BriefLine) -> Unit
 ) {
     brokenNow(hub, st).firstOrNull()?.let { NotRead(hub, it, now) }
-    lines.forEach { line -> Thing(line) { onStart(line) } }
+    lines.forEach { line ->
+        Thing(line) { onStart(line) }
+        Divider(Modifier.padding(horizontal = Tokens.listPad))
+    }
 }
 
 @Composable
@@ -116,7 +120,7 @@ private fun NotRead(hub: Hub, broken: Card.Broken, now: Long) = Column(
     val (head, line) = notRead(broken, now)
     val fix = broken.row.button?.takeIf { !hub.readOnly }?.let { it to rememberFix(hub, broken.row, it) }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.groupCard)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
             .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
@@ -126,7 +130,7 @@ private fun NotRead(hub: Hub, broken: Card.Broken, now: Long) = Column(
         }
         fix?.let { (action, run) ->
             val works = hub.setup.busy == broken.row.id
-            Button(if (works) "Working" else fixLabel(action), run, enabled = !works)
+            Button(if (works) "Working" else fixLabel(action), run, variant = ButtonVariant.Raised, enabled = !works)
         }
     }
     val why = hub.setup.failed?.takeIf { it.first == broken.row.id }?.second

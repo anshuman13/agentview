@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.R
+import no.pradhan.agentview.nativeapp.ui.colors.AvColors
 
 private const val DISABLED_ALPHA = 0.38f
 
@@ -96,12 +97,13 @@ fun Rests(of: Any?, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalRests provides (rests || LocalRests.current), content = content)
 }
 
-enum class ButtonVariant { Filled, Outlined, Danger, Plain }
+enum class ButtonVariant { Filled, Outlined, Raised, Danger, Plain }
 
 enum class ButtonSize { Sm, Md, Lg }
 
 // Button: a pill, filled with ink for the one action the user most likely wants and outlined in the text colour for
-// every other. Danger is outlined with its label in red, and Plain is only its text, beside an outlined one.
+// every other. Raised is an outlined one that stands white on a grey box, Danger is outlined with its label in red, and
+// Plain is only its text, beside an outlined one.
 @Composable
 fun Button(
     text: String,
@@ -113,13 +115,8 @@ fun Button(
     enabled: Boolean = true,
     fill: Boolean = false,
 ) {
-    val c = av
     val takes = takesPress(enabled)
-    val (bg, fg) = when (variant) {
-        ButtonVariant.Filled -> c.primary to c.onPrimary
-        ButtonVariant.Outlined, ButtonVariant.Plain -> Color.Transparent to c.fg
-        ButtonVariant.Danger -> Color.Transparent to c.err
-    }
+    val (bg, fg) = coloursOf(variant, av)
     val (h, pad, style) = when (size) {
         ButtonSize.Sm -> Triple(Tokens.controlSm, Tokens.sp8, Type.callout)
         ButtonSize.Md -> Triple(Tokens.buttonMd, Tokens.sp8, Type.body.copy(fontWeight = FontWeight.Medium))
@@ -142,6 +139,14 @@ fun Button(
         if (icon != null) AvIcon(icon, null, Tokens.iconSm, tint = fg)
         Text(text, style = style, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+// The fill and the label.
+private fun coloursOf(variant: ButtonVariant, c: AvColors): Pair<Color, Color> = when (variant) {
+    ButtonVariant.Filled -> c.primary to c.onPrimary
+    ButtonVariant.Outlined, ButtonVariant.Plain -> Color.Transparent to c.fg
+    ButtonVariant.Raised -> c.raised to c.fg
+    ButtonVariant.Danger -> Color.Transparent to c.err
 }
 
 @Composable

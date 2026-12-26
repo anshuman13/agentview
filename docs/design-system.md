@@ -439,7 +439,8 @@ never import material3.
 - `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button, and `MoreButton` with the add
   icon is a header's + with more than one thing to add. One `Filled` button per screen,
   the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label.
-  `Plain` is only its text, for the lesser of two buttons in a row. No button is coloured
+  `Raised` is an outlined one with a white fill in light, for a button on a grey box. `Plain` is only its text, for the
+  lesser of two buttons in a row. No button is coloured
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `Rests`: around a card that comes up where another was answered. Its buttons are grey and take no press for half a second,
   also when what it asks changes. The desktop has `theme/rest.rs`
