@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -58,8 +60,8 @@ import no.pradhan.agentview.nativeapp.codex.tasks.withoutEstimate
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.FactRow
-import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.InlineField
 import no.pradhan.agentview.nativeapp.ui.Markdown
@@ -261,6 +263,9 @@ private fun ColumnScope.TaskNote(c: TaskCtx, e: Editing) {
     ChangedElsewhere(text, InPage)
 }
 
+@Composable
+private fun Line() = Divider(Modifier.padding(horizontal = Tokens.listPad))
+
 // The steps to tick. While the note is typed its lines hold them, so they are not shown twice.
 @Composable
 private fun ColumnScope.TaskSteps(c: TaskCtx, e: Editing) {
@@ -268,9 +273,13 @@ private fun ColumnScope.TaskSteps(c: TaskCtx, e: Editing) {
     if (e.now != TaskEdit.Note) {
         checkItems(text.typed).forEachIndexed { i, step ->
             TickRow(step.label, step.done, { text.type(toggleCheck(text.typed, i)) })
+            Line()
         }
     }
-    if (e.now == TaskEdit.Step) StepField(text) { e.onLeave(TaskEdit.Step) }
+    if (e.now == TaskEdit.Step) {
+        StepField(text) { e.onLeave(TaskEdit.Step) }
+        Line()
+    }
 }
 
 // Done on the keyboard adds the step and stays for the next one; an empty one closes the field.
@@ -301,25 +310,26 @@ private fun StepField(text: HeldField, onLeave: () -> Unit) {
 // When always shows while the task is not closed; the other rows only with a value.
 @Composable
 private fun ColumnScope.TaskFacts(c: TaskCtx, m: TaskMoves, onChoose: (TaskChoice) -> Unit, onTrail: () -> Unit) {
+    Spacer(Modifier.height(Tokens.sp10))
     if (!isClosed(c.row)) {
         val text = c.draft.text.typed
-        Hairline()
+        Line()
         FactRow("When", whenWords(c.row.at, c.now)) { onChoose(TaskChoice.Move) }
         firstDue(c.row)?.let {
-            Hairline()
+            Line()
             FactRow("First due", longDate(it, c.now), leads = true, onClick = onTrail)
         }
         estimateOf(c.draft.title.typed)?.let {
-            Hairline()
+            Line()
             FactRow("Takes", lengthWords(it)) { onChoose(TaskChoice.Length) }
         }
         if (isRepeat(text)) {
-            Hairline()
+            Line()
             FactRow("Repeats", repeatWords(text)) { onChoose(TaskChoice.Repeat) }
         }
     }
     fromLabel(c.row, m.meeting)?.let {
-        Hairline()
+        Line()
         FactRow("From", it, leads = m.onSource != null, onClick = m.onSource)
     }
 }
@@ -328,24 +338,26 @@ private fun ColumnScope.TaskFacts(c: TaskCtx, m: TaskMoves, onChoose: (TaskChoic
 private fun RowScope.TaskButtons(c: TaskCtx, m: TaskMoves, onMove: () -> Unit) {
     val row = c.row
     val place = Modifier.weight(1f)
-    val move = @Composable { Button("Move", onMove, place) }
+
+    @Composable
+    fun other(label: String, run: () -> Unit) = Button(label, run, place, ButtonVariant.Raised)
 
     @Composable
     fun filled(label: String, enabled: Boolean = true, run: () -> Unit) =
         Button(label, run, place, ButtonVariant.Filled, enabled = enabled)
     when {
-        isClosed(row) -> Button("Not done", { c.actions.reopen(c.latest()) }, place)
+        isClosed(row) -> other("Not done") { c.actions.reopen(c.latest()) }
         answersIt(row) -> {
-            move()
+            other("Move", onMove)
             filled("Send", c.answer.edit.text(row).isNotBlank()) { c.answer.send(row, c.actions) }
         }
         toConfirm(row) -> {
-            Button("Not mine", { notMine(c, m) }, place)
+            other("Not mine") { notMine(c, m) }
             filled("Add") { c.actions.accept(c.latest()) }
         }
         row.status == "note" -> filled("Make it a task") { c.actions.toTask(c.latest()) }
         else -> {
-            move()
+            other("Move", onMove)
             filled("Done") { finish(c, m) }
         }
     }

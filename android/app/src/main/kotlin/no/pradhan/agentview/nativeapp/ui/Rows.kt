@@ -57,7 +57,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -321,7 +320,7 @@ fun RingTap(
     }
 }
 
-// A step to tick: a ring and its whole text, struck through once done. The whole row ticks it.
+// A step to tick: a ring and its whole text, grey once done. The whole row ticks it.
 @Composable
 fun TickRow(text: String, done: Boolean, onTick: () -> Unit, modifier: Modifier = Modifier) = Row(
     modifier.fillMaxWidth().toggleable(done, role = Role.Checkbox, onValueChange = { onTick() })
@@ -336,8 +335,7 @@ fun TickRow(text: String, done: Boolean, onTick: () -> Unit, modifier: Modifier 
         text,
         Modifier.weight(1f).padding(vertical = Tokens.sp6),
         style = Type.body,
-        color = if (done) av.fgMuted else av.fg,
-        textDecoration = if (done) TextDecoration.LineThrough else null
+        color = if (done) av.fgMuted else av.fg
     )
 }
 

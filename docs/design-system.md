@@ -419,7 +419,7 @@ never import material3.
 - `QuietHeading`, `LeadLine`: the small grey heading over lined rows, and the grey line with an arrow before it that
   leads to another page, such as All of today
 - `RingTap`: a ring with its touch target, at the start of a row or of an item's page
-- `TickRow`: a step to tick, a ring and its whole text, struck through once done
+- `TickRow`: a step to tick, a ring and its whole text, grey once done
 - `FactRow`: one fact of an item's page, its name and its value at the right; a tap opens its choices
 - `StateRing`: the ring at the start of a row: needs you `needsYou`, working `agent`, ready `ok`, a plain task `fgMuted`.
   `stateLine` puts the state's word in its colour on the muted line
