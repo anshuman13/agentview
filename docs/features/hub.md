@@ -66,8 +66,9 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   card, and Read the reply opens the reply with everybody who gets it and where. A tick leaves somebody out, who then is an
   ask of their own; who also asks for more is not ticked and comes next. After Send there are 5 seconds for Undo, then
   the list says who got it. One that failed stays with Retry. The reply is read there, not edited. When the page is left
-  meanwhile, Undo goes along: on the desktop in the note at the foot, on the phone over the next card. A request whose reply
-  failed is a card of its own again, with the reason
+  meanwhile, Undo goes along: on the desktop in the note at the foot, on the phone over the next card. When all are
+  done, one line there names everybody who did not get the reply. A request whose reply failed is a card of its own again,
+  with the reason
 - **Its buttons**: an ask shows its drafted reply with Later, Edit and Send, and the reply goes out 5 seconds after Send, with Undo
   meanwhile. On the desktop one that failed says why under its title and has Copy it and Retry, and a press on its text
   edits it. A question with one or two short answers and a plain permission are answered there, others open the chat.

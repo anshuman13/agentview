@@ -2,6 +2,8 @@ package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
+import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
+import no.pradhan.agentview.nativeapp.codex.same.missedLine
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
 import no.pradhan.agentview.nativeapp.codex.thread.LastDone
 import no.pradhan.agentview.nativeapp.net.ApiError
@@ -99,7 +101,7 @@ class ReplyOps internal constructor(
     // Posts at once, so only ReplyEdit.send calls it, after a tap on Send and the wait for Undo. A mail is answered
     // from the account of its profile. done gets the hub's answer, or why it failed, before the sync closes the task.
     // The text goes with the request, so an edit made a moment ago is what gets posted before it has synced.
-    // quiet: its page says who got it.
+    // quiet: one of a group, whose page says who got it and missed() who did not.
     fun send(
         row: Row,
         text: String,
@@ -109,16 +111,24 @@ class ReplyOps internal constructor(
     ) = post(row, NOT_SENT, { r ->
         done(r, null)
         store.sync()
+        if (quiet) return@post
         // The thread shows a reply that went out over the next card.
         val shown = thread?.open == true && (r.status == "sent" || thread.wrong(sentMessage(r.status), row))
-        if (!quiet && !shown) snack(sentMessage(r.status), null)
-    }, { done(null, it) }) {
+        if (!shown) snack(sentMessage(r.status), null)
+    }, { done(null, it) }, quiet) {
         if (row.source == GMAIL) {
             remote.sendMail(row.profile, row.id, text.trim())
         } else {
             remote.sendReply(row.id, edited, text.trim())
         }
     }
+
+    // Those of a group who did not get its reply, said once for all of them.
+    internal fun missed(rows: List<Row>) {
+        if (thread?.missed(rows) != true) snack(missedLine(rows.map(::shortPerson)), null)
+    }
+
+    internal fun forgetWrong() = thread?.forgetWrong()
 
     // The changed reply is here before the card shows its buttons again.
     fun askFirst(row: Row, text: String, done: (SentReply?, String?) -> Unit) =
@@ -134,6 +144,7 @@ class ReplyOps internal constructor(
         fallback: String,
         went: suspend (SentReply) -> Unit,
         failed: (String?) -> Unit,
+        quiet: Boolean = false,
         call: suspend () -> String
     ) {
         var answer: SentReply? = null
@@ -147,7 +158,7 @@ class ReplyOps internal constructor(
             } catch (e: Exception) {
                 val why = errorLine(e, fallback, System.currentTimeMillis())
                 failure = why
-                if (thread?.wrong(why, row) != true) throw e
+                if (!quiet && thread?.wrong(why, row) != true) throw e
             }
         }) { if (answer == null) failed(failure) }
     }

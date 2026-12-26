@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.codex.overview.sentence
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.overview.taskKey
+import no.pradhan.agentview.nativeapp.codex.same.missedLine
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Text
@@ -46,6 +47,18 @@ internal class LastDone(private val now: () -> Long = System::currentTimeMillis)
         val text = if (row == null) why else "${shortPerson(row)}: $why"
         if (open) line = DoneLine(text, now(), wrong = true, about = row?.key)
         return open
+    }
+
+    // One line for all of them, as each new line takes the place of the one before it.
+    fun missed(rows: List<HubRow>): Boolean {
+        val text = missedLine(rows.map(::shortPerson))
+        if (open) line = DoneLine(text, now(), wrong = true, about = rows.singleOrNull()?.key)
+        return open
+    }
+
+    // What went wrong before is being sent again.
+    fun forgetWrong() {
+        if (line?.wrong == true) line = null
     }
 
     fun takeBack() {

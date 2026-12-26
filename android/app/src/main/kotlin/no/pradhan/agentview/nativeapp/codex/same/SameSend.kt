@@ -15,11 +15,21 @@ class SameSend(private val wait: SendWait, private val replies: ReplyOps, privat
     fun send(rows: List<Row>, reply: String, out: List<Row> = emptyList()) {
         if (rows.isEmpty() || !replies.allowed()) return
         out.forEach { store.update(it, mapOf("same_ask" to ALONE)) }
+        replies.forgetWrong()
+        // Everybody who has not got the reply yet, and those whose post came back without it.
+        val open = rows.toMutableList()
+        val missed = mutableListOf<Row>()
         wait.startAll(rows) { row, done ->
             replies.send(row, reply, edited = true, quiet = true) { sent, why ->
                 // The one that did not go out keeps this reply.
                 if (sent == null) store.update(row, mapOf("draft" to reply))
                 done(sent, why)
+                open -= row
+                if (sent?.status != "sent") missed += row
+                // One that waited too long stays open and did not go out either.
+                val busy = open.any { wait.of(it.key) is Sending.Waits || wait.of(it.key) == Sending.Posts }
+                val without = rows.filter { it in missed || it in open }
+                if (!busy && without.isNotEmpty()) replies.missed(without)
             }
         }
     }
@@ -74,6 +84,9 @@ fun sameState(step: Sending?): String = when (step) {
     is Sending.Failed -> "Not sent"
     null -> "Has an answer"
 }
+
+// The same words as on the desktop.
+fun missedLine(people: List<String>) = "${namesLine(people.distinct())} did not get the reply"
 
 // Who still waits after the others got it: "Alan’s reply stays here until it is sent."
 fun staysLine(failed: List<String>): String? = when (failed.size) {

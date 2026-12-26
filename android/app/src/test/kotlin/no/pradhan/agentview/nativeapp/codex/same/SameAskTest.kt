@@ -23,7 +23,9 @@ import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture
 import no.pradhan.agentview.nativeapp.codex.thread.Card
 import no.pradhan.agentview.nativeapp.codex.thread.CardRows
+import no.pradhan.agentview.nativeapp.codex.thread.LastDone
 import no.pradhan.agentview.nativeapp.codex.thread.cardWords
+import no.pradhan.agentview.nativeapp.codex.thread.doneShown
 import no.pradhan.agentview.nativeapp.codex.thread.frontOf
 import no.pradhan.agentview.nativeapp.codex.thread.sentenceOf
 import no.pradhan.agentview.nativeapp.net.ApiError
@@ -97,7 +99,9 @@ class SameAskTest {
         val store = CodexStore(app, { _, _ -> "{}" }, { "{}" }, { true }, {}, { now }, EmptyCoroutineContext)
         val wait = SendWait(app, FakeKv()) { now }
         val desk = SameDesk(wait)
-        val same = SameSend(wait, ReplyOps(remote, Writes(app, { false }, {}), store, { t, _ -> notices += t }), store)
+        val last = LastDone { now }
+        private val writes = Writes(app, { false }, { notices += it })
+        val same = SameSend(wait, ReplyOps(remote, writes, store, { t, _ -> notices += t }, last), store)
         fun row(r: Row) = store.state.value.items.single { it.id == r.id }
 
         init {
@@ -154,6 +158,23 @@ class SameAskTest {
         runCurrent()
         assertEquals(listOf("a", "b", "b", "c"), p.fake.calls.map { it.split(":")[1] }.sorted())
         assertEquals("Sent", sameState(p.wait.of(three[1].key)))
+    }
+
+    @Test fun everybodyWithoutTheReplyIsNamedInOneLine() = phone(three, setOf("a", "c")) { p ->
+        p.last.open = true
+        p.same.send(three, REPLY)
+        advanceTimeBy(6_000)
+        runCurrent()
+        // Also over the card of one of them.
+        val shown = doneShown(p.last.line, null, front(listOf(three[0])), now)
+        assertEquals("Ada and Barbara did not get the reply", shown?.text)
+        assertEquals(emptyList<String>(), p.notices)
+        p.last.open = false
+        p.same.send(listOf(three[0], three[2]), REPLY)
+        assertNull(p.last.line)
+        advanceTimeBy(6_000)
+        runCurrent()
+        assertEquals(listOf("Ada and Barbara did not get the reply"), p.notices)
     }
 
     @Test fun aHundredPeopleEachGetOneReply() {
