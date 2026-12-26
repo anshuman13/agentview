@@ -63,10 +63,12 @@ pub fn who(r: &Row) -> &str {
     }
 }
 
+// Without a question of its own the title already names who asks.
 fn reply_to(r: &Row) -> String {
-    match who(r) {
-        "" => "Your reply".to_owned(),
-        name => format!("Your reply to {name}"),
+    if focus_of(r).is_some_and(|f| f.ask.is_some()) {
+        format!("Your reply to {}", who(r))
+    } else {
+        "Your reply".to_owned()
     }
 }
 

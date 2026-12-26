@@ -239,6 +239,7 @@ enum class Press(val label: String) {
     // Its button says who: "Ask Alan first".
     AskFirst("Ask first"),
     Undo("Undo"),
+    CopyIt("Copy it"),
     Write("Write a reply"),
     ReadReply("Read the reply"),
     OpenTask("Open task"),
@@ -260,6 +261,9 @@ enum class Press(val label: String) {
     NotDone("Not done"),
     Done("Done")
 }
+
+// A reply that did not go out; a tap on its text writes it on.
+val FAILED_BUTTONS = listOf(Press.CopyIt, Press.Retry)
 
 // After a tap on Send there is only Undo, until the reply goes out.
 fun sendingButtons(sending: Sending) = if (sending is Sending.Waits) listOf(Press.Undo) else emptyList()
@@ -335,11 +339,11 @@ fun neededBy(card: Card): Pair<String, Long>? = when (card) {
     else -> null
 }
 
-// None of these is what you most likely want.
+// None of these is what you most likely want when it stands alone.
 private val NEVER_FILLED = setOf(Press.Undo, Press.OpenMeeting, Press.Retry, Press.ShowWaits, Press.Today)
 
 fun variantOf(press: Press, index: Int, count: Int) =
-    if (press in NEVER_FILLED) ButtonVariant.Outlined else variantOf(index, count)
+    if (index < count - 1 || (count == 1 && press in NEVER_FILLED)) ButtonVariant.Outlined else ButtonVariant.Filled
 
 // The last is filled and the one before it outlined; a third is only its text.
 fun variantOf(index: Int, count: Int) = when (count - index) {

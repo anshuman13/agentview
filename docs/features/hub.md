@@ -132,7 +132,7 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
 
 - **A day with a morning brief** opens with "Good morning." The Morning brief row under today's opens the sheet
 - **One card at a time** (`CardLogic.kt`, `CardText.kt`): after the last message Mordin says one sentence and shows one card. The
-  order is the one of [Home](#home), and its buttons stand under the card. No model runs for it. Over it is the time it
+  order is the one of [Home](#home), and its buttons stand in the card. No model runs for it. Over it is the time it
   first came up, kept on the phone
   - A meeting has Join, after which the next card comes, and it comes back last while it is on. Above it are up to two lines (`MeetingCards.kt`): the first decision of
     the last meeting in the series, and what you still owe someone who attends. A meeting with a link keeps the card for
@@ -156,9 +156,10 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   - After a tap on Send the card says "Goes out in 5 seconds" with Undo (`codex/SendWait.kt`), then "Sent to Ada" with the time and a
     link, over the next card until something newer is said. The phone does the waiting: if the app closes during it, nothing is
     sent, the draft stays, and the app says so when it opens again
+  - A reply that did not go out says why over its card, with "It is still here.", Copy it and Retry. A tap on its text edits it
   - Later asks "Until when?" in a sheet, and a line over the next card says when it comes back, with Undo.
     What the other buttons did and why a reply did not go out is said there too (`LastDone.kt`), only the last of them. A reply you are writing keeps its card in place
-  - Without a card it says "Nothing needs you now.", with three rows of today and All of today, as on Home
+  - Without a card it says "Nothing needs you now.", with how many tasks are late, the next meeting and All of today
     (`codex/overview/DayPages.kt`). While a question waits for its answer the card is away
 - **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`, `codex/overview/BriefRules.kt`), for work and
   personal together when both show. It has what Home on the Mac has. Its notification opens it. Start closes it, and a row puts its

@@ -24,6 +24,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.sentence
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.overview.together
 import no.pradhan.agentview.nativeapp.codex.same.SameRows
+import no.pradhan.agentview.nativeapp.codex.same.countWord
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -142,11 +143,22 @@ private fun askSentence(n: Need.Ask): String {
     return "$head. $line".trim()
 }
 
-// Said when there is no card. back is what works again.
-fun quietLine(day: HomeDay, back: String? = null): String {
-    val line = if (day.empty) "Nothing is planned for today. What do you want to get done?" else NOTHING
-    return listOfNotNull(back, line).joinToString(" ")
+// Said when there is no card. back is what works again, titleOf gives a meeting's title by its key.
+fun quietLine(day: HomeDay, now: Long, back: String? = null, titleOf: (String) -> String? = { null }): String {
+    if (day.empty) return joinedLine(back, "Nothing is planned for today. What do you want to get done?")
+    val late = when (val n = day.late.size) {
+        0 -> null
+        1 -> "One task is late."
+        else -> "${countWord(n)} tasks are late."
+    }
+    val next = (day.before + day.after).firstOrNull { it.meeting && it.at > now }
+    return joinedLine(back, NOTHING, late, next?.let { e -> titleOf(e.key)?.let { "$it is at ${clock(e.at)}." } })
 }
+
+private fun joinedLine(vararg parts: String?) = parts.filterNotNull().joinToString(" ")
+
+// Said over the card of a reply that did not go out.
+fun failedLine(why: String) = "${sentence(why)} It is still here."
 
 // The time over the card is when it first came up; the day is said when the last message does not say it.
 fun cardWhen(at: Long, last: Long?, now: Long): String =

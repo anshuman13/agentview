@@ -167,6 +167,7 @@ class CardDoes(
         when (press) {
             Press.Send -> reply?.send(replies, row)
             Press.AskFirst -> reply?.ask(replies, row)
+            Press.Retry -> reply?.again(replies, row)
             Press.Undo -> reply?.undo()
             Press.Edit -> reply?.edit(reply.text(row))
             Press.Cancel -> reply?.cancel(row.draft)

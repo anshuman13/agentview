@@ -22,6 +22,7 @@ import no.pradhan.agentview.nativeapp.codex.SendWait
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.WORK
+import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.overview.FullAccounts
 import no.pradhan.agentview.nativeapp.codex.overview.FullWait
@@ -200,6 +201,7 @@ class CardTest {
         for (n in 1..3) {
             val filled = (0 until n).filter { variantOf(it, n) == ButtonVariant.Filled }
             assertEquals(listOf(n - 1), filled)
+            assertEquals(listOf(n - 1), (0 until n).filter { variantOf(Press.Send, it, n) == ButtonVariant.Filled })
         }
     }
 
@@ -247,11 +249,16 @@ class CardTest {
     }
 
     @Test fun nothingLeftSaysSoOnce() {
-        fun line(items: List<Row>, back: String? = null) = quietLine(homeDayOf(items, emptyList(), null, now), back)
+        fun line(items: List<Row>, back: String? = null) =
+            quietLine(homeDayOf(items, emptyList(), null, now), now, back)
         val planned = "Nothing is planned for today. What do you want to get done?"
         assertEquals(planned, line(emptyList()))
         assertEquals("Studio is back. $planned", line(emptyList(), back = "Studio is back."))
-        assertEquals("Nothing needs you now.", line(listOf(HomeFixture.item("l", "a", "at" to at("10:00", 20)))))
+        val today = listOf(HomeFixture.item("l", "a", "at" to at("23:00")))
+        assertEquals("Nothing needs you now.", line(today))
+        val day = homeDayOf(today, listOf(review), null, now)
+        val time = clock(review.startsAt!!)
+        assertEquals("Nothing needs you now. Rollout review is at $time.", quietLine(day, now) { "Rollout review" })
     }
 
     // Under the brief a task is put off everywhere, its chats one by one on this phone.
