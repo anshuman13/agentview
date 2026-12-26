@@ -265,7 +265,7 @@ Both apps have the same pages with the same tasks in the same order (`desktop/ap
   `guess-profile.json`). Under the line stands what it read. A press on the time takes it off, and one on Work changes it
 - The words of a new task are kept until it is added or they are cleared, also when the app closes. Leaving in the middle
   says "Your words are kept", with Go on
-- Without a connection a new task is on the list at once, with "Only on this device so far"
+- Without a connection a new task is on the list at once, with "Only on this device so far", and on the Mac no message about the sync stands over the page while it waits
 - With no tasks at all the page offers Add task and Choose what Mordin reads, which opens the connectors of claude.ai. When nothing is due it says so
 - On the desktop the first page never scrolls. In a low window it leaves out what comes next, then the end of today
 - An edit the phone cannot write to its storage says so, with Retry

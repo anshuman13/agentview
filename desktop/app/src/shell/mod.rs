@@ -1893,6 +1893,8 @@ impl Shell {
         let what = match self.page {
             // Home says it itself.
             Page::Home => return None,
+            // The line under a task that was added meanwhile says it.
+            Page::Tasks if self.hub.read(cx).holds_new() => return None,
             Page::Tasks => "the tasks",
             Page::Meetings => "the meetings",
             Page::Wiki => "the Library",

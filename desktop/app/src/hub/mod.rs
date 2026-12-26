@@ -24,7 +24,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::{App, AppContext, Context, Div, Entity, div};
-use hubstore::sync::{Row, TABLES, num};
+use hubstore::sync::{Row, TABLES, num, text};
 use hubstore::{LocalStore, Synced};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -146,6 +146,12 @@ impl Hub {
     // Whether a row was made here and waits for a hub that cannot be reached.
     pub fn only_here(&self, row: &Row) -> bool {
         self.unsynced.is_some() && num(row, "version") == 0 && num(row, "dirty") == 1
+    }
+
+    // Whether an open task that was made here waits like that.
+    pub fn holds_new(&self) -> bool {
+        let waits = |r: &Row| self.only_here(r) && !rows::deleted(r) && text(r, "status") == "open";
+        self.rows("items").iter().any(waits)
     }
 
     // The limit that holds every account back now.
