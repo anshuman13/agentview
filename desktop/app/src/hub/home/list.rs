@@ -118,6 +118,15 @@ impl Home {
         div().flex().flex_col().children(rows).child(all)
     }
 
+    // What a day without tasks says, once they are read.
+    pub(super) fn no_tasks_el(&self, t: &Today, now: i64, c: &Colors, cx: &App) -> Option<Div> {
+        if !t.tasks.is_empty() || self.hub.read(cx).unread() {
+            return None;
+        }
+        let starts: Vec<i64> = t.all.iter().map(|m| span_of(m).0).collect();
+        Some(div().text_color(c.fg).child(no_tasks(&starts, now)))
+    }
+
     pub(super) fn today_page(&self, t: &Today, now: i64, cx: &mut Context<Self>) -> Div {
         let c = Theme::of(cx).c;
         let d = &t.day;
@@ -127,9 +136,8 @@ impl Home {
         if self.hub.read(cx).reading() {
             return page.child(kit::loading_text("today-loading", &kit::BARS));
         }
-        if t.tasks.is_empty() && !self.hub.read(cx).unread() {
-            let starts: Vec<i64> = t.all.iter().map(|m| span_of(m).0).collect();
-            return page.child(div().text_color(c.fg).child(no_tasks(&starts, now)));
+        if let Some(none) = self.no_tasks_el(t, now, &c, cx) {
+            return page.child(none);
         }
         for (label, list) in [
             ("Late", &d.late),

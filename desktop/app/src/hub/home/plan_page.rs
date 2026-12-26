@@ -331,12 +331,15 @@ impl Home {
         cx: &mut Context<Self>,
     ) -> (String, Option<AnyElement>, Div) {
         let c = Theme::of(cx).c;
-        if self.hub.read(cx).reading() {
+        if t.tasks.is_empty() {
+            // It was opened while the page loaded, or the last task is done.
+            let line = if self.hub.read(cx).reading() {
+                Some(kit::loading_text("plan-loading", &kit::BARS))
+            } else {
+                self.no_tasks_el(t, now, &c, cx)
+            };
             let title = kit::title(on.title(), &c).pb(tokens::SPACE_8);
-            let page = column()
-                .child(title)
-                .child(kit::loading_text("plan-loading", &kit::BARS));
-            return (on.title().to_owned(), None, page);
+            return (on.title().to_owned(), None, column().child(title).children(line));
         }
         let (plan, around) = self.planned(t, on, now, cx);
         if matches!(self.view, View::Long | View::LongNext) {
