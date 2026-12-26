@@ -88,8 +88,7 @@ impl Memory {
     pub(super) fn list_page(&self, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
         let away = self.hub.read(cx).unsynced.is_some();
         let away = away.then(|| self.away_el(c, cx).mb(px(0.)));
-        // As faint as the edge of the filter beside it.
-        let search = kit::search(&self.search, c).flex_1().border_color(c.border_card);
+        let search = kit::faint_search(&self.search, c).flex_1();
         let tools = div()
             .flex()
             .items_center()

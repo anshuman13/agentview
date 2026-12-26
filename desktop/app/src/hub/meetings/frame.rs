@@ -59,9 +59,10 @@ pub(super) fn month_head(label: &str, c: &Colors) -> Div {
         .child(label.to_string())
 }
 
-// Two lines with something at the end.
+// Two lines with something at the end, and an icon before them when it says how the meeting stands.
 pub(super) fn two_lines(
     id: impl Into<SharedString>,
+    icon: Option<AnyElement>,
     title: impl IntoElement,
     under: Option<AnyElement>,
     c: &Colors,
@@ -80,6 +81,7 @@ pub(super) fn two_lines(
         .py(px(9.))
         .border_b_1()
         .border_color(c.border)
+        .children(icon)
         .child(
             div()
                 .flex_1()

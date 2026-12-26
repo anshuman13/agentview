@@ -192,7 +192,7 @@ impl Meetings {
             .flex()
             .items_center()
             .gap(tokens::SPACE_8)
-            .child(kit::search(&self.search, &c).flex_1().border_color(c.border_card))
+            .child(kit::faint_search(&self.search, &c).flex_1())
             .child(self.filter_el(&c, cx));
         let found = self.found(cx);
         let (items, keys): (Vec<Item>, Vec<String>) = self.all_items(&found, cx).into_iter().unzip();
@@ -259,7 +259,7 @@ impl Meetings {
         let line = marked(&why.line(), if hit.why == Why::Name { "" } else { words }, &c);
         let line = div().truncate().child(line).into_any_element();
         let (id, to, said) = (format!("found-{}", key(m)), m.clone(), words.to_string());
-        let row = two_lines(id.clone(), kit::cut(meeting_title(m)), Some(line), &c);
+        let row = two_lines(id.clone(), None, kit::cut(meeting_title(m)), Some(line), &c);
         let row = kit::stop(row, &c, cx)
             .cursor_pointer()
             .hover(|d| d.bg(c.list_hover))

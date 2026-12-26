@@ -139,8 +139,7 @@ tab line, the current diff block, drop lines, links and switches that are on. `a
 In dark every surface is `#191919` and only one tone lies over it, `#252424`: bubbles, menus and the selected row. The row the
 keys are at is `#3b3a3a`, so that it also shows in a menu. In light it has the grey of an open row, so in both themes a 2px
 line in `focus` marks it while the keys are in use, drawn only through `kit::stop`, `at` and `picked`. Cards, fields and panes
-are set apart by an outline, never by another grey; a field's is `border_strong`, and `border_card` for the search over All memories and All meetings, as faint as the
-filter beside it. The open page in the activity bar is a 36px outlined tile, lower in a low window, with a 3 by 20px marker at the
+are set apart by an outline, never by another grey; a field's is `border_strong`, and `border_card` for the search over All memories, All meetings and All decisions. The open page in the activity bar is a 36px outlined tile, lower in a low window, with a 3 by 20px marker at the
 window edge. Other colours have a role of their own:
 
 | Tokens | Use |
@@ -185,7 +184,7 @@ brand colours in `file_icon.rs` and the terminal's 256 colours. No repeating ani
 | `menu_item` | a menu entry with its key at the right; `theme/menu.rs` draws a line before a `danger` entry, and its `more` is the … button of a page's header |
 | `primary`, `primary_off` | the page's one filled action, and the same while it cannot be used |
 | `action`, `button`, `show_all`, `more_row`, `more_link` | a quiet header action, a bordered capsule in a row, "Show all N" after the first `FOLD` rows of a group, any other line that shows more, and the "N more in Tasks" line under a card |
-| `search`, `field` | the page's search field, outlined while it has the keys, with `theme/menu.rs` `filter` at its right, and the rounded field around any input |
+| `search`, `faint_search`, `field` | the page's search field, outlined while it has the keys, or faint all the time over a long list, with `theme/menu.rs` `filter` at its right, and the rounded field around any input |
 | `icon_button`, `icon_button_off`, `hover_button` | a round icon button, the unusable one, and one shown only on row hover |
 | `segmented`, `seg_item` | a segmented control and its items, which Tab reaches |
 

@@ -1069,12 +1069,20 @@ fn typed_in(input: &Entity<InputState>, color: Hsla) -> impl IntoElement {
 
 // A page's search field, outlined while it has the keys. Its filter button, if any, stands at the right of it in a flex row.
 pub fn search(input: &Entity<InputState>, c: &Colors) -> Div {
+    search_row(input, c).relative().child(typed_in(input, c.focus))
+}
+
+// The search over a long list of All memories, All meetings and All decisions. Its edge is as faint as a button's, also
+// while you type: the caret says that it has the keys.
+pub fn faint_search(input: &Entity<InputState>, c: &Colors) -> Div {
+    search_row(input, c).border_color(c.border_card)
+}
+
+fn search_row(input: &Entity<InputState>, c: &Colors) -> Div {
     field(c)
-        .relative()
         .w_full()
         .min_w_0()
         .gap(tokens::SPACE_4)
-        .child(typed_in(input, c.focus))
         .child(icon("search", px(14.), c.fg_muted))
         .child(div().flex_1().min_w_0().child(Input::new(input).appearance(false)))
 }

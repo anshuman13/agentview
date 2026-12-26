@@ -98,25 +98,27 @@ impl Meetings {
             // One that is made again counts as on its way.
             Latest::Missing(m) => (m, self.reading.contains(&key(m))),
         };
-        let (icon, under) = if made {
-            ("history", "The summary is not ready yet")
+        let (icon, color, under) = if made {
+            ("history", c.fg_muted, "The summary is not ready yet")
         } else {
-            ("warning", "The summary could not be made")
+            ("error", c.err, "The summary could not be made")
         };
+        let icon = kit::icon(icon, px(16.), color).into_any_element();
         let id = format!("unmade-{}", key(m));
-        let row = two_lines(id, kit::cut(meeting_title(m)), Some(under.into_any_element()), &c);
+        let row = two_lines(
+            id,
+            Some(icon),
+            kit::cut(meeting_title(m)),
+            Some(under.into_any_element()),
+            &c,
+        );
         if made {
-            return row
-                .child(day_at_end(m, &c))
-                .child(kit::icon(icon, px(15.), c.fg_muted))
-                .into_any_element();
+            return row.child(day_at_end(m, &c)).into_any_element();
         }
         let again = m.clone();
         let retry = kit::button(SharedString::from(format!("retry-{}", key(m))), "Retry", &c)
             .on_click(cx.listener(move |p, _, _, cx| p.read_again(&again, cx)));
-        row.child(kit::icon(icon, px(15.), c.err))
-            .child(retry)
-            .into_any_element()
+        row.child(retry).into_any_element()
     }
 
     // The hub looks for the notes of the meeting once more and writes the summary.
@@ -164,7 +166,7 @@ impl Meetings {
             None
         };
         let (k, words) = (g.key.clone(), s.text.clone());
-        let row = kit::stop(two_lines(format!("decision-{id}"), said, under, &c), &c, cx)
+        let row = kit::stop(two_lines(format!("decision-{id}"), None, said, under, &c), &c, cx)
             .cursor_pointer()
             .hover(|d| d.bg(c.list_hover))
             .child(day_at_end(&g.meeting, &c))
@@ -228,7 +230,7 @@ impl Meetings {
             };
             el.when(i + 1 == items.len(), |d| d.pb(px(48.))).into_any_element()
         }));
-        let field = kit::search(&self.decisions, &c);
+        let field = kit::faint_search(&self.decisions, &c);
         self.framed(None, self.under_fields(field, list, &c), cx)
     }
 
