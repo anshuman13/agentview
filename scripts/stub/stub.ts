@@ -1286,9 +1286,9 @@ const GET: Record<string, (u: URL) => unknown> = {
     { id: 'phone', state: 'ok', text: 'The phone app has connected' },
     {
       id: 'scan:calendar:work',
-      state: 'failing',
-      text: 'The work calendar does not sync: the calendar connector is not signed in',
-      action: { label: 'Reconnect', kind: 'connectors', value: 'alt' },
+      state: 'expired',
+      text: 'The work calendar needs you to sign in',
+      action: { label: 'Sign in', kind: 'connectors', value: 'alt' },
     },
   ],
   '/api/setup/accounts': () => ({ mac: 'Stub-Mac', accounts: claudeAccounts(claudeLogins()) }),

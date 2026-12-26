@@ -14,7 +14,7 @@ mod waiting;
 
 pub use build::{Build, Stand, names_task, plain_name};
 pub use composer::ask::{Allow, AlwaysAllow, Deny};
-pub use composer::pending::{Picks, answers, asked, pick, sends_on_click};
+pub use composer::pending::{Picks, answered_line, answers, asked, changes, decided_line, pick, sends_on_click};
 pub use composer::{Composer, Picked, message, not_attached, pasted, read_picked};
 pub use transcript::paging::{PageDown, PageUp, ToLatest, init};
 pub use transcript::rows::{Kind, Row, line_count, plan, rows, step_label};

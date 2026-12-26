@@ -28,7 +28,7 @@ pub struct Entry {
     apart: bool,
     on: bool,
     lead: Option<Lead>,
-    // Muted text at the end, for an item with a `lead`.
+    // Muted text at the end.
     note: SharedString,
     act: Act,
 }
@@ -92,12 +92,12 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
             m
         };
         let act = e.act.clone();
-        let item = match e.lead {
-            Some(lead) => {
-                let (label, note, on) = (e.label.clone(), e.note.clone(), e.on);
+        let item = match (e.lead, e.note.is_empty()) {
+            (Some(_), _) | (_, false) => {
+                let (label, note, on, lead) = (e.label.clone(), e.note.clone(), e.on, e.lead);
                 PopupMenuItem::element(move |_, cx| {
                     // The whole width, so that the tick stands at the end.
-                    let row = led(label.clone(), Some(lead)).flex_1();
+                    let row = led(label.clone(), lead).flex_1();
                     if note.is_empty() {
                         return row;
                     }
@@ -109,7 +109,7 @@ fn fill(menu: PopupMenu, entries: &[Entry]) -> PopupMenu {
                 })
                 .accessibility_label(e.label.clone())
             }
-            None => PopupMenuItem::new(e.label.clone()),
+            _ => PopupMenuItem::new(e.label.clone()),
         };
         let item = item.checked(e.on);
         let item = if e.icon.is_empty() {
@@ -162,6 +162,17 @@ pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -
         .outline()
         .dropdown_caret(true)
         .dropdown_menu_with_anchor(Anchor::TopRight, move |m, _, _| fill(m, &entries))
+}
+
+// A button like `kit::button` that opens choices.
+pub fn choices(id: &'static str, label: &'static str, entries: Vec<Entry>) -> impl IntoElement {
+    Button::new(id)
+        .outline()
+        .rounded(ButtonRounded::Size(tokens::R_CONTROL))
+        .h(tokens::H_CONTROL)
+        .px(tokens::SPACE_12)
+        .child(div().text_size(tokens::TEXT_SMALL).child(label))
+        .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| fill(m.min_w(px(220.)), &entries))
 }
 
 // A capsule in a page's header that says what the page is narrowed to and opens the choices, of which one has the tick.

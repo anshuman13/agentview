@@ -49,34 +49,31 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
 
 ### Home
 
-- **Order** (desktop): Needs you, Next, Today, Finished, the Slack summary, Running. A part without rows does not show, and a day
-  with nothing in it is one line. The header has the date and Plan your day.
-  `d` or a click on the ring ticks a task, and a line at the foot has Undo
-- **Needs you, Finished and Running** (desktop, `desktop/app/src/needs/`): Needs you starts with what Setup still needs, such as a
-  calendar that does not sync, and how many Slack asks wait for a review. Then come up to 3 chats and builds of every
-  project that need you or failed, in the order of [What needs you](layout.md#chat-lists), and under Finished up to 3 that
-  finished since you looked. A row has the title, the project and what the chat asks, "Failed" or its last line; a closed
-  chat has no last line and says "Finished". Running has one line for each of up to 3 running chats: the title, what it works on (a build's task,
-  else what the chat says it does), and its progress with its number of agents. A click opens the chat, "N more in Sessions"
-  the Sessions list. While the page is open rows keep their order and a new one goes last
-- **Next** (desktop): the meeting that runs or starts within 10 minutes, else the next one today, with its people and
-  Join, and the next task that has a time. Neither is in Today as well
-- **Today** has the overdue tasks, then the rest of today's meetings and the timed tasks in time order, then the date-only
-  tasks due today. Undated tasks show only in Tasks. Three or more overdue tasks fold
-  into "N overdue", which opens Tasks. Seven rows show, then "N more in Tasks"
-  (`shared/fixtures/today-rows.json`)
-- On the desktop the left column of Today has the time, or the check of a task without one. A task due at 00:00 has only
-  its day. A late task has its day at the right. "No time left for it" stands under a task still to come today when the
-  free working hours before it are too short
-- An event on both calendars shows once, and a running meeting is marked Live
-- **Morning brief** (desktop, for the phone see [Thread](#thread)): the first row of Today while today's brief is unread, with a live headline ("Now: 2 meetings left,
+- **One thing first** (desktop, `desktop/app/src/hub/home/`): what needs you first stands at the top as a sentence with its
+  buttons, and the next one takes its place once it is answered or put off. Without a connection only that shows. Else the order is
+  a meeting that starts within 30 minutes, full accounts, a connection that needs a sign-in or fails, chats that wait, a meeting
+  that is over (phone), asks with a drafted reply, other asks, tasks to confirm, parts that were never set up, and last the
+  meeting you joined while it is on (`first.rs`, on the phone `codex/overview/HomeFirst.kt`, `shared/fixtures/home-first.json`).
+  With nothing left it says "Nothing needs you now", and for 10 minutes what works again
+- **Its buttons**: an ask shows its drafted reply with Later, Edit and Send, and the reply goes out 5 seconds after Send, with Undo
+  meanwhile. A question with one or two short answers and a plain permission are answered there, others open the chat.
+  Later asks until when: in an hour, this afternoon or evening, or tomorrow. An ask or task is put off on every device, a chat or
+  connection only on that one. The note after each has Undo
+- **Full accounts**: when every Claude account is at its limit Home says until when. Show what waits lists what the hub holds in
+  the order it will run (`full` of the sync reply, `assistant/src/jobs/full.ts`). While one account has room nothing shows
+- **Four rows of today** stand under it: late tasks first, then meetings and timed tasks, then those without a time. All of today has
+  every row under Late, Before lunch and After lunch, and one row for the tasks without a time, which opens them 8 at a time
+  (`day.rs`, on the phone `HomeDay.kt`, `shared/fixtures/home-day.json`). A task due at 00:00 or 09:00 has only its day. Home
+  itself never scrolls. A row opens its task or meeting, the ring ticks a task, and Escape goes back a page
+- An event on both calendars shows once. One that lasts all day does not show
+- **Morning brief** (desktop, for the phone see [Thread](#thread)): a card on All of today while today's brief is unread, with a live headline ("Now: 2 meetings left,
   3 tasks open"). It leaves out meetings that ended, free hours that passed and tasks closed since, and an opened one goes at midnight; nothing is written back
   (`shared/fixtures/morning-live.json`). Read briefs are kept per device
-- **Plan your day** (desktop) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
+- **Plan your day** (desktop, on All of today) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
-- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what Mekk still needs, on Home in Needs you,
-  on the phone in the Status sheet: each row of `GET /api/setup` that is not ok, as one sentence with one button. With nothing to do it does not show. It is read when Home
+- **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what Mekk still needs, on Home as the one
+  thing, on the phone in the thread and the Status sheet, where alone a part that was never set up shows: each row of `GET /api/setup` that is not ok, as one sentence with one button. A calendar whose account is signed out has Sign in. It is read when Home
   opens and when the window becomes the active one, at most once a minute, and again after Try again,
   Check again or a sign-in. Reconnect opens the connectors on claude.ai, a terminal action runs in the chat's terminal,
   Show address opens Settings > Macs, and Show accounts, on the row for two Claude accounts with the same login, opens
@@ -92,8 +89,6 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   row. The sign-in page opens in the browser at once, and Copy link is for another browser or a private window. For Claude,
   Paste code takes the code from the clipboard and sends it; a link or a sentence is not sent. For ChatGPT the page shows the
   code to type and asks the server when the app comes back. The code is in no saved state, log or error
-- **Desktop**: a task row opens the task on Tasks, a meeting row the meeting, and the circle marks a task done. It has no
-  row menus or Undo
 - **Phone**: the [thread](#thread) is in place of Home. What needs you, there and in Go through (`codex/overview/HomeLists.kt`), is
   the chats that wait for an answer, open Slack and mail asks without a date, and tasks to confirm, in that order with the asks
   that have a drafted reply first, and the newest first in each. Failed and finished chats are only in Sessions, and a task
@@ -117,10 +112,9 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   made, and the first meeting. The Morning brief row under it opens the sheet. The tasks Mordin closed since the brief before
   come next as one card, each with its proof and Undo. A tap opens the proof's link, or the task without one
 - **One card at a time** (`CardLogic.kt`, `CardText.kt`): after the last message Mordin says one sentence and shows one card. The
-  meeting that starts within 30 minutes comes first, then a meeting whose summary is ready, then what needs you, then the
-  tasks Mordin is unsure about. No model runs for it. Over it is the time it
+  order is the one of [Home](#home), and its buttons stand under the card. No model runs for it. Over it is the time it
   first came up, kept on the phone
-  - A meeting has Join, after which the next card comes. Above it are up to two lines (`MeetingCards.kt`): the first decision of
+  - A meeting has Join, after which the next card comes, and it comes back last while it is on. Above it are up to two lines (`MeetingCards.kt`): the first decision of
     the last meeting in the series, and what you still owe someone who attends. A meeting with a link keeps the card for
     10 minutes after its start, another goes when it starts
   - A meeting that is over comes back once, when its summary is ready and for a day after. Mordin says what was decided, and
@@ -128,8 +122,9 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
     left out of a choice come as tasks to confirm. Those Mordin was sure of are tasks already; with nothing to add the button
     is OK. Then "Added 2 tasks" with Undo keeps its place over the next card that day, until something newer is said
   - A task Mordin found done without proof it can use asks "Is this done?" with the reason, Not done and Done
-  - A drafted reply has Later, Edit and Send. When the ask needs your own decision the draft is Mordin's guess at it and
-    says so, and Edit is the filled button. An ask without a draft has Write a reply, a chat Deny and Allow for a plain permission, else Open chat, and
+  - A drafted reply has Later, Edit and Send. When the ask needs your own decision the card says
+    "Suggested reply, you decide", and Edit is the filled button. An ask without a draft has Write a reply, a chat the one or two short
+    answers of its question, Deny and Allow for a plain permission, else Open chat, and
     a task to confirm Not mine, Later and Add. A tap on the card opens what it is about
   - A reply that waits on a question to somebody has Ask Alan first in place of Edit, which is then on the task. It shows the
     question for 5 seconds with Undo. Once the question went out the reply says that you asked, with the time under it. When it could
@@ -141,11 +136,10 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   - After a tap on Send the card says "Goes out in 5 seconds" with Undo (`codex/SendWait.kt`), then "Sent to Ada" with the time and a
     link, over the next card until something newer is said. The phone does the waiting: if the app closes during it, nothing is
     sent, the draft stays, and the app says so when it opens again
-  - Later moves an ask to the next morning, and hides a task to confirm until then. A reply you are writing keeps its card in place
-  - "3 more need you" under the card opens Go through. What is broken is one line, "Work calendar is not syncing", that opens
-    Status; a part that was never set up is only in Status
-  - Without a card it says "Nothing needs you now." and when the next meeting is. While a question waits for its answer the
-    card is away
+  - Later asks "Until when?" in a sheet, and the note says when it comes back, with Undo. A reply you are writing keeps its card in place
+  - "3 more need you" under the card opens Go through
+  - Without a card it says "Nothing needs you now.", how many tasks are late and when the next meeting of today starts, with All of
+    today, whose pages are the same as on Home (`codex/overview/DayPages.kt`). While a question waits for its answer the card is away
 - **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`), for work and personal together when both show.
   Needs you has `asks`, `said` and `maybe`; Today `meetings`, `plan` and tasks with a time; Can wait the other `tasks`,
   `left` and `waiting`; Closed by Mordin `closed`. The `note` is a line under the title. A part without rows does not show, and
@@ -167,7 +161,7 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   saved before Start or the form's Create. Change opens the routine form filled in, without tools. A started one has Open routine
 - **A routine that found something or failed** is one card with Open routine; a long result has Open, a failed one Try again
 - **Without a connection** the question stays under "Not sent. Your question is kept here." and goes by itself once Mordin
-  answers, also after the app was closed. "Can't reach Mordin" over the thread has the last sync time and Try again
+  answers, also after the app was closed. "Studio does not answer" has the last sync time and Retry
 - **A typed task** is a card with its title, time and profile. Its ring is green once done. Undo removes the task and the
   card, and is there until the task is changed, done or a day old. A card goes when its task is deleted
 - **Work and personal**: a message has the profile of the filter, else of the chip, else the guessed one. With the filter
@@ -306,12 +300,8 @@ colour of what needs you: a tap on the ring or a swipe right adds it, a swipe le
 
 ### Slack summary
 
-On the desktop Home has a card after Today: one line for each of the first 3 channels in the latest Slack brief, with
-how old it is, as long as the brief is under 24 hours old. A click opens the page. The channel is a heading with #, else the chat a line links to, else the heading
-above it. Without such a brief there is no card (`hub/summary/brief.rs`).
-
-The page (`desktop/app/src/hub/summary/`) says when Slack was last summarized. Below stand the asks to review under Waiting
-for you, the latest brief with its lines by channel, and Chats read: direct messages, channels, and threads with a mention
+The desktop page (`desktop/app/src/hub/summary/`) says when Slack was last summarized. Below stand the asks to review under Waiting
+for you, the latest brief with its lines by channel (a heading with #, else the chat a line links to, else the heading above it, `hub/summary/brief.rs`), and Chats read: direct messages, channels, and threads with a mention
 of you, each with its last message. Today, This week, Last week and This month choose the chats by their last message. An
 ask opens the task, and a line or chat opens Slack. Copy takes the brief as Markdown, and Summarize posts
 `/api/assistant/slack/summary`.

@@ -79,7 +79,11 @@ struct Root(Entity<Setup>, Frames);
 
 impl Render for Root {
     fn render(&mut self, _: &mut gpui_kit::Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let rows = self.0.update(cx, |s, cx| s.row_els(cx));
+        let c = Theme::of(cx).c;
+        let rows = self.0.update(cx, |s, cx| {
+            let rows = s.rows().to_vec();
+            rows.iter().map(|r| s.act_el(r, None, &c, cx)).collect::<Vec<_>>()
+        });
         self.1.wrap(div().size_full().children(rows))
     }
 }

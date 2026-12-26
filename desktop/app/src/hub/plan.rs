@@ -1,10 +1,10 @@
 // Day planning over free time: estimates from "~30m" in titles, free gaps
-// between meetings in working hours, the Plan your day proposal and the at-risk check.
+// between meetings in working hours and the Plan your day proposal.
 use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::time::{at_hour, day_end};
+use crate::time::at_hour;
 
 pub type Span = (i64, i64);
 
@@ -121,7 +121,7 @@ fn free_gaps(busy: &[Span], from: i64, to: i64) -> Vec<Span> {
     out
 }
 
-pub fn work_gaps(busy: &[Span], now: i64) -> Vec<Span> {
+fn work_gaps(busy: &[Span], now: i64) -> Vec<Span> {
     free_gaps(busy, now.max(at_hour(now, 0, START_HOUR)), at_hour(now, 0, END_HOUR))
 }
 
@@ -173,38 +173,4 @@ pub fn plan_today<T: Clone>(tasks: &[PlanTask<T>], busy: &[Span], now: i64) -> V
         .filter(|t| !set(t) && estimate_min(t.title).is_some())
         .collect();
     pack_day(&left, &work_gaps(&all, now))
-}
-
-// Dated tasks this week that the free working time before each one's due time cannot cover, with the minutes short.
-pub fn at_risk<T: Clone>(tasks: &[(T, &str, i64)], busy: &[Span], now: i64) -> Vec<(T, i64)> {
-    let weekday = i64::from(crate::time::local(now).weekday().to_sunday_zero_offset());
-    let days = 5 - weekday;
-    if weekday == 0 || days < 0 {
-        return Vec::new();
-    }
-    let gaps: Vec<Span> = (0..=days)
-        .flat_map(|i| work_gaps(busy, now.max(at_hour(now, i, 0))))
-        .collect();
-    let free_by = |t: i64| {
-        let ms: i64 = gaps.iter().map(|&(a, b)| (b.min(t) - a).max(0)).sum();
-        (ms as f64 / 60_000.0).round() as i64
-    };
-    let close = at_hour(now, 0, END_HOUR);
-    let limit = day_end(at_hour(now, days, 0));
-    let mut due: Vec<(&(T, &str, i64), i64)> = tasks
-        .iter()
-        .filter(|t| t.2 < limit)
-        .map(|t| (t, if t.2 < now { close.max(now) } else { t.2 }))
-        .collect();
-    due.sort_by_key(|d| d.1);
-    let mut need = 0;
-    let mut out = Vec::new();
-    for ((task, title, _), by) in due {
-        need += task_min(title);
-        let short = need - free_by(by);
-        if short > 0 {
-            out.push((task.clone(), short));
-        }
-    }
-    out
 }

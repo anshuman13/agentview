@@ -12,6 +12,7 @@ private const val BUTTON = "button: fixed short labels"
 private const val FIELD = "input field: the editable text scrolls inside the field"
 private const val CLAMP = "ListRow clamp: a tap on the row shows the whole title (wiki claims, tasks, chats, meetings)"
 
+private const val SAY = "Home sentence: a tap opens the chat or meeting it came from, which shows it all"
 private const val ITEM = "ItemRow: a tap opens the item, whose page shows it all"
 
 internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
@@ -70,4 +71,6 @@ internal val ONE_LINE_ALLOW = listOf<Pair<String, String>>(
     "workspace/ChangesUi.kt: maxLines = 6" to FIELD,
     "workspace/ChangesUi.kt: TextField(text, { text = it }, placeholder = \"Comment\", minLines = 2, maxLines = 6)" to FIELD,
     "workspace/PagesUi.kt: maxLines = 1" to "line number: digits only, the gutter grows to fit",
+    "codex/thread/CardView.kt: maxLines = if (onClick == null) Int.MAX_VALUE else SAY_LINES," to SAY,
+    "codex/thread/CardView.kt: overflow = TextOverflow.Ellipsis" to SAY,
 )

@@ -197,7 +197,7 @@ Finance, Travel, Usage, Deploy, MCP servers and Settings start with `kit::title_
 `finance::view::{value_row, stat, stats}` and `Finance::seg`, and `finance::table` for a table whose headings sort. What an action did goes in `kit::note`, a failed load in
 `kit::failed`, and a field that also changed on another device gets `kit::changed` through `held::Field`. gpui-component gives Button, Checkbox,
 Switch, Input, menus and TextView for Markdown. `Theme::sync_components` gives them our surfaces, text, hairlines, selection and status colours, `primary` for main
-buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_focus_selected` rows for menus. A Mordin page's main action is `kit::primary`.
+buttons and checked boxes, `accent` for links, and `surf_overlay` with `list_focus_selected` rows for menus. A Mordin page's main action is `kit::primary`, and `kit::quiet_button` is one without a border beside it. `kit::title` is the large first line of a page of Home, `kit::bar` the row over a page with its way back, and `menu::choices` a button that opens a menu with a note at the end of each row.
 
 The Design system page (`desktop/app/src/design/`) shows the guidelines, the tokens and the shared pieces with live demos,
 and is built from the kit itself. Its search filters the pages by name, and a click on a token or piece copies its name. In a

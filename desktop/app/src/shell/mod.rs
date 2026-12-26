@@ -35,7 +35,7 @@ use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board, BuildProject};
-use crate::hub::home::{self, Go, Home, OpenMeeting, OpenTask, Ticked};
+use crate::hub::home::{self, Go, Home, OpenMeeting, OpenTask, Said, Ticked};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::memory::{self, Memory, OpenSession};
@@ -59,7 +59,7 @@ use crate::settings::Settings;
 use crate::settings::prefs::{self, Prefs};
 use crate::sidebar::{self, ClickedAgain, ListClicked, OpenSelected, PAGES, Page, RowState, Sidebar, Started};
 use crate::sketches::{self, Sketches, rules::is_sketch_path};
-use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store};
+use crate::store::{Changed, Drafts, ShowFile, ShowRange, Store, UNDO};
 use crate::theme::{Colors, Theme, keys, kit, tokens};
 use crate::travel::{self, Travel};
 use crate::workspace::editor::Placed;
@@ -142,6 +142,7 @@ pub struct Shell {
     palette: Entity<Palette>,
     // What the palette added, until another page shows.
     note: Note,
+    note_leaves: Task<()>,
     page: Page,
     // The transcript is drawn, as `wake` was told.
     chat_shows: bool,
@@ -376,8 +377,8 @@ impl Shell {
         let hub = Hub::open(store.read(cx).api(), dir.clone(), cx);
         let setup = transcript.read(cx).setup.clone();
         let summary = cx.new(|cx| Summary::new(hub.clone(), cx));
-        let lists = (needs.clone(), setup.clone(), summary.clone());
-        let home = cx.new(|cx| Home::new(hub.clone(), lists, dir.clone(), cx));
+        let (from, lists) = ((hub.clone(), store.clone()), (needs.clone(), setup.clone()));
+        let home = cx.new(|cx| Home::new(from, lists, &dir, window, cx));
         transcript.update(cx, |t, cx| t.follow_memory(hub.clone(), cx));
         let recent = cx.new(|_| Recents::open(&dir));
         let tasks = cx.new(|cx| Tasks::new(hub.clone(), recent.clone(), window, cx));
@@ -514,12 +515,20 @@ impl Shell {
                 if s.page.has_board() {
                     s.board.update(cx, |b, cx| b.to_top(window, cx));
                 }
+                if s.page == Page::Home {
+                    s.home.update(cx, |h, cx| h.to_top(window, cx));
+                }
                 if s.page == Page::Sketches {
                     s.sketches.update(cx, |k, cx| k.close(window, cx));
                 }
             }),
             cx.subscribe(&home, |s, _, ticked: &Ticked, cx| {
                 s.note.say(ticked.0.said.clone(), ticked.0.changes.clone());
+                cx.notify();
+            }),
+            cx.subscribe(&home, |s, _, said: &Said, cx| {
+                s.note.say_back(said.text.clone(), said.back.clone());
+                s.close_note_later(cx);
                 cx.notify();
             }),
             cx.subscribe_in(&home, window, |s, _, open: &OpenTask, window, cx| {
@@ -677,6 +686,7 @@ impl Shell {
             sketches,
             palette,
             note: Note::default(),
+            note_leaves: Task::ready(()),
             page: Page::Chat,
             chat_shows: false,
             design_shows: (false, false),
@@ -1074,6 +1084,20 @@ impl Shell {
     fn close_note(&mut self, undo: bool, cx: &mut Context<Self>) {
         self.note.close(undo, &self.hub, cx);
         cx.notify();
+    }
+
+    // An answer or a reply that went out has nothing to undo any more.
+    fn close_note_later(&mut self, cx: &mut Context<Self>) {
+        let text = self.note.text.clone();
+        self.note_leaves = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(UNDO).await;
+            let _ = this.update(cx, |s, cx| {
+                if s.note.text == text {
+                    s.note.clear();
+                    cx.notify();
+                }
+            });
+        });
     }
 
     // Does what the Undo on screen does, the window's own before the page's.
@@ -1804,7 +1828,8 @@ impl Shell {
     fn unsynced_el(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
         let why = self.unsynced.as_ref()?;
         let what = match self.page {
-            Page::Home => "your day",
+            // Home says it itself.
+            Page::Home => return None,
             Page::Tasks => "the tasks",
             Page::Meetings => "the meetings",
             Page::Wiki => "the Library",

@@ -1,30 +1,22 @@
-// What needs you, over every project: the chats that wait on you or failed, those that finished since you looked, and
-// the ones that run. Only Home draws it. It listens to the store and the sidebar and reads nothing.
+// The chats that wait for you, over every project, as Home asks about them. It listens to the store and the sidebar and
+// reads nothing.
 mod rules;
 #[cfg(test)]
 mod tests;
-mod view;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use serde_json::json;
 
 use crate::sidebar::{Page, RowState, Sidebar};
-use crate::store::{Changed, Chats, Store};
-use rules::{Line, List};
-
-// The order is taken once, so it waits for both the open and the saved chats.
-fn at_home(sidebar: &Sidebar, chats: &Chats) -> bool {
-    sidebar.page == Page::Home && sidebar.read && chats.listed
-}
+use crate::store::{Changed, Store};
+pub use rules::{Ask, Call};
 
 pub struct Needs {
     store: Entity<Store>,
     sidebar: Entity<Sidebar>,
-    home: bool,
-    calls: List,
-    finished: List,
-    running: List,
+    // None away from Home, and until the open and the saved chats are known.
+    calls: Option<Vec<Call>>,
     _subs: [Subscription; 2],
 }
 
@@ -34,72 +26,47 @@ impl Needs {
             _subs: [
                 // It notifies for the page, the live chats and the marks and list of the saved ones.
                 cx.observe(&sidebar, |n, _, cx| n.follow(cx)),
-                cx.subscribe(&store, |n, store, changed: &Changed, cx| {
-                    let moved = || at_home(n.sidebar.read(cx), &store.read(cx).chats) != n.home;
-                    if changed.runs || moved() {
+                cx.subscribe(&store, |n, _, changed: &Changed, cx| {
+                    // An answer that is held or came back.
+                    if changed.runs || changed.pending || n.calls.is_none() {
                         n.follow(cx);
                     }
                 }),
             ],
             store,
             sidebar,
-            home: false,
-            calls: List::default(),
-            finished: List::default(),
-            running: List::default(),
+            calls: None,
         }
-    }
-
-    fn shows(&self) -> bool {
-        [&self.calls, &self.finished, &self.running]
-            .iter()
-            .any(|l| !l.rows.is_empty())
     }
 
     fn follow(&mut self, cx: &mut Context<Self>) {
-        let (sidebar, chats) = (self.sidebar.read(cx), &self.store.read(cx).chats);
-        let home = at_home(sidebar, chats);
-        let mut lines: Vec<Line> = Vec::new();
-        if home {
-            let rows = sidebar.needs_you(cx);
-            lines.extend(rows.iter().map(|(r, state)| Line::of(r, *state, &chats.builds)));
-        }
-        let (running, rest): (Vec<_>, Vec<_>) = lines.into_iter().partition(|l| l.state == RowState::Running);
-        let (finished, calls): (Vec<_>, Vec<_>) = rest.into_iter().partition(|l| l.state == RowState::Finished);
-        let shown = self.shows();
-        if home != self.home {
-            self.home = home;
-            self.calls = List::default();
-            self.finished = List::default();
-            self.running = List::default();
-        }
-        let changed = self.calls.take(calls) | self.finished.take(finished) | self.running.take(running);
-        if changed || shown != self.shows() {
+        let (sidebar, store) = (self.sidebar.read(cx), self.store.read(cx));
+        let here = sidebar.page == Page::Home && sidebar.read && store.chats.listed;
+        let calls = here.then(|| {
+            let rows = sidebar.needs_you(cx).into_iter();
+            let waits = rows.filter(|(_, state)| *state == RowState::Needs);
+            let calls = waits.map(|(r, _)| Call::of(&r));
+            // One you answered goes on once its Undo is over.
+            calls
+                .filter(|c| c.ask.id().is_none_or(|id| store.held(id).is_none()))
+                .collect()
+        });
+        if calls != self.calls {
+            self.calls = calls;
             cx.notify();
         }
     }
 
-    fn open(&self, row: &str, cx: &mut App) {
+    pub fn calls(&self) -> Option<&[Call]> {
+        self.calls.as_deref()
+    }
+
+    pub fn open(&self, row: &str, cx: &mut App) {
         self.sidebar.update(cx, |s, cx| s.open_saved(row, cx));
     }
 
-    fn open_sessions(&self, window: &mut Window, cx: &mut App) {
-        self.sidebar.update(cx, |s, cx| s.show_sessions(cx));
-        // After the chat took the focus.
-        let list = self.sidebar.read(cx).focus.clone();
-        window.defer(cx, move |window, cx| list.focus(window, cx));
-    }
-
     pub fn bridge_state(&self) -> serde_json::Value {
-        let rows = |l: &List| {
-            let rows = l.rows.iter();
-            rows.map(|r| json!([r.row, r.state.name(), r.text, r.progress]))
-                .collect::<Vec<_>>()
-        };
-        json!({
-            "calls": rows(&self.calls), "more": self.calls.more,
-            "finished": rows(&self.finished), "moreFinished": self.finished.more,
-            "running": rows(&self.running), "moreRunning": self.running.more,
-        })
+        let calls = self.calls.iter().flatten();
+        json!({ "calls": calls.map(|c| json!([c.row, c.text])).collect::<Vec<_>>() })
     }
 }

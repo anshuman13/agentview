@@ -248,7 +248,8 @@ async function settle(q: ReturnType<typeof query>, note: (m: { type: string }) =
   ]);
 }
 
-export type Paused = { scan: string; reason: string; until: number };
+// since: when it began to wait, kept while one limit follows another.
+export type Paused = { scan: string; reason: string; since: number; until: number };
 
 const noted = new Map<string, number>();
 
@@ -262,7 +263,9 @@ export async function scanPaused(db: Database, account: Account, scan: string, n
     console.log(
       `${scan}: paused, the ${account} Claude account is at its usage limit until ${new Date(until).toLocaleString()}`,
     );
-    const value: Paused = { scan, reason: 'Claude usage limit', until };
+    const before = JSON.parse(getMeta(db, key) ?? 'null') as Paused | null;
+    const since = before && before.until > now ? (before.since ?? now) : now;
+    const value: Paused = { scan, reason: 'Claude usage limit', since, until };
     setMeta(db, key, JSON.stringify(value));
   }
   return true;

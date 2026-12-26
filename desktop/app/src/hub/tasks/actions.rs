@@ -82,6 +82,11 @@ pub fn reopen(row: &Row) -> Deed {
     one(row, json!(reopen_patch(tags, "open")), "Moved back to Today")
 }
 
+// A task Mordin found becomes yours.
+pub fn accept(row: &Row) -> Deed {
+    one(row, json!({ "status": "open" }), "Added to your tasks")
+}
+
 pub fn dismiss(row: &Row) -> Deed {
     one(row, json!({ "status": "dismissed" }), "Dismissed")
 }

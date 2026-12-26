@@ -22,6 +22,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.codex.overview.FullAccounts
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.SyncScan
 import no.pradhan.agentview.nativeapp.net.ApiError
@@ -56,6 +57,7 @@ data class CodexState(
     val paused: List<SyncPaused> = emptyList(),
     val reconnecting: Boolean = false,
     val lastSync: Long = 0,
+    val full: FullAccounts? = null,
 ) {
     // The last sync got through.
     val reached get() = error == null && !reconnecting
@@ -159,6 +161,7 @@ class CodexStore(
     private var hub: String? = null
     private var scans = emptyList<SyncScan>()
     private var paused = emptyList<SyncPaused>()
+    private var full: FullAccounts? = null
     private var timer: Job? = null
     private val rejects = HashMap<String, Int>()
 
@@ -282,6 +285,7 @@ class CodexStore(
             paused,
             reconnecting,
             lastSync,
+            full,
         )
     }
 
@@ -310,7 +314,9 @@ class CodexStore(
         val refused: List<JsonObject>,
         val scans: List<SyncScan>?,
         val paused: List<SyncPaused>?,
-        val hub: String?
+        val hub: String?,
+        // Null while an account has room.
+        val full: FullAccounts?
     )
 
     private suspend fun parse(body: String): Page = withContext(parsing) {
@@ -338,7 +344,10 @@ class CodexStore(
                     )
                 }.getOrNull()
             },
-            (reply["hub"] as? JsonPrimitive)?.contentOrNull
+            (reply["hub"] as? JsonPrimitive)?.contentOrNull,
+            (reply["full"] as? JsonObject)?.let {
+                runCatching { protocolJson.decodeFromJsonElement(FullAccounts.serializer(), it) }.getOrNull()
+            }
         )
     }
 
@@ -394,9 +403,13 @@ class CodexStore(
                 val batch = queue.take(PUSH_BATCH)
                 queue = queue.drop(batch.size)
                 val body = if (batch.isEmpty() && queue.isEmpty()) pull(since, since == 0L) else push(pushBody(batch))
-                val (version, changes, hasMore, refused, health, held, from) = parse(body)
-                if (health != null) scans = health
-                if (held != null) paused = held
+                val page = parse(body)
+                val (version, changes, hasMore) = page
+                val refused = page.refused
+                val from = page.hub
+                full = page.full
+                page.scans?.let { scans = it }
+                page.paused?.let { paused = it }
                 for (r in refused) {
                     val sent = batch.find {
                         it.table == r["table"]?.jsonPrimitive?.contentOrNull &&

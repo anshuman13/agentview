@@ -85,6 +85,8 @@ pub struct Reply {
     pub rejected: Option<Vec<Rejected>>,
     pub paused: Option<Value>,
     pub scans: Option<Value>,
+    // Until when every Claude account is full; an older hub leaves it out.
+    pub full: Option<Value>,
 }
 
 // What a sync did: tables to re-read, the hub's paused scans and scan health when it sent them, rows parked after
@@ -95,6 +97,7 @@ pub struct Synced {
     pub touched: BTreeSet<String>,
     pub paused: Option<Vec<Value>>,
     pub scans: Option<Vec<Value>>,
+    pub full: Option<Value>,
     pub parked: Vec<Dirty>,
     pub rejected: Option<String>,
 }
@@ -347,6 +350,7 @@ impl LocalStore {
             if let Some(s) = data.scans {
                 out.scans = Some(list(s));
             }
+            out.full = data.full;
             let refused = data.rejected.unwrap_or_default();
             for r in &refused {
                 let sent = batch

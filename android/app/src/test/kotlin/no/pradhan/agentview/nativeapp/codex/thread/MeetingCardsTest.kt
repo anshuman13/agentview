@@ -114,7 +114,7 @@ class MeetingCardsTest {
         val taken = action("taken", "Order badges", "status" to "open")
         assertEquals(listOf("Choose", "Add all"), labels(after(book, tell, action("third", "Call Ada"))!!))
         assertEquals(listOf("Not mine", "Add"), labels(after(book, taken)!!))
-        assertEquals("2 actions for you", cardWords(after(book, taken)!!, now, false) { null }.title)
+        assertEquals("2 actions for you", cardWords(after(book, taken)!!, now, false) { null }?.title)
         assertEquals("Already in your tasks", actionStep(taken, now).line)
         assertEquals(listOf("OK"), labels(after()!!))
         assertEquals(listOf(Press.Cancel, Press.AddNone), afterButtons(2, emptySet()))
@@ -139,7 +139,8 @@ class MeetingCardsTest {
             override fun open(to: Opens) = Unit
             override fun chat(id: String) = Unit
             override fun goThrough() = Unit
-            override fun status() = Unit
+            override fun page(route: String) = Unit
+            override fun retry() = Unit
         }
         private val say = { text: String, undo: (() -> Unit)? -> snacks += text to undo }
         val does = CardDoes(
@@ -147,6 +148,7 @@ class MeetingCardsTest {
             opens,
             TaskActions(store, say, { now }),
             ReplyOps(FakeRemote(), Writes(scope, { false }, {}), store, { _, _ -> }),
+            { _, _ -> },
             { _, _ -> },
             { now }
         )

@@ -72,8 +72,10 @@ fun stepsLine(r: Row): String? {
 private const val CALENDAR = "calendar:"
 private const val SCAN = "scan:"
 
+fun isCalendar(row: String) = row.startsWith(SCAN + CALENDAR)
+
 // A part that was never set up is only in Status, except the sign-in no chat starts without.
-private fun isFault(r: SetupRow) = r.state != "missing" || r.button?.kind == "signin"
+fun isFault(r: SetupRow) = r.state != "missing" || r.button?.kind == "signin"
 
 // The one line for what is broken, "Work calendar is not syncing", and how many more there are; null when all is well.
 // A calendar comes from the hub's scans and from the setup rows, whichever is read first.
@@ -82,7 +84,7 @@ fun faultLine(setup: List<SetupRow>, scans: List<SyncScan>): String? {
     val calendars = (failedCalendars(scans).map { it.scan } + faults.map { it.id.removePrefix(SCAN) })
         .filter { it.startsWith(CALENDAR) }.distinct()
     val lines = calendars.map { "${profileLabel(it.removePrefix(CALENDAR))} calendar is not syncing" } +
-        faults.filterNot { it.id.startsWith(SCAN + CALENDAR) }.map { it.text.substringBefore(": ") }
+        faults.filterNot { isCalendar(it.id) }.map { it.text.substringBefore(": ") }
     val first = lines.firstOrNull() ?: return null
     return if (lines.size > 1) "$first, ${lines.size - 1} more" else first
 }

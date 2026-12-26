@@ -43,6 +43,14 @@ import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 // The hub's scans and jobs held at a Claude usage limit from a sync reply (web Paused).
 @Serializable class SyncPaused(val scan: String = "", val until: Long = 0, val reason: String = "")
 
+// Something that waits for an account: since when, or when it is due.
+@Serializable
+data class FullWait(val what: String = "", val since: Long? = null, val due: Long? = null)
+
+// Every Claude account is at its limit until then, with what waits in the order it will run (shared/hub/types.ts).
+@Serializable
+data class FullAccounts(val until: Long = 0, val accounts: Int = 0, val waits: List<FullWait> = emptyList())
+
 // A scan that failed at least as recently as it succeeded, or has stalled since its
 // last success.
 val SyncScan.bad get() = !missing && ((error != null && (failed ?: 0) >= (ok ?: 0)) || ((stalled ?: 0) > (ok ?: 0)))

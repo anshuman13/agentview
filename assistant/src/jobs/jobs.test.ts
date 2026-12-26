@@ -138,7 +138,7 @@ describe('runDue', () => {
     } finally {
       markLimited('alt', 0);
     }
-    expect(paused).toEqual([{ scan: 'jobs:work', reason: 'Claude usage limit', until }]);
+    expect(paused).toEqual([{ scan: 'jobs:work', reason: 'Claude usage limit', since: expect.any(Number), until }]);
     expect(db.prepare('SELECT COUNT(*) AS n FROM runs').get()).toEqual({ n: 0 });
     expect(
       (db.prepare("SELECT next_run_at FROM jobs WHERE id = 'a'").get() as { next_run_at: number }).next_run_at,

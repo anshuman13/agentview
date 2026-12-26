@@ -71,6 +71,9 @@ import no.pradhan.agentview.nativeapp.codex.meetings.MeetingsListPage
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.meetings.newNotes
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
+import no.pradhan.agentview.nativeapp.codex.overview.DAY_ROUTES
+import no.pradhan.agentview.nativeapp.codex.overview.DayLinks
+import no.pradhan.agentview.nativeapp.codex.overview.DayPages
 import no.pradhan.agentview.nativeapp.codex.overview.GO_PEOPLE
 import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
@@ -104,11 +107,13 @@ import no.pradhan.agentview.nativeapp.codex.thread.RowSheet
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadDoes
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadOps
 import no.pradhan.agentview.nativeapp.codex.thread.ThreadPage
+import no.pradhan.agentview.nativeapp.codex.thread.Trouble
+import no.pradhan.agentview.nativeapp.codex.thread.answerCard
+import no.pradhan.agentview.nativeapp.codex.thread.pickCard
 import no.pradhan.agentview.nativeapp.codex.thread.runningQuestion
 import no.pradhan.agentview.nativeapp.codex.thread.syncEvery
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
-import no.pradhan.agentview.nativeapp.sessions.answerAsk
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -345,8 +350,8 @@ private fun onlyOf(route: String?, st: CodexState, profile: String?, now: Long):
         if (route == GO_PEOPLE) peopleNeeds(st.items, profile, now) else null
     }
 
-private fun ownHeader(route: String?, st: CodexState) =
-    goesThrough(route) || (st.loaded && route != null && OWN_HEADER.any { route.startsWith(it) })
+private fun ownHeader(route: String?, st: CodexState) = goesThrough(route) ||
+    (st.loaded && route != null && (route in DAY_ROUTES || OWN_HEADER.any { route.startsWith(it) }))
 
 private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
     nav.route != null -> null
@@ -499,9 +504,9 @@ private fun opensOf(hub: Hub, nav: CodexNav, browse: (String) -> Unit) = object 
 
     override fun goThrough() = nav.push(GO_THROUGH)
 
-    override fun status() {
-        hub.shell.status.value = true
-    }
+    override fun page(route: String) = nav.push(route)
+
+    override fun retry() = nav.onRefresh()
 }
 
 // The thread, with what Mordin says now under it and the morning brief over it.
@@ -535,8 +540,9 @@ private fun MordinPage(
         rowCards
     )
     val log = remember(hub) { CardLog(PrefsKeyValue(hub.prefs)) }
-    val cards = CardDoes(log, opens, actions, replies, hub::answerAsk)
-    ThreadPage(st, profile, now, does, nav.onRefresh) { last -> MordinSays(hub, st, profile, now, last, cards) }
+    val trouble = remember(hub) { Trouble() }
+    val cards = CardDoes(log, opens, actions, replies, hub::answerCard, hub::pickCard)
+    ThreadPage(st, profile, now, does) { last -> MordinSays(hub, st, profile, now, last, cards, trouble) }
     sheet?.let { RowCardSheets(hub, st, now, it, rowCards, { to -> sheet = to }, opens::open) }
     val day = brief ?: return
     val leave = { next: () -> Unit ->
@@ -564,24 +570,30 @@ private fun ExtraPage(
     ops: CodexOps
 ) {
     val extra = nav.extra ?: return
-    if (extra == MEETINGS.root) {
-        val start = MeetingStart({ takeNotes(hub, nav, profile, now) }, nav.onRefresh)
-        return MeetingsListPage(hub, st, profile, now, meetingRoutes(nav.push), start)
+    when (extra) {
+        in DAY_ROUTES -> {
+            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop)
+            DayPages(extra, st, profile, now, actions, links)
+        }
+        MEETINGS.root -> {
+            val start = MeetingStart({ takeNotes(hub, nav, profile, now) }, nav.onRefresh)
+            MeetingsListPage(hub, st, profile, now, meetingRoutes(nav.push), start)
+        }
+        else -> ExtraContent(
+            extra,
+            hub,
+            st,
+            profile,
+            now,
+            actions,
+            ops,
+            nav.chips,
+            nav::toggleChip,
+            nav.push,
+            nav.pop,
+            nav::openRow
+        )
     }
-    ExtraContent(
-        extra,
-        hub,
-        st,
-        profile,
-        now,
-        actions,
-        ops,
-        nav.chips,
-        nav::toggleChip,
-        nav.push,
-        nav.pop,
-        nav::openRow
-    )
 }
 
 private fun taskLinks(nav: CodexNav, searchAll: (String) -> Unit) = TaskLinks(

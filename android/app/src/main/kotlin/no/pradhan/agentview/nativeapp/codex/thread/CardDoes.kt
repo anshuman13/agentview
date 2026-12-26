@@ -13,12 +13,18 @@ import no.pradhan.agentview.nativeapp.codex.ReplyOps
 import no.pradhan.agentview.nativeapp.codex.ReplyPlace
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
+import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.meetings.joinLink
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overview.Need
-import no.pradhan.agentview.nativeapp.codex.overview.putOff
+import no.pradhan.agentview.nativeapp.codex.overview.WAITS_ROUTE
+import no.pradhan.agentview.nativeapp.codex.overview.isCalendar
+import no.pradhan.agentview.nativeapp.codex.overview.needTitle
+import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.replyPlace
 import no.pradhan.agentview.nativeapp.net.KeyValue
+import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.decodeOrKeep
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.RowAsk
@@ -29,31 +35,59 @@ interface CardOpens {
     fun open(to: Opens)
     fun chat(id: String)
     fun goThrough()
-    fun status()
+    fun page(route: String)
+    fun retry()
 }
 
-// What the buttons of a card do. Only Send posts a reply, and only AskFirst a question.
+// What the buttons of a card do. Only Send posts a reply, and only AskFirst a question. Later asks until when first
+// (LaterSheet), and Fix runs what the setup row has.
 class CardDoes(
     val log: CardLog,
     val opens: CardOpens,
     private val tasks: TaskActions,
     private val replies: ReplyOps,
     private val answer: (RowAsk, Boolean) -> Unit,
+    private val pick: (LiveChat, String) -> Unit,
     private val now: () -> Long = System::currentTimeMillis
 ) {
     // reply is the draft of an ask's card, picked the actions chosen on a meeting's.
     internal fun press(press: Press, card: Card, reply: ReplyEdit? = null, picked: Set<String>? = null) = when (card) {
-        is Card.Meeting -> join(card.row)
+        is Card.Offline, is Card.Full, is Card.Broken -> onTrouble(press)
+        is Card.Meeting -> if (press == Press.OpenMeeting) openCard(card) else join(card.row)
         is Card.After -> onAfter(press, card, picked)
         is Card.Unsure -> if (press == Press.Done) tasks.done(card.row) else tasks.notDone(card.row)
-        is Card.Waits -> when (val n = card.need) {
-            is Need.Chat -> onChat(press, n)
-            is Need.Ask -> onAsk(press, card, n.row, reply)
-            is Need.Confirm -> onTask(press, card, n.row)
+        is Card.Waits -> onNeed(press, card.need, reply)
+    }
+
+    private fun onTrouble(press: Press) = when (press) {
+        Press.Retry -> opens.retry()
+        Press.ShowWaits -> opens.page(WAITS_ROUTE)
+        else -> Unit
+    }
+
+    private fun onNeed(press: Press, n: Need.Home, reply: ReplyEdit?) = when (n) {
+        is Need.Chat -> onChat(press, n)
+        is Need.Ask -> onAsk(press, n.row, reply)
+        is Need.Confirm -> onTask(press, n.row)
+    }
+
+    // Takes the card away until then. An ask or a task is put off on every device, the rest only here.
+    fun putOff(card: Card, until: Long) {
+        log.forget(card.key)
+        val day = if (daysFrom(until, now()) == 0L) "" else "tomorrow "
+        val said = "${awayName(card)} comes back ${day}at ${clock(until)}"
+        val row = when (val n = (card as? Card.Waits)?.need) {
+            is Need.Ask -> n.row
+            is Need.Confirm -> n.row
+            else -> null
         }
+        if (row != null) return tasks.change(row, mapOf("snoozed_until" to until), said)
+        log.putOff(card.key, until, now())
+        tasks.undoable(said) { log.back(card.key) }
     }
 
     fun openCard(card: Card) = when (card) {
+        is Card.Offline, is Card.Full, is Card.Broken -> Unit
         is Card.Meeting -> opens.open(Opens.Meeting(card.row))
         is Card.After -> opens.open(Opens.Meeting(card.row))
         is Card.Unsure -> opens.open(Opens.Task(card.row))
@@ -92,14 +126,21 @@ class CardDoes(
 
     private fun onChat(press: Press, n: Need.Chat) {
         val ask = n.chat.rowAsk(readOnly = false)
-        if (ask != null && (press == Press.Allow || press == Press.Deny)) {
+        val option = when (press) {
+            Press.Pick -> 0
+            Press.Other -> 1
+            else -> null
+        }?.let { n.chat.pickOf(readOnly = false)?.options?.getOrNull(it) }
+        if (option != null) {
+            pick(n.chat, option.label)
+        } else if (ask != null && (press == Press.Allow || press == Press.Deny)) {
             answer(ask, press == Press.Allow)
         } else {
             opens.chat(n.chat.id)
         }
     }
 
-    private fun onAsk(press: Press, card: Card, row: Row, reply: ReplyEdit?) {
+    private fun onAsk(press: Press, row: Row, reply: ReplyEdit?) {
         when (press) {
             Press.Send -> reply?.send(replies, row)
             Press.AskFirst -> reply?.ask(replies, row)
@@ -107,7 +148,7 @@ class CardDoes(
             Press.Edit -> reply?.edit(reply.text(row))
             Press.Cancel -> reply?.cancel(row.draft)
             Press.Write -> write(row, reply)
-            else -> onTask(press, card, row)
+            else -> onTask(press, row)
         }
     }
 
@@ -120,17 +161,23 @@ class CardDoes(
         }
     }
 
-    private fun onTask(press: Press, card: Card, row: Row) {
+    private fun onTask(press: Press, row: Row) {
         when (press) {
-            Press.Later -> {
-                log.forget(card.key)
-                tasks.putOff(row, now())
-            }
             Press.NotMine -> tasks.dismiss(row, NOT_MINE)
             Press.Add -> tasks.accept(row)
             else -> opens.open(Opens.Task(row))
         }
     }
+}
+
+private fun awayName(card: Card): String = when (card) {
+    is Card.Broken -> if (isCalendar(card.row.id)) "The calendar" else card.row.text.substringBefore(": ")
+    is Card.Waits -> when (val n = card.need) {
+        is Need.Chat -> chatName(n.chat)
+        is Need.Ask -> shortPerson(n.row)
+        is Need.Confirm -> needTitle(n)
+    }
+    else -> "It"
 }
 
 private const val MAX_KEPT = 50
@@ -144,6 +191,10 @@ class CardLog(private val kv: KeyValue) {
     private var cameUp = kv.decodeOrKeep("thread.cards", serializer, emptyMap())
     private var joins by mutableStateOf(kv.decodeOrKeep("thread.joined", serializer, emptyMap()))
     val joined get() = joins.keys
+
+    // The chats and connections put off on this phone, by card, and until when.
+    var away by mutableStateOf(kv.decodeOrKeep("thread.away", serializer, emptyMap()))
+        private set
 
     // The meetings that are over and that you are done with, and the actions added last.
     private var over by mutableStateOf(kv.decodeOrKeep("thread.said", serializer, emptyMap()))
@@ -170,6 +221,15 @@ class CardLog(private val kv: KeyValue) {
     fun join(meeting: String, now: Long) {
         joins = joins.filterValues { now - it < DAY_MS } + (meeting to now)
         kv.put("thread.joined", protocolJson.encodeToString(serializer, joins))
+    }
+
+    fun putOff(key: String, until: Long, now: Long) = saveAway(away.filterValues { it > now } + (key to until))
+
+    fun back(key: String) = saveAway(away - key)
+
+    private fun saveAway(next: Map<String, Long>) {
+        away = next
+        kv.put("thread.away", protocolJson.encodeToString(serializer, next))
     }
 
     fun say(meeting: String, now: Long) {

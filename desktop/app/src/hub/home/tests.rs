@@ -1,10 +1,10 @@
 use serde_json::{Value, json};
 
-use super::rules::{
-    LiveItem, LiveMeeting, PlainRow, live_morning, morning_lines, next_up, parse_morning_rows, task_rows, today_rows,
-};
-use super::today::today;
-use crate::hub::plan::{PlanTask, at_risk, estimate_min, minutes_text, plan_today};
+use super::day::{Entry, day, late_for};
+use super::first::{Kind, Meet, Need, Waiting, asks, later, order};
+use super::rules::{LiveItem, LiveMeeting, live_morning, morning_lines, parse_morning_rows, task_rows};
+use super::today::{due_at, today};
+use crate::hub::plan::{PlanTask, estimate_min, minutes_text, plan_today};
 use crate::time::{parse, when};
 
 fn fixture(name: &str) -> Value {
@@ -16,31 +16,103 @@ fn ms(v: &Value) -> Option<i64> {
     v.as_str().and_then(parse)
 }
 
-fn plain(list: &Value) -> Vec<PlainRow> {
-    list.as_array()
-        .unwrap()
-        .iter()
-        .map(|r| PlainRow {
-            key: r["key"].as_str().unwrap().into(),
-            at: ms(&r["at"]),
-            ends_at: ms(&r["ends_at"]),
-            status: r["status"].as_str().map(Into::into),
-        })
-        .collect()
+fn list(v: &Value) -> &[Value] {
+    v.as_array().map_or(&[], Vec::as_slice)
+}
+
+fn word(v: &Value) -> String {
+    v.as_str().unwrap_or_default().to_owned()
 }
 
 #[test]
-fn today_rows_cases() {
-    for c in fixture("today-rows")["cases"].as_array().unwrap() {
-        let out = today_rows(
-            &plain(&c["overdue"]),
-            &plain(&c["meetings"]),
-            &plain(&c["tasks"]),
-            (c["pick"]["meeting"].as_str(), c["pick"]["task"].as_str()),
-            ms(&c["now"]).unwrap(),
-            c["brief"].as_bool().unwrap_or(false),
-        );
-        assert_eq!(json!(out), c["out"], "{}", c["name"]);
+fn what_stands_first_cases() {
+    let fx = fixture("home-first");
+    let now = ms(&fx["now"]).unwrap();
+    let kind = |v: &Value| match v.as_str().unwrap() {
+        "chat" => Kind::Chat,
+        "after" => Kind::After,
+        "drafted" => Kind::Drafted,
+        "ask" => Kind::Ask,
+        "confirm" => Kind::Confirm,
+        "unsure" => Kind::Unsure,
+        "setup" => Kind::Setup,
+        other => panic!("{other}"),
+    };
+    for c in list(&fx["cases"]) {
+        let w = Waiting {
+            offline: c["offline"] == true,
+            full: c["full"] == true,
+            connections: list(&c["connections"]).iter().map(word).collect(),
+            meetings: list(&c["meetings"])
+                .iter()
+                .map(|m| Meet {
+                    key: word(&m["key"]),
+                    starts: ms(&m["starts"]).unwrap(),
+                    ends: ms(&m["ends"]).unwrap(),
+                    link: m["link"] == true,
+                    joined: m["joined"] == true,
+                })
+                .collect(),
+            needs: list(&c["needs"])
+                .iter()
+                .map(|n| Need {
+                    key: word(&n["key"]),
+                    kind: kind(&n["kind"]),
+                    at: n["at"].as_i64().unwrap(),
+                })
+                .collect(),
+            away: c["away"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(k, v)| (k.clone(), ms(v).unwrap()))
+                .collect(),
+        };
+        let got = order(&w, now);
+        assert_eq!(json!(got.first()), c["out"], "{}", c["name"]);
+        if c["order"].is_array() {
+            assert_eq!(json!(got), c["order"], "{}", c["name"]);
+        }
+    }
+    for c in list(&fx["later"]) {
+        let want: Vec<(String, i64)> = list(&c["out"])
+            .iter()
+            .map(|t| (word(&t[0]), ms(&t[1]).unwrap()))
+            .collect();
+        let got: Vec<(String, i64)> = later(ms(&c["now"]).unwrap())
+            .into_iter()
+            .map(|(label, at)| (label.to_owned(), at))
+            .collect();
+        assert_eq!(got, want, "{}", c["now"]);
+    }
+    for c in list(&fx["asks"]) {
+        let text = |k: &str| c[k].as_str().unwrap();
+        let got = asks(text("who"), text("people"), text("title"), text("text"));
+        assert_eq!(json!([got.0, got.1]), c["out"]);
+    }
+}
+
+#[test]
+fn today_cases() {
+    let fx = fixture("home-day");
+    let now = ms(&fx["now"]).unwrap();
+    let keys = |part: &[Entry]| json!(part.iter().map(|e| &e.key).collect::<Vec<_>>());
+    for c in list(&fx["cases"]) {
+        let due = |t: &Value| Some((word(&t[0]), due_at(ms(&t[1])?)));
+        let tasks = list(&c["tasks"]).iter().filter_map(due).collect();
+        let meetings = list(&c["meetings"])
+            .iter()
+            .map(|m| (word(&m[0]), ms(&m[1]).unwrap(), ms(&m[2]).unwrap()))
+            .collect();
+        let d = day(tasks, meetings, now);
+        let rows: Vec<&String> = d.rows(c["first"].as_str()).iter().map(|e| &e.key).collect();
+        assert_eq!(json!(rows), c["rows"], "{}", c["name"]);
+        let all =
+            json!({ "late": keys(&d.late), "before": keys(&d.before), "after": keys(&d.after), "any": keys(&d.any) });
+        assert_eq!(all, c["all"], "{}", c["name"]);
+    }
+    for c in list(&fx["late"]) {
+        assert_eq!(json!(late_for(ms(&c[0]).unwrap(), now)), c[1]);
     }
 }
 
@@ -137,58 +209,11 @@ fn plan_fits_estimated_tasks_around_meetings() {
 }
 
 #[test]
-fn a_task_past_the_free_time_is_at_risk() {
+fn a_time_is_said_as_people_say_it() {
     let at = |s: &str| parse(s).unwrap();
-    // A Thursday, booked until 16:30.
     let now = at("2026-12-03T08:00:00");
-    let busy = [(now, at("2026-12-03T16:30:00"))];
-    let risk = at_risk(&[("x", "Report ~2h", at("2026-12-03T17:00:00"))], &busy, now);
-    assert_eq!(risk, vec![("x", 90)]);
     assert_eq!(when(at("2026-12-04T09:00:00"), now), "tomorrow morning");
     assert_eq!(when(at("2026-12-03T11:15:00"), now), "11:15");
-}
-
-#[test]
-fn next_is_the_meeting_to_be_in() {
-    const MIN: i64 = 60_000;
-    let spans = [(0, 240 * MIN), (60 * MIN, 90 * MIN), (120 * MIN, 150 * MIN)];
-    assert_eq!(next_up(&spans, -30 * MIN), Some(0));
-    assert_eq!(next_up(&spans, 49 * MIN), Some(0));
-    assert_eq!(next_up(&spans, 50 * MIN), Some(1));
-    assert_eq!(next_up(&[], 0), None);
-}
-
-#[test]
-fn what_stands_under_next_is_not_in_today_too() {
-    let row = |v: Value| v.as_object().unwrap().clone();
-    let task = |id: &str, at: &str| {
-        row(json!({ "profile": "work", "id": id, "title": id, "status": "open", "at": parse(at) }))
-    };
-    let items = [
-        task("day", "2026-12-03T00:00:00"),
-        task("past", "2026-12-03T10:00:00"),
-        task("next", "2026-12-03T15:00:00"),
-        task("later", "2026-12-03T16:00:00"),
-    ];
-    let meeting = |id: &str, from: &str, to: &str| {
-        row(json!({ "profile": "work", "id": id, "title": id, "starts_at": parse(from), "ends_at": parse(to) }))
-    };
-    let meetings = [
-        meeting("fair", "2026-12-03T00:00:00", "2026-12-04T00:00:00"),
-        meeting("sync", "2026-12-03T13:00:00", "2026-12-03T13:30:00"),
-    ];
-    let t = today(&items, &meetings, &[], &[], parse("2026-12-03T12:00:00").unwrap());
-    assert_eq!(t.next_meeting.as_deref(), Some("work:sync"));
-    assert_eq!(t.next_task.as_deref(), Some("work:next"));
-    // A task due at 00:00 has only its day, so it comes after those with a time.
-    let rows = json!(t.entries);
-    let keys: Vec<_> = rows
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|e| e["key"].as_str().unwrap())
-        .collect();
-    assert_eq!(keys, ["work:fair", "work:past", "work:later", "work:day"]);
 }
 
 #[test]
@@ -205,7 +230,7 @@ fn a_copy_of_a_meeting_shows_once() {
         meeting("later", "Team sync", "2026-12-03T13:30:00"),
         meeting("a", "Another title", "2026-12-03T13:30:00"),
     ];
-    let t = today(&[], &meetings, &[], &[], parse("2026-12-03T12:00:00").unwrap());
-    let ids: Vec<_> = t.meetings_today.iter().map(|m| m["id"].as_str().unwrap()).collect();
+    let t = today(&[], &meetings, &[], parse("2026-12-03T12:00:00").unwrap());
+    let ids: Vec<_> = t.all.iter().map(|m| m["id"].as_str().unwrap()).collect();
     assert_eq!(ids, ["a", "beside", "later"]);
 }

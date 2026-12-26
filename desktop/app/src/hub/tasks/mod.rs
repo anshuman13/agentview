@@ -8,7 +8,7 @@ pub(crate) mod capture;
 mod groups;
 pub(crate) mod parts;
 pub(crate) mod repeat;
-mod rules;
+pub(crate) mod rules;
 pub(crate) mod search;
 mod sheet;
 #[cfg(test)]

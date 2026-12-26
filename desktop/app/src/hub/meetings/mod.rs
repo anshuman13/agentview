@@ -4,7 +4,7 @@
 // pages the arrows move between the rows that open something. Escape goes back.
 mod acts;
 pub mod decisions;
-mod deeds;
+pub mod deeds;
 mod groups;
 mod inbox;
 pub(crate) mod list;

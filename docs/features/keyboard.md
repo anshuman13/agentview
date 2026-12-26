@@ -116,7 +116,8 @@ All other keys go to the shell.
 | x | Tasks | Select |
 | d | Tasks | Done, or back to open |
 | d | Home | Tick the task, with Undo |
-| Enter | Home, a row with a button | Press the button, such as Reconnect |
+| Tab, Enter | Home | Go to a button or row, press or open it |
+| Escape | Home, All of today and the pages behind it | Back a page; while a reply is written, stop writing |
 | s | Tasks | Snooze |
 | Delete | Tasks | Delete |
 | d / s / Delete | Tasks, a task's sheet open | Act on the task of the sheet: `d` keeps it open and a second `d` opens the task again, the others go on to the next |

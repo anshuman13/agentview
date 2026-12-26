@@ -1,6 +1,5 @@
-// What Mekk still needs, as rows with one button: GET /api/setup without the rows that are ok. Home and an empty
-// chat draw this one view, and Settings its sign-in. It is read when one of them opens and when the window becomes the
-// active one, at most once a minute, and after an action.
+// What Mekk still needs, each with one button: GET /api/setup without the rows that are ok. Home shows one at a time and
+// Settings its sign-in. It is read when Home opens and when the window becomes the active one, at most once a minute, and after an action.
 pub mod rules;
 #[cfg(test)]
 mod tests;
@@ -42,6 +41,8 @@ pub struct Setup {
     // The open chat has no messages, so it shows the rows.
     last: Option<Instant>,
     reads: u64,
+    // The first read has ended, with or without an answer.
+    pub known: bool,
     // The row whose action runs, and the one whose action failed with why.
     busy: Option<String>,
     failed: Option<(String, String)>,
@@ -72,6 +73,7 @@ impl Setup {
             front: None,
             last: None,
             reads: 0,
+            known: false,
             busy: None,
             failed: None,
             signing: None,
@@ -98,7 +100,11 @@ impl Setup {
         }
     }
 
-    fn read(&mut self, cx: &mut Context<Self>) {
+    pub fn rows(&self) -> &[SetupRow] {
+        &self.rows
+    }
+
+    pub fn read(&mut self, cx: &mut Context<Self>) {
         self.last = Some(cx.background_executor().now());
         self.reads += 1;
         let (api, n) = (self.api.clone(), self.reads);
@@ -116,7 +122,7 @@ impl Setup {
     fn took(&mut self, got: Result<Vec<SetupRow>, String>, cx: &mut Context<Self>) {
         let busy = self.busy.take();
         let done = self.signing.take_if(|s| s.step == Step::Done).is_some();
-        let mut changed = busy.is_some() || done;
+        let mut changed = busy.is_some() || done || !std::mem::replace(&mut self.known, true);
         match got {
             Ok(rows) => {
                 let rows = shown(rows);

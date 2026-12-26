@@ -165,7 +165,7 @@ The rules both clients or the server apply:
   running (by title). A chat whose plan waits for Build all needs you with "Build plan". A failed chat you have seen keeps its label but leaves the list. The rule is `needsYou` in
   `shared/chat/needsYou.ts`, with its cases in `shared/fixtures/needs-you.json`. The phone's thread, Chats sheet and row states
   run it (`sessions/NeedsYou.kt`), the desktop runs it in `desktop/app/src/sidebar/rules.rs`,
-  for Sessions and for the lists on Home (`desktop/app/src/needs/`)
+  for Sessions and for the chats that wait on Home (`desktop/app/src/needs/`)
 - **Title**: your own name for the chat, else its first prompt. A first prompt that starts with @mentions is titled by
   its next text, then "About store.ts" for a file or "Follow-up chat" for a chat, at most 80 characters
 - **Search** finds chats by every word of the query across title, saved title, first prompt, summary, branch and repo

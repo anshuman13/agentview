@@ -63,11 +63,17 @@ private fun SetupRowView(hub: Hub, row: SetupRow, onLeave: () -> Unit) {
 }
 
 @Composable
-private fun ActionButton(hub: Hub, row: SetupRow, action: SetupAction, onLeave: () -> Unit) {
+private fun ActionButton(hub: Hub, row: SetupRow, action: SetupAction, onLeave: () -> Unit) =
+    Button(fixLabel(action), rememberFix(hub, row, action, onLeave), size = ButtonSize.Sm)
+
+fun fixLabel(action: SetupAction) = if (action.kind == "terminal") "Copy command" else action.label
+
+// What the button of a setup row does, here and on the thread's card.
+@Composable
+internal fun rememberFix(hub: Hub, row: SetupRow, action: SetupAction, onLeave: () -> Unit = {}): () -> Unit {
     val uri = LocalUriHandler.current
     val copy = rememberCopyText()
-    val terminal = action.kind == "terminal"
-    Button(if (terminal) "Copy command" else action.label, {
+    return {
         when (action.kind) {
             // Settings shows a sign-in that is under way.
             "signin" -> {
@@ -84,7 +90,7 @@ private fun ActionButton(hub: Hub, row: SetupRow, action: SetupAction, onLeave: 
             }
             else -> hub.setup.recheck(row)
         }
-    }, size = ButtonSize.Sm)
+    }
 }
 
 @Composable

@@ -1,7 +1,6 @@
 // The Slack summary page: the asks that wait, the latest Slack brief with its lines by channel, and the Slack chats read
 // lately. Summarize asks the hub for a new brief.
 mod brief;
-mod card;
 mod range;
 
 use std::collections::HashSet;
@@ -91,6 +90,16 @@ impl Summary {
             .map(|r| (text(r, "url").to_string(), text(r, "name").to_string()))
             .collect();
         by_channel(text(brief, "text"), &chats)
+    }
+
+    fn note_el(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let c = Theme::of(cx).c;
+        let close = kit::icon_button("sm-note-close", "close", &c).on_click(cx.listener(|s, _, _, cx| {
+            s.note = None;
+            cx.notify();
+        }));
+        let note = self.note.clone()?;
+        Some(kit::note(note, c.fg_strong, vec![close], &c))
     }
 
     // The asks to review, newest first.

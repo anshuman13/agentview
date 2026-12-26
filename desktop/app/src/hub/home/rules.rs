@@ -1,104 +1,13 @@
-// Home's Today list rules and the morning brief's; `tests.rs` runs their `shared/fixtures` lists.
+// The morning brief's rules, and which times are only a day; `tests.rs` runs their `shared/fixtures` lists.
 use serde::{Deserialize, Serialize};
 
 use crate::format::plural;
 use crate::hub::plan::minutes_text;
 use crate::time::{MORNING, day_start, hour_minute};
 
-pub struct PlainRow {
-    pub key: String,
-    pub at: Option<i64>,
-    pub ends_at: Option<i64>,
-    pub status: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
-pub enum TodayEntry {
-    Late { key: String },
-    Meeting { key: String },
-    Task { key: String },
-    Fold { keys: Vec<String> },
-    Brief,
-    More { count: usize },
-}
-
-pub const TODAY_SHOWN: usize = 7;
-pub const OVERDUE_FOLD: usize = 3;
-
 // A task's time is set unless it sits on the default 09:00 slot.
 pub fn has_time(at: Option<i64>) -> bool {
     at.is_some_and(|t| hour_minute(t) != (MORNING, 0))
-}
-
-fn open(r: &PlainRow) -> bool {
-    r.status.as_deref().unwrap_or("open") == "open"
-}
-
-// `pick` is the (meeting, task) shown as up next elsewhere and left out here.
-pub fn today_rows(
-    overdue: &[PlainRow],
-    meetings: &[PlainRow],
-    tasks: &[PlainRow],
-    pick: (Option<&str>, Option<&str>),
-    now: i64,
-    brief: bool,
-) -> Vec<TodayEntry> {
-    let late: Vec<&PlainRow> = overdue.iter().filter(|r| open(r)).collect();
-    let mut rows = Vec::new();
-    if brief {
-        rows.push(TodayEntry::Brief);
-    }
-    if late.len() >= OVERDUE_FOLD {
-        rows.push(TodayEntry::Fold {
-            keys: late.iter().map(|r| r.key.clone()).collect(),
-        });
-    } else {
-        rows.extend(late.iter().map(|r| TodayEntry::Late { key: r.key.clone() }));
-    }
-    let not_pick = |t: &&PlainRow| Some(t.key.as_str()) != pick.1;
-    let mut rest: Vec<(i64, TodayEntry)> = meetings
-        .iter()
-        .filter(|m| m.at.is_some() && Some(m.key.as_str()) != pick.0 && m.ends_at.or(m.at).unwrap_or(0) > now)
-        .map(|m| (m.at.unwrap_or(0), TodayEntry::Meeting { key: m.key.clone() }))
-        .chain(
-            tasks
-                .iter()
-                .filter(|t| open(t) && has_time(t.at))
-                .filter(not_pick)
-                .map(|t| (t.at.unwrap_or(0), TodayEntry::Task { key: t.key.clone() })),
-        )
-        .collect();
-    rest.sort_by_key(|r| r.0);
-    rows.extend(rest.into_iter().map(|r| r.1));
-    rows.extend(
-        tasks
-            .iter()
-            .filter(|t| open(t) && t.at.is_some() && !has_time(t.at))
-            .filter(not_pick)
-            .map(|t| TodayEntry::Task { key: t.key.clone() }),
-    );
-    let total = rows.len();
-    let mut out: Vec<TodayEntry> = rows.into_iter().take(TODAY_SHOWN).collect();
-    if total > TODAY_SHOWN {
-        out.push(TodayEntry::More {
-            count: total - TODAY_SHOWN,
-        });
-    }
-    out
-}
-
-// A meeting this close to its start is the one to be in.
-pub const SOON: i64 = 10 * 60_000;
-
-// The meeting for Next among those ahead or live, as (start, end) by start: the latest that runs or is about to, else
-// the first to come. So a long one does not hide the Join of the next.
-pub fn next_up(spans: &[(i64, i64)], now: i64) -> Option<usize> {
-    let here = spans.iter().take_while(|s| s.0 <= now + SOON).map(|s| s.0).max();
-    here.map_or_else(
-        || (!spans.is_empty()).then_some(0),
-        |start| spans.iter().position(|s| s.0 == start),
-    )
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

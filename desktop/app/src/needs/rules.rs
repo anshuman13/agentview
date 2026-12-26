@@ -1,50 +1,101 @@
-use crate::chat::{asked, plain_name};
-use crate::protocol::{BuildRun, LiveChat, PendingRequest};
-use crate::sidebar::{NeedsRow, RowState};
+use crate::chat::{asked, changes, sends_on_click};
+use crate::protocol::{LiveChat, PendingRequest};
+use crate::sidebar::NeedsRow;
 
-// The most rows of a list; the rest is a count.
-pub const SHOWN: usize = 3;
+// More does not fit beside Later.
+const OPTIONS: usize = 2;
+const OPTION_CHARS: usize = 40;
+// A longer permission is read in its chat.
+const FITS_CHARS: usize = 180;
+const FITS_LINES: usize = 4;
 
-// One row as drawn.
+// What can be answered without opening the chat.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Line {
-    pub row: String,
-    pub title: String,
-    pub state: RowState,
-    // The folder's name.
-    pub project: String,
-    // What it asks, last said or works on.
-    pub text: String,
-    // How far a running chat is.
-    pub progress: String,
+pub enum Ask {
+    Pick {
+        id: String,
+        question: String,
+        options: Vec<String>,
+    },
+    Allow {
+        id: String,
+        title: String,
+    },
+    Open,
 }
 
-impl Line {
-    pub fn of(r: &NeedsRow, state: RowState, builds: &[BuildRun]) -> Self {
-        let running = r.live.filter(|_| state == RowState::Running);
+impl Ask {
+    pub fn id(&self) -> Option<&str> {
+        match self {
+            Self::Pick { id, .. } | Self::Allow { id, .. } => Some(id),
+            Self::Open => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Call {
+    // The listed session, which opens it.
+    pub row: String,
+    // The live chat an answer goes to.
+    pub chat: String,
+    pub title: String,
+    // Whether it asks a question, or waits for something else.
+    pub question: bool,
+    pub text: String,
+    pub at: i64,
+    pub ask: Ask,
+}
+
+impl Call {
+    pub fn of(r: &NeedsRow) -> Self {
+        let request = r.live.and_then(|c| c.request.as_ref());
         Self {
             row: r.row.to_owned(),
+            chat: r.id.to_owned(),
             title: if r.title.is_empty() { "New chat" } else { r.title }.to_owned(),
-            state,
-            project: r
-                .cwd
-                .trim_end_matches('/')
-                .rsplit('/')
-                .next()
-                .unwrap_or_default()
-                .to_owned(),
-            text: match state {
-                RowState::Needs => r.live.and_then(ask).unwrap_or_else(|| "Needs you".into()),
-                // Its last reply is from before the failure.
-                RowState::Failed => "Failed".into(),
-                RowState::Finished => r
-                    .live
-                    .and_then(|c| first_line(c.last.as_deref()?))
-                    .unwrap_or_else(|| "Finished".into()),
-                RowState::Running => running.and_then(|c| works_on(c, builds)).unwrap_or_default(),
-            },
-            progress: running.map(progress).unwrap_or_default(),
+            question: matches!(request, Some(PendingRequest::Question { .. })),
+            text: r.live.map(text_of).unwrap_or_default(),
+            at: r.last_active as i64,
+            ask: request.map_or(Ask::Open, ask_of),
         }
+    }
+}
+
+fn ask_of(request: &PendingRequest) -> Ask {
+    match request {
+        PendingRequest::Question { id, questions } if sends_on_click(questions) => {
+            let q = &questions[0];
+            let short = q.options.iter().all(|o| o.label.chars().count() <= OPTION_CHARS);
+            if q.options.is_empty() || q.options.len() > OPTIONS || !short {
+                return Ask::Open;
+            }
+            Ask::Pick {
+                id: id.clone(),
+                question: q.question.clone(),
+                options: q.options.iter().map(|o| o.label.clone()).collect(),
+            }
+        }
+        PendingRequest::Permission {
+            id,
+            tool_name,
+            title,
+            input,
+            confirm_first: false,
+            ..
+        } if tool_name != "ExitPlanMode" && !title.is_empty() && changes(tool_name, input).is_empty() => {
+            let what = asked(tool_name, input);
+            let fits = title.chars().count() + what.chars().count() <= FITS_CHARS && what.lines().count() < FITS_LINES;
+            if fits {
+                Ask::Allow {
+                    id: id.clone(),
+                    title: title.clone(),
+                }
+            } else {
+                Ask::Open
+            }
+        }
+        _ => Ask::Open,
     }
 }
 
@@ -53,68 +104,30 @@ fn first_line(text: &str) -> Option<String> {
 }
 
 // The question, the permission with what it is for, or why a build waits.
-fn ask(c: &LiveChat) -> Option<String> {
+fn text_of(c: &LiveChat) -> String {
     let label = || c.ask.clone().filter(|a| !a.is_empty());
-    match &c.request {
+    let text = match &c.request {
         Some(PendingRequest::Question { questions, .. }) => {
             questions.first().and_then(|q| first_line(&q.question)).or_else(label)
         }
-        Some(PendingRequest::Permission { tool_name, input, .. }) if tool_name != "ExitPlanMode" => {
-            let what = first_line(&asked(tool_name, input));
-            Some(label().into_iter().chain(what).collect::<Vec<_>>().join(" · ")).filter(|t| !t.is_empty())
+        Some(PendingRequest::Permission {
+            tool_name,
+            title,
+            input,
+            ..
+        }) if tool_name != "ExitPlanMode" => {
+            let what = asked(tool_name, input);
+            // All of what Allow would run.
+            let what = if matches!(c.request.as_ref().map(ask_of), Some(Ask::Allow { .. })) {
+                what
+            } else {
+                first_line(&what).unwrap_or_default()
+            };
+            let head = Some(title.clone()).filter(|t| !t.is_empty()).or_else(label);
+            let parts = head.into_iter().chain(Some(what).filter(|w| !w.is_empty()));
+            Some(parts.collect::<Vec<_>>().join("\n"))
         }
         _ => label().or_else(|| first_line(c.rest.get("run")?["why"].as_str()?)),
-    }
-}
-
-// A build's task, else what the chat says it does now, else its status.
-fn works_on(c: &LiveChat, builds: &[BuildRun]) -> Option<String> {
-    let run = c.rest.get("run").and_then(|r| r["id"].as_str());
-    let build = builds.iter().find(|b| Some(b.id.as_str()) == run);
-    let now = c.rest.get("now").and_then(|n| n["text"].as_str());
-    let task = build.and_then(|b| b.task.as_deref()).map(plain_name);
-    [task, now, Some(c.status.as_str())]
-        .into_iter()
-        .flatten()
-        .find_map(first_line)
-}
-
-// "7 of 18 · 2 agents": the build's tasks or the chat's own list, and its subagents.
-fn progress(c: &LiveChat) -> String {
-    let build = c
-        .rest
-        .get("run")
-        .and_then(|r| r["progress"].as_str())
-        .map(str::to_owned);
-    let todos = c.rest.get("todos");
-    let own = todos.and_then(|t| Some(format!("{} of {}", t["done"].as_u64()?, t["total"].as_u64()?)));
-    let agents = match c.agents {
-        0 => None,
-        1 => Some("1 agent".to_owned()),
-        n => Some(format!("{n} agents")),
     };
-    build.or(own).into_iter().chain(agents).collect::<Vec<_>>().join(" · ")
-}
-
-// One list, whose rows keep their order for as long as it is open: a new one goes last.
-#[derive(Debug, Default)]
-pub struct List {
-    order: Vec<String>,
-    // The first `SHOWN`.
-    pub rows: Vec<Line>,
-    pub more: usize,
-}
-
-impl List {
-    // Whether what it shows changed.
-    pub fn take(&mut self, mut lines: Vec<Line>) -> bool {
-        let at = |l: &Line| self.order.iter().position(|o| *o == l.row).unwrap_or(usize::MAX);
-        lines.sort_by_key(at);
-        self.order = lines.iter().map(|l| l.row.clone()).collect();
-        let more = lines.len().saturating_sub(SHOWN);
-        lines.truncate(SHOWN);
-        let changed = lines != self.rows || more != self.more;
-        (self.rows, self.more) = (lines, more);
-        changed
-    }
+    text.unwrap_or_default()
 }

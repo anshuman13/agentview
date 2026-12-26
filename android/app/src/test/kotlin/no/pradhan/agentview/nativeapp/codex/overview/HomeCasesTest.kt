@@ -1,0 +1,105 @@
+package no.pradhan.agentview.nativeapp.codex.overview
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import no.pradhan.agentview.nativeapp.codex.codexZone
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+// shared/fixtures/home-first.json and home-day.json, which the desktop app runs too.
+class HomeCasesTest {
+    private lateinit var zone: ZoneId
+
+    @Before fun fixZone() {
+        zone = codexZone
+        codexZone = HomeFixture.zone
+    }
+
+    @After fun restoreZone() {
+        codexZone = zone
+    }
+
+    private fun fixture(name: String) =
+        Json.parseToJsonElement(File("../../shared/fixtures/$name.json").readText()).jsonObject
+
+    private val JsonElement.text get() = jsonPrimitive.content
+    private val JsonElement.time
+        get() = LocalDateTime.parse(text).atZone(HomeFixture.zone).toInstant().toEpochMilli()
+
+    private fun JsonObject.list(k: String) = (this[k] as? JsonArray).orEmpty()
+    private fun JsonObject.rows(k: String) = list(k).map { it.jsonObject }
+    private fun JsonObject.on(k: String) = this[k]?.text == "true"
+
+    private fun waiting(c: JsonObject) = Waiting(
+        c.on("offline"),
+        c.on("full"),
+        c.list("connections").map { it.text },
+        c.rows("meetings").map {
+            val (starts, ends) = it.getValue("starts").time to it.getValue("ends").time
+            Meet(it.getValue("key").text, starts, ends, it.on("link"), it.on("joined"))
+        },
+        c.rows("needs").map { n ->
+            val kind = NeedKind.entries.first { it.name.lowercase() == n.getValue("kind").text }
+            Waiter(n.getValue("key").text, kind, n.getValue("at").jsonPrimitive.long)
+        },
+        c["away"]?.jsonObject.orEmpty().mapValues { it.value.time }
+    )
+
+    @Test fun whatStandsFirst() {
+        val f = fixture("home-first")
+        for (c in f.rows("cases")) {
+            val name = c.getValue("name").text
+            val got = firstOf(waiting(c), f.getValue("now").time)
+            assertEquals(name, c.getValue("out").jsonPrimitive.contentOrNull, got.firstOrNull())
+            if ("order" in c) assertEquals(name, c.list("order").map { it.text }, got)
+        }
+    }
+
+    @Test fun untilWhenItCanBePutOff() {
+        for (c in fixture("home-first").rows("later")) {
+            val want = c.list("out").map { it.jsonArray[0].text to it.jsonArray[1].time }
+            assertEquals(want, laterTimes(c.getValue("now").time))
+        }
+    }
+
+    @Test fun whatAnAskSays() {
+        for (c in fixture("home-first").rows("asks")) {
+            val (who, people) = c.getValue("who").text to c.getValue("people").text
+            val title = c.getValue("title").text
+            val said = askWords(who, people, title, c.getValue("text").text)
+            assertEquals(title, c.list("out").map { it.text }, said.toList())
+        }
+    }
+
+    @Test fun theRowsOfToday() {
+        val f = fixture("home-day")
+        val now = f.getValue("now").time
+        for (c in f.rows("cases")) {
+            val tasks = c.list("tasks").map { it.jsonArray }.filter { it[1] !is JsonNull }
+                .map { it[0].text to it[1].time }
+            val meetings = c.list("meetings").map { it.jsonArray }.map { Triple(it[0].text, it[1].time, it[2].time) }
+            val day = homeDay(tasks, meetings, now)
+            val got = listOf(day.late, day.before, day.after, day.any).map { part -> part.map { it.key } }
+            val all = c.getValue("all").jsonObject
+            assertEquals(
+                c.getValue("name").text,
+                listOf("late", "before", "after", "any").map { k -> all.list(k).map { it.text } },
+                got
+            )
+        }
+        for (l in f.list("late")) assertEquals(l.jsonArray[1].text, lateFor(l.jsonArray[0].time, now))
+    }
+}

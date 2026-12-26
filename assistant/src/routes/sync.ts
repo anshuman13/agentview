@@ -2,6 +2,7 @@ import { BadRequest } from '../../../shared/node/http.js';
 import { pausedScans } from '../core/claude.js';
 import { currentVersion, getMeta } from '../core/db.js';
 import { scanHealth } from '../core/scan.js';
+import { fullAccounts } from '../jobs/full.js';
 import { SCANNERS } from './scan.js';
 import { exchange, isApp, type App, type Change } from '../core/sync.js';
 import { threadPushed } from '../thread/thread.js';
@@ -32,6 +33,8 @@ function sendPulled({ res, device, getDb }: HubCtx, since: number, changes: Chan
     rejected: pulled.rejected,
     device,
     hub: getMeta(getDb(), 'hub'),
+    // Also in an idle reply, since a limit changes no row.
+    full: fullAccounts(getDb()),
     ...health,
   });
 }

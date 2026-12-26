@@ -120,6 +120,28 @@ pub fn held(head: impl IntoElement, body: impl IntoElement) -> Div {
         .child(div().flex_1().min_h_0().child(body))
 }
 
+// The bar over a page: where you are and the way back at the left, its actions at the right.
+pub fn bar(c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(52.))
+        .px(tokens::SPACE_16)
+        .border_b_1()
+        .border_color(c.border)
+}
+
+// What a page under a `bar` is about, in its column.
+pub fn title(text: impl Into<SharedString>, c: &Colors) -> Div {
+    div()
+        .text_size(px(24.))
+        .line_height(px(32.))
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(c.fg_strong)
+        .child(text.into())
+}
+
 // The column of a page under a held header.
 pub fn body() -> Div {
     column().pt(tokens::SPACE_4)
@@ -1080,6 +1102,16 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colo
         .cursor_pointer()
         .hover(|d| d.bg(c.list_hover))
         .child(label.into())
+}
+
+// A muted button without a border, for what you want least.
+pub fn quiet_button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let strong = c.fg_strong;
+    button(id, label, c)
+        .border_color(transparent_black())
+        .bg(transparent_black())
+        .text_color(c.fg_muted)
+        .hover(move |d| d.bg(c.list_hover).text_color(strong))
 }
 
 // A menu entry with its key at the right. The menu's rows stand 28px apart.

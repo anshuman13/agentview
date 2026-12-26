@@ -2,7 +2,7 @@
 use std::time::Duration;
 
 use hubstore::Reply;
-use hubstore::sync::Change;
+use hubstore::sync::{Change, Row, text};
 use serde_json::{Value, json};
 
 use super::Api;
@@ -122,5 +122,50 @@ impl Api {
             Duration::from_secs(300),
         )?;
         Ok(v["added"].as_i64().unwrap_or(0))
+    }
+}
+
+// How a reply went, as `status` of the hub's answer says it.
+fn not_sent(status: &str) -> Option<&'static str> {
+    match status {
+        "sent" => None,
+        "answered" => Some("Not sent: the thread already has an answer"),
+        "changed" => Some("Not sent: the thread changed since the draft"),
+        _ => Some("Not sent"),
+    }
+}
+
+impl Api {
+    // Sends my reply to an ask from Slack or mail; an error says why it was not sent.
+    pub fn hub_reply(&self, ask: &Row, body: &str, edited: bool) -> Result<(), String> {
+        let (id, wait) = (text(ask, "id"), Duration::from_secs(120));
+        let v = if text(ask, "source") == "slack" {
+            let mut query = vec![("id", id)];
+            if edited {
+                query.push(("edited", "1"));
+            }
+            let body = json!({ "text": body });
+            self.json_call("POST", "/api/assistant/slack/reply", &query, &body, wait)?
+        } else {
+            let body = json!({ "profile": text(ask, "profile"), "id": id, "text": body });
+            self.json_call("POST", "/api/assistant/gmail/reply", &[], &body, wait)?
+        };
+        not_sent(v["status"].as_str().unwrap_or_default()).map_or(Ok(()), |why| Err(why.into()))
+    }
+
+    // GET /api/connect: the name of the server's Mac, without a look at the others.
+    pub fn mac_name(&self) -> Result<String, String> {
+        let v = self.json_call(
+            "GET",
+            "/api/connect",
+            &[("peer", "1")],
+            &Value::Null,
+            Duration::from_secs(15),
+        )?;
+        Ok(v["hostname"]
+            .as_str()
+            .unwrap_or_default()
+            .trim_end_matches(".local")
+            .to_owned())
     }
 }

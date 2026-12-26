@@ -27,3 +27,8 @@ export type ScanHealth = {
   stalled?: number;
   missing?: boolean;
 };
+
+// Every signed in Claude account is at its usage limit, until the first one is free again. waits is what the hub runs
+// then, in that order: since is when it began to wait, due when it should have run or will.
+export type FullWait = { what: string; since?: number; due?: number };
+export type FullAccounts = { until: number; accounts: number; waits: FullWait[] };

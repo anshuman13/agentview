@@ -49,8 +49,11 @@ fun allDay(m: Row): Boolean {
     return (m.endsAt ?: start) - start >= ALL_DAY_MS
 }
 
-// The meetings that have not ended, by start, without focus blocks. One on both calendars, or copied with another id,
-// counts once.
-fun comingMeetings(meetings: List<Row>, profile: String?, now: Long): List<Row> = uniqueEvents(
+// Every meeting without focus blocks. One on both calendars, or copied with another id, counts once.
+fun dayMeetings(meetings: List<Row>, profile: String?): List<Row> = uniqueEvents(
     meetings.filter { !it.deleted && it.startsAt != null && matchesProfile(profile, it) && !isBlock(it) }
-).filter { (it.endsAt ?: it.startsAt ?: 0L) > now }.sortedBy { it.startsAt }
+)
+
+// Those that have not ended, by start.
+fun comingMeetings(meetings: List<Row>, profile: String?, now: Long): List<Row> =
+    dayMeetings(meetings, profile).filter { (it.endsAt ?: it.startsAt ?: 0L) > now }.sortedBy { it.startsAt }

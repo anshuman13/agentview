@@ -24,10 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.hub.Hub
-import no.pradhan.agentview.nativeapp.chat.composer.HeldLine
+import no.pradhan.agentview.nativeapp.app.hub.knownMacs
 import no.pradhan.agentview.nativeapp.codex.AskFirst
+import no.pradhan.agentview.nativeapp.codex.CANT_REACH
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
@@ -35,19 +37,28 @@ import no.pradhan.agentview.nativeapp.codex.ReplyEdit
 import no.pradhan.agentview.nativeapp.codex.ReplyWords
 import no.pradhan.agentview.nativeapp.codex.Sending
 import no.pradhan.agentview.nativeapp.codex.SendingText
+import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.Need
-import no.pradhan.agentview.nativeapp.codex.overview.faultLine
+import no.pradhan.agentview.nativeapp.codex.overview.TODAY_ROUTE
+import no.pradhan.agentview.nativeapp.codex.overview.homeDayOf
+import no.pradhan.agentview.nativeapp.codex.overview.isCalendar
+import no.pradhan.agentview.nativeapp.codex.overview.isFault
+import no.pradhan.agentview.nativeapp.codex.overview.laterTimes
 import no.pradhan.agentview.nativeapp.codex.overview.taskKey
 import no.pradhan.agentview.nativeapp.codex.rememberReply
+import no.pradhan.agentview.nativeapp.codex.setup.button
+import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonRow
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalRests
 import no.pradhan.agentview.nativeapp.ui.LocalSheetPadded
 import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.Rests
+import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -61,9 +72,17 @@ private const val SHORT_LABEL = 6
 private const val LONG_WEIGHT = 1.4f
 
 // What Mordin says under the last message: the time, a sentence and its card, or that nothing needs you; then how many
-// more wait and what is broken. It is away while a question waits for its answer, unless that could not be sent.
+// more wait. It is away while a question waits for its answer, unless that could not be sent.
 @Composable
-internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, last: Message?, does: CardDoes) {
+internal fun MordinSays(
+    hub: Hub,
+    st: CodexState,
+    profile: String?,
+    now: Long,
+    last: Message?,
+    does: CardDoes,
+    trouble: Trouble
+) {
     val live by hub.store.state.select { it.live }
     val connected by hub.connected.collectAsStateWithLifecycle()
     WhileStarted(connected) { if (connected) hub.setup.look() }
@@ -74,13 +93,16 @@ internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, l
     val kept = writing ?: (desk.wait.held + desk.change.held).firstOrNull()?.let(::taskKey)
     // A reply that went out is done before the sync says so.
     val items = st.items.filterNot { desk.wait.of(it.key) is Sending.Sent }
-    val front = remember(live, items, st.meetings, st.briefs, profile, now / MINUTE_MS, joined, kept, said) {
-        frontOf(CardRows(live, items, st.meetings, st.briefs), profile, now, joined, kept, said)
+    // One you answered goes on once its Undo is over.
+    val chats = live.filter { c -> c.asked?.id?.let(hub.answers::of) == null }
+    val around = aroundOf(hub, st, now, does.log.away, trouble)
+    val front = remember(chats, items, st.meetings, st.briefs, profile, now / MINUTE_MS, joined, kept, said, around) {
+        frontOf(CardRows(chats, items, st.meetings, st.briefs), profile, now, joined, kept, said, around)
     }
-    val waits = last != null && !isSettled(last.row) && replyOf(last.row, st.reached, now) != Reply.NotSent
-    val card = front.card.takeIf { !waits }
+    val waits = isAnswering(last, st, now)
+    val card = front.card.takeIf { !waits || it is Card.Offline }
     if (askOf(card) == null) SideEffect { desk.change.open = null }
-    if (waits) return
+    if (waits && card == null) return
     val key = card?.key ?: QUIET
     val since = remember(key) { does.log.firstSeen(key, now) }
     Column(
@@ -89,14 +111,53 @@ internal fun MordinSays(hub: Hub, st: CodexState, profile: String?, now: Long, l
     ) {
         JustDone(desk.wait.sent, last, st, profile, now, does)
         WhenLine(cardWhen(since, last?.at, now))
-        val say = if (card == null) quietLine(front.next, now) else sentenceOf(card, now, LocalMeetingTitles.current)
-        if (say != null) SayText(say)
-        if (card != null) {
+        if (card == null) {
+            Quiet(st, profile, now, trouble.back(now), does)
+        } else {
+            Sentence(card, now, does)
             key(card.key) { WhatIsFirst(hub, card, now, does) { on -> writing = card.key.takeIf { on } } }
         }
         moreLine(front.more)?.let { GoLine(it, does.opens::goThrough) }
-        faultLine(hub.setup.rows, st.scans)?.let { GoLine(it, does.opens::status) }
     }
+}
+
+private fun isAnswering(last: Message?, st: CodexState, now: Long) =
+    last != null && !isSettled(last.row) && replyOf(last.row, st.reached, now) != Reply.NotSent
+
+@Composable
+private fun Sentence(card: Card, now: Long, does: CardDoes) {
+    val say = sentenceOf(card, now, LocalMeetingTitles.current) ?: return
+    SayText(say, { does.openCard(card) }.takeIf { card is Card.Waits || card is Card.Meeting })
+}
+
+// What is in the way now; trouble remembers it, to say when it is over.
+@Composable
+private fun aroundOf(hub: Hub, st: CodexState, now: Long, away: Map<String, Long>, trouble: Trouble): Around {
+    val rows = hub.setup.rows
+    val origin by hub.origin.collectAsStateWithLifecycle()
+    val mac = remember(origin, st.error) { hub.knownMacs().firstOrNull { it.url == origin }?.name ?: "The Mac" }
+    val full = st.full?.takeIf { it.until > now }
+    val broken = remember(rows, st.scans) {
+        val worked = st.scans.associate { "scan:${it.scan}" to it.ok }
+        rows.filter(::isFault).map { Card.Broken(it, worked[it.id]) }
+    }
+    val refused = st.error != null && st.error != CANT_REACH
+    val offline = if (st.error == null) null else Card.Offline(mac, st.lastSync, refused)
+    val calendar = rows.any { isCalendar(it.id) }
+    LaunchedEffect(offline != null, full?.accounts, calendar) {
+        // Nothing is known before the first sync.
+        if (st.loaded) trouble.see(offline != null, full?.accounts, calendar, mac, System.currentTimeMillis())
+    }
+    return remember(offline, full, broken, away) { Around(offline, full, broken, away) }
+}
+
+@Composable
+private fun Quiet(st: CodexState, profile: String?, now: Long, back: String?, does: CardDoes) {
+    val day = remember(st.items, st.meetings, profile, now / MINUTE_MS) {
+        homeDayOf(st.items, st.meetings, profile, now)
+    }
+    SayText(quietLine(day, now, back) { key -> st.meetings.firstOrNull { it.key == key }?.let(::meetingTitle) })
+    if (!day.empty) CardButtons(listOf(Press.Today), null) { does.opens.page(TODAY_ROUTE) }
 }
 
 // What you did last, over the next card.
@@ -120,10 +181,20 @@ internal fun WhenLine(text: String) = Text(
     textAlign = TextAlign.Center
 )
 
+// More of a message is read where it came from, which a tap opens.
+private const val SAY_LINES = 6
+
 // Mordin's own words.
 @Composable
-internal fun SayText(text: String) =
-    Text(text, Modifier.fillMaxWidth().padding(end = Tokens.sp12), style = Type.body, color = av.fg)
+internal fun SayText(text: String, onClick: (() -> Unit)? = null) = Text(
+    text,
+    Modifier.fillMaxWidth().then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+        .padding(end = Tokens.sp12),
+    style = Type.body,
+    color = av.fg,
+    maxLines = if (onClick == null) Int.MAX_VALUE else SAY_LINES,
+    overflow = TextOverflow.Ellipsis
+)
 
 // One muted line that leads to more.
 @Composable
@@ -136,42 +207,85 @@ private fun GoLine(text: String, onClick: () -> Unit) = Row(
     AvIcon("chevron-right", null, Tokens.iconSm, tint = av.fgMuted)
 }
 
-// A tap on the card opens what it is about.
+// Its buttons stand under the card.
 @Composable
 private fun CardView(hub: Hub, card: Card, now: Long, does: CardDoes, onWriting: (Boolean) -> Unit) {
     val ask = askOf(card)
     val reply = ask?.let { rememberReply(hub, it.row) }
     val editing = reply?.editing == true
-    if (ask != null && reply != null) {
-        val open = OpenDraft(ask.row, reply).takeIf { ask.drafted && reply.text(ask.row).isNotBlank() }
-        SideEffect { hub.replies.change.open = open.takeIf { reply.sending != Sending.Posts } }
-    }
+    if (ask != null && reply != null) DraftForBox(hub, ask, reply)
     val changed by rememberUpdatedState(onWriting)
     LaunchedEffect(editing) { changed(editing) }
-    val tap = if (editing) Modifier else Modifier.clickable { does.openCard(card) }
+    val sending = reply?.sending
+    val hasReply = ask?.drafted == true || editing || sending != null
+    if (ask == null || hasReply) CardPanel(hub, card, now, reply, does)
+    val first = ask?.let { reply?.toAsk(it.row) }
+    val buttons = sending?.let(::sendingButtons) ?: buttonsOf(card, hub.readOnly, editing, first != null)
+    if (card is Card.Broken) BrokenButtons(hub, card, buttons, does) else MostButtons(card, buttons, reply, first, does)
+}
+
+// Text in the box changes the draft that is shown.
+@Composable
+private fun DraftForBox(hub: Hub, ask: Need.Ask, reply: ReplyEdit) {
+    val open = OpenDraft(ask.row, reply).takeIf { ask.drafted && reply.text(ask.row).isNotBlank() }
+    SideEffect { hub.replies.change.open = open.takeIf { reply.sending != Sending.Posts } }
+}
+
+// A tap on the card opens what it is about.
+@Composable
+private fun CardPanel(hub: Hub, card: Card, now: Long, reply: ReplyEdit?, does: CardDoes) {
+    val words = cardWords(card, now, hub.readOnly, LocalMeetingTitles.current) ?: return
+    val ask = askOf(card)
+    val sending = reply?.sending
+    val tap = if (reply?.editing == true) Modifier else Modifier.clickable { does.openCard(card) }
     Panel(Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).then(tap)) {
-        val sending = reply?.sending
         if (ask != null && sending != null) {
             SendingText(sending, ask.row, reply.asking)
         } else {
-            CardBody(card, now, hub.readOnly, reply, ask?.let { hub.replies.change.line(it.row) })
-        }
-        val first = ask?.let { reply?.toAsk(it.row) }
-        val buttons = sending?.let(::sendingButtons) ?: buttonsOf(card, hub.readOnly, editing, first != null)
-        Given(hub, askId(card)) {
-            if (buttons.isNotEmpty()) CardButtons(buttons, reply, first) { does.press(it, card, reply) }
+            CardBody(card, words, reply, ask?.let { hub.replies.change.line(it.row) })
         }
     }
 }
 
-// The buttons of a card, or what you answered with them. Another ask of the same chat comes up in the same place.
 @Composable
-private fun Given(hub: Hub, id: String?, buttons: @Composable () -> Unit) = key(id) {
-    val held = id?.let(hub.answers::of)
-    if (held == null) {
-        buttons()
-    } else {
-        Rests(Unit) { HeldLine(held, { hub.answers.undo(id) }, Modifier.noTaps(LocalRests.current)) }
+private fun MostButtons(card: Card, buttons: List<Press>, reply: ReplyEdit?, first: AskFirst?, does: CardDoes) {
+    var later by rememberSaveable { mutableStateOf(false) }
+    if (buttons.isNotEmpty()) {
+        // Another ask of the same chat comes up in the same place.
+        key(askId(card)) {
+            CardButtons(buttons, reply, labelsOf(card, first)) {
+                if (it == Press.Later) later = true else does.press(it, card, reply)
+            }
+        }
+    }
+    if (later) LaterSheet({ later = false }) { does.putOff(card, it) }
+}
+
+// Its button does what the same row in Status does.
+@Composable
+private fun BrokenButtons(hub: Hub, card: Card.Broken, buttons: List<Press>, does: CardDoes) {
+    val setup = hub.setup
+    val fix = card.row.button?.let { rememberFix(hub, card.row, it) }
+    var later by rememberSaveable { mutableStateOf(false) }
+    val why = setup.failed?.takeIf { it.first == card.row.id }?.second
+    if (why != null) Text(why, style = Type.meta, color = av.err)
+    CardButtons(buttons, null, labelsOf(card), setup.busy == card.row.id) {
+        if (it == Press.Later) later = true else fix?.invoke()
+    }
+    if (later) LaterSheet({ later = false }) { does.putOff(card, it) }
+}
+
+@Composable
+private fun LaterSheet(
+    onDismiss: () -> Unit,
+    onPick: (Long) -> Unit
+) = Sheet(onDismiss, "Until when?", padded = false) {
+    val times = remember { laterTimes(System.currentTimeMillis()) }
+    times.forEach { (label, at) ->
+        ListRow(label, trailing = { Text(clock(at), style = Type.body, color = av.fgMuted) }, onClick = {
+            onDismiss()
+            onPick(at)
+        })
     }
 }
 
@@ -187,8 +301,7 @@ internal fun CardHead(title: String, line: String) = Column {
 
 // change is what became of the draft after a line in the box, in place of where it is from.
 @Composable
-private fun ColumnScope.CardBody(card: Card, now: Long, readOnly: Boolean, reply: ReplyEdit?, change: String?) {
-    val words = cardWords(card, now, readOnly, LocalMeetingTitles.current)
+private fun ColumnScope.CardBody(card: Card, words: CardWords, reply: ReplyEdit?, change: String?) {
     CardHead(words.title, change ?: words.line)
     if (card is Card.Meeting) card.before.forEach { Step(it) }
     if (words.text != null) Text(words.text, style = Type.body, color = av.fg)
@@ -203,7 +316,8 @@ private fun canPress(p: Press, reply: ReplyEdit?) =
 internal fun CardButtons(
     buttons: List<Press>,
     reply: ReplyEdit?,
-    first: AskFirst? = null,
+    labels: Map<Press, String> = emptyMap(),
+    working: Boolean = false,
     onPress: (Press) -> Unit
 ) =
     CompositionLocalProvider(LocalSheetPadded provides true) {
@@ -212,13 +326,14 @@ internal fun CardButtons(
             // A tap that a grey button does not take must not open the card either.
             ButtonRow(Modifier.noTaps(LocalRests.current)) {
                 buttons.forEachIndexed { i, p ->
-                    val label = first?.label.takeIf { p == Press.AskFirst } ?: p.label
+                    val works = working && p == Press.Fix
+                    val label = if (works) "Working" else labels[p] ?: p.label
                     Button(
                         label,
                         { onPress(p) },
                         Modifier.weight(if (label.length > SHORT_LABEL) LONG_WEIGHT else 1f),
-                        variant = if (p == Press.Undo) ButtonVariant.Outlined else variantOf(i, buttons.size),
-                        enabled = canPress(p, reply)
+                        variant = variantOf(p, i, buttons.size),
+                        enabled = !works && canPress(p, reply)
                     )
                 }
             }

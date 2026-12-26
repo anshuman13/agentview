@@ -26,6 +26,7 @@ use std::time::Duration;
 use gpui_kit::{App, AppContext, Context, Div, Entity, Pixels, div, px};
 use hubstore::sync::{Row, TABLES};
 use hubstore::{LocalStore, Synced};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::net::Api;
@@ -42,12 +43,30 @@ const SYNC_EVERY: Duration = Duration::from_secs(60);
 // The message until the copy is open.
 const LOCKED: &str = "Locked";
 
+// `FullAccounts` in shared/hub/types.ts: every Claude account is at its limit until then, and what runs after it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Full {
+    pub until: i64,
+    pub accounts: usize,
+    pub waits: Vec<FullWait>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct FullWait {
+    pub what: String,
+    pub since: Option<i64>,
+    pub due: Option<i64>,
+}
+
 pub struct Hub {
     pub ready: bool,
     // Why the copy is locked, or what the last write or sync refused.
     pub message: String,
     // Why the last sync failed, until one succeeds.
     pub unsynced: Option<String>,
+    // When a sync last succeeded since the app started.
+    pub synced_at: Option<i64>,
+    full: Option<Full>,
     // The name an unreadable old copy was kept under when it opened.
     pub kept: Option<String>,
     pub tables: HashMap<&'static str, Vec<Row>>,
@@ -96,6 +115,8 @@ impl Hub {
                 ready: false,
                 message: LOCKED.into(),
                 unsynced: None,
+                synced_at: None,
+                full: None,
                 kept: None,
                 tables: HashMap::new(),
                 rev: 0,
@@ -120,6 +141,11 @@ impl Hub {
     // Whether the copy on this Mac was not read yet. One that cannot be opened says why in the message.
     pub fn reading(&self) -> bool {
         self.rev == 0 && self.unsynced.is_none() && (self.ready || self.message == LOCKED)
+    }
+
+    // The limit that holds every account back now.
+    pub fn full(&self, now: i64) -> Option<&Full> {
+        self.full.as_ref().filter(|f| f.until > now)
     }
 
     // A page without rows. While the sync fails it may only look empty, and the shell's line above it says so.
@@ -206,6 +232,8 @@ impl Hub {
                 match done {
                     Ok(out) => {
                         hub.unsynced = None;
+                        hub.synced_at = Some(now_ms());
+                        hub.full = out.full.and_then(|f| serde_json::from_value(f).ok());
                         hub.paused = out.paused.unwrap_or(std::mem::take(&mut hub.paused));
                         hub.scans = out.scans.unwrap_or(std::mem::take(&mut hub.scans));
                         hub.message = out.rejected.unwrap_or_default();

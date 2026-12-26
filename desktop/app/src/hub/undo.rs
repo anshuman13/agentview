@@ -89,10 +89,14 @@ fn still_there<'a>(changes: Vec<Change>, rows: impl Fn(&str) -> &'a [Row]) -> Ve
         .collect()
 }
 
+// Takes back what is no edit of a row.
+pub type Back = Rc<dyn Fn(&mut App)>;
+
 #[derive(Default)]
 pub struct Note {
     pub text: Option<String>,
     changes: Vec<Change>,
+    back: Option<Back>,
 }
 
 impl Note {
@@ -100,6 +104,12 @@ impl Note {
     pub fn say(&mut self, text: impl Into<String>, changes: Vec<Change>) {
         self.text = Some(text.into());
         self.changes = changes;
+        self.back = None;
+    }
+
+    pub fn say_back(&mut self, text: impl Into<String>, back: Option<Back>) {
+        self.say(text, Vec::new());
+        self.back = back;
     }
 
     pub fn clear(&mut self) {
@@ -107,13 +117,16 @@ impl Note {
     }
 
     pub fn can_undo(&self) -> bool {
-        !self.changes.is_empty()
+        !self.changes.is_empty() || self.back.is_some()
     }
 
     // Closes the note, taking its changes back first when `undo`.
     pub fn close(&mut self, undo: bool, hub: &Entity<Hub>, cx: &mut App) {
-        let changes = std::mem::take(self).changes;
+        let Self { changes, back, .. } = std::mem::take(self);
         if undo {
+            if let Some(back) = back {
+                return back(cx);
+            }
             hub.update(cx, |h, cx| {
                 let back = still_there(changes, |t| h.rows(t));
                 h.edit_rows(back.into_iter().map(|c| (c.table, c.row, c.undo)).collect(), cx);

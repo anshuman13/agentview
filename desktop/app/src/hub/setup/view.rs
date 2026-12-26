@@ -7,7 +7,7 @@ use super::Setup;
 use super::rules::{Kind, SetupRow, Step, where_to_open};
 use crate::shell::frames;
 use crate::theme::tokens::Colors;
-use crate::theme::{Theme, kit, tokens};
+use crate::theme::{kit, tokens};
 
 fn said(text: impl Into<SharedString>, color: Hsla) -> Div {
     div().text_size(tokens::TEXT_SMALL).text_color(color).child(text.into())
@@ -18,68 +18,33 @@ fn line() -> Div {
 }
 
 impl Setup {
-    fn row(&self, r: &SetupRow, c: &Colors, cx: &mut Context<Self>) -> AnyElement {
-        let name = |part: &str| ElementId::Name(format!("setup-{part}-{}", r.id).into());
-        let (mark, tone) = match r.state.as_str() {
-            "missing" => ("info", c.fg_muted),
-            _ => ("warning", c.warn),
-        };
+    // The row's button, and under it why the last press failed or the steps of its sign-in. `later` stands before the button
+    // until it was pressed.
+    pub fn act_el(&self, r: &SetupRow, later: Option<AnyElement>, c: &Colors, cx: &mut Context<Self>) -> Div {
+        frames::drew("setup", cx);
         let action = r.action.clone().filter(|a| a.kind != Kind::Unknown);
-        let steps = action
-            .as_ref()
-            .filter(|a| a.kind == Kind::SignIn)
-            .and_then(|a| self.steps(&a.value, c, cx));
+        let signs = action.as_ref().filter(|a| a.kind == Kind::SignIn);
+        let steps = signs.and_then(|a| self.steps(&a.value, c, cx));
         let busy = self.busy.as_ref() == Some(&r.id);
-        let mut line = kit::still_row(name("line"));
-        // The arrows stop at it, and Enter presses its button. A click beside the button does nothing.
-        if let Some(a) = action.clone() {
-            let (id, idle) = (r.id.clone(), !busy && steps.is_none());
-            line = kit::stop(line, c, cx).on_click(cx.listener(move |s, ev, window, cx| {
-                if idle && matches!(ev, ClickEvent::Keyboard(_)) {
-                    s.act(&id, &a, window, cx);
-                }
-            }));
-        }
-        let end = match action {
-            _ if busy => Some(said("Working", c.fg_muted).into_any_element()),
-            Some(a) if steps.is_none() => {
-                let id = r.id.clone();
-                Some(
-                    kit::button(name("do"), a.label.clone(), c)
-                        .on_click(cx.listener(move |s, _, window, cx| s.act(&id, &a, window, cx)))
-                        .into_any_element(),
-                )
-            }
+        let why = self.failed.as_ref().filter(|f| f.0 == r.id);
+        let id = r.id.clone();
+        let press = match action {
+            _ if busy => Some(kit::primary_off("setup-do", "Working", "", c)),
+            Some(a) if steps.is_none() => Some(
+                kit::primary("setup-do", a.label.clone(), "", c)
+                    .debug_selector(|| "setup-do".into())
+                    .on_click(cx.listener(move |s, _, window, cx| s.act(&id, &a, window, cx))),
+            ),
             _ => None,
         };
-        let why = self
-            .failed
-            .as_ref()
-            .filter(|f| f.0 == r.id)
-            .map(|f| said(f.1.clone(), c.err));
-        let under = (steps.is_some() || why.is_some()).then(|| {
-            div()
-                .pl(kit::LEAD_INSET)
-                .pr(kit::ROW_PAD)
-                .pb(tokens::SPACE_12)
-                .children(why)
-                .children(steps)
-        });
-        let line = line
-            .child(kit::icon(mark, px(16.), tone))
-            .child(div().flex_1().min_w_0().text_color(c.fg_strong).child(r.text.clone()))
-            .children(end);
-        // Alone it is the row itself, whose corners the list rounds.
-        let Some(under) = under else {
-            return line.into_any_element();
-        };
+        let buttons = steps.is_none().then(|| line().children(later).children(press));
         div()
-            .id(name("row"))
             .flex()
             .flex_col()
-            .child(line)
-            .child(under)
-            .into_any_element()
+            .gap(tokens::SPACE_8)
+            .children(why.map(|f| said(f.1.clone(), c.err)))
+            .children(steps)
+            .children(buttons)
     }
 
     // The open sign-in of login `id`: what to do on its page, and the field for its code.
@@ -169,12 +134,5 @@ impl Setup {
                 )
             }
         })
-    }
-
-    // Its rows for Home's list of what needs you.
-    pub fn row_els(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        frames::drew("setup", cx);
-        let c = Theme::of(cx).c;
-        self.rows.iter().map(|r| self.row(r, &c, cx)).collect()
     }
 }

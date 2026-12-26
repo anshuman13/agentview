@@ -22,12 +22,16 @@ import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.Unsaved
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
+import no.pradhan.agentview.nativeapp.codex.overview.FullAccounts
+import no.pradhan.agentview.nativeapp.codex.overview.FullWait
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.at
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.meeting
 import no.pradhan.agentview.nativeapp.codex.overview.HomeFixture.now
 import no.pradhan.agentview.nativeapp.codex.overview.Need
+import no.pradhan.agentview.nativeapp.codex.overview.homeDayOf
 import no.pradhan.agentview.nativeapp.codex.overview.needOf
+import no.pradhan.agentview.nativeapp.codex.setup.SetupRow
 import no.pradhan.agentview.nativeapp.net.FakeKv
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.Writes
@@ -80,8 +84,9 @@ class CardTest {
         chats: List<LiveChat> = emptyList(),
         profile: String? = null,
         joined: Set<String> = emptySet(),
-        writing: String? = null
-    ) = frontOf(CardRows(chats, items, meetings), profile, now, joined, writing)
+        writing: String? = null,
+        around: Around = Around()
+    ) = frontOf(CardRows(chats, items, meetings), profile, now, joined, writing, around = around)
 
     @Test fun aMeetingSaysWhenItStartsAndHasJoinOnlyWithALink() {
         assertEquals("Rollout review starts in 12 minutes.", said(Card.Meeting(review)))
@@ -96,32 +101,91 @@ class CardTest {
 
     @Test fun aDraftedReplySaysTheQuestionAndCanBeSent() {
         val card = task(HomeFixture.rollout)
-        assertEquals("Ada asked: Can the rollout start on a Monday? I drafted a reply.", said(card))
+        val asks = "The shops ask for a date. Can the rollout start on a Monday, or do we wait for the training?"
+        assertEquals("Ada asks. $asks", said(card))
         assertEquals(listOf("Later", "Edit", "Send"), labels(card))
         assertEquals(listOf("Cancel", "Send"), labels(card, editing = true))
-        assertEquals(CardWords("Reply to Ada", "Slack · #rollout · 2h ago"), cardWords(card, now, false, titles))
+        assertEquals(CardWords("Your reply", ""), cardWords(card, now, false, titles))
     }
 
     @Test fun aReplyYouMustDecideIsNotTheFilledButton() {
         val card = task(HomeFixture.ask("n", "Can we wait?", "Ada · DM", 1, "draft" to "On it", "tags" to "needs-you"))
-        assertEquals("Ada asked: Can we wait? I drafted a reply, but you decide.", said(card))
+        assertEquals("Ada asks. Can we wait?", said(card))
+        assertEquals("Suggested reply, you decide", cardWords(card, now, false, titles)?.title)
         assertEquals(listOf("Later", "Send", "Edit"), labels(card))
     }
 
     @Test fun anAskWithoutADraftCanBeAnswered() {
         val card = task(HomeFixture.room)
-        assertEquals("Barbara asked: Book a room for the design review.", said(card))
+        assertEquals("Barbara asks. Book a room for the design review.", said(card))
         assertEquals(listOf("Later", "Write a reply"), labels(card))
         val nowhere = HomeFixture.item("n", "Call me", "source" to "slack", "people" to "Ada · DM")
         assertEquals(listOf("Later", "Open task"), labels(task(nowhere)))
     }
 
+    private val pick = checkout.copy(
+        request = Json.parseToJsonElement(
+            """{"kind":"question","id":"q1","questions":[{"question":"Should a gift card expire?",""" +
+                """"header":"Expiry","multiSelect":false,"options":[{"label":"After 2 years"},{"label":"Never"}]}]}"""
+        ).jsonObject
+    )
+
+    @Test fun aQuestionWithTwoShortAnswersIsAnsweredHere() = runTest {
+        assertEquals("Gift card checkout has a question. Should a gift card expire?", said(chat(pick)))
+        val card = chat(pick)
+        assertEquals(listOf(Press.Other, Press.Later, Press.Pick), buttonsOf(card, readOnly = false))
+        assertEquals(mapOf(Press.Pick to "After 2 years", Press.Other to "Never"), labelsOf(card))
+        assertEquals(listOf("Later", "Open chat"), labels(card, readOnly = true))
+        val d = Desk(this)
+        d.does.press(Press.Pick, card)
+        d.does.press(Press.Other, card)
+        assertEquals(listOf("checkout:After 2 years", "checkout:Never"), d.seen)
+    }
+
+    private val calendar = SetupRow("scan:calendar:work", "expired", "The work calendar needs you to sign in")
+
+    @Test fun whatIsInTheWaySaysWhatItMeans() {
+        val synced = at("15:05")
+        assertEquals("Studio does not answer. As it was at 15:05.", said(Card.Offline("Studio", synced)))
+        assertEquals("Mordin could not sync. As it was at 15:05.", said(Card.Offline("Studio", synced, refused = true)))
+        val full = FullAccounts(at("16:40"), 2, listOf(FullWait("New messages in Slack", since = synced)))
+        assertEquals("Both accounts are full until 16:40. Slack, meetings and routines wait.", said(Card.Full(full)))
+        assertEquals(
+            "The work calendar needs you to sign in. Meetings are as they were at 15:05. " +
+                "New ones are missing until then.",
+            said(Card.Broken(calendar, synced))
+        )
+        val scan = SetupRow("scan:slack", "failing", "The Slack scan failed: no answer")
+        assertEquals("The Slack scan failed. No answer.", said(Card.Broken(scan)))
+        val around = Around(full = full, broken = listOf(Card.Broken(calendar)))
+        val rows = listOf(HomeFixture.rollout)
+        assertEquals("full", front(rows, around = around).card?.key)
+        val off = Around(Card.Offline("Studio", synced), full)
+        assertEquals("offline", front(rows, listOf(review), around = off).card?.key)
+        // What you write stays.
+        assertEquals("task:work:rollout", front(rows, writing = "task:work:rollout", around = off).card?.key)
+    }
+
+    @Test fun aChatOrConnectionIsPutOffOnThisPhoneWithUndo() = runTest {
+        val d = Desk(this)
+        val card = Card.Broken(calendar)
+        d.does.putOff(card, at("17:00"))
+        assertEquals("The calendar comes back at 17:00", d.notes.single().first)
+        fun top() = front(around = Around(broken = listOf(card), away = d.log.away)).card
+        assertNull(top())
+        d.notes.single().second!!()
+        assertEquals(card, top())
+        d.does.putOff(chat(checkout), at("08:00", 23))
+        assertEquals("Gift card checkout comes back tomorrow at 08:00", d.notes.last().first)
+        assertNull(front(chats = listOf(checkout), around = Around(away = d.log.away)).card)
+    }
+
     @Test fun aChatHasItsAnswersOrOpenChat() {
         assertEquals("Fix the login bug waits for you.", said(chat(HomeFixture.login)))
         assertEquals("A chat waits for you.", said(chat(LiveChat("c", pending = 1))))
-        assertEquals(listOf("Open chat"), labels(chat(checkout)))
-        assertEquals(listOf("Open chat"), labels(chat(HomeFixture.login), readOnly = true))
-        assertEquals(listOf("Deny", "Allow"), labels(chat(permission)))
+        assertEquals(listOf("Later", "Open chat"), labels(chat(checkout)))
+        assertEquals(listOf("Later", "Open chat"), labels(chat(HomeFixture.login), readOnly = true))
+        assertEquals(listOf("Deny", "Later", "Allow"), labels(chat(permission)))
     }
 
     @Test fun aTaskToConfirmSaysWhereItWasFound() {
@@ -160,15 +224,8 @@ class CardTest {
         assertTrue(card(10 * MINUTE_MS) != null)
         assertNull(card(11 * MINUTE_MS))
         assertNull(card(MINUTE_MS, link = null))
-        assertNull(card(MINUTE_MS, joined = setOf("work:m")))
-    }
-
-    @Test fun aTitleThatNamesThePersonSaysItOnce() {
-        fun asked(title: String, people: String = "Ada · DM") = said(task(HomeFixture.ask("n", title, people, 1)))
-        assertEquals("Ada asked: The login fails.", asked("Reply to Ada, the login fails"))
-        assertEquals("Ada asked about the login.", asked("Reply to Ada Lovelace about the login"))
-        assertEquals("Ada asked: Reply to Kim, the login fails.", asked("Reply to Kim, the login fails"))
-        assertEquals("Ada waits for a reply.", asked("Reply to Ada Lovelace, Kim", "Ada Lovelace, Kim · DM"))
+        // The one you joined stays, without Join.
+        assertEquals(listOf("Open the meeting"), labels(card(MINUTE_MS, joined = setOf("work:m"))!!))
     }
 
     @Test fun aMeetingIsTheCardInTheThirtyMinutesBeforeIt() {
@@ -191,15 +248,33 @@ class CardTest {
         assertEquals("chat:login", front(chats = listOf(HomeFixture.login), writing = "task:work:rollout").card?.key)
     }
 
-    @Test fun nothingLeftSaysWhenTheNextMeetingIs() {
-        fun line(start: Long?): String {
-            val next = start?.let { meeting("m", "a", it, it + HOUR_MS) }
-            return quietLine(front(meetings = listOfNotNull(next)).next, now)
-        }
-        assertEquals("Nothing needs you now.", line(null))
-        assertEquals("Nothing needs you now. Your next meeting is tomorrow at 09:00.", line(at("09:00", 23)))
-        assertEquals("Nothing needs you now. Your next meeting is today at 18:00.", line(at("18:00")))
-        assertEquals("Nothing needs you now. Your next meeting is on Mon, 28 Dec at 09:00.", line(at("09:00", 28)))
+    @Test fun nothingLeftSaysWhatIsLateAndTheNextMeeting() {
+        fun line(items: List<Row>, meetings: List<Row> = emptyList(), back: String? = null) =
+            quietLine(homeDayOf(items, meetings, null, now), now, back) { "Rollout review" }
+        val planned = "Nothing is planned for today. What do you want to get done?"
+        assertEquals(planned, line(emptyList()))
+        assertEquals("Studio is back. $planned", line(emptyList(), back = "Studio is back."))
+        val late = listOf(1, 2).map { HomeFixture.item("l$it", "a", "at" to at("10:00", 20)) }
+        assertEquals("Nothing needs you now. One task is late.", line(late.take(1)))
+        assertEquals(
+            "Nothing needs you now. Two tasks are late. Rollout review starts at 16:17.",
+            line(late, listOf(review))
+        )
+    }
+
+    @Test fun whatIsBackIsSaidForAWhile() {
+        val t = Trouble()
+        t.see(offline = false, full = 2, calendar = true, mac = "Studio", now = 1)
+        t.see(offline = true, full = null, calendar = false, mac = "Studio", now = 2)
+        // Offline nothing is known, so nothing is back.
+        assertNull(t.back(2))
+        t.see(offline = false, full = 2, calendar = true, mac = "Studio", now = 3)
+        assertEquals("Studio is back.", t.back(3))
+        t.see(offline = false, full = 2, calendar = false, mac = "Studio", now = 4)
+        assertEquals("The calendar is back. Nothing was missed.", t.back(4))
+        t.see(offline = false, full = null, calendar = false, mac = "Studio", now = 5)
+        assertEquals("The accounts are free again. What waited runs now.", t.back(5))
+        assertNull(t.back(5 + 10 * MINUTE_MS))
     }
 
     @Test fun aCardKeepsTheTimeItFirstCameUpUntilItIsPutOff() {
@@ -229,20 +304,23 @@ class CardTest {
     private inner class Desk(scope: TestScope) {
         val remote = FakeRemote()
         val seen = mutableListOf<String>()
+        val notes = mutableListOf<Pair<String, (() -> Unit)?>>()
         val store = CodexStore(scope, { _, _ -> "{}" }, { "{}" }, { true }, {}, { now }, EmptyCoroutineContext)
         val log = CardLog(FakeKv())
         private val opens = object : CardOpens {
             override fun open(to: Opens) { seen += "open" }
             override fun chat(id: String) { seen += "chat:$id" }
             override fun goThrough() { seen += "go" }
-            override fun status() { seen += "status" }
+            override fun page(route: String) { seen += "page:$route" }
+            override fun retry() { seen += "retry" }
         }
         val does = CardDoes(
             log,
             opens,
-            TaskActions(store, { _, _ -> }, { now }),
+            TaskActions(store, { text, undo -> notes += text to undo }, { now }),
             ReplyOps(remote, Writes(scope, { false }, {}), store, { _, _ -> }),
             { ask: RowAsk, allow -> seen += "${ask.id}:$allow" },
+            { chat, option -> seen += "${chat.id}:$option" },
             { now }
         )
 
@@ -295,15 +373,16 @@ class CardTest {
         val rows = listOf(HomeFixture.rollout, HomeFixture.badges)
         rows.forEach { d.store.add(it) }
         d.log.firstSeen("task:work:rollout", 1)
-        d.does.press(Press.Later, task(HomeFixture.rollout))
-        // An ask gets the next morning as its day, and one to confirm stays away until then.
-        assertEquals(at("09:00", 23), d.row(HomeFixture.rollout).at)
+        d.does.putOff(task(HomeFixture.rollout), at("17:05"))
+        assertEquals("Ada comes back at 17:05", d.notes.last().first)
+        assertEquals(at("17:05"), d.row(HomeFixture.rollout).snoozedUntil)
         assertEquals(now, d.log.firstSeen("task:work:rollout", now))
         assertEquals("task:work:badges", front(d.store.state.value.items).card?.key)
-        d.does.press(Press.Later, task(HomeFixture.badges))
-        assertEquals(at("09:00", 23), d.row(HomeFixture.badges).snoozedUntil)
+        d.does.putOff(task(HomeFixture.badges), at("08:00", 23))
         assertEquals("suggested", d.row(HomeFixture.badges).status)
         assertNull(front(d.store.state.value.items).card)
+        d.notes.first().second!!()
+        assertEquals("task:work:rollout", front(d.store.state.value.items).card?.key)
     }
 
     @Test fun theOtherButtonsDoWhatTheySay() = runTest {
