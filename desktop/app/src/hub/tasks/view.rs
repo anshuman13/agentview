@@ -71,6 +71,7 @@ pub(super) fn dragged(row: Stateful<Div>, r: &Row) -> Stateful<Div> {
 // A muted line that opens another page or more rows.
 fn leads(id: SharedString, label: SharedString, c: &Colors) -> Stateful<Div> {
     row(id, c)
+        .gap(tokens::SPACE_6)
         .text_color(c.fg_muted)
         .child(kit::icon("chevron-right", px(14.), c.fg_muted))
         .child(label)
@@ -115,6 +116,8 @@ impl Tasks {
         };
         let tone = if late(r, now).is_some() { c.err } else { c.fg_muted };
         let entries = (!picking).then(|| self.menu(r, cx));
+        let time = row_end(r, end, now);
+        let timed = time.is_some();
         row(SharedString::from(format!("task-{k}")), &c)
             .when(self.cursor.as_ref() == Some(&k), |d| kit::at(d, Some(&self.focus), &c))
             .when(!marks, |d| d.child(kit::icon("note", px(18.), c.fg_muted)))
@@ -135,8 +138,17 @@ impl Tasks {
                 )
             })
             .child(kit::lines(title, under, &c))
-            .children(row_end(r, end, now).map(|text| kit::meta(text, tone)))
-            .children(entries.map(|e| menu::button(&k, e)))
+            .children(time.map(|text| {
+                // Its place is the menu's while the pointer is on the row.
+                kit::meta(text, tone).when(!picking, |d| d.group_hover(kit::ROW_GROUP, |s| s.opacity(0.)))
+            }))
+            .relative()
+            .children(entries.map(|e| {
+                let place = div().flex().items_center();
+                // A title without a time beside it ends before the menu.
+                let over = |d: Div| d.absolute().top_0().bottom_0().right(kit::ROW_PAD);
+                place.when(timed, over).child(menu::button(&k, e))
+            }))
             .on_click(cx.listener(move |t, ev: &ClickEvent, window, cx| {
                 t.focus.focus(window, cx);
                 if ev.modifiers().platform {
@@ -344,7 +356,7 @@ impl Tasks {
             Item::Waiting => {
                 let el = leads("tasks-waiting".into(), old::TITLE.into(), &c)
                     .on_click(cx.listener(|t, _, window, cx| t.show(View::Old(None), window, cx)));
-                put(lined(el, &c).into_any_element())
+                put(el.into_any_element())
             }
             Item::Old => put(self.old_head(cx).into_any_element()),
             Item::Add => put(self.add_el(cx).into_any_element()),
@@ -392,14 +404,13 @@ impl Tasks {
                 let lead = *lead;
                 let el = leads(format!("tasks-lead-{label}").into(), to.clone().into(), &c)
                     .on_click(cx.listener(move |t, _, window, cx| t.follow(lead, window, cx)));
-                put(lined(el, &c))
+                put(el.into_any_element())
             }
             Item::Fold(i) => {
                 let (label, view) = page.folds[i].clone();
                 let el = leads(format!("tasks-fold-{label}").into(), label.into(), &c)
                     .on_click(cx.listener(move |t, _, window, cx| t.show(view, window, cx)));
-                let above = if i == 0 { tokens::SPACE_16 } else { px(0.) };
-                put(div().pt(above).child(lined(el, &c)).into_any_element())
+                put(el.into_any_element())
             }
             Item::ToDay(at) => {
                 let name = Some(day_name(at, now_ms()))

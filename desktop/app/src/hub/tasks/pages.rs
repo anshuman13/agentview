@@ -312,13 +312,12 @@ fn first(items: &[&Row], rows: &[&Row], now: i64) -> Page {
 }
 
 // How high the parts of the first page are, in pixels: the title and the space around the rows, the name of a part, a row
-// with one and with two lines, the space over the links, and the question on top about one old task and about many.
+// with one and with two lines, and the question on top about one old task and about many.
 const FRAME: f32 = 80.;
 const LABEL_H: f32 = 51.;
 const ROW_H: f32 = 40.;
 const TWO_H: f32 = 58.;
 const NOTE_H: f32 = 35.;
-const LINKS_H: f32 = 16.;
 const ASKS_H: [f32; 2] = [130., 84.];
 
 fn height(p: &Page, two: &impl Fn(&Row, End) -> bool) -> f32 {
@@ -329,7 +328,7 @@ fn height(p: &Page, two: &impl Fn(&Row, End) -> bool) -> f32 {
         .as_ref()
         .map_or(0., |a| ASKS_H[usize::from(matches!(a, Asks::Many { .. }))]);
     let note = if p.note.is_some() { NOTE_H } else { 0. };
-    FRAME + asks + note + p.parts.iter().map(part).sum::<f32>() + LINKS_H + ROW_H * p.folds.len() as f32
+    FRAME + asks + note + p.parts.iter().map(part).sum::<f32>() + ROW_H * p.folds.len() as f32
 }
 
 // The first page never scrolls: in a low window what comes next goes first, then the end of today. `two` says whether a
