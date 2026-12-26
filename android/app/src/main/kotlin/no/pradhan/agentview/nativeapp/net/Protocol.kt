@@ -79,6 +79,9 @@ data class ChatEvent(
     val group: String? = null,
     val files: List<ReviewFile> = emptyList(),
     val result: String = "",
+    // A review: the last undo that can be brought back, and how many undone changes came back.
+    val undoneAt: Long? = null,
+    val back: Int? = null,
     val reset: Long? = null,
     val from: String? = null,
     // The prompt this says was not sent.
@@ -894,4 +897,10 @@ fun closeCmd(id: String) = cmd("close") { put("id", id) }
 fun openSessionCmd(sessionId: String) = cmd("open_session") { put("sessionId", sessionId) }
 fun rewindCmd(id: String) = cmd("rewind") { put("id", id) }
 fun undoRewindCmd() = cmd("undo_rewind") {}
+
+// over: the files changed since the undo that may be written over.
+fun bringBackCmd(id: String, over: List<String>) = cmd("bring_back") {
+    put("id", id)
+    put("over", JsonArray(over.map(::JsonPrimitive)))
+}
 fun stopTaskCmd(toolUseId: String) = cmd("stop_task") { put("toolUseId", toolUseId) }

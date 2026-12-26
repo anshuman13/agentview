@@ -50,6 +50,7 @@ use transcript::learned::LearnedLine;
 use transcript::marked::Marked;
 use transcript::place::{Places, Seek, lasting_id};
 use transcript::row::RowView;
+use transcript::undone::BringingBack;
 use waiting::page::WaitingPage;
 use waiting::{Ask, ShowAll, TakenBack, Waiting};
 use work::AllWork;
@@ -158,6 +159,7 @@ pub struct Transcript {
     // On its way to one of them.
     going: Option<Task<()>>,
     going_back: Option<GoingBack>,
+    bringing_back: Option<BringingBack>,
     marked: Marked,
     // Saved chats, read on each chat switch for the "Started from" line.
     saved: Vec<SavedSession>,
@@ -289,6 +291,7 @@ impl Transcript {
             find,
             going: None,
             going_back: None,
+            bringing_back: None,
             marked: Marked::new(cx),
             saved: Vec::new(),
             _subs: subs,
@@ -339,6 +342,7 @@ impl Transcript {
             "archived": self.archived_state(cx),
             "found": self.lit_state(cx),
             "back": self.back_state(cx),
+            "undone": self.undone_state(cx),
         })
     }
 
@@ -975,6 +979,7 @@ impl Render for Transcript {
             });
         }
         let part = self.store.read(cx).chats.part.is_some();
+        let undone = self.undone_line(&c, cx).filter(|_| archived.is_none() && !part);
         let this = cx.entity();
         // Pinned to the latest message the list has no scrollbar: it would fade in, at the display's full rate, each time
         // a line is added.
@@ -1054,6 +1059,7 @@ impl Render for Transcript {
             .children(waiting)
             .children(next)
             .children(full)
+            .children(undone)
             .children(archived)
             .child(self.box_.element(self.wide))
             // Shows only its More, over the window.
@@ -1133,6 +1139,7 @@ impl Render for Transcript {
             .children(beside)
             .children(self.undo_back(window, &c, cx))
             .children(self.back_question(cx))
+            .children(self.bring_question(cx))
     }
 }
 

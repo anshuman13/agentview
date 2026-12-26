@@ -57,6 +57,7 @@ const COMMANDS: Record<ClientMessage['type'], true> = {
   set_review: true,
   set_dirs: true,
   review: true,
+  bring_back: true,
   run: true,
   interrupt: true,
   rewind: true,
@@ -182,6 +183,10 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
     }),
     'ANY /api/rewind/preview': entry(({ url, chat }) =>
       d.host.req({ op: 'rewind_preview', id: chat.id, prompt: url.searchParams.get('id') ?? '' }),
+    ),
+    // The files that changed since the changes of a review were undone.
+    'GET /api/review/changed': entry(({ url, chat }) =>
+      d.host.req({ op: 'changed_since', id: chat.id, review: url.searchParams.get('id') ?? '' }),
     ),
     'ANY /api/attention': entry(({ url, chat }) =>
       url.searchParams.has('fresh') ? refreshAttention(d.attentionSources([chat.cwd])) : attention(),

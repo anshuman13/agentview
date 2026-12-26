@@ -151,7 +151,16 @@ export type ChatEvent =
       unsent?: string;
     }
   | { id: string; kind: 'status'; text: string; at: number; done?: string; next?: string[] }
-  | { id: string; kind: 'review'; files: ReviewFile[]; result?: string; at: number }
+  // undoneAt: the last undo whose copy can still be brought back, for 30 days. back: how many changes came back.
+  | {
+      id: string;
+      kind: 'review';
+      files: ReviewFile[];
+      result?: string;
+      undoneAt?: number;
+      back?: number;
+      at: number;
+    }
   // dir: the tool needs this folder, so allowing adds it to the chat instead of a permission rule.
   | { id: string; kind: 'blocked'; rule: string; reason: string; allowed: boolean; dir?: string; at: number }
   // The first line of a top-level thinking block.
@@ -1305,6 +1314,8 @@ export type ClientMessage =
   | { type: 'set_review'; on: boolean }
   | { type: 'set_dirs'; dirs: string[] }
   | { type: 'review'; id: string; action: 'keep' | 'undo'; file?: string; hunk?: number }
+  // Brings the undone changes of a review back. over: the files changed since that may be written over.
+  | { type: 'bring_back'; id: string; over?: string[] }
   | { type: 'run'; run: string; op: RunOp }
   | { type: 'interrupt' }
   // Takes the chat and its files back to before the prompt `id`, and undo_rewind undoes that.

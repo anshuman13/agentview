@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { ReviewFile, ReviewHunk, ReviewState } from '../../../../shared/protocol.js';
 import { fileDiff, revertBlock } from '../../../../shared/text/lineDiff.js';
 import { errText, inside } from '../../../../shared/util.js';
 import { safeResolve, writeFileText } from '../../workspace/files.js';
+import { tooOld, undone } from '../../workspace/kept/undone.js';
 import type { AgentSession } from '../session.js';
 import { type Before, type Reviewed, reviewStore } from './reviewStore.js';
 
@@ -13,6 +14,7 @@ const MAX_TEXT = 1_000_000;
 const KEPT_REVIEWS = 5;
 export const STALE = 'This change was edited since; open the file to undo it';
 const NO_TEXT = 'The text before this turn is no longer kept; open the file to undo it';
+export const TOO_OLD = 'Too old to bring back. Copies are kept for 30 days.';
 
 function readText(abs: string): Before {
   try {
@@ -136,7 +138,11 @@ export class Review {
 
   // The chat went back and on from there, so the cards since then are gone.
   dropFrom(at: number) {
-    for (const [id, r] of this.saved) if (r.event.at >= at) this.saved.delete(id);
+    for (const [id, r] of this.saved) {
+      if (r.event.at < at) continue;
+      if (r.copy) undone.drop(r.copy.owner, id);
+      this.saved.delete(id);
+    }
     this.save();
   }
 
@@ -184,7 +190,10 @@ export class Review {
     const id = randomUUID();
     const event: Reviewed['event'] = { id, kind: 'review', files, at: Date.now() };
     this.saved.set(id, { event, dir, texts });
-    for (const old of [...this.saved.keys()].slice(0, -KEPT_REVIEWS)) this.saved.delete(old);
+    // One with undone changes stays, so they can still be brought back.
+    for (const [old, r] of [...this.saved].slice(0, -KEPT_REVIEWS))
+      if (r.event.undoneAt) r.texts = {};
+      else this.saved.delete(old);
     this.save();
     this.s.pushEvent(event);
   }
@@ -198,25 +207,49 @@ export class Review {
   private async apply(id: string, action: 'keep' | 'undo', file?: string, hunk?: number) {
     const ev = this.s.eventById(id);
     if (ev?.kind !== 'review') return;
-    for (const f of ev.files) if (!file || f.path === file) await this.applyFile(id, f, action, hunk);
+    try {
+      for (const f of ev.files) {
+        if (file && f.path !== file) continue;
+        const open = [...marks(f).keys()].filter((k) => !marks(f)[k].state && (hunk === undefined || hunk === k));
+        if (action === 'keep') for (const k of open) marks(f)[k].state = 'kept';
+        else if (open.length && !f.binary) await this.undoFile(f, open, this.saved.get(id));
+      }
+    } finally {
+      this.decided(ev);
+    }
+  }
+
+  private decided(ev: Reviewed['event']) {
     if (ev.files.every((f) => marks(f).every((m) => m.state))) ev.result = summary(ev.files);
     this.save();
     this.s.emit({ type: 'event', event: ev });
   }
 
-  private async applyFile(id: string, f: ReviewFile, action: 'keep' | 'undo', hunk?: number) {
-    for (const [k, m] of marks(f).entries()) {
-      if (m.state || (hunk !== undefined && hunk !== k)) continue;
-      if (action === 'undo' && !(await this.undo(f, k, this.saved.get(id)))) continue;
-      m.state = action === 'keep' ? 'kept' : 'undone';
+  private async undoFile(f: ReviewFile, open: number[], r?: Reviewed) {
+    const text = r?.texts[f.path];
+    if (!r || text === undefined) return this.refuse(NO_TEXT);
+    const { event } = r;
+    const owner = r.copy?.owner ?? this.session ?? event.id;
+    if (!r.copy || !undone.read(owner, event.id)) r.copy = { owner, marks: {} };
+    const settle = await undone.keep(owner, event.id, r.dir, safeResolve(r.dir, f.path));
+    const done: number[] = [];
+    try {
+      for (const k of open) {
+        if (!(await this.undo(f, k, r.dir, text))) continue;
+        marks(f)[k].state = 'undone';
+        done.push(k);
+      }
+    } finally {
+      await settle(done.length > 0);
+      if (done.length) {
+        r.copy.marks[f.path] = [...(r.copy.marks[f.path] ?? []), ...done];
+        event.undoneAt = Date.now();
+      }
     }
   }
 
-  private async undo(f: ReviewFile, k: number, from?: Reviewed) {
-    if (f.binary) return false;
-    const text = from?.texts[f.path];
-    if (!from || text === undefined) return this.refuse(NO_TEXT);
-    const abs = safeResolve(from.dir, f.path);
+  private async undo(f: ReviewFile, k: number, dir: string, text: string) {
+    const abs = safeResolve(dir, f.path);
     const now = await readFile(abs, 'utf8').catch(() => null);
     if (f.created) {
       if (now !== text) return this.refuse(STALE);
@@ -225,8 +258,49 @@ export class Review {
     }
     const back = now === null ? null : undoHunk(text, now, f.hunks, k);
     if (back === null) return this.refuse(STALE);
-    await writeFileText(from.dir, f.path, back);
+    await writeFileText(dir, f.path, back);
     return true;
+  }
+
+  private copyOf(id: string) {
+    const r = this.saved.get(id);
+    if (!r?.copy || !r.event.undoneAt) throw new Error('There are no undone changes to bring back');
+    if (tooOld(r.event.undoneAt)) throw new Error(TOO_OLD);
+    const copy = undone.read(r.copy.owner, id);
+    if (!copy) throw new Error('The copy of these changes is gone');
+    if (!existsSync(copy.dir)) throw new Error('The folder of these changes is gone');
+    return { copy, event: r.event, owner: r.copy.owner, marked: r.copy.marks };
+  }
+
+  // The files that changed after the undo. Bringing the changes back writes over them.
+  async changedSince(id: string) {
+    await this.chain;
+    return undone.changed(this.copyOf(id).copy);
+  }
+
+  // over: the changed files you agreed to write over.
+  bringBack(id: string, over: string[]) {
+    const done = this.chain.then(() => this.putBack(id, over));
+    this.chain = done.catch(() => undefined);
+    return done;
+  }
+
+  private async putBack(id: string, over: string[]) {
+    const { copy, event, owner, marked } = this.copyOf(id);
+    const changed = (await undone.changed(copy)).filter((f) => !over.includes(f));
+    if (changed.length) throw new Error(`Changed since you undid it: ${changed.join(', ')}`);
+    try {
+      await undone.putBack(owner, id, copy, (rel) => {
+        const all = event.files.flatMap((f) => (f.path === rel ? marks(f) : []));
+        const back = marked[rel] ?? [];
+        for (const k of back) all[k].state = 'kept';
+        event.back = (event.back ?? 0) + back.length;
+        delete marked[rel];
+      });
+      event.undoneAt = undefined;
+    } finally {
+      this.decided(event);
+    }
   }
 
   private refuse(why: string) {

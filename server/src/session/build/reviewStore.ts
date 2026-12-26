@@ -7,8 +7,14 @@ import { log } from '../../log.js';
 
 // A file's text before the turn: null when it did not exist, binary when it cannot be read as text.
 export type Before = { text: string | null; binary?: boolean };
-// A review card with what Undo needs: the folder its files are in, and their texts from before the turn.
-export type Reviewed = { event: Extract<ChatEvent, { kind: 'review' }>; dir: string; texts: Record<string, string> };
+// A review card with what Undo needs: the folder its files are in, and their texts from before the turn. copy: whose
+// copy of the undone changes it is, and which changes of each file are in it.
+export type Reviewed = {
+  event: Extract<ChatEvent, { kind: 'review' }>;
+  dir: string;
+  texts: Record<string, string>;
+  copy?: { owner: string; marks: Record<string, number[]> };
+};
 export type Kept = { on: boolean; reviews: Reviewed[] };
 // The files a turn that has not ended changed so far.
 export type OpenTurn = { dir: string; before: Record<string, Before> };

@@ -8,12 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.review
 import no.pradhan.agentview.nativeapp.chat.composer.Answer
 import no.pradhan.agentview.nativeapp.chat.composer.Change
 import no.pradhan.agentview.nativeapp.chat.composer.ChangePage
-import no.pradhan.agentview.nativeapp.chat.composer.Desc
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.composer.Primary
 import no.pradhan.agentview.nativeapp.chat.composer.ReadPart
@@ -111,26 +111,34 @@ private fun ReviewFileRow(f: ReviewFile, id: String, hub: Hub, onRead: (Reading)
 }
 
 @Composable
-fun ChangeReview(ev: ChatEvent, hub: Hub) {
-    val count = ev.files.sumOf { maxOf(it.hunks.size, 1) }
-    if (ev.result.isNotEmpty()) {
-        AskCard("Reviewed ${plural(count, "change")}") { Desc(ev.result) }
-    } else {
-        var reading by remember(ev.id) { mutableStateOf<Reading?>(null) }
-        AskCard("Review ${plural(count, "change")}") {
-            ev.files.forEach { f -> ReviewFileRow(f, ev.id, hub) { reading = it } }
-            val act = { what: String -> hub.review(ev.id, what) }
-            if (ev.files.any { f -> f.hunks.any { it.cut } }) {
-                Primary(READ) {
-                    val name = pageName(ev.files.map { it.path })
-                    reading = Reading(name, ev.files.flatMap { parts(it) }, "Keep all", act)
-                }
-            } else {
-                Primary("Keep all") { act("keep") }
-            }
+fun ChangeReview(ev: ChatEvent, hub: Hub, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        if (ev.result.isNotEmpty()) {
+            Text(decidedLine(ev.files, ev.back), style = Type.subheadline, color = av.fgMuted)
+        } else {
+            OpenReview(ev, hub)
         }
-        reading?.let { ReviewPage(it, hub) { reading = null } }
+        if (ev.undoneAt != null) EarlierUndone(hub, ev)
     }
+}
+
+@Composable
+private fun OpenReview(ev: ChatEvent, hub: Hub) {
+    val count = ev.files.sumOf { maxOf(it.hunks.size, 1) }
+    var reading by remember(ev.id) { mutableStateOf<Reading?>(null) }
+    AskCard("Review ${plural(count, "change")}") {
+        ev.files.forEach { f -> ReviewFileRow(f, ev.id, hub) { reading = it } }
+        val act = { what: String -> hub.review(ev.id, what) }
+        if (ev.files.any { f -> f.hunks.any { it.cut } }) {
+            Primary(READ) {
+                val name = pageName(ev.files.map { it.path })
+                reading = Reading(name, ev.files.flatMap { parts(it) }, "Keep all", act)
+            }
+        } else {
+            Primary("Keep all") { act("keep") }
+        }
+    }
+    reading?.let { ReviewPage(it, hub) { reading = null } }
 }
 
 @Composable

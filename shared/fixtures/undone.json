@@ -1,0 +1,70 @@
+[
+  {
+    "name": "changes nobody decided yet have no line",
+    "files": [{ "path": "a.ts", "hunks": [{ "line": 1, "del": [], "add": ["x"] }] }],
+    "decided": false, "now": 1773489600000,
+    "line": null, "mac": null, "phone": null, "back": false
+  },
+  {
+    "name": "all undone just now",
+    "files": [
+      { "path": "a.ts", "hunks": [{ "line": 1, "del": [], "add": ["x"], "state": "undone" }, { "line": 9, "del": [], "add": ["y"], "state": "undone" }] },
+      { "path": "b.ts", "hunks": [], "created": true, "state": "undone" }
+    ],
+    "decided": true, "undoneAt": 1773489600000, "now": 1773489600000,
+    "line": "You undid 3 changes",
+    "mac": "The files are as they were before.", "phone": "The changes are undone", "back": true
+  },
+  {
+    "name": "the only one undone",
+    "files": [{ "path": "b.ts", "hunks": [], "created": true, "state": "undone" }],
+    "decided": true, "undoneAt": 1773489600000, "now": 1773489600000,
+    "line": "You undid 1 change",
+    "mac": "The files are as they were before.", "phone": "The change is undone", "back": true
+  },
+  {
+    "name": "one undone while the others wait",
+    "files": [{ "path": "a.ts", "hunks": [{ "line": 1, "del": [], "add": ["x"], "state": "undone" }, { "line": 9, "del": [], "add": ["y"] }] }],
+    "decided": false, "undoneAt": 1773489600000, "now": 1773489600000,
+    "line": null,
+    "mac": "1 change is undone.", "phone": "1 change is undone", "back": true
+  },
+  {
+    "name": "two undone and one kept",
+    "files": [{ "path": "a.ts", "hunks": [
+      { "line": 1, "del": [], "add": ["x"], "state": "undone" },
+      { "line": 5, "del": [], "add": ["z"], "state": "kept" },
+      { "line": 9, "del": [], "add": ["y"], "state": "undone" }
+    ] }],
+    "decided": true, "undoneAt": 1773489600000, "now": 1773489600000,
+    "line": "You undid 2 of 3 changes",
+    "mac": "2 changes are undone.", "phone": "2 changes are undone", "back": true
+  },
+  {
+    "name": "on the 30th day they still come back",
+    "files": [{ "path": "b.ts", "hunks": [], "created": true, "state": "undone" }],
+    "decided": true, "undoneAt": 1773489600000, "now": 1776081600000,
+    "line": "You undid 1 change",
+    "mac": "The files are as they were before.", "phone": "The change is undone", "back": true
+  },
+  {
+    "name": "after 30 days they are too old",
+    "files": [{ "path": "b.ts", "hunks": [], "created": true, "state": "undone" }],
+    "decided": true, "undoneAt": 1773489600000, "now": 1776081600001,
+    "line": "You undid 1 change",
+    "mac": "These changes are from 14 March. Their copies are kept for 30 days, so they can’t be brought back.",
+    "phone": "Too old to bring back. Copies are kept for 30 days.", "back": false
+  },
+  {
+    "name": "brought back",
+    "files": [{ "path": "a.ts", "hunks": [{ "line": 1, "del": [], "add": ["x"], "state": "kept" }, { "line": 9, "del": [], "add": ["y"], "state": "kept" }] }],
+    "decided": true, "broughtBack": 2, "now": 1773489600000,
+    "line": "2 changes are back", "mac": null, "phone": null, "back": false
+  },
+  {
+    "name": "all kept",
+    "files": [{ "path": "a.ts", "hunks": [{ "line": 1, "del": [], "add": ["x"], "state": "kept" }, { "line": 9, "del": [], "add": ["y"], "state": "kept" }] }],
+    "decided": true, "now": 1773489600000,
+    "line": "You kept the changes", "mac": null, "phone": null, "back": false
+  }
+]

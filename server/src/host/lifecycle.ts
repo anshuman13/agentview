@@ -9,6 +9,7 @@ import { runs, summaryOf } from './listing.js';
 import { saveAndExit } from './restore/persist.js';
 import { notice, post } from '../integrations/notify.js';
 import { log } from '../log.js';
+import { undone } from '../workspace/kept/undone.js';
 import { holdEngine } from './engine.js';
 import { apis, broadcast, hub, live, tasks, viewers } from './state.js';
 import type { RestartWait } from '../../../shared/protocol.js';
@@ -46,6 +47,7 @@ const TIDY_MS = 10 * 60_000;
 
 export function sweepIdle() {
   setInterval(() => void tidyTrees().catch((err) => log('worktree', 'tidy failed', err)), TIDY_MS);
+  setInterval(() => undone.prune(), TIDY_MS);
   let orphaned = 0;
   setInterval(() => {
     for (const { chat } of live.values()) if (idle(chat) && Date.now() - lastActive(chat) > IDLE_MS) closeChat(chat);

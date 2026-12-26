@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { waitFor } from '../../../testing.js';
@@ -193,6 +193,82 @@ describe('reviewing each turn', () => {
       { kind: 'review', result: 'Undid 1' },
       { kind: 'review', result: 'Undid 1' },
     ]);
+  });
+
+  describe('and bringing undone changes back', () => {
+    const DAY = 86_400_000;
+    afterEach(() => setSystemTime());
+
+    // A chat whose turn changed one file in two places and made another, all undone, and the server started again.
+    const undoneChat = async () => {
+      const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
+      const [prices, made] = ['prices.txt', 'made.txt'].map((f) => path.join(cwd, f));
+      const read = () => [prices, made].map((f) => (existsSync(f) ? readFileSync(f, 'utf8') : null));
+      writeFileSync(prices, 'one\nsame\ntwo\n');
+      const sessionId = randomUUID();
+      const first = await createChat(cwd);
+      first.setReview(true);
+      first.setSession({ sessionId });
+      first.captureEdit(prices);
+      first.captureEdit(made);
+      writeFileSync(prices, 'ONE\nsame\nTWO\n');
+      writeFileSync(made, 'made\n');
+      first.review.finish();
+      const { id } = review(first);
+      first.review.act(id, 'undo', 'prices.txt', 0);
+      first.review.act(id, 'undo', 'prices.txt', 1);
+      first.review.act(id, 'undo', 'made.txt');
+      await first.review.changedSince(id);
+      expect(read()).toEqual(['one\nsame\ntwo\n', null]);
+      first.close();
+      live.delete(first.id);
+      const chat = await createChat(cwd, sessionId);
+      return { chat, id, prices, read, card: () => review(chat) };
+    };
+
+    it('works after a restart', async () => {
+      const { chat, id, read, card } = await undoneChat();
+      expect(card()).toMatchObject({ result: 'Undid 3', undoneAt: expect.any(Number) });
+      expect(await chat.review.changedSince(id)).toEqual([]);
+      await chat.review.bringBack(id, []);
+      expect(read()).toEqual(['ONE\nsame\nTWO\n', 'made\n']);
+      expect(card()).toMatchObject({ back: 3, undoneAt: undefined, files: [{ hunks: [{ state: 'kept' }, {}] }, {}] });
+      expect(chat.review.bringBack(id, [])).rejects.toThrow('no undone changes');
+    });
+
+    it('names a file that changed since, and writes over it only when told to', async () => {
+      const { chat, id, prices, read } = await undoneChat();
+      writeFileSync(prices, 'mine\n');
+      expect(await chat.review.changedSince(id)).toEqual(['prices.txt']);
+      await expect(chat.review.bringBack(id, [])).rejects.toThrow('prices.txt');
+      expect(read()).toEqual(['mine\n', null]);
+      await chat.review.bringBack(id, ['prices.txt']);
+      expect(read()).toEqual(['ONE\nsame\nTWO\n', 'made\n']);
+    });
+
+    it('counts an edit between two undos as changed since', async () => {
+      const { chat, prices } = await undoneChat();
+      chat.captureEdit(prices);
+      writeFileSync(prices, 'ONE\nsame\nTWO\n');
+      chat.review.finish();
+      const { id } = review(chat);
+      chat.review.act(id, 'undo', 'prices.txt', 0);
+      await chat.review.changedSince(id);
+      writeFileSync(prices, 'one\nsame\nTWO\nmine\n');
+      chat.review.act(id, 'undo', 'prices.txt', 1);
+      await chat.review.changedSince(id);
+      writeFileSync(prices, 'one\nsame\ntwo\nmine\n');
+      expect(await chat.review.changedSince(id)).toEqual(['prices.txt']);
+    });
+
+    it('is refused after 30 days', async () => {
+      const { chat, id, read } = await undoneChat();
+      setSystemTime(Date.now() + 29 * DAY);
+      expect(await chat.review.changedSince(id)).toEqual([]);
+      setSystemTime(Date.now() + 2 * DAY);
+      await expect(chat.review.bringBack(id, [])).rejects.toThrow('Too old to bring back');
+      expect(read()).toEqual(['one\nsame\ntwo\n', null]);
+    });
   });
 
   it('counts from the next message, so the turn that runs still gets its card', async () => {

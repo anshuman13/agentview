@@ -17,3 +17,4 @@ pub(super) mod row;
 pub(super) mod rows;
 mod sketch;
 pub(crate) mod timeline;
+pub(super) mod undone;

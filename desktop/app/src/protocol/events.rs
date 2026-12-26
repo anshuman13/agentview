@@ -111,6 +111,10 @@ pub enum ChatEvent {
         id: String,
         files: Vec<ReviewFile>,
         result: Option<String>,
+        // The last undo that can be brought back.
+        undone_at: Option<i64>,
+        // How many undone changes came back.
+        back: Option<usize>,
         at: i64,
     },
     Blocked {

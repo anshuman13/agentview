@@ -31,6 +31,8 @@ import no.pradhan.agentview.nativeapp.chat.build.BuildCardOpen
 import no.pradhan.agentview.nativeapp.chat.build.BuildCardResume
 import no.pradhan.agentview.nativeapp.chat.build.buildCard
 import no.pradhan.agentview.nativeapp.chat.build.buildRows
+import no.pradhan.agentview.nativeapp.chat.build.decidedLine
+import no.pradhan.agentview.nativeapp.chat.build.undoneOffer
 import no.pradhan.agentview.nativeapp.chat.can
 import no.pradhan.agentview.nativeapp.chat.composer.FileEdit
 import no.pradhan.agentview.nativeapp.chat.composer.FileState
@@ -206,6 +208,7 @@ import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.Repo
+import no.pradhan.agentview.nativeapp.net.ReviewFile
 import no.pradhan.agentview.nativeapp.net.RewindPreview
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.Worktree
@@ -1213,6 +1216,20 @@ class SharedCasesTest {
         }
         for (c in all.getValue("undone").jsonArray.map { it.jsonObject }) {
             assertEquals(c.str("name"), c.str("expected"), undone(c.str("box"), c.str("message")))
+        }
+    }
+
+    @Test fun undoneCases() {
+        for (c in cases("undone")) {
+            val files = c.getValue("files").decode<List<ReviewFile>>()
+            val back = c["broughtBack"]?.jsonPrimitive?.int
+            val offer = c["undoneAt"]?.jsonPrimitive?.long?.let {
+                undoneOffer(files, it, c.getValue("now").jsonPrimitive.long)
+            }
+            val line = if (c.getValue("decided").jsonPrimitive.boolean) decidedLine(files, back) else null
+            assertEquals(c.str("name"), c.getValue("line").jsonPrimitive.contentOrNull, line)
+            assertEquals(c.str("name"), c.getValue("phone").jsonPrimitive.contentOrNull, offer?.line)
+            assertEquals(c.str("name"), c.getValue("back").jsonPrimitive.boolean, offer?.back == true)
         }
     }
 

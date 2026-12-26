@@ -13,7 +13,7 @@ fn state(s: &str) -> &'static str {
     if s == "undone" { "Undone" } else { "Kept" }
 }
 
-fn changes(n: usize) -> String {
+pub(super) fn changes(n: usize) -> String {
     format!("{n} change{}", if n == 1 { "" } else { "s" })
 }
 
@@ -178,16 +178,10 @@ fn file(this: &Entity<Transcript>, id: &str, f: &ReviewFile, c: &Colors) -> AnyE
         .into_any_element()
 }
 
-pub(super) fn card(
-    this: &Entity<Transcript>,
-    id: &str,
-    files: &[ReviewFile],
-    result: Option<&str>,
-    c: &Colors,
-) -> AnyElement {
+// Until all of it is decided; then `undone::review` says it in one line.
+pub(super) fn card(this: &Entity<Transcript>, id: &str, files: &[ReviewFile], c: &Colors) -> AnyElement {
     let count = files.iter().map(|f| f.hunks.len().max(1)).sum::<usize>();
-    let head = |title: String| div().text_color(c.fg_strong).child(title);
-    let card = div()
+    div()
         .flex()
         .flex_col()
         .gap(tokens::SPACE_8)
@@ -195,30 +189,26 @@ pub(super) fn card(
         .rounded(tokens::R_DIALOG)
         .bg(c.surf_panel)
         .border_1()
-        .border_color(c.border_strong);
-    match result {
-        Some(r) => card.child(head(format!("Reviewed {}", changes(count)))).child(
+        .border_color(c.border_strong)
+        .child(
             div()
-                .text_size(tokens::TEXT_SMALL)
-                .text_color(c.fg_muted)
-                .child(r.to_owned()),
-        ),
-        None => card
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(tokens::SPACE_8)
-                    .child(div().flex_1().child(head(format!("Review {}", changes(count)))))
-                    .child(button(
-                        this,
-                        format!("keepall-{id}"),
-                        "Keep all",
-                        true,
-                        review(id, "keep", None, None),
-                    )),
-            )
-            .children(files.iter().map(|f| file(this, id, f, c))),
-    }
-    .into_any_element()
+                .flex()
+                .items_center()
+                .gap(tokens::SPACE_8)
+                .child(
+                    div()
+                        .flex_1()
+                        .text_color(c.fg_strong)
+                        .child(format!("Review {}", changes(count))),
+                )
+                .child(button(
+                    this,
+                    format!("keepall-{id}"),
+                    "Keep all",
+                    true,
+                    review(id, "keep", None, None),
+                )),
+        )
+        .children(files.iter().map(|f| file(this, id, f, c)))
+        .into_any_element()
 }

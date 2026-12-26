@@ -2,9 +2,11 @@ mod command;
 mod markers;
 
 use std::collections::{HashMap, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 
 use super::fold::{Fold, folded};
+use super::undone::last_undone;
 use crate::protocol::ChatEvent;
 pub use markers::said;
 
@@ -98,6 +100,7 @@ pub fn every(events: &[ChatEvent]) -> Vec<Row> {
             results.insert(tool_use_id.as_str(), i);
         }
     }
+    let last = last_undone(events).and_then(ChatEvent::id);
     let mut out: Vec<Row> = Vec::new();
     for (i, e) in events.iter().enumerate() {
         let (ver, result, kind) = match e {
@@ -141,13 +144,22 @@ pub fn every(events: &[ChatEvent]) -> Vec<Row> {
                 sending, already_read, ..
             } => (u64::from(*already_read) | ((*sending as u64) << 1), None, Kind::Plain),
             ChatEvent::Blocked { allowed, .. } => (u64::from(*allowed), None, Kind::Plain),
-            // Each Keep or Undo decides a hunk or file and changes the card's height.
-            ChatEvent::Review { files, result, .. } => {
+            // Each Keep or Undo decides a hunk or file and changes the card's height, and so does the line under it.
+            ChatEvent::Review {
+                id,
+                files,
+                result,
+                undone_at,
+                back,
+                ..
+            } => {
                 let decided = files
                     .iter()
                     .map(|f| f.hunks.iter().filter(|h| h.state.is_some()).count() + usize::from(f.state.is_some()))
                     .sum::<usize>();
-                (((decided as u64) << 1) | u64::from(result.is_some()), None, Kind::Plain)
+                let mut h = DefaultHasher::new();
+                (decided, result.is_some(), undone_at, back, last == Some(id.as_str())).hash(&mut h);
+                (h.finish(), None, Kind::Plain)
             }
             _ => (0, None, Kind::Plain),
         };

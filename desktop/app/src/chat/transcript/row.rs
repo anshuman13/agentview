@@ -8,7 +8,7 @@ use super::found::{Mark, Reveal};
 use super::output::Whole;
 use super::rows::{Kind, LOOK_TOOL, Row, looked_at, plan_step, said, step_label};
 use super::sketch::Sketch;
-use super::{review, timeline};
+use super::{timeline, undone};
 use crate::chat::build::lines;
 use crate::chat::{Transcript, head, note};
 use crate::hub::board::pictures::Pictures;
@@ -289,7 +289,7 @@ impl Render for RowView {
                     })
                     .into_any_element()
             }
-            ChatEvent::Review { id, files, result, .. } => review::card(&this, id, files, result.as_deref(), &c),
+            ChatEvent::Review { .. } => undone::review(&this, event, store, &c),
             ChatEvent::ToolResult { .. }
             | ChatEvent::Thinking { .. }
             | ChatEvent::Status { .. }

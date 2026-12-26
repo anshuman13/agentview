@@ -82,6 +82,11 @@ pub enum ClientMessage {
         #[serde(skip_serializing_if = "Option::is_none")]
         hunk: Option<usize>,
     },
+    // Brings a review's undone changes back. over: the files changed since that may be written over.
+    BringBack {
+        id: String,
+        over: Vec<String>,
+    },
     // Pauses, resumes or stops a run.
     Run {
         run: String,

@@ -2,7 +2,8 @@ import path from 'node:path';
 import type { ChatEvent, RewindPreview } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import type { History } from '../agent/types.js';
-import { type KeptFile, type WentBack, backStore, hashOf, keepFile, putBack, untouched } from './backStore.js';
+import { type KeptFile, hashOf, keepFile, putBack, untouched } from '../workspace/kept/files.js';
+import { type WentBack, backStore } from './backStore.js';
 import type { AgentSession } from './session.js';
 
 const NO_LIST = 'Can’t go back: it can’t be seen right now which files change';

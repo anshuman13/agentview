@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
 import no.pradhan.agentview.nativeapp.app.hub.submit
+import no.pradhan.agentview.nativeapp.chat.build.UndoneLine
 import no.pradhan.agentview.nativeapp.chat.composer.Composer
 import no.pradhan.agentview.nativeapp.chat.composer.FullLine
 import no.pradhan.agentview.nativeapp.chat.composer.PendingList
@@ -121,8 +122,15 @@ private fun ColumnScope.OverBox(hub: Hub, talk: ChatTalk, asks: Boolean, withCha
     if (talk.build?.view != BuildView.Tasks) Running(hub, talk, withChats)
     WaitingStrip(hub, talk.live.id, talk.session)
     if (!asks) QuietLine(hub, talk.live.id)
-    if (!asks) FullLine(hub, talk.session)
+    if (!asks) RestLines(hub, talk)
     WentBackLine(hub, talk.live.id, talk.session)
+}
+
+// How full the chat is, and the changes you undid.
+@Composable
+private fun RestLines(hub: Hub, talk: ChatTalk) {
+    FullLine(hub, talk.session)
+    if (!talk.view.part) UndoneLine(hub, talk.live.id, talk.session)
 }
 
 // With no card in the chat: when it asks again, else the next chat that waits.

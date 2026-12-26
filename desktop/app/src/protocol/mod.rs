@@ -175,6 +175,12 @@ pub struct RewindPreview {
     pub note: Option<String>,
 }
 
+// GET /api/review/changed: the files that bringing undone changes back would write over.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct ChangedSince {
+    pub files: Vec<String>,
+}
+
 // GET /api/chat/days: the first message of a day.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct ChatDay {

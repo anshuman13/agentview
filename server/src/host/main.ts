@@ -214,6 +214,10 @@ async function handle(req: HostRequest): Promise<unknown> {
       return get(req.id).mcp.login(req.name);
     case 'rewind_preview':
       return get(req.id).back.preview(req.prompt);
+    case 'changed_since':
+      return get(req.id)
+        .review.changedSince(req.review)
+        .then((files) => ({ files }));
     case 'desktop':
       hub.desktopAt = req.at;
       return;

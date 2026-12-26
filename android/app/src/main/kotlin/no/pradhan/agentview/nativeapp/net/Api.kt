@@ -13,6 +13,7 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -313,6 +314,11 @@ class Api(
             RewindPreview.serializer(),
             call(url("/api/rewind/preview?chat=${enc(chat)}&id=${enc(id)}")).decodeToString()
         )
+
+    // The files that changed since the changes of a review were undone.
+    suspend fun changedSince(chat: String, review: String): List<String> = protocolJson.parseToJsonElement(
+        call(url("/api/review/changed?chat=${enc(chat)}&id=${enc(review)}")).decodeToString()
+    ).jsonObject.getValue("files").jsonArray.map { it.jsonPrimitive.content }
 
     suspend fun spawnedBuilds(session: String) = list(
         "/api/chat/spawned?session=${enc(session)}",

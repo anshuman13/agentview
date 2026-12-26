@@ -173,6 +173,8 @@ function chatCommand(chat: AgentSession, msg: ClientMessage): Promise<unknown> |
         typeof msg.file === 'string' ? msg.file : undefined,
         typeof msg.hunk === 'number' ? msg.hunk : undefined,
       );
+    case 'bring_back':
+      return chat.review.bringBack(String(msg.id), Array.isArray(msg.over) ? msg.over.map(String) : []);
     case 'run':
       return controlRun(chat, String(msg.run), msg.op).then((done) => {
         if (!done) chat.runControl(String(msg.run), msg.op);

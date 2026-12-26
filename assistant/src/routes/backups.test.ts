@@ -21,6 +21,7 @@ beforeEach(() => {
     'finance/payslips/text/2026-01.txt',
     'travel/travel.json',
     'transcripts/a.gz',
+    'undone/c/r.json',
   ])
     put(`.mekk/${n}`);
   for (const n of [
@@ -69,6 +70,7 @@ it('lists state, transcripts and a whole copy of each database', async () => {
     'state/openrouter-private/chats/c.json',
     'state/transcripts/a.gz',
     'state/travel/travel.json',
+    'state/undone/c/r.json',
   ]);
   const copy = path.join(home, 'copy.sqlite');
   await Bun.write(copy, files().get('databases/usage.sqlite')?.body ?? '');

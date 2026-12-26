@@ -1,7 +1,7 @@
 use crate::protocol::{
-    BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, CardSketch, ChatDay,
-    ClientMessage, DesignAct, Earlier, FindHit, LinkableSketch, PlanAct, RewindPreview, SketchAct, SpawnedBuild,
-    WorkPage, WorkRow,
+    BuildAct, BuildDecision, BuildDesign, BuildFlow, BuildPlan, BuildTranscript, BuildView, CardSketch, ChangedSince,
+    ChatDay, ClientMessage, DesignAct, Earlier, FindHit, LinkableSketch, PlanAct, RewindPreview, SketchAct,
+    SpawnedBuild, WorkPage, WorkRow,
 };
 use std::error::Error;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -150,6 +150,12 @@ impl Api {
     // GET /api/rewind/preview: the files that change when the chat goes back to before this prompt.
     pub fn rewind_preview(&self, chat: &str, prompt: &str) -> NetResult<RewindPreview> {
         let url = self.url("/api/rewind/preview", &[("chat", chat), ("id", prompt)]);
+        Ok(serde_json::from_str(&self.get_text(&url)?)?)
+    }
+
+    // GET /api/review/changed: the files that changed since the changes of this review were undone.
+    pub fn changed_since(&self, chat: &str, review: &str) -> NetResult<ChangedSince> {
+        let url = self.url("/api/review/changed", &[("chat", chat), ("id", review)]);
         Ok(serde_json::from_str(&self.get_text(&url)?)?)
     }
 

@@ -55,6 +55,7 @@ suspend fun Hub.sketches() = parseSketches(read("/api/sketches"))
 suspend fun Hub.featureUseCounts() = api.featureUse()
 suspend fun Hub.workPage(chat: String, id: String, before: String) = api.workPage(chat, id, before)
 suspend fun Hub.subChats(session: String, all: Boolean = false) = api.subChats(session, all)
+suspend fun Hub.changedSince(chat: String, review: String) = api.changedSince(chat, review)
 suspend fun Hub.rewindPreview(chat: String, id: String) = api.rewindPreview(chat, id)
 suspend fun Hub.searchMessages(
     q: String

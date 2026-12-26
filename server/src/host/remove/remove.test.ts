@@ -138,6 +138,7 @@ beforeAll(async () => {
   file('.mekk/chat-modes.json', { [LATER]: { mode: 'plan', before: 'auto' } });
   file(`.mekk/reviews/${CHAT}.json`, { on: true, reviews: [] });
   file(`.mekk/reviews/${LATER}.turn.json`, { dir: shop, before: {} });
+  file(`.mekk/undone/${CHAT}/r.json`, { at: Date.now(), dir: shop, files: [] });
   file('.mekk/task-sessions.json', { [TASK]: { build: BUILD, at: 1 } });
   file('.mekk/held-notifications.json', [{ run: BUILD }]);
   file('.mekk-last.json', { sessionId: CHAT, cwd: shop });
