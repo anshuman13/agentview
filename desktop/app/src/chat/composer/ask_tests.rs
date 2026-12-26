@@ -518,19 +518,25 @@ fn a_plan_starts_the_way_that_is_chosen(cx: &mut TestAppContext) {
 fn the_row_under_the_message_fits_beside_a_page(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     let session = json!({
-        "id": "c1", "cwd": "/w", "permissionMode": "auto", "reviewEdits": true,
+        "id": "c1", "cwd": "/w", "permissionMode": "auto", "review": true,
         "model": "a-model-with-a-rather-long-name", "effort": "high",
     });
     page.say(&json!({ "type": "init", "state": { "session": session, "status": "", "events": [], "pending": [] } }));
-    page.chat.update(page.cx, |t, cx| {
-        t.room = px(350.);
-        cx.notify();
-    });
-    page.cx.simulate_resize(size(px(350.), px(700.)));
-    page.cx.run_until_parked();
-    let send = page.cx.debug_bounds("send").expect("send");
-    assert!(send.right() <= px(334.), "{send:?}");
-    // The short name of the permission is whole.
-    let mode = page.cx.debug_bounds("mode").expect("mode");
-    assert!(mode.size.width >= px(66.), "{mode:?}");
+    let mut row = |room: f32| {
+        page.chat.update(page.cx, |t, cx| {
+            t.room = px(room);
+            cx.notify();
+        });
+        page.cx.simulate_resize(size(px(room), px(700.)));
+        page.cx.run_until_parked();
+        let mut at = |name| page.cx.debug_bounds(name).expect(name);
+        (at("mode").size.width, at("send").right())
+    };
+    let (long, _) = row(804.);
+    let (whole, _) = row(510.);
+    let (mode, send) = row(350.);
+    assert!(send <= px(334.), "{send:?}");
+    // The short name, as wide as where there is room for it.
+    assert!(whole < long / 2., "{whole:?} {long:?}");
+    assert_eq!(mode, whole);
 }
