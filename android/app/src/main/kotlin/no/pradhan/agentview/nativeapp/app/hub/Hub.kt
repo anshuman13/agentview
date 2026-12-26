@@ -323,7 +323,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             if (!v) answers.sendAll()
         }
 
-    val answers = HeldAnswers(viewModelScope, ::notify)
+    val answers = HeldAnswers(viewModelScope) { if (!replies.last.wrong(it)) notify(it) }
 
     // In the background the stream still carries the open chat's tokens; the transcript is rebuilt only while the app
     // shows.

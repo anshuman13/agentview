@@ -24,6 +24,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.isCalendar
 import no.pradhan.agentview.nativeapp.codex.overview.needTitle
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
 import no.pradhan.agentview.nativeapp.codex.replyPlace
+import no.pradhan.agentview.nativeapp.codex.same.SameDesk
+import no.pradhan.agentview.nativeapp.codex.same.SentTogether
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.LiveChat
@@ -61,6 +63,9 @@ class CardDoes(
         is Card.Unsure -> if (press == Press.Done) tasks.done(card.row) else tasks.notDone(card.row)
         is Card.Waits -> onNeed(press, card.need, reply)
     }
+
+    internal fun undoSame(desk: SameDesk, sent: SentTogether) =
+        desk.undo(sent) { row, same -> tasks.edit(row, mapOf("same_ask" to same)) }
 
     private fun keep(card: Card.Due) {
         val (from, to) = card.slot ?: return

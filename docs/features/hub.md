@@ -65,22 +65,28 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
 - **Several people at once** (`home/same.rs`, on the phone `codex/same/`, `shared/fixtures/same-ask.json`): people who ask the same are one
   card, and Read the reply opens the reply with everybody who gets it and where. A tick leaves somebody out, who then is an
   ask of their own; who also asks for more is not ticked and comes next. After Send there are 5 seconds for Undo, then
-  the list says who got it. One that failed stays with Retry. The reply is read there, not edited
+  the list says who got it. One that failed stays with Retry. The reply is read there, not edited. When the page is left
+  meanwhile, Undo goes along: on the desktop in the note at the foot, on the phone over the next card. A request whose reply
+  failed is a card of its own again, with the reason
 - **Its buttons**: an ask shows its drafted reply with Later, Edit and Send, and the reply goes out 5 seconds after Send, with Undo
   meanwhile. A question with one or two short answers and a plain permission are answered there, others open the chat.
-  Later asks until when: in an hour, this afternoon or evening, or tomorrow, and only times before the answer is needed. An ask or task is put off on every device, a chat or
-  connection only on that one. The note after each has Undo
+  A reply that waits on a question to somebody has Ask Alan first in place of Edit (`home/ask_first.rs`,
+  `shared/fixtures/ask-first.json`). Later asks until when: in an hour, this afternoon or evening, or tomorrow, and only times before the answer is needed. An ask or task is put off on every device, a chat or
+  connection only on that one. The note after each has Undo, on the phone a line over the next card
 - **Full accounts**: when every Claude account is at its limit Home says until when. Show what waits lists what the hub holds in
   the order it will run (`full` of the sync reply, `assistant/src/jobs/full.ts`). While one account has room nothing shows
 - **Three rows of today** stand under it: late tasks first, then meetings and timed tasks, then those without a time. All of today
-  has every row under Late, Before lunch, After lunch and Any time today
+  has every row under Late, Before lunch and After lunch. Those without a time are one row, such as "14 more without a time", which
+  opens them eight at a time
   (`day.rs`, on the phone `HomeDay.kt`, `shared/fixtures/home-day.json`). A task due at 00:00 or 09:00 has only its day. Home
   itself never scrolls. A row opens its task or meeting, the ring ticks a task, and Escape goes back a page
+- While the chats and the setup are read, the rows of today that are stored on the Mac show under a loading card
 - An event on both calendars shows once. One that lasts all day does not show
 - **Morning brief** (`home/brief.rs`, `home/rules.rs`, for the phone see [Thread](#thread), `shared/fixtures/morning-brief.json`):
   Home shows it in place of the rest until you press Start or one of its things. It has at most three things, each with why it matters
   today, and leaves out what was handled since. What could not be read stands over them with the button that mends it.
-  After Start its things come first, in its order. On a quiet day it says so with the first meeting, until noon
+  A meeting that starts and
+  the line about full accounts stand over it. After Start its things come first, in its order. On a quiet day it says so with the first meeting, until noon
 - **Cards of the brief**: a task due today has Later, Open and Keep 14:00 for it, when the hub found time for it. Several
   chats that wait are one card with Later and Open the first
 - **Plan your day** (desktop, on All of today) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
@@ -148,7 +154,8 @@ messages come 50 at a time as you scroll up. Each day starts with its date and t
   - After a tap on Send the card says "Goes out in 5 seconds" with Undo (`codex/SendWait.kt`), then "Sent to Ada" with the time and a
     link, over the next card until something newer is said. The phone does the waiting: if the app closes during it, nothing is
     sent, the draft stays, and the app says so when it opens again
-  - Later asks "Until when?" in a sheet, and the note says when it comes back, with Undo. A reply you are writing keeps its card in place
+  - Later asks "Until when?" in a sheet, and a line over the next card says when it comes back, with Undo.
+    What the other buttons did and why a reply did not go out is said there too (`LastDone.kt`), only the last of them. A reply you are writing keeps its card in place
   - Without a card it says "Nothing needs you now.", with three rows of today and All of today, as on Home
     (`codex/overview/DayPages.kt`). While a question waits for its answer the card is away
 - **The morning brief** is a sheet over the thread (`BriefLogic.kt`, `BriefSheet.kt`, `codex/overview/BriefRules.kt`), for work and

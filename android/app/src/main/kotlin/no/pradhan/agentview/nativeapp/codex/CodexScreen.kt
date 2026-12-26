@@ -268,7 +268,7 @@ fun CodexScreen(hub: Hub, page: CodexPage = Overview, route: String? = null, onB
 
 private fun codexOps(hub: Hub): Pair<TaskActions, CodexOps> {
     val say = { text: String, undo: (() -> Unit)? -> hub.notify(text, undo) }
-    val replies = ReplyOps(hub.api, hub.writes, hub.codex, say)
+    val replies = ReplyOps(hub.api, hub.writes, hub.codex, say, hub.replies.last)
     return TaskActions(hub.codex, say) to CodexOps(PinActions(hub.codex, say), ReviewOps(hub.codex, say), replies)
 }
 
@@ -482,7 +482,7 @@ private fun CodexBody(
             GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav.pop, only = only, from = from)
         }
         extra != null -> ExtraPage(hub, st, nav, profile, now, actions, ops)
-        page == Overview -> MordinPage(hub, st, nav, profile, now, actions, ops.replies)
+        page == Overview -> MordinPage(hub, st, nav, profile, now, ops.replies)
         else -> TasksPage(
             st,
             profile,
@@ -522,11 +522,17 @@ private fun MordinPage(
     nav: CodexNav,
     profile: String?,
     now: Long,
-    actions: TaskActions,
     replies: ReplyOps
 ) {
     // Text in the box changes a draft only while the thread is open.
-    DisposableEffect(hub) { onDispose { hub.replies.change.open = null } }
+    val last = hub.replies.last
+    DisposableEffect(hub) {
+        last.open = true
+        onDispose {
+            last.open = false
+            hub.replies.change.open = null
+        }
+    }
     val opens = opensOf(hub, nav, openLink())
     var brief by rememberSaveable { mutableStateOf(false) }
     val briefAsked by hub.shell.openBrief.collectAsStateWithLifecycle()
@@ -540,18 +546,19 @@ private fun MordinPage(
     val ops = remember(hub) { ThreadOps(hub.codex) }
     val say = { said: String, undo: (() -> Unit)? -> hub.notify(said, undo) }
     val rowCards = RowCardDoes(ops, say, { nav.push("job:${it.key}") }) { sheet = it }
+    val tasks = remember(hub) { TaskActions(hub.codex, { text, undo -> last.say(text, undo) }) }
     val does = ThreadDoes(
         ops,
         runningQuestion(st.thread, profile, st.reached) != null,
         opens::open,
-        { actions.done(it) },
+        { tasks.done(it) },
         { q -> hub.askCodex(askIn(st, q.text.orEmpty(), q.profile), q.profile) },
         { brief = true },
         rowCards
     )
     val log = remember(hub) { CardLog(PrefsKeyValue(hub.prefs)) }
     val trouble = remember(hub) { Trouble() }
-    val cards = CardDoes(log, opens, actions, replies, hub::answerCard, hub::pickCard)
+    val cards = CardDoes(log, opens, tasks, replies, hub::answerCard, hub::pickCard)
     ThreadPage(st, profile, now, does) { last -> MordinSays(hub, st, profile, now, last, cards, trouble) }
     sheet?.let { RowCardSheets(hub, st, now, it, rowCards, { to -> sheet = to }, opens::open) }
     if (!brief) return
@@ -582,7 +589,7 @@ private fun ExtraPage(
         extra.startsWith(SAME_ROUTE) -> SamePage(hub, st, extra, ops.replies, nav.pop)
         extra.startsWith(TOLD_ROUTE) -> ToldPage(hub, st, profile, extra, nav.push, nav.pop)
         extra in DAY_ROUTES -> {
-            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.pop)
+            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop)
             DayPages(extra, st, profile, now, actions, links)
         }
         extra == MEETINGS.root -> {

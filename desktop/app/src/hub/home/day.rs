@@ -77,10 +77,18 @@ impl Day {
         parts.chain(self.any.iter().take(any)).collect()
     }
 
+    // The one row All of today has for them: "14 more without a time".
+    pub fn untimed(&self) -> Option<String> {
+        let more = if self.is_only_any() { "" } else { " more" };
+        (!self.any.is_empty()).then(|| format!("{}{more} without a time", self.any.len()))
+    }
+
+    fn is_only_any(&self) -> bool {
+        self.late.is_empty() && self.before.is_empty() && self.after.is_empty()
+    }
+
     pub fn is_empty(&self) -> bool {
-        [&self.late, &self.before, &self.after, &self.any]
-            .iter()
-            .all(|p| p.is_empty())
+        self.is_only_any() && self.any.is_empty()
     }
 }
 

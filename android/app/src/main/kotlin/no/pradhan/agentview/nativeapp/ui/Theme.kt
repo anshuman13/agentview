@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import android.app.Activity
+import android.view.Window
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -17,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import no.pradhan.agentview.nativeapp.R
 import no.pradhan.agentview.nativeapp.ui.colors.AvColors
@@ -60,6 +63,27 @@ private val typography = Typography(
     labelLarge = Type.callout, labelMedium = Type.label, labelSmall = Type.label,
 )
 
+// Status and navigation icons that can be read on the page behind them.
+@Composable
+private fun BarIcons(window: Window, dark: Boolean) {
+    val view = LocalView.current
+    SideEffect {
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+}
+
+// A dialog that fills the screen is a window of its own, with icons of its own.
+@Composable
+fun DialogBarIcons() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    BarIcons(window, av.bg.luminance() < MIDDLE)
+}
+
+private const val MIDDLE = 0.5f
+
 @Composable
 fun AgentViewTheme(theme: String = "", content: @Composable () -> Unit) {
     val dark = when (theme) { "dark" -> true
@@ -84,15 +108,7 @@ fun AgentViewTheme(theme: String = "", content: @Composable () -> Unit) {
         outline = c.borderStrong, outlineVariant = c.border, scrim = c.scrim, surfaceTint = Color.Transparent,
     )
     val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).run {
-                isAppearanceLightStatusBars = !dark
-                isAppearanceLightNavigationBars = !dark
-            }
-        }
-    }
+    if (!view.isInEditMode) BarIcons((view.context as Activity).window, dark)
     val selection = TextSelectionColors(handleColor = c.accent, backgroundColor = c.accentSoft)
     CompositionLocalProvider(LocalAv provides c, LocalTextSelectionColors provides selection) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)

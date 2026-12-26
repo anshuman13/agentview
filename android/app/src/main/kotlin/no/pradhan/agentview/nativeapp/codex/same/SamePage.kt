@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,20 +38,17 @@ import no.pradhan.agentview.nativeapp.ui.av
 
 const val SAME_ROUTE = "same:"
 
-// The group as it was when Send was pressed: its requests close one by one while the page still shows them.
-private class Sent(val rows: List<Row>, val out: List<Row>)
-
-// The reply everybody gets and the people it goes to. After Send it shows who got it.
+// The reply everybody gets and the people it goes to. After Send it shows who got it, also when it is opened again.
 @Composable
 internal fun SamePage(hub: Hub, st: CodexState, route: String, replies: ReplyOps, onBack: () -> Unit) {
     val now = remember(st.items, route) {
         sameRows(st.items, System.currentTimeMillis()).firstOrNull { it.key == route }
     }
-    var kept by remember(route) { mutableStateOf(now) }
-    var sent by remember(route) { mutableStateOf<Sent?>(null) }
-    if (sent == null && now != null) kept = now
-    val rows = kept
-    if (rows == null || (now == null && sent == null)) {
+    val desk = hub.replies.same
+    LaunchedEffect(route) { desk.forgetDone(route) }
+    val going = desk.of(route)
+    val rows = going?.group ?: now
+    if (rows == null) {
         Column(Modifier.fillMaxSize()) {
             PageHeader("One reply", onBack)
             EmptyState("Nobody waits for this reply")
@@ -59,7 +57,6 @@ internal fun SamePage(hub: Hub, st: CodexState, route: String, replies: ReplyOps
     }
     var left by rememberSaveable(route) { mutableStateOf(emptySet<String>()) }
     val ops = remember(hub, replies) { SameSend(hub.replies.wait, replies, hub.codex) }
-    val going = sent
     Column(Modifier.fillMaxSize()) {
         PageHeader(rows.group.same.name, onBack)
         LazyColumn(Modifier.weight(1f)) {
@@ -78,14 +75,12 @@ internal fun SamePage(hub: Hub, st: CodexState, route: String, replies: ReplyOps
             if (going == null) {
                 val (out, to) = rows.send.partition { it.key in left }
                 SendButton(to, {
-                    sent = Sent(to, out)
+                    desk.add(SentTogether(rows, to, out))
                     ops.send(to, rows.group.same.reply, out)
                 }, Modifier.weight(1f), !hub.readOnly)
             } else {
-                SentButton(going, hub, {
-                    ops.undo(going.rows, going.out)
-                    sent = null
-                }, { ops.send(it, rows.group.same.reply) }, Modifier.weight(1f))
+                val again = { failed: List<Row> -> ops.send(failed, rows.group.same.reply) }
+                SentButton(going, hub, { ops.undo(desk, going) }, again, Modifier.weight(1f))
             }
         }
     }
@@ -135,7 +130,7 @@ private fun SendButton(to: List<Row>, onSend: () -> Unit, modifier: Modifier = M
 
 @Composable
 private fun SentButton(
-    sent: Sent,
+    sent: SentTogether,
     hub: Hub,
     onUndo: () -> Unit,
     onRetry: (List<Row>) -> Unit,

@@ -153,6 +153,14 @@ impl Api {
         not_sent(v["status"].as_str().unwrap_or_default()).map_or(Ok(()), |why| Err(why.into()))
     }
 
+    // Asks someone else before this reply goes, as its `ask_first` says. `body` is the reply that then says so.
+    pub fn hub_ask_first(&self, ask: &Row, body: &str) -> Result<(), String> {
+        let (query, wait) = ([("id", text(ask, "id"))], Duration::from_secs(120));
+        let body = json!({ "text": body });
+        self.json_call("POST", "/api/assistant/slack/ask", &query, &body, wait)
+            .map(|_| ())
+    }
+
     // GET /api/connect: the name of the server's Mac, without a look at the others.
     pub fn mac_name(&self) -> Result<String, String> {
         let v = self.json_call(

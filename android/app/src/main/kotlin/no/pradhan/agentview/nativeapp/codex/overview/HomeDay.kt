@@ -26,7 +26,11 @@ data class HomeDay(
     // Due today at no time.
     val any: List<DayEntry>
 ) {
-    val empty get() = listOf(late, before, after, any).all { it.isEmpty() }
+    private val onlyAny get() = late.isEmpty() && before.isEmpty() && after.isEmpty()
+    val empty get() = onlyAny && any.isEmpty()
+
+    // The one row All of today has for them: "14 more without a time".
+    val untimed get() = if (any.isEmpty()) null else "${any.size}${if (onlyAny) "" else " more"} without a time"
 
     // The few that show with what is first, whose key first is.
     fun rows(first: String? = null): List<DayEntry> {

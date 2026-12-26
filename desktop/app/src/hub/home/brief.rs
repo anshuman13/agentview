@@ -8,7 +8,7 @@ use hubstore::sync::{Row, text};
 use serde_json::Value;
 
 use super::first::{Kind, Need, OFFLINE};
-use super::list::{column, lined};
+use super::list::lined;
 use super::rules::{CHATS, Line, last_read, left, lines, nothing_waits, together};
 use super::today::{Today, span_of};
 use super::top::{Look, fault_words, foot, is_fault, plain, press, small, words};
@@ -137,7 +137,9 @@ impl Home {
         let start = press("home-start", "Start", Look::Filled, false, &c, cx, |h, window, cx| {
             h.start(None, window, cx);
         });
-        let page = column()
+        let page = div()
+            .flex()
+            .flex_col()
             .child(kit::title(HELLO, &c).pt(tokens::SPACE_4).pb(tokens::SPACE_8))
             .children(self.not_read(now, &c, cx))
             .children(rows)
@@ -160,11 +162,9 @@ impl Home {
                 h.show(View::Today, window, cx);
             },
         );
-        column().child(
-            words(HELLO, nothing_waits(meetings, now), &c)
-                .pt(tokens::SPACE_4)
-                .child(foot([all])),
-        )
+        words(HELLO, nothing_waits(meetings, now), &c)
+            .pt(tokens::SPACE_4)
+            .child(foot([all]))
     }
 
     // The day begins, with the card `first` on top when one was clicked.

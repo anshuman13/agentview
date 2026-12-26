@@ -6,7 +6,9 @@ import { applyChanges } from '../core/sync.js';
 import { dueReminders } from '../jobs/remind.js';
 import { morning, words } from './morning.js';
 import { entriesOf, pick } from './pick.js';
-import { briefId, morningTold } from './told.js';
+import { NEVER } from '../focus/rules.js';
+import { pushQueued } from '../slack/hold.js';
+import { briefId, MAIL_QUEUE, morningTold, SLACK_QUEUE } from './told.js';
 
 const at = (h: number, m = 0, day = 13) => new Date(2027, 0, day, h, m).getTime();
 const NOW = at(8, 0);
@@ -136,6 +138,22 @@ describe('the notification', () => {
     expect(dueReminders(db, at(8, 2))).toEqual([]);
     expect(getMeta(db, 'slack:unpushed')).toBeFalsy();
     expect(morningTold(db, at(8, 2))).toBe(true);
+  });
+
+  it('keeps an urgent ask that a rule holds until later, so that its own notification comes', async () => {
+    ask('ada', 'Ada', { by: at(12) });
+    ask('lin', 'Lin', { at: at(13), told: 'r1' });
+    ask('kim', 'Kim', { at: NEVER });
+    for (const key of [SLACK_QUEUE, MAIL_QUEUE]) setMeta(db, key, '[{"id":"ada"},{"id":"lin"},{"id":"kim"}]');
+    await run();
+    expect(getMeta(db, MAIL_QUEUE)).toBe('[{"id":"lin"}]');
+    const told: string[] = [];
+    const push = (now: number) =>
+      pushQueued<{ id: string }>(db, SLACK_QUEUE, [], true, async (a) => told.push(a.id) > 0, now);
+    await push(at(8, 5));
+    expect(told).toEqual([]);
+    await push(at(13));
+    expect(told).toEqual(['lin']);
   });
 
   it('comes only when something waits, and the quiet day still has its brief', async () => {

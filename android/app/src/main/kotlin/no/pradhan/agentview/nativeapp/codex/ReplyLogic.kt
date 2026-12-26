@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.codex
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
+import no.pradhan.agentview.nativeapp.codex.thread.LastDone
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.protocolJson
@@ -85,11 +86,13 @@ interface AssistantRemote {
 }
 
 // Sending goes through Writes, so a read-only run refuses it with a notice.
-class ReplyOps(
+// thread says over its next card what became of a reply, while it is on screen.
+class ReplyOps internal constructor(
     private val remote: AssistantRemote,
     private val writes: Writes,
     private val store: CodexStore,
     private val snack: (String, (() -> Unit)?) -> Unit,
+    private val thread: LastDone? = null
 ) {
     fun allowed() = writes.allowed()
 
@@ -106,7 +109,9 @@ class ReplyOps(
     ) = post(row, NOT_SENT, { r ->
         done(r, null)
         store.sync()
-        if (!quiet) snack(sentMessage(r.status), null)
+        // The thread shows a reply that went out over the next card.
+        val shown = thread?.open == true && (r.status == "sent" || thread.wrong(sentMessage(r.status), row))
+        if (!quiet && !shown) snack(sentMessage(r.status), null)
     }, { done(null, it) }) {
         if (row.source == GMAIL) {
             remote.sendMail(row.profile, row.id, text.trim())
@@ -140,8 +145,9 @@ class ReplyOps(
                 answer = r
                 went(r)
             } catch (e: Exception) {
-                failure = errorLine(e, fallback, System.currentTimeMillis())
-                throw e
+                val why = errorLine(e, fallback, System.currentTimeMillis())
+                failure = why
+                if (thread?.wrong(why, row) != true) throw e
             }
         }) { if (answer == null) failed(failure) }
     }

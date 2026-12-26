@@ -6,6 +6,7 @@ use gpui_kit::{Context, Focusable, Task, Window};
 use hubstore::sync::{Row, text};
 use serde_json::Value;
 
+use super::ask_first::{AskFirst, to_ask};
 use super::{Home, Said};
 use crate::hub::rows::key;
 use crate::store::UNDO;
@@ -17,7 +18,7 @@ const SETTLED: Duration = Duration::from_secs(60);
 pub enum Stage {
     Waits,
     Goes,
-    // Only of one that goes to several people: a single one leaves Home.
+    // One of several that got the same reply, or a question whose reply does not say so yet. A single reply leaves Home.
     Sent,
     Failed(String),
 }
@@ -26,6 +27,8 @@ pub struct Sending {
     pub row: Row,
     pub text: String,
     edited: bool,
+    // The question that goes out in place of the reply, which stays.
+    pub asks: Option<AskFirst>,
     pub stage: Stage,
     _wait: Task<()>,
 }
@@ -88,6 +91,18 @@ impl Home {
     }
 
     pub(super) fn send(&mut self, row: Row, body: String, cx: &mut Context<Self>) {
+        self.go_out(row, body, None, cx);
+    }
+
+    // Like Send it waits for Undo first.
+    pub(super) fn ask_first(&mut self, row: Row, body: String, cx: &mut Context<Self>) {
+        if let Some(asks) = to_ask(&row, &body) {
+            self.go_out(row, body, Some(asks), cx);
+        }
+    }
+
+    fn go_out(&mut self, row: Row, body: String, asks: Option<AskFirst>, cx: &mut Context<Self>) {
+        self.forget_failed(&key(&row));
         let wait = cx.spawn(async move |this, cx| {
             cx.background_executor().timer(UNDO).await;
             let _ = this.update(cx, |h, cx| h.deliver(cx));
@@ -96,6 +111,7 @@ impl Home {
             edited: draft_of(&row).as_deref() != Some(body.as_str()),
             row,
             text: body,
+            asks,
             stage: Stage::Waits,
             _wait: wait,
         });
@@ -112,13 +128,17 @@ impl Home {
             return;
         };
         s.stage = Stage::Goes;
-        let (row, body, edited) = (s.row.clone(), s.text.clone(), s.edited);
+        let (row, body, edited, asks) = (s.row.clone(), s.text.clone(), s.edited, s.asks.is_some());
         let api = self.hub.read(cx).api();
         cx.spawn(async move |this, cx| {
             let ask = row.clone();
-            let got = cx
-                .background_executor()
-                .spawn(async move { api.hub_reply(&ask, &body, edited) });
+            let got = cx.background_executor().spawn(async move {
+                if asks {
+                    api.hub_ask_first(&ask, &body)
+                } else {
+                    api.hub_reply(&ask, &body, edited)
+                }
+            });
             let got = got.await;
             let _ = this.update(cx, |h, cx| h.delivered(&row, got, cx));
         })
@@ -139,7 +159,13 @@ impl Home {
     }
 
     fn delivered(&mut self, row: &Row, got: Result<(), String>, cx: &mut Context<Self>) {
+        let question = self.sending.as_mut().filter(|s| s.asks.is_some());
         match got {
+            Ok(()) if question.is_some() => {
+                if let Some(s) = question {
+                    s.stage = Stage::Sent;
+                }
+            }
             Ok(()) => {
                 self.sending = None;
                 self.sent.push(key(row));
@@ -157,5 +183,18 @@ impl Home {
         }
         self.hub.update(cx, |h, cx| h.sync(cx));
         cx.notify();
+    }
+
+    // The question is out. Its card has its buttons again once the reply here says so, or when the hub does not answer.
+    pub(super) fn see_asked(&mut self, cx: &mut Context<Self>) {
+        let hub = self.hub.read(cx);
+        let says_so = |s: &Sending| {
+            let row = hub.rows("items").iter().find(|r| key(r) == key(&s.row));
+            row.and_then(AskFirst::of).is_none_or(|a| a.is_asked())
+        };
+        let over = |s: &Sending| s.asks.is_some() && s.stage == Stage::Sent && (hub.unsynced.is_some() || says_so(s));
+        if self.sending.as_ref().is_some_and(over) {
+            self.sending = None;
+        }
     }
 }

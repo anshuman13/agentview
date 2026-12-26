@@ -9,9 +9,10 @@ import { loop } from '../core/once.js';
 import { applyChanges } from '../core/sync.js';
 import { inWeekHours } from '../core/time.js';
 import { reviewTask } from '../jobs/remind.js';
+import { dropNight } from '../slack/hold.js';
 import { readJson } from '../thread/card.js';
 import { type Pick, pick, summedUp } from './pick.js';
-import { briefId, dropNight, madeKey, nightFrom } from './told.js';
+import { briefId, madeKey, nightFrom } from './told.js';
 
 const KEEP = 60 * DAY;
 // biome-ignore lint/style/noProcessEnv: the server on this Mac, read per call; tests pass their own
@@ -94,7 +95,7 @@ export async function morning(db: Database, now = Date.now(), tell = tellMe, cha
     const said = words(picked, waits.built);
     save(db, profiles, picked, said?.title ?? 'Nothing waits for you', now);
     setMeta(db, madeKey(now), String(now));
-    dropNight(db);
+    dropNight(db, now);
     if (!said) return null;
     setMeta(db, wordsKey(now), JSON.stringify(said));
     tell.mac(said.title, said.text);

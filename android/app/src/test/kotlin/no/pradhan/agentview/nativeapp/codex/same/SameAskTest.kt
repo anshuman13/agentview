@@ -96,7 +96,8 @@ class SameAskTest {
         val notices = mutableListOf<String>()
         val store = CodexStore(app, { _, _ -> "{}" }, { "{}" }, { true }, {}, { now }, EmptyCoroutineContext)
         val wait = SendWait(app, FakeKv()) { now }
-        val same = SameSend(wait, ReplyOps(remote, Writes(app, { false }, {}), store) { t, _ -> notices += t }, store)
+        val desk = SameDesk(wait)
+        val same = SameSend(wait, ReplyOps(remote, Writes(app, { false }, {}), store, { t, _ -> notices += t }), store)
         fun row(r: Row) = store.state.value.items.single { it.id == r.id }
 
         init {
@@ -112,11 +113,17 @@ class SameAskTest {
         }
 
     @Test fun undoSendsToNobodyAndPutsEverybodyBack() = phone(three) { p ->
-        p.same.send(three.drop(1), REPLY, three.take(1))
+        val group = SentTogether(sameRows(three, now).single(), three.drop(1), three.take(1))
+        p.desk.add(group)
+        p.same.send(group.rows, REPLY, group.out)
         assertEquals(ALONE, p.row(three[0]).sameAsk)
         assertEquals(three.drop(1).map { it.key }.toSet(), p.wait.leaving)
         advanceTimeBy(4_000)
-        p.same.undo(three.drop(1), three.take(1))
+        // Its page may be left meanwhile.
+        val left = p.desk.waiting().single()
+        assertTrue(goesLine(left, p.wait).endsWith("in 2 seconds"))
+        p.same.undo(p.desk, left)
+        assertNull(p.desk.of(group.group.key))
         advanceTimeBy(20_000)
         assertEquals(emptyList<String>(), p.fake.calls)
         assertEquals(three[0].sameAsk, p.row(three[0]).sameAsk)

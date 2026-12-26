@@ -1085,6 +1085,12 @@ pub fn seg_item(id: impl Into<ElementId>, label: impl Into<SharedString>, on: bo
 
 // A quiet bordered capsule for secondary actions in rows.
 pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let hover = c.list_hover;
+    capsule(id, label, c).hover(move |d| d.bg(hover))
+}
+
+// Without its hover, which an element may have only once.
+fn capsule(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
     div()
         .id(id)
         .flex()
@@ -1100,18 +1106,17 @@ pub fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colo
         .text_color(c.fg_strong)
         .whitespace_nowrap()
         .cursor_pointer()
-        .hover(|d| d.bg(c.list_hover))
         .child(label.into())
 }
 
 // A muted button without a border, for what you want least.
 pub fn quiet_button(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
-    let strong = c.fg_strong;
-    button(id, label, c)
+    let (strong, hover) = (c.fg_strong, c.list_hover);
+    capsule(id, label, c)
         .border_color(transparent_black())
         .bg(transparent_black())
         .text_color(c.fg_muted)
-        .hover(move |d| d.bg(c.list_hover).text_color(strong))
+        .hover(move |d| d.bg(hover).text_color(strong))
 }
 
 // A menu entry with its key at the right. The menu's rows stand 28px apart.

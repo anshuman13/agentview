@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::top::{Look, foot, press};
 use super::{Home, View, list};
-use crate::hub::rows::{key, live};
+use crate::hub::rows::{deleted, key};
 use crate::hub::tasks::actions::Deed;
 use crate::hub::undo::Change;
 use crate::theme::tokens::Colors;
@@ -27,10 +27,11 @@ fn said_at(r: &Row) -> i64 {
     at_time(r.get("at")).unwrap_or_else(|| num(r, "updated_at"))
 }
 
-// Those that still hold, the newest first.
+// Those that still hold, the newest first. A thread row that holds is done, so it is not `live`.
 pub fn told_rows(thread: &[Row]) -> Vec<&Row> {
-    let mut out: Vec<&Row> = live(thread)
-        .filter(|r| text(r, "kind") == "tell" && text(r, "state") == "done" && told(r).is_some())
+    let mut out: Vec<&Row> = thread
+        .iter()
+        .filter(|r| !deleted(r) && text(r, "kind") == "tell" && text(r, "state") == "done" && told(r).is_some())
         .collect();
     out.sort_by_key(|r| std::cmp::Reverse(said_at(r)));
     out
@@ -112,5 +113,36 @@ impl Home {
             .child(muted("To change it, say it to Mordin in other words.", c))
             .child(foot([remove]));
         (about, page)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use hubstore::sync::text;
+    use serde_json::json;
+
+    use super::told_rows;
+
+    #[test]
+    fn a_rule_shows_until_it_is_taken_back() {
+        let row = |id: &str, kind: &str, state: &str, at: i64| {
+            let step = json!({ "about": "Access requests", "when": "After 13:00" }).to_string();
+            let r = json!({ "id": id, "profile": "work", "kind": kind, "state": state, "at": at, "step": step });
+            r.as_object().unwrap().clone()
+        };
+        let gone = {
+            let mut r = row("gone", "tell", "done", 5);
+            r.insert("deleted".into(), json!(1));
+            r
+        };
+        let thread = [
+            row("old", "tell", "done", 1),
+            row("new", "tell", "done", 2),
+            row("back", "tell", "stopped", 3),
+            row("question", "ask", "done", 4),
+            gone,
+        ];
+        let ids: Vec<&str> = told_rows(&thread).iter().map(|r| text(r, "id")).collect();
+        assert_eq!(ids, ["new", "old"]);
     }
 }

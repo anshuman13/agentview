@@ -8,6 +8,7 @@ use gpui_kit::*;
 use hubstore::sync::{Row, text};
 
 use super::after::{After, after};
+use super::ask_first::{AskFirst, to_ask};
 use super::first::{
     FULL, Kind, Meet, Need, OFFLINE, Waiting, asks, focus_of, later, made_at, order, row_comes_up, sentence,
 };
@@ -197,6 +198,15 @@ pub fn fault_words(r: &SetupRow, checked: Option<i64>) -> (String, String) {
     (head.to_owned(), line.unwrap_or_else(|| crate::format::capital(why)))
 }
 
+// What leads the order and can't wait for the brief: a meeting that starts, and accounts that are full.
+pub fn pressing(order: &[String], is_meeting: impl Fn(&str) -> bool) -> Vec<&str> {
+    let keys = order.iter().map(String::as_str);
+    let mut met = false;
+    keys.take_while(|k| *k == FULL || is_meeting(k))
+        .filter(|k| *k == FULL || !std::mem::replace(&mut met, true))
+        .collect()
+}
+
 impl Home {
     // The keys of what needs you, the first one on top. None until it is known.
     pub(super) fn order(&self, t: &Today, cx: &App) -> Option<Vec<String>> {
@@ -282,15 +292,29 @@ impl Home {
         let c = Theme::of(cx).c;
         let column = super::list::column();
         let Some(order) = self.order(t, cx) else {
-            return column;
+            // What is stored here shows while the chats and the setup are read.
+            return column
+                .child(div().pb(px(26.)).child(kit::loading("home-loading", 2)))
+                .child(self.day_rows(t, None, now, cx));
         };
         if let Some(page) = self.brief_page(t, &order, now, cx) {
-            return page;
+            // What can't wait until you start the day stands over it.
+            let over = pressing(&order, |k| t.meeting(k).is_some());
+            let rests = self.rest.of(&over.join(" "), cx);
+            let over: Vec<Div> = over
+                .into_iter()
+                .filter_map(|k| self.top(k, t, now, rests, window, cx))
+                .map(|top| div().pt(tokens::SPACE_4).pb(px(26.)).child(top))
+                .collect();
+            return column.children(over).child(page);
         }
         let first = order.first().cloned();
         let top = first
             .as_deref()
-            .and_then(|k| self.top(k, t, now, &c, window, cx))
+            .and_then(|k| {
+                let rests = self.rest.of(k, cx);
+                self.top(k, t, now, rests, window, cx)
+            })
             .unwrap_or_else(|| self.quiet(t, now, &c));
         column
             .child(div().pt(tokens::SPACE_4).pb(px(26.)).child(top))
@@ -308,11 +332,12 @@ impl Home {
         k: &str,
         t: &Today,
         now: i64,
-        c: &Colors,
+        rests: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Div> {
-        let rests = self.rest.of(k, cx);
+        let c = Theme::of(cx).c;
+        let c = &c;
         if k == OFFLINE {
             return Some(self.offline(rests, c, cx));
         }
@@ -552,7 +577,7 @@ impl Home {
             }
             None => asks(who(r), people(r), &task_title(r), text(r, "text")),
         };
-        let top = words(head, line, c);
+        let top = words(head, line, c).children(self.why_failed(std::iter::once(r), c));
         let mine = |x: &&Row| key(x) == key(r);
         if self.sending.as_ref().map(|s| &s.row).filter(mine).is_some() {
             return self.sending_el(top, r, c, cx);
@@ -579,13 +604,23 @@ impl Home {
             };
             return top.child(foot(later.into_iter().chain([main])));
         };
-        let decide = you_decide(r);
+        let first = to_ask(r, &draft);
+        let decide = first.is_none() && you_decide(r);
         let (edit, send) = if decide {
             (Look::Filled, Look::Outlined)
         } else {
             (Look::Outlined, Look::Filled)
         };
-        let edit = write("Edit", edit, cx);
+        // Edit gives its place to the question, as in the task on the phone.
+        let edit = match first {
+            Some(first) => {
+                let (row, body) = (r.clone(), draft.clone());
+                press("home-ask", first.label(), edit, rests, c, cx, move |h, _, cx| {
+                    h.ask_first(row.clone(), body.clone(), cx);
+                })
+            }
+            None => write("Edit", edit, cx),
+        };
         let (row, body) = (r.clone(), draft.clone());
         let send = press("home-send", "Send", send, rests, c, cx, move |h, _, cx| {
             h.send(row.clone(), body.clone(), cx);
@@ -598,7 +633,9 @@ impl Home {
             "Your reply".to_owned()
         };
         let main = if decide { [send, edit] } else { [edit, send] };
-        top.child(reply_card(label, c).child(shown(&draft)))
+        let asked = AskFirst::of(r).and_then(|a| a.asked_line(&draft, now_ms()));
+        let asked = asked.map(|line| small(line, c.fg_muted));
+        top.child(reply_card(label, c).child(shown(&draft)).children(asked))
             .child(foot(later.into_iter().chain(main)))
     }
 
@@ -617,20 +654,24 @@ impl Home {
 
     fn sending_el(&self, top: Div, r: &Row, c: &Colors, cx: &mut Context<Self>) -> Div {
         let Some(s) = &self.sending else { return top };
-        let card = reply_card("Your reply", c).child(shown(&s.text));
-        let top = top.child(card);
+        // The question was not on the card before, so it can be read while Undo still stops it.
+        let (label, text, to) = match &s.asks {
+            Some(a) => (format!("Your question to {}", a.who), &a.question, a.who.as_str()),
+            None => ("Your reply".to_owned(), &s.text, who(r)),
+        };
+        let top = top.child(reply_card(label, c).child(shown(text)));
         match &s.stage {
             Stage::Waits => {
                 let undo = press("home-undo", "Undo", Look::Outlined, false, c, cx, |h, _, cx| {
                     h.take_back(cx)
                 });
-                let line = format!("It goes to {} in {} seconds.", who(r), store::UNDO.as_secs());
+                let line = format!("It goes to {to} in {} seconds.", store::UNDO.as_secs());
                 top.child(small(line, c.fg_muted).pt(tokens::SPACE_12))
                     .child(foot([undo]))
             }
             Stage::Goes | Stage::Sent => top.child(small("Sending", c.fg_muted).pt(tokens::SPACE_12)),
             Stage::Failed(why) => {
-                let (row, body, wrote) = (r.clone(), s.text.clone(), r.clone());
+                let (row, body, wrote, asks) = (r.clone(), s.text.clone(), r.clone(), s.asks.is_some());
                 let edit = press(
                     "home-write",
                     "Edit",
@@ -650,7 +691,11 @@ impl Home {
                     c,
                     cx,
                     move |h, _, cx| {
-                        h.send(row.clone(), body.clone(), cx);
+                        if asks {
+                            h.ask_first(row.clone(), body.clone(), cx);
+                        } else {
+                            h.send(row.clone(), body.clone(), cx);
+                        }
                     },
                 );
                 top.child(small(why.clone(), c.err).pt(tokens::SPACE_12))

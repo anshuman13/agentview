@@ -161,13 +161,19 @@ fun ItemRow(
                     .semantics { customActions = actions }.padding(end = Tokens.listPad)
             ) {
                 Lead(lead, onRing, ringLabel, leadPlace(lead))
-                RowText(title, line, Modifier.weight(1f).alignByBaseline())
+                RowText(title, line, Modifier.weight(1f).then(textPlace(lead, time)))
                 if (time != null) SideTime(time, Modifier.alignByBaseline().padding(start = Tokens.sp6))
                 if (trailing != null) Box(Modifier.align(Alignment.CenterVertically)) { trailing() }
             }
         }
     }
     Box(modifier) { Swiped(start, end, body) }
+}
+
+// With nothing beside it to share a baseline with, the text stands in the middle, as the icon and the arrow do.
+private fun RowScope.textPlace(lead: RowLead, time: CharSequence?): Modifier {
+    val alone = time == null && lead !is RowLead.Ring && lead !is RowLead.Time
+    return if (alone) Modifier.align(Alignment.CenterVertically) else Modifier.alignByBaseline()
 }
 
 private fun RowScope.leadPlace(lead: RowLead) =

@@ -1,10 +1,12 @@
 use serde_json::{Value, json};
 
+use super::ask_first::{AskFirst, to_ask};
 use super::day::{Entry, day, late_for};
-use super::first::{Kind, Meet, Need, Waiting, asks, comes_up, later, order};
+use super::first::{FULL, Kind, Meet, Need, Waiting, asks, comes_up, later, order};
 use super::rules::{last_read, left, lines, nothing_waits, together};
 use super::same::{Asker, SameAsk, groups};
 use super::today::{due_at, today};
+use super::top::pressing;
 use crate::hub::plan::{PlanTask, estimate_min, minutes_text, plan_today};
 use crate::time::{parse, when};
 
@@ -123,6 +125,39 @@ fn same_ask_cases() {
 }
 
 #[test]
+fn ask_first_cases() {
+    let fx = fixture("ask-first");
+    let now = ms(&fx["now"]).unwrap();
+    for c in list(&fx["cases"]) {
+        let mut ask = fx["ask"].clone();
+        ask["at"] = json!(ms(&c["at"]));
+        let mut row = fx["row"].as_object().unwrap().clone();
+        row.insert("ask_first".into(), json!(ask.to_string()));
+        row.extend(c["row"].as_object().unwrap().clone());
+        let reply = c["reply"].as_str().unwrap();
+        assert_eq!(
+            json!(to_ask(&row, reply).map(|a| a.label())),
+            c["button"],
+            "{}",
+            c["name"]
+        );
+        let line = AskFirst::of(&row).and_then(|a| a.asked_line(reply, now));
+        assert_eq!(json!(line), c["line"], "{}", c["name"]);
+    }
+}
+
+#[test]
+fn only_a_meeting_and_full_accounts_stand_over_the_brief() {
+    let over = |order: &[&str]| {
+        let order: Vec<String> = order.iter().map(|k| (*k).to_owned()).collect();
+        pressing(&order, |k| k.starts_with("meet")).join(" ")
+    };
+    assert_eq!(over(&["meet:a", "meet:b", FULL, "task:x"]), format!("meet:a {FULL}"));
+    // One you joined comes after what needs you.
+    assert_eq!(over(&["task:x", "meet:a"]), "");
+}
+
+#[test]
 fn today_cases() {
     let fx = fixture("home-day");
     let now = ms(&fx["now"]).unwrap();
@@ -140,6 +175,7 @@ fn today_cases() {
         let all =
             json!({ "late": keys(&d.late), "before": keys(&d.before), "after": keys(&d.after), "any": keys(&d.any) });
         assert_eq!(all, c["all"], "{}", c["name"]);
+        assert_eq!(json!(d.untimed()), c["untimed"], "{}", c["name"]);
     }
     for c in list(&fx["late"]) {
         assert_eq!(json!(late_for(ms(&c[0]).unwrap(), now)), c[1]);

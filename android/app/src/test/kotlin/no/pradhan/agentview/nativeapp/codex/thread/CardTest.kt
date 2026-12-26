@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import no.pradhan.agentview.nativeapp.codex.CodexStore
+import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.FakeRemote
 import no.pradhan.agentview.nativeapp.codex.HOUR_MS
 import no.pradhan.agentview.nativeapp.codex.HeldField
@@ -39,6 +40,7 @@ import no.pradhan.agentview.nativeapp.sessions.RowAsk
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -329,6 +331,24 @@ class CardTest {
         fun reply(r: Row) =
             ReplyEdit(HeldField(store, Unsaved(FakeKv()), r, "draft"), mutableStateOf(false), waits, r.key)
         fun row(r: Row) = store.state.value.items.single { it.id == r.id }
+    }
+
+    @Test fun whatYouDidLastStandsOverTheNextCard() = runTest {
+        val last = LastDone { now }
+        var undone = 0
+        assertFalse(last.wrong("Slack is away", HomeFixture.rollout))
+        last.say("Order the labels is done", { undone++ })
+        val card = task(HomeFixture.rollout)
+        assertEquals("Order the labels is done", doneShown(last.line, null, card, now)?.text)
+        assertNull(doneShown(last.line, null, card, now + DAY_MS))
+        last.takeBack()
+        assertEquals(1, undone)
+        assertNull(last.line)
+        // The card of the reply that was refused says why itself.
+        last.open = true
+        assertTrue(last.wrong("Slack is away", HomeFixture.rollout))
+        assertNull(doneShown(last.line, null, card, now))
+        assertEquals("Ada: Slack is away", doneShown(last.line, null, task(HomeFixture.badges), now)?.text)
     }
 
     @Test fun onlySendPostsAReply() = runTest {

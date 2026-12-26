@@ -30,6 +30,7 @@ import no.pradhan.agentview.nativeapp.codex.CANT_REACH
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
+import no.pradhan.agentview.nativeapp.codex.ReplyDesk
 import no.pradhan.agentview.nativeapp.codex.ReplyEdit
 import no.pradhan.agentview.nativeapp.codex.ReplyWords
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -48,6 +49,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.laterTimes
 import no.pradhan.agentview.nativeapp.codex.overview.laterTitle
 import no.pradhan.agentview.nativeapp.codex.overview.taskKey
 import no.pradhan.agentview.nativeapp.codex.rememberReply
+import no.pradhan.agentview.nativeapp.codex.same.goesLine
 import no.pradhan.agentview.nativeapp.codex.setup.button
 import no.pradhan.agentview.nativeapp.codex.setup.rememberFix
 import no.pradhan.agentview.nativeapp.net.asked
@@ -107,7 +109,7 @@ internal fun MordinSays(
         Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
-        JustDone(desk.wait.sent, last, st, profile, now, does)
+        JustDone(desk, last, card, st, profile, now, does)
         WhenLine(cardWhen(since, last?.at, now))
         if (card == null) {
             Quiet(st, profile, now, trouble.back(now), does)
@@ -181,11 +183,27 @@ private fun Quiet(st: CodexState, profile: String?, now: Long, back: String?, do
     }
 }
 
-// What you did last, over the next card.
+// What you did last, over the next card. A reply to several people that still waits keeps its Undo here.
 @Composable
-private fun JustDone(sent: Sending.Sent?, last: Message?, st: CodexState, profile: String?, now: Long, does: CardDoes) {
-    sentShown(sent, last, profile)?.let { SentView(it, does.opens::open) }
-    addedShown(does.log.added, last, now)?.let { AddedView(it, st, profile, does) }
+private fun JustDone(
+    desk: ReplyDesk,
+    last: Message?,
+    card: Card?,
+    st: CodexState,
+    profile: String?,
+    now: Long,
+    does: CardDoes
+) {
+    desk.same.waiting().forEach { UndoLine(goesLine(it, desk.wait), { does.undoSame(desk.same, it) }) }
+    val sent = sentShown(desk.wait.sent, last, profile)
+    val added = addedShown(does.log.added, last, now)
+    val line = doneShown(desk.last.line, last, card, now)
+    val newest = listOfNotNull(sent?.at, added?.at, line?.at).maxOrNull()
+    when {
+        line != null && line.at == newest -> DoneView(line, desk.last::takeBack)
+        sent != null && sent.at == newest -> SentView(sent, does.opens::open)
+        added != null -> AddedView(added, st, profile, does)
+    }
 }
 
 @Composable

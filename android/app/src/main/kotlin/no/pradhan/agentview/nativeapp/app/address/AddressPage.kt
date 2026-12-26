@@ -26,6 +26,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.CloseHeader
+import no.pradhan.agentview.nativeapp.ui.DialogBarIcons
 import no.pradhan.agentview.nativeapp.ui.Heading
 import no.pradhan.agentview.nativeapp.ui.MonoFont
 import no.pradhan.agentview.nativeapp.ui.Rests
@@ -44,7 +45,10 @@ fun AddressHost(hub: Hub) {
         Dialog(
             hub::stayOnMac,
             DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-        ) { AddressPage(it, hub::stayOnMac, hub::lookUpAddress, hub::useFoundMac) }
+        ) {
+            DialogBarIcons()
+            AddressPage(it, hub::stayOnMac, hub::lookUpAddress, hub::useFoundMac)
+        }
     }
 }
 

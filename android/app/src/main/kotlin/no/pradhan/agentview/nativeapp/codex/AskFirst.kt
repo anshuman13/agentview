@@ -23,6 +23,15 @@ data class AskFirst(
     }
 }
 
+// Who to ask before this reply goes, null once asked or when the text no longer says that you will. The desktop has the
+// same in hub/home/ask_first.rs; both run shared/fixtures/ask-first.json.
+fun toAsk(row: Row, reply: String): AskFirst? =
+    askFirstOf(row)?.takeIf { canReply(row) && it.at == null && it.will in reply }
+
+// The line under a reply that says you asked.
+fun askedUnder(row: Row, reply: String, now: Long): String? =
+    askFirstOf(row)?.takeIf { it.did in reply }?.askedLine(now)
+
 fun askFirstOf(row: Row): AskFirst? = row.str("ask_first")?.let {
     runCatching { protocolJson.decodeFromString(AskFirst.serializer(), it) }.getOrNull()
 }

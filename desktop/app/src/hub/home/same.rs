@@ -1,6 +1,7 @@
 // Requests that get one reply: who gets it, its page and the sending. The phone has the same in SameAsk.kt and
 // SameSend.kt; both run `shared/fixtures/same-ask.json`.
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -11,7 +12,7 @@ use serde_json::json;
 use super::first::{focus_of, made_at};
 use super::send::{Stage, can_reply};
 use super::top::{Look, foot, is_ask, press, reply_card, shown, small, who};
-use super::{Home, list};
+use super::{Home, Said, View, list};
 use crate::format::plural;
 use crate::hub::rows::{deleted, key};
 use crate::store::UNDO;
@@ -188,6 +189,8 @@ pub struct Batch {
     out: Vec<Row>,
     // Undo is over.
     due: bool,
+    // Its Undo went along when the page was left.
+    told: bool,
     _wait: Task<()>,
 }
 
@@ -224,6 +227,12 @@ fn place_of(r: &Row) -> String {
         "DM" => "Direct message".into(),
         place => place.to_owned(),
     }
+}
+
+// "Alan did not get the reply", for a page that does not show it.
+fn not_sent(failed: &[&Row]) -> Option<String> {
+    let names: Vec<&str> = failed.iter().map(|r| who(r)).collect();
+    (!names.is_empty()).then(|| format!("{} did not get the reply", names_line(&names)))
 }
 
 fn stays(failed: &[&Row]) -> Option<String> {
@@ -285,12 +294,69 @@ impl Home {
             steps: to.into_iter().map(|r| (r, Stage::Waits)).collect(),
             out,
             due: false,
+            told: false,
         });
         cx.notify();
     }
 
+    fn sees_batch(&self, k: &str, cx: &App) -> bool {
+        // The chats are not known away from Home.
+        self.view == View::Same && self.open == k && self.needs.read(cx).calls().is_some()
+    }
+
+    // A reply that still waits for its Undo takes it along when its page is left.
+    pub(super) fn say_leaving(&mut self, cx: &mut Context<Self>) {
+        let waits = |b: &&Batch| !b.due && !b.told && !self.sees_batch(&b.key, cx);
+        let Some(k) = self.batches.iter().find(waits).map(|b| b.key.clone()) else {
+            return;
+        };
+        let Some(b) = self.batch(&k) else { return };
+        b.told = true;
+        let names: Vec<&str> = b.steps.iter().map(|s| who(&s.0)).collect();
+        let text = format!("The reply goes to {}", names_line(&names));
+        let home = cx.weak_entity();
+        let back = move |cx: &mut App| {
+            let _ = home.update(cx, |h, cx| h.undo_all(&k, cx));
+        };
+        cx.emit(Said {
+            text,
+            back: Some(Rc::new(back)),
+        });
+    }
+
+    // Says who did not get the reply, when its page is not there to say it.
+    fn say_failed(&self, k: &str, cx: &mut Context<Self>) {
+        let Some(b) = self.batches.iter().find(|b| b.key == k) else {
+            return;
+        };
+        if b.leaving().next().is_some() || self.sees_batch(k, cx) {
+            return;
+        }
+        if let Some(text) = not_sent(&b.failed()) {
+            cx.emit(Said { text, back: None });
+        }
+    }
+
+    // Why the reply of this request did not go out with the others.
+    pub(super) fn failed_why(&self, row: &str) -> Option<&str> {
+        let steps = self.batches.iter().flat_map(|b| &b.steps);
+        steps.filter(|s| key(&s.0) == row).find_map(|s| match &s.1 {
+            Stage::Failed(why) => Some(why.as_str()),
+            _ => None,
+        })
+    }
+
+    // It is sent on its own now.
+    pub(super) fn forget_failed(&mut self, row: &str) {
+        for b in &mut self.batches {
+            b.steps.retain(|s| key(&s.0) != row || !matches!(s.1, Stage::Failed(_)));
+        }
+    }
+
     fn undo_all(&mut self, k: &str, cx: &mut Context<Self>) {
         let Some(at) = self.batches.iter().position(|b| b.key == k && !b.due) else {
+            let text = "The reply is already on its way".into();
+            cx.emit(Said { text, back: None });
             return;
         };
         let b = self.batches.remove(at);
@@ -314,7 +380,7 @@ impl Home {
                     s.1 = Stage::Waits;
                 }
             }
-            b.due = false;
+            (b.due, b.told) = (false, false);
             b._wait = wait;
         }
         cx.notify();
@@ -355,6 +421,9 @@ impl Home {
             self.forget_sent(key(row), cx);
         }
         self.post_next(k, cx);
+        if failed {
+            self.say_failed(k, cx);
+        }
         self.hub.update(cx, |h, cx| h.sync(cx));
     }
 
@@ -475,7 +544,13 @@ impl Home {
         );
         super::top::words(g.group.same.ask.clone(), line, c)
             .child(small(g.group.people(), c.fg_muted).pt(tokens::SPACE_4))
+            .children(self.why_failed(g.send.iter(), c))
             .child(foot(later.into_iter().chain([read])))
+    }
+
+    pub(super) fn why_failed<'a>(&self, mut rows: impl Iterator<Item = &'a Row>, c: &Colors) -> Option<Div> {
+        let why = rows.find_map(|r| self.failed_why(&key(r)))?;
+        Some(small(format!("Not sent: {why}"), c.err).pt(tokens::SPACE_8))
     }
 
     pub(super) fn batches_state(&self) -> serde_json::Value {
@@ -533,7 +608,7 @@ mod tests {
     use hubstore::sync::text;
     use serde_json::json;
 
-    use super::{AT_ONCE, Batch, SameAsk, Stage, key, stays};
+    use super::{AT_ONCE, Batch, SameAsk, Stage, key, not_sent, stays};
 
     fn batch(n: usize) -> Batch {
         let row = |i: usize| {
@@ -546,6 +621,7 @@ mod tests {
             steps: (0..n).map(row).collect(),
             out: Vec::new(),
             due: true,
+            told: false,
             _wait: Task::ready(()),
         }
     }
@@ -595,6 +671,7 @@ mod tests {
             stays(&b.failed()).unwrap(),
             "Person1’s reply stays here until it is sent."
         );
+        assert_eq!(not_sent(&b.failed()).unwrap(), "Person1 did not get the reply");
         b.steps[1].1 = Stage::Waits;
         assert_eq!(post(&mut b, "").0, ["work:p1"]);
     }

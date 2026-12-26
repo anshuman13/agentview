@@ -5,13 +5,17 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.askedUnder
 import no.pradhan.agentview.nativeapp.codex.codexZone
+import no.pradhan.agentview.nativeapp.codex.toAsk
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -23,6 +27,21 @@ import java.time.ZoneId
 // shared/fixtures/home-first.json, home-day.json and morning-brief.json, which the desktop app runs too.
 class HomeCasesTest {
     private lateinit var zone: ZoneId
+
+    @Test fun whoIsAskedFirst() {
+        val f = fixture("ask-first")
+        val now = f.getValue("now").time
+        for (c in f.rows("cases")) {
+            val at = c["at"]?.let { mapOf("at" to JsonPrimitive(it.time)) }.orEmpty()
+            val ask = JsonPrimitive(JsonObject(f.getValue("ask").jsonObject + at).toString())
+            val fields = f.getValue("row").jsonObject + ("ask_first" to ask) + c.getValue("row").jsonObject
+            val row = Row("items", fields.getValue("id").text, fields.getValue("profile").text, f = fields)
+            val reply = c.getValue("reply").text
+            val name = c.getValue("name").text
+            assertEquals(name, c.getValue("button").jsonPrimitive.contentOrNull, toAsk(row, reply)?.label)
+            assertEquals(name, c.getValue("line").jsonPrimitive.contentOrNull, askedUnder(row, reply, now))
+        }
+    }
 
     @Before fun fixZone() {
         zone = codexZone
@@ -142,6 +161,7 @@ class HomeCasesTest {
                 listOf("late", "before", "after", "any").map { k -> all.list(k).map { it.text } },
                 got
             )
+            assertEquals(c.getValue("untimed").jsonPrimitive.contentOrNull, day.untimed)
         }
         for (l in f.list("late")) assertEquals(l.jsonArray[1].text, lateFor(l.jsonArray[0].time, now))
     }

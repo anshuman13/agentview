@@ -158,6 +158,7 @@ and no notification.
   profiles), `title`, `why`, `slot` (free time a task fits in) and `chats`. The chats are in both rows, so an app shows them once
 - The server gives the chats and the features built in the night (`GET /api/morning?since=`)
 - What the scans, the reminders and the held asks would have sent in the night waits for this notification and is dropped with it.
+  An urgent ask that comes up later that day keeps its own push (`dropNight` in `slack/hold.ts`).
   Only the phone's push is tried again, with the same words
 
 ### Changing a draft and sending a mail reply

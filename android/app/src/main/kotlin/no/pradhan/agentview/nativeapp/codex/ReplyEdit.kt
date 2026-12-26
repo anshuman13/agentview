@@ -81,9 +81,7 @@ internal class ReplyEdit(
         desk.wait.start(row) { done -> replies.send(row, text, edited, done = done) }
     }
 
-    // Who to ask before this reply goes, null once asked or when the text no longer says that you will.
-    fun toAsk(row: Row): AskFirst? =
-        askFirstOf(row)?.takeIf { !editing && canReply(row) && it.at == null && it.will in text(row) }
+    fun toAsk(row: Row): AskFirst? = if (editing) null else toAsk(row, text(row))
 
     // The question on its way out.
     val asking get() = desk.wait.asking(key)
@@ -130,7 +128,7 @@ internal fun ColumnScope.ReplyWords(s: ReplyEdit, row: Row) {
         }
         val text = s.text(row)
         Text(text, style = Type.body, color = av.fg)
-        val asked = askFirstOf(row)?.takeIf { it.did in text }?.askedLine(System.currentTimeMillis())
+        val asked = askedUnder(row, text, System.currentTimeMillis())
         if (asked != null) Text(asked, style = Type.meta, color = av.fgMuted)
     }
     if (s.error.isNotEmpty()) Text(s.error, style = Type.meta, color = av.err)

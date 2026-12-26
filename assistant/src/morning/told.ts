@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { deleteMeta, getMeta } from '../core/db.js';
+import { getMeta } from '../core/db.js';
 import { QUIET, quiet } from '../../../shared/tasks/rules.js';
 import { DAY } from '../../../shared/time.js';
 import { ymd } from '../../../shared/util.js';
@@ -18,6 +18,3 @@ export const nightTo = (now: number) => new Date(now).setHours(QUIET.to, 0, 0, 0
 export const HELD = 'held:pushes';
 export const SLACK_QUEUE = 'slack:unpushed';
 export const MAIL_QUEUE = 'gmail:unpushed';
-export const dropNight = (db: Database) => {
-  for (const key of [HELD, SLACK_QUEUE, MAIL_QUEUE]) deleteMeta(db, key);
-};

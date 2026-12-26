@@ -10,7 +10,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import no.pradhan.agentview.nativeapp.codex.overview.shortPerson
+import no.pradhan.agentview.nativeapp.codex.same.SameDesk
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
+import no.pradhan.agentview.nativeapp.codex.thread.LastDone
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.ui.plural
 
@@ -144,7 +146,10 @@ class SendWait(
 }
 
 // What happens to drafted replies, shared by every page that shows one.
-internal class ReplyDesk(val wait: SendWait, val change: DraftChange)
+internal class ReplyDesk(val wait: SendWait, val change: DraftChange) {
+    val same = SameDesk(wait)
+    val last = LastDone()
+}
 
 fun sendingTitle(step: Sending, row: Row) =
     if (step is Sending.Sent) "Sent to ${shortPerson(row)}" else "Sending to ${shortPerson(row)}"

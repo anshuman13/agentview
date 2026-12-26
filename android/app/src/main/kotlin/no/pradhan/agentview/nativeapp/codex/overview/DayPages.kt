@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -18,6 +22,8 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
+import no.pradhan.agentview.nativeapp.codex.thread.Leads
+import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
@@ -30,15 +36,20 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 
-// The pages behind what Mordin says: All of today, and what waits for an account.
+// The pages behind what Mordin says: All of today, its tasks without a time, and what waits for an account.
 
 const val TODAY_ROUTE = "today"
+const val ANY_ROUTE = "today:any"
 const val WAITS_ROUTE = "waits"
-val DAY_ROUTES = setOf(TODAY_ROUTE, WAITS_ROUTE)
+val DAY_ROUTES = setOf(TODAY_ROUTE, ANY_ROUTE, WAITS_ROUTE)
+
+// How many tasks without a time show at first and with each tap on Show the next.
+private const val ANY_ROWS = 8
 
 class DayLinks(
     val onTask: (Row) -> Unit,
     val onMeeting: (Row) -> Unit,
+    val push: (String) -> Unit,
     val pop: () -> Unit
 )
 
@@ -54,17 +65,19 @@ internal fun DayPages(
     val full = st.full?.takeIf { it.until > now }
     PageHeader(titleOf(route, full), links.pop)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
-        if (route == WAITS_ROUTE) WaitRows(full) else DayRows(st, profile, now, actions, links)
+        if (route == WAITS_ROUTE) WaitRows(full) else DayRows(route, st, profile, now, actions, links)
     }
 }
 
 private fun titleOf(route: String?, full: FullAccounts?) = when (route) {
     TODAY_ROUTE -> "All of today"
+    ANY_ROUTE -> "Any time today"
     else -> full?.let { "What waits until ${clock(it.until)}" } ?: "What waits"
 }
 
 @Composable
 private fun DayRows(
+    route: String?,
     st: CodexState,
     profile: String?,
     now: Long,
@@ -74,17 +87,25 @@ private fun DayRows(
     val day = remember(st.items, st.meetings, profile, now / MINUTE_MS) {
         homeDayOf(st.items, st.meetings, profile, now)
     }
-    val parts = listOf(
-        "Late" to day.late,
-        "Before lunch" to day.before,
-        "After lunch" to day.after,
-        "Any time today" to day.any
-    )
     val does = DayRowDoes({ if (it.table == "meetings") links.onMeeting(it) else links.onTask(it) }, actions)
+    if (route == ANY_ROUTE) return AnyRows(day.any, st, now, does)
+    val parts = listOf("Late" to day.late, "Before lunch" to day.before, "After lunch" to day.after)
     parts.filter { it.second.isNotEmpty() }.forEach { (label, entries) ->
         GroupHeading(label)
         DayEntries(entries, st, now, does)
     }
+    day.untimed?.let {
+        GroupHeading("Any time today")
+        ItemRow(it, { links.push(ANY_ROUTE) }, RowLead.Blank, trailing = { Leads() })
+    }
+}
+
+@Composable
+private fun AnyRows(any: List<DayEntry>, st: CodexState, now: Long, does: DayRowDoes) {
+    var shown by rememberSaveable { mutableIntStateOf(ANY_ROWS) }
+    DayEntries(any.take(shown), st, now, does)
+    val left = minOf(any.size - shown, ANY_ROWS)
+    if (left > 0) Button("Show the next $left", { shown += ANY_ROWS }, Modifier.padding(Tokens.listPad))
 }
 
 // What a tap on a row of the day opens, and what ticks a task off.

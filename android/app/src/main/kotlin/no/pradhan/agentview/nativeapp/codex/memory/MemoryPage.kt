@@ -163,7 +163,7 @@ private fun MemoryReview(hub: Hub, profile: String?, first: String, onClose: () 
     }
     val now = remember(st.facts) { System.currentTimeMillis() }
     val replies = remember(hub) {
-        ReplyOps(hub.api, hub.writes, hub.codex) { text, undo -> hub.notify(text, undo) }
+        ReplyOps(hub.api, hub.writes, hub.codex, { text, undo -> hub.notify(text, undo) })
     }
     BackHandler(onBack = onClose)
     GoThroughPage(hub, st, profile, now, replies, {}, onClose, only = waiting)

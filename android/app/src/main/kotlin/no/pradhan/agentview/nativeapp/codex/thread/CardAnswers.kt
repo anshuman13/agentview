@@ -9,7 +9,7 @@ import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.sessions.RowAsk
 import no.pradhan.agentview.nativeapp.sessions.answerAsk
 
-// Answers a chat from its card. The next card comes up at once, and the note has the Undo.
+// Answers a chat from its card. The next card comes up at once, and the line over it has the Undo.
 
 // More, or longer ones, do not fit beside Later.
 private const val CHOICES = 2
@@ -27,7 +27,7 @@ private fun lower(text: String) =
 
 private fun Hub.sayHeld(id: String, line: String? = null) {
     val held = answers.of(id) ?: return
-    notify(line ?: held.line) { answers.undo(id) }
+    replies.last.say(line ?: held.line, { answers.undo(id) }) { answers.of(id)?.sent == false }
 }
 
 internal fun Hub.answerCard(ask: RowAsk, allow: Boolean) {
@@ -42,6 +42,6 @@ internal fun Hub.pickCard(chat: LiveChat, option: String) {
         answer(id, mapOf(question to option), chat.id)
         sayHeld(id, "${chatName(chat)} goes on: ${lower(option)}")
     } else {
-        notify("Already answered")
+        replies.last.say("Already answered")
     }
 }

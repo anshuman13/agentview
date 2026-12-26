@@ -466,6 +466,7 @@ never import material3.
 - `DateDialog`, `TimeDialog`: a day picker and a 24-hour time picker on `raised`
 - `Toast`, `SnackHost`, `ToastCard`: the message with Undo, its host, and its card.
   `aboveSnacks` marks an input box; with its `SnackFloor` the host shows a message above that box, also over the keyboard
+- `DialogBarIcons`: in a dialog that fills the screen, status icons that can be read on its page.
 
 **Status**
 - `Badge`: a pill with the status word: waiting, sent, done, failed, late, skipped, new or running. One per row

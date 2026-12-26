@@ -1,7 +1,8 @@
 // The Home page over the hub copy: the one thing that needs you now with its buttons, and the next few rows of today under
-// it. All of today and what waits for a full account are pages of their own, and the
+// it. All of today, its tasks without a time and what waits for a full account are pages of their own, and the
 // morning brief stands in place of it all until you start the day.
 mod after;
+mod ask_first;
 mod brief;
 mod day;
 mod first;
@@ -86,6 +87,8 @@ pub struct OpenTask(pub Row);
 enum View {
     Now,
     Today,
+    // The tasks of today without a time.
+    Any,
     Waits,
     // One reply for several people.
     Same,
@@ -95,12 +98,21 @@ enum View {
 }
 
 impl View {
-    const ALL: [Self; 6] = [Self::Now, Self::Today, Self::Waits, Self::Same, Self::Told, Self::Rule];
+    const ALL: [Self; 7] = [
+        Self::Now,
+        Self::Today,
+        Self::Any,
+        Self::Waits,
+        Self::Same,
+        Self::Told,
+        Self::Rule,
+    ];
 
     fn name(self) -> &'static str {
         match self {
             Self::Now => "now",
             Self::Today => "today",
+            Self::Any => "any",
             Self::Waits => "waits",
             Self::Same => "same",
             Self::Told => "told",
@@ -112,6 +124,7 @@ impl View {
     fn out(self) -> Self {
         match self {
             Self::Rule => Self::Told,
+            Self::Any => Self::Today,
             _ => Self::Now,
         }
     }
@@ -141,6 +154,8 @@ pub struct Home {
     left: HashSet<String>,
     // The actions of a finished meeting that were chosen, once Choose was clicked.
     picked: Option<HashSet<String>>,
+    // How many of the tasks without a time show.
+    any: usize,
     rest: Rest,
     // The card that was clicked in the brief, on top until it is handled.
     chosen: Option<String>,
@@ -176,9 +191,13 @@ impl Home {
             _subs: [
                 cx.observe(&hub, |h, _, cx| {
                     h.look(cx);
+                    h.see_asked(cx);
                     cx.notify();
                 }),
-                cx.observe(&needs, |_, _, cx| cx.notify()),
+                cx.observe(&needs, |h, _, cx| {
+                    h.say_leaving(cx);
+                    cx.notify();
+                }),
                 cx.observe(&setup, |h, _, cx| {
                     h.look(cx);
                     cx.notify();
@@ -205,6 +224,7 @@ impl Home {
             open: String::new(),
             left: HashSet::new(),
             picked: None,
+            any: list::ANY,
             rest: Rest::default(),
             chosen: None,
             plan: None,
@@ -324,7 +344,11 @@ impl Home {
     }
 
     fn show(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
+        if view == View::Any {
+            self.any = list::ANY;
+        }
         self.view = view;
+        self.say_leaving(cx);
         Top::default().put(&self.scroll);
         self.focus.focus(window, cx);
         cx.notify();
@@ -361,6 +385,7 @@ impl Home {
         if let Some(open) = spot.parts().get(1) {
             self.open = (*open).to_owned();
         }
+        self.say_leaving(cx);
         spot.top.put(&self.scroll);
         cx.notify();
         true
@@ -404,6 +429,7 @@ impl Home {
         let backs = over.into_iter().rev().flat_map(|v| {
             let label = match v {
                 View::Now => "Home",
+                View::Today => "All of today",
                 View::Told => told::TITLE,
                 _ => "",
             };
@@ -446,6 +472,7 @@ impl Render for Home {
                 self.now_page(&t, now, window, cx),
             ),
             View::Today => ("All of today".into(), self.today_page(&t, now, cx)),
+            View::Any => ("Any time today".into(), self.any_page(&t, now, cx)),
             View::Waits => self.waits_page(now, &c, cx),
             View::Same => {
                 let (name, button, body) = self.same_page(now, &c, cx);

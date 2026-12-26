@@ -3,7 +3,7 @@ import { isBlock } from '../../../shared/util.js';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { type PushExtra, view } from '../../../shared/node/pushPayload.js';
 import { heldNow, NEVER } from '../focus/rules.js';
-import { HELD as KEY } from '../morning/told.js';
+import { HELD as KEY, MAIL_QUEUE, SLACK_QUEUE } from '../morning/told.js';
 import { PROFILE } from './slackSave.js';
 
 const ALL_DAY = 20 * 3600_000;
@@ -119,6 +119,25 @@ function readQueue<T>(db: Database, key: string): T[] {
   }
 }
 
+function saveQueue(db: Database, key: string, queue: unknown[]) {
+  if (queue.length)
+    db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, JSON.stringify(queue));
+  else db.prepare('DELETE FROM meta WHERE key = ?').run(key);
+}
+
+// The morning's one notification stands for the night. What is held until later today keeps its place, as the brief
+// leaves it out.
+export function dropNight(db: Database, now: number) {
+  saveQueue(db, KEY, []);
+  for (const key of [SLACK_QUEUE, MAIL_QUEUE]) {
+    const later = readQueue<{ id: string }>(db, key).filter((a) => {
+      const at = heldNow(db, a.id, now);
+      return at !== null && at !== NEVER;
+    });
+    saveQueue(db, key, later);
+  }
+}
+
 const isOpen = (db: Database, id: string) =>
   !!db.prepare("SELECT 1 FROM items WHERE id = ? AND deleted = 0 AND status IN ('suggested', 'open')").get(id);
 
@@ -141,7 +160,5 @@ export async function pushQueued<T extends { id: string }>(
       if (at || !(await send(a).catch(() => false))) left.push(a);
     queue = left;
   }
-  if (queue.length)
-    db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, JSON.stringify(queue));
-  else db.prepare('DELETE FROM meta WHERE key = ?').run(key);
+  saveQueue(db, key, queue);
 }

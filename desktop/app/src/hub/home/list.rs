@@ -13,6 +13,8 @@ use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, day_start};
 
+// How many tasks without a time show at first and with each press on Show the next.
+pub const ANY: usize = 8;
 const COLUMN: Pixels = px(664.);
 const ROW: Pixels = px(39.);
 
@@ -119,13 +121,35 @@ impl Home {
             ("Late", &d.late),
             ("Before lunch", &d.before),
             ("After lunch", &d.after),
-            ("Any time today", &d.any),
         ] {
             if !list.is_empty() {
                 page = page.child(part(label, &c)).children(Self::entries(list, t, now, cx));
             }
         }
-        page
+        let Some(untimed) = d.untimed() else {
+            return page;
+        };
+        page.child(part("Any time today", &c))
+            .child(Self::leads("home-any", untimed, View::Any, &c, cx))
+    }
+
+    pub(super) fn any_page(&self, t: &Today, now: i64, cx: &mut Context<Self>) -> Div {
+        let c = Theme::of(cx).c;
+        let left = t.day.any.len().saturating_sub(self.any);
+        let next = (left > 0).then(|| {
+            div().flex().pt(tokens::SPACE_12).child(
+                kit::button("home-next", format!("Show the next {}", left.min(ANY)), &c).on_click(cx.listener(
+                    |h, _, _, cx| {
+                        h.any += ANY;
+                        cx.notify();
+                    },
+                )),
+            )
+        });
+        column()
+            .child(kit::title("Any time today", &c).pb(tokens::SPACE_8))
+            .children(Self::entries(t.day.any.iter().take(self.any), t, now, cx))
+            .children(next)
     }
 
     pub(super) fn waits_page(&self, now: i64, c: &Colors, cx: &mut Context<Self>) -> (String, Div) {
