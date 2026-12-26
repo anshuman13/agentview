@@ -178,8 +178,8 @@ pub fn recipe(meetings: &[Row], now: i64) -> Recipe {
         )
     } else if h < 12 {
         (
-            "Plan my day",
-            "Plan my day. Use my calendar for today and my open items, suggest an order with times and point out conflicts.",
+            "Suggest an order for today",
+            "Suggest an order for today. Use my calendar for today and my open items, give each a time and point out conflicts.",
         )
     } else if h < 17 {
         (

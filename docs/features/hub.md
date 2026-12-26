@@ -93,7 +93,18 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   the line about full accounts stand over it. After Start its things come first, in its order. On a quiet day it says so with the first meeting, until noon
 - **Cards of the brief**: a task due today has Later, Open and Keep 14:00 for it, when the hub found time for it. Several
   chats that wait are one card with Later and Open the first
-- **Plan your day** (desktop, on All of today) proposes slots for today's estimated tasks in the free work gaps, with Accept and Accept all
+- **Plan your day** (`home/plan.rs` and `plan_page.rs`, on the phone `codex/plan/`, `shared/fixtures/plan-day.json`), from All
+  of today while it has a task: the tasks of today get a time between the meetings, from 08:00 to 17:00. One that has a time keeps
+  it, unless it has passed
+  - A task without a length is asked about, one at a time, with 15 min, 30 min, 1 hour, 2 hours or Not today. The length goes
+    in its title at once, as on its page
+  - One that finds no room stands under Too long for today. Its page moves it to the first day with room in the next two weeks, for
+    work a weekday, or does an hour of it today
+  - A cross takes a task out, and nobody else moves. Put 4 tasks in my day saves the times and moves those taken out to
+    tomorrow without a time. One Undo takes all of it back. What could not be saved stands on All of today with Retry
+  - Then the button is Change the plan. When the meetings fill the day, or it is over, the page offers Plan tomorrow instead,
+    which leaves tasks you take out where they are
+  - No task starts at 09:00 sharp, which is how a day without a time is saved
 - **Titles**: a task shows its title, else the first non-blank line of its text (120 characters), else "Untitled"
   (`shared/fixtures/shown-title.json`)
 - **Setup** (`desktop/app/src/hub/setup/`, on the phone `codex/setup/`): what Mekk still needs, on Home as the one
@@ -199,7 +210,7 @@ phone it goes to the thread, and only one with a photo opens a chat, unless a jo
 the open items and the recent meetings' commitments (work), or the next days of personal meetings (personal), in the
 guessed profile. Typed text shows the Task or Ask the agent and Work or Personal chips, and a tap switches each; on the
 desktop an empty bar shows one recipe on Home and Tasks, none elsewhere: Prep
-next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Plan my day, What's
+next meeting within an hour of one, Draft my weekly update on Thursday and Friday afternoons, else Suggest an order for today, What's
 next or Wrap up my day.
 
 On the desktop a question that does not reach the server goes back in the bar with one line saying why, and the page

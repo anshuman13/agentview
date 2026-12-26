@@ -12,9 +12,13 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import no.pradhan.agentview.nativeapp.codex.plan.DayPlan
+import no.pradhan.agentview.nativeapp.codex.plan.On
+import no.pradhan.agentview.nativeapp.codex.plan.Slot
 import no.pradhan.agentview.nativeapp.codex.tasks.OldAnswer
 import no.pradhan.agentview.nativeapp.codex.tasks.Shift
 import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -482,5 +486,54 @@ class CodexStoreTest {
         actions.answerOld(rows, OldAnswer.Another(Shift.NextWeek)) { "$it moved" }
         assertEquals(List(2) { listOf("open", Shift.NextWeek.at(NOW), null, null) }, said())
         assertEquals(listOf("2 dropped", "2 today", "2 moved"), snacks.map { it.first })
+    }
+
+    @Test fun undoOfAPlannedDayGivesEveryTaskTheTimeItHad() = runTest {
+        val pulled = reply(5, change("a", "one ~15m", "open", 100, 1), change("b", "two ~1h", "open", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)))
+        s.sync()
+        s.update(s.state.value.items.first { it.id == "b" }, mapOf("at" to ms(2026, 11, 6, 9), "rolls" to 1))
+        fun said() = s.state.value.items.associate { it.id to listOf(it.at, it.long("rolls")) }
+        val before = said()
+        val rows = s.state.value.items.associateBy { it.key }
+        val (a, b) = s.state.value.items.map { it.key }
+        val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
+        val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { NOW })
+        val kept = HashMap<String, String?>()
+        val kv = object : KeyValue {
+            override fun get(key: String) = kept[key]
+            override fun put(key: String, value: String?) { kept[key] = value }
+        }
+        val desk = DayPlan(kv) { NOW }
+
+        desk.leaveOut(rows.getValue(b), On.Today)
+        desk.put(listOf(Slot(a, NOW, 15)), rows, On.Today, actions)
+        assertEquals("1 task has a time now, and 1 is for tomorrow", snacks.single().first)
+        assertEquals(mapOf("a" to listOf(NOW, null), "b" to listOf(ms(2026, 11, 8, 9), null)), said())
+        assertTrue(DayPlan(kv) { NOW }.isPlanned(s.state.value.items))
+        snacks.single().second!!()
+        assertEquals(before, said())
+        assertFalse(desk.isPlanned(s.state.value.items))
+    }
+
+    @Test fun aTimeThatCouldNotBeSavedIsTriedAgain() = runTest {
+        var writes = false
+        val pulled = reply(5, change("a", "one ~15m", "open", 100, 1))
+        val s = store(this, Fake(mutableListOf(pulled)), { writes })
+        s.sync()
+        val rows = s.state.value.items.associateBy { it.key }
+        val said = mutableListOf<String>()
+        val actions = TaskActions(s, { t, _ -> said.add(t) }, { NOW })
+        val none = object : KeyValue {
+            override fun get(key: String): String? = null
+            override fun put(key: String, value: String?) = Unit
+        }
+        val desk = DayPlan(none) { NOW }
+        desk.put(listOf(Slot(rows.keys.single(), NOW, 15)), rows, On.Today, actions)
+        assertEquals(rows.keys.toList() to emptyList<String>(), desk.failed.map { it.first.key } to said)
+        writes = true
+        desk.retry(actions)
+        assertEquals(emptyList<Pair<Row, Long>>() to listOf("1 task has a time now"), desk.failed to said)
+        assertEquals(NOW, s.state.value.items.single().at)
     }
 }

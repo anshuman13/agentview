@@ -9,6 +9,8 @@ mod first;
 mod kept;
 mod list;
 mod old_top;
+mod plan;
+mod plan_page;
 mod rules;
 mod same;
 mod send;
@@ -37,12 +39,10 @@ use hubstore::sync::{Row, text};
 use serde_json::{Map, json};
 
 use super::Hub;
-use super::plan::Span;
 use super::rows::key;
 use super::setup::Setup;
 use super::tasks::actions::{self, Deed};
 use super::undo::{Back, Change};
-use crate::format::plural;
 use crate::held::Field;
 use crate::needs::Needs;
 use crate::shell::history::{Spot, Top};
@@ -54,9 +54,10 @@ use crate::theme::tokens::Colors;
 use crate::theme::{Theme, keys, kit, tokens};
 use crate::time::{clock, local, now_ms};
 use kept::Kept;
+use plan_page::Planning;
 use same::Batch;
 use send::Sending;
-use today::{Today, propose, today};
+use today::{Today, today};
 use trouble::Trouble;
 
 actions!(home, [TickTask, StepOut]);
@@ -64,8 +65,6 @@ actions!(home, [TickTask, StepOut]);
 pub const CONTEXT: &str = "Home";
 // How the trail knows that Tasks opened the page.
 const FROM_TASKS: &str = "tasks";
-// How long the line at the foot stands.
-const NOTE_FOR: Duration = Duration::from_secs(8);
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -110,10 +109,15 @@ enum View {
     // What you told Mordin, and one of them.
     Told,
     Rule,
+    // The plan for today or tomorrow, and a task that is too long for it.
+    Plan,
+    PlanNext,
+    Long,
+    LongNext,
 }
 
 impl View {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 11] = [
         Self::Now,
         Self::Today,
         Self::Any,
@@ -121,6 +125,10 @@ impl View {
         Self::Same,
         Self::Told,
         Self::Rule,
+        Self::Plan,
+        Self::PlanNext,
+        Self::Long,
+        Self::LongNext,
     ];
 
     fn name(self) -> &'static str {
@@ -132,6 +140,10 @@ impl View {
             Self::Same => "same",
             Self::Told => "told",
             Self::Rule => "rule",
+            Self::Plan => "plan",
+            Self::PlanNext => "plan-tomorrow",
+            Self::Long => "long",
+            Self::LongNext => "long-tomorrow",
         }
     }
 
@@ -139,9 +151,16 @@ impl View {
     fn out(self) -> Self {
         match self {
             Self::Rule => Self::Told,
-            Self::Any => Self::Today,
+            Self::Any | Self::Plan | Self::PlanNext => Self::Today,
+            Self::Long => Self::Plan,
+            Self::LongNext => Self::PlanNext,
             _ => Self::Now,
         }
+    }
+
+    // All of today and the pages behind it.
+    fn of_today(self) -> bool {
+        self == Self::Today || self.out() == Self::Today || self.plans().is_some()
     }
 }
 
@@ -176,9 +195,7 @@ pub struct Home {
     rest: Rest,
     // The card that was clicked in the brief, on top until it is handled.
     chosen: Option<String>,
-    plan: Option<Vec<(String, Span)>>,
-    // The line at the foot, and what takes it away.
-    note: Option<(String, Task<()>)>,
+    planning: Planning,
     scroll: ScrollHandle,
     _subs: [Subscription; 4],
     _tick: Entity<Every>,
@@ -247,8 +264,7 @@ impl Home {
             any: list::ANY,
             rest: Rest::default(),
             chosen: None,
-            plan: None,
-            note: None,
+            planning: Planning::default(),
             scroll: ScrollHandle::new(),
             _tick: tick,
         }
@@ -265,18 +281,6 @@ impl Home {
         };
         let row = row.clone();
         self.hub.update(cx, |h, cx| h.update(row, patch, cx));
-    }
-
-    fn say(&mut self, note: String, cx: &mut Context<Self>) {
-        let leaves = cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(NOTE_FOR).await;
-            let _ = this.update(cx, |h, cx| {
-                h.note = None;
-                cx.notify();
-            });
-        });
-        self.note = Some((note, leaves));
-        cx.notify();
     }
 
     // Writes what an action does and hands its Undo to the shell.
@@ -333,41 +337,12 @@ impl Home {
         cx.notify();
     }
 
-    fn start_plan(&mut self, cx: &mut Context<Self>) {
-        let t = self.now(cx);
-        let plan = propose(&t.all, &t.todo, now_ms());
-        if plan.is_empty() {
-            self.say("No estimated task fits the free time today".into(), cx);
-            self.plan = None;
-        } else {
-            self.plan = Some(plan);
-            self.scroll.set_offset(point(px(0.), px(0.)));
-        }
-        cx.notify();
-    }
-
-    fn accept(&mut self, keys: Vec<String>, cx: &mut Context<Self>) {
-        let Some(plan) = self.plan.take() else {
-            return;
-        };
-        let t = self.now(cx);
-        let (take, left): (Vec<_>, Vec<_>) = plan.into_iter().partition(|p| keys.contains(&p.0));
-        for (k, span) in &take {
-            if let Some(r) = t.todo.iter().find(|r| key(r) == *k) {
-                self.edit(r, json!({ "at": span.0 }), cx);
-            }
-        }
-        self.say(format!("Planned {}", plural(take.len(), "task")), cx);
-        self.plan = (!left.is_empty()).then_some(left);
-        cx.notify();
-    }
-
     fn show(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
         if view == View::Any {
             self.any = list::ANY;
         }
         self.view = view;
-        self.from_tasks &= matches!(view, View::Today | View::Any);
+        self.from_tasks &= view.of_today();
         self.say_leaving(cx);
         Top::default().put(&self.scroll);
         self.focus.focus(window, cx);
@@ -415,7 +390,8 @@ impl Home {
     pub fn place(&self) -> Spot {
         let item: &[&str] = match self.view {
             View::Now => &[],
-            View::Same | View::Rule => &[self.view.name(), &self.open],
+            View::Long | View::LongNext if self.from_tasks => &[self.view.name(), &self.open, FROM_TASKS],
+            View::Same | View::Rule | View::Long | View::LongNext => &[self.view.name(), &self.open],
             view if self.from_tasks => &[view.name(), FROM_TASKS],
             view => &[view.name()],
         };
@@ -425,10 +401,10 @@ impl Home {
     pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
         let named = |v: &View| spot.parts().first().is_some_and(|name| v.name() == *name);
         self.view = View::ALL.into_iter().find(named).unwrap_or(View::Now);
-        let open = spot.parts().get(1).copied();
-        self.from_tasks = open == Some(FROM_TASKS) && matches!(self.view, View::Today | View::Any);
-        if let Some(open) = open.filter(|_| !self.from_tasks) {
-            self.open = open.to_owned();
+        let parts = spot.parts();
+        self.from_tasks = parts.last() == Some(&FROM_TASKS) && self.view.of_today();
+        if let Some(open) = parts.get(1).filter(|open| **open != FROM_TASKS) {
+            self.open = (*open).to_owned();
         }
         self.say_leaving(cx);
         spot.top.put(&self.scroll);
@@ -450,8 +426,8 @@ impl Home {
             "writing": self.writing.as_ref().map(|r| text(r, "id")),
             "brief": Self::brief_lines(&t).iter().map(|l| &l.key).collect::<Vec<_>>(),
             "started": self.kept.started,
-            "plan": self.plan.as_ref().map(|p| p.iter().map(|(k, s)| json!([k, clock(s.0), clock(s.1)])).collect::<Vec<_>>()),
-            "note": self.note.as_ref().map(|n| &n.0),
+            "plan": self.plan_state(&t, cx),
+            "unsaved": self.planning.failed.iter().map(|c| key(&c.row)).collect::<Vec<_>>(),
         })
     }
 
@@ -469,6 +445,8 @@ impl Home {
                 View::Now => "Home",
                 View::Today => "All of today",
                 View::Told => told::TITLE,
+                View::Plan => plan::On::Today.title(),
+                View::PlanNext => plan::On::Tomorrow.title(),
                 _ => "",
             };
             kit::crumb(("home-crumb", v as usize), label, c)
@@ -494,7 +472,11 @@ impl Render for Home {
                 local(now).strftime("%A %-d %B").to_string(),
                 self.now_page(&t, now, window, cx),
             ),
-            View::Today => ("All of today".into(), self.today_page(&t, now, cx)),
+            View::Today => {
+                let t = self.with_unsaved(now, cx).unwrap_or(t);
+                end = self.plan_button(&t, &c, cx);
+                ("All of today".into(), self.today_page(&t, now, cx))
+            }
             View::Any => ("Any time today".into(), self.any_page(&t, now, cx)),
             View::Waits => self.waits_page(now, &c, cx),
             View::Same => {
@@ -504,25 +486,20 @@ impl Render for Home {
             }
             View::Told => (told::TITLE.into(), self.told_page(&c, cx)),
             View::Rule => self.rule_page(&c, cx),
+            view => {
+                let on = view.plans().unwrap_or(plan::On::Today);
+                let (name, button, body) = self.plan_page(&t, on, now, cx);
+                end = button;
+                (name, body)
+            }
         };
-        let plan = (self.view == View::Today && !t.todo.is_empty()).then(|| {
-            kit::button("plan-day", "Plan your day", &c).on_click(cx.listener(|h, _, _, cx| h.start_plan(cx)))
-        });
         let add = (self.view == View::Today && self.from_tasks)
             .then(|| kit::button("today-add", "Add task", &c).on_click(cx.listener(|_, _, _, cx| cx.emit(NewTask))));
         let head = kit::bar(&c)
             .gap(tokens::SPACE_8)
             .child(self.crumbs(name, &c, cx))
-            .children(plan)
-            .children(add)
-            .children(end);
-        let note = self.note.as_ref().map(|n| n.0.clone()).map(|n| {
-            let close = kit::icon_button("home-note-close", "close", &c).on_click(cx.listener(|h, _, _, cx| {
-                h.note = None;
-                cx.notify();
-            }));
-            kit::note(n, c.fg_strong, vec![close], &c)
-        });
+            .children(end)
+            .children(add);
         let page = kit::page(("home", self.view as usize), body).track_scroll(&self.scroll);
         let page = div()
             .flex()
@@ -534,6 +511,6 @@ impl Render for Home {
             .track_focus(&self.focus)
             .on_action(cx.listener(|h, _: &StepOut, window, cx| h.step_out(window, cx)))
             .size_full()
-            .child(kit::noted(page, note))
+            .child(page)
     }
 }

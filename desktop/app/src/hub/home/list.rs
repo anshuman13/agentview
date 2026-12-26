@@ -50,7 +50,7 @@ impl Home {
         lined(row, c)
     }
 
-    fn check(id: impl Into<ElementId>, r: &Row, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn check(id: impl Into<ElementId>, r: &Row, c: &Colors, cx: &mut Context<Self>) -> Stateful<Div> {
         let r = r.clone();
         div()
             .id(id)
@@ -77,7 +77,9 @@ impl Home {
             return Some(lined(row, &c));
         }
         let r = t.tasks.get(&e.key)?;
-        let end = if e.at < day_start(now) {
+        let end = if t.unsaved.contains(&e.key) {
+            Some(("Not saved".to_owned(), c.fg_muted))
+        } else if e.at < day_start(now) {
             Some((late_for(e.at, now), c.err))
         } else {
             has_time(Some(e.at)).then(|| (clock(e.at), c.fg_muted))
@@ -120,7 +122,13 @@ impl Home {
         let d = &t.day;
         let mut page = column()
             .child(kit::title("All of today", &c).pb(tokens::SPACE_8))
-            .children(self.plan_card(t, cx).map(|card| card.pt(tokens::SPACE_8)));
+            .children(self.unsaved_el(t, &c, cx));
+        if self.hub.read(cx).reading() {
+            return page.child(kit::loading_text("today-loading", &[0.6, 0.45, 0.5]));
+        }
+        if !self.hub.read(cx).unread() {
+            page = page.children(Self::no_tasks_el(t, now, &c));
+        }
         for (label, list) in [
             ("Late", &d.late),
             ("Before lunch", &d.before),

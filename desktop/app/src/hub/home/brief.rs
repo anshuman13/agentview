@@ -1,7 +1,4 @@
-// The morning brief, which Home shows until you start the day, the cards that only the brief has, and the plan for the
-// free time on All of today.
-use gpui_kit::component::Sizable;
-use gpui_kit::component::button::{Button, ButtonVariants};
+// The morning brief, which Home shows until you start the day, and the cards that only the brief has.
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::{Row, text};
@@ -26,73 +23,8 @@ use crate::time::{at_hour, at_time, clock, day_start, now_ms};
 const HELLO: &str = "Good morning";
 const NOON: i8 = 12;
 const NOTICE_W: Pixels = px(220.);
-const TIME_W: Pixels = px(44.);
-
-fn time_col(t: String, c: &Colors) -> Div {
-    div()
-        .flex_none()
-        .w(TIME_W)
-        .text_size(tokens::TEXT_SMALL)
-        .text_color(c.fg_muted)
-        .child(t)
-}
 
 impl Home {
-    pub(super) fn plan_card(&self, t: &Today, cx: &mut Context<Self>) -> Option<Div> {
-        let plan = self.plan.as_ref()?;
-        let c = Theme::of(cx).c;
-        let all: Vec<String> = plan.iter().map(|p| p.0.clone()).collect();
-        let rows: Vec<AnyElement> = plan
-            .iter()
-            .enumerate()
-            .map(|(i, (k, span))| {
-                let title = t.tasks.get(k).map(task_title).unwrap_or_default();
-                let one = vec![k.clone()];
-                let slot = one.clone();
-                kit::stop(kit::still_row(("slot", i)), &c, cx)
-                    // Enter presses Accept.
-                    .on_click(cx.listener(move |h, ev, _, cx| {
-                        if matches!(ev, ClickEvent::Keyboard(_)) {
-                            h.accept(slot.clone(), cx);
-                        }
-                    }))
-                    .child(time_col(clock(span.0), &c))
-                    .child(kit::lines(
-                        title,
-                        Some(format!("{} - {}", clock(span.0), clock(span.1))),
-                        &c,
-                    ))
-                    .child(
-                        Button::new(("accept", i))
-                            .label("Accept")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(move |h, _, _, cx| h.accept(one.clone(), cx))),
-                    )
-                    .into_any_element()
-            })
-            .collect();
-        let head = kit::section("Plan your day", &c)
-            .child(
-                Button::new("accept-all")
-                    .label("Accept all")
-                    .primary()
-                    .xsmall()
-                    .on_click(cx.listener(move |h, _, _, cx| h.accept(all.clone(), cx))),
-            )
-            .child(
-                Button::new("plan-close")
-                    .label("Close")
-                    .ghost()
-                    .xsmall()
-                    .on_click(cx.listener(|h, _, _, cx| {
-                        h.plan = None;
-                        cx.notify();
-                    })),
-            );
-        Some(kit::group(head, kit::list(rows, px(70.), &c)))
-    }
-
     // The things of today's brief, until each is handled.
     pub(super) fn brief_lines(t: &Today) -> Vec<Line> {
         lines(t.briefs.iter().map(|b| text(b, "rows")))

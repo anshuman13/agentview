@@ -3,11 +3,12 @@ use serde_json::{Value, json};
 use super::ask_first::{AskFirst, to_ask};
 use super::day::{Entry, day, late_for};
 use super::first::{FULL, Kind, Meet, Need, Waiting, asks, comes_up, later, order};
+use super::plan::{self, Job, On, fit_words, fits, long_row, no_tasks, not_saved, short_length};
 use super::rules::{last_read, left, lines, nothing_waits, together};
 use super::same::{Asker, SameAsk, groups};
 use super::today::{due_at, today};
 use super::top::pressing;
-use crate::hub::plan::{PlanTask, estimate_min, minutes_text, plan_today};
+use crate::hub::plan::{estimate_min, minutes_text};
 use crate::time::{parse, when};
 
 fn fixture(name: &str) -> Value {
@@ -217,34 +218,100 @@ fn morning_brief_cases() {
 }
 
 #[test]
-fn plan_fits_estimated_tasks_around_meetings() {
-    let at = |s: &str| parse(s).unwrap();
-    let now = at("2026-12-03T08:00:00");
-    let tasks = [
-        PlanTask {
-            task: "a",
-            title: "Write notes ~1h",
-            due: None,
-            timed: false,
-        },
-        PlanTask {
-            task: "b",
-            title: "No estimate",
-            due: None,
-            timed: false,
-        },
-        PlanTask {
-            task: "c",
-            title: "Call ~30m",
-            due: Some(at("2026-12-03T10:00:00")),
-            timed: true,
-        },
-    ];
-    let plan = plan_today(&tasks, &[(at("2026-12-03T08:00:00"), at("2026-12-03T09:30:00"))], now);
-    assert_eq!(
-        plan,
-        vec![("a", (at("2026-12-03T10:30:00"), at("2026-12-03T11:30:00")))]
-    );
+fn plan_day_cases() {
+    let fx = fixture("plan-day");
+    let start = ms(&fx["now"]).unwrap();
+    for c in list(&fx["plans"]) {
+        let now = ms(&c["at"]).unwrap_or(start);
+        let on = if c["tomorrow"] == true { On::Tomorrow } else { On::Today };
+        let day = crate::time::local(on.day(now)).strftime("%Y-%m-%d").to_string();
+        let at = |v: &Value| v.as_str().and_then(|t| parse(&format!("{day}T{t}:00")));
+        let words = |v: &Value| list(v).iter().map(word).collect::<Vec<_>>();
+        let jobs: Vec<Job> = list(&c["tasks"])
+            .iter()
+            .map(|t| Job {
+                key: word(&t[0]),
+                at: at(&t[1]),
+                min: t[2].as_i64(),
+            })
+            .collect();
+        let busy: Vec<_> = list(&c["busy"])
+            .iter()
+            .map(|b| (at(&b[0]).unwrap(), at(&b[1]).unwrap()))
+            .collect();
+        let said = plan::Said {
+            out: words(&c["out"]),
+            hours: words(&c["hours"]),
+        };
+        let p = plan::plan(&jobs, &said, &busy, on.day(now), now);
+        let slots: Vec<Value> = p
+            .slots
+            .iter()
+            .map(|s| json!([s.key, crate::time::clock(s.at), s.min]))
+            .collect();
+        let long: Vec<&String> = p.long.iter().map(|l| &l.0).collect();
+        let got = json!([slots, p.asks, long, p.free, p.full]);
+        assert_eq!(
+            got,
+            json!([c["slots"], c["asks"], c["long"], c["free"], c["full"]]),
+            "{}",
+            c["name"]
+        );
+        // No task is left out without the page saying why.
+        let named = p.slots.len() + p.long.len();
+        let unknown = jobs.iter().filter(|j| j.min.is_none() && j.at.is_none()).count();
+        let asked = if p.asks.is_some() { unknown } else { 0 };
+        assert!(
+            p.full.is_some() || named + asked + said.out.len() >= jobs.len(),
+            "{}",
+            c["name"]
+        );
+    }
+}
+
+#[test]
+fn plan_day_words() {
+    let fx = fixture("plan-day");
+    let now = ms(&fx["now"]).unwrap();
+    for c in list(&fx["fits"]) {
+        let busy: Vec<_> = list(&c["busy"])
+            .iter()
+            .map(|b| (ms(&b[0]).unwrap(), ms(&b[1]).unwrap()))
+            .collect();
+        let got = fits(c["min"].as_i64().unwrap(), c["work"] == true, now, |_| busy.clone());
+        let got = got.map(|(at, gap)| (at, fit_words(at, gap, now)));
+        let want = ms(&c["out"][0]).map(|at| (at, (word(&c["out"][1]), word(&c["out"][2]))));
+        assert_eq!(got, want, "{}", c["name"]);
+    }
+    for c in list(&fx["lengths"]) {
+        assert_eq!(json!(short_length(c[0].as_i64().unwrap())), c[1]);
+    }
+    for c in list(&fx["long"]) {
+        let (min, free) = (c["min"].as_i64().unwrap(), c["free"].as_i64().unwrap());
+        assert_eq!(json!(long_row(min, free)), c["row"]);
+        assert_eq!(json!(On::Today.long_words(min, free)), c["today"]);
+        assert_eq!(json!(On::Tomorrow.long_words(min, free)), c["tomorrow"]);
+    }
+    for c in list(&fx["words"]) {
+        let n = |k: &str| usize::try_from(c[k].as_i64().unwrap()).unwrap();
+        assert_eq!(json!(On::Today.put(n("n"))), c["put"]);
+        assert_eq!(json!(On::Today.done(n("n"), n("moved"))), c["done"]);
+        assert_eq!(json!(On::Today.done(0, n("n"))), c["done_tomorrow"]);
+        assert_eq!(json!(On::Tomorrow.put(n("n"))), c["put_tomorrow"]);
+        assert_eq!(json!(On::Tomorrow.done(n("n"), 0)), c["done_tomorrow"]);
+    }
+    for c in list(&fx["failed"]) {
+        let names: Vec<String> = list(&c[0]).iter().map(word).collect();
+        assert_eq!(json!(not_saved(&names)), c[1]);
+    }
+    for c in list(&fx["none"]) {
+        let starts: Vec<i64> = list(&c["meetings"]).iter().filter_map(ms).collect();
+        assert_eq!(json!(no_tasks(&starts, now)), c["out"]);
+    }
+}
+
+#[test]
+fn a_length_in_a_title() {
     assert_eq!(estimate_min("Deck ~1h 15m"), Some(75));
     assert_eq!(minutes_text(75), "1h15");
     assert_eq!(minutes_text(120), "2h");

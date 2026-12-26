@@ -77,9 +77,13 @@ import no.pradhan.agentview.nativeapp.codex.overview.AskBar
 import no.pradhan.agentview.nativeapp.codex.overview.DAY_ROUTES
 import no.pradhan.agentview.nativeapp.codex.overview.DayLinks
 import no.pradhan.agentview.nativeapp.codex.overview.DayPages
+import no.pradhan.agentview.nativeapp.codex.overview.DayPlanning
 import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
 import no.pradhan.agentview.nativeapp.codex.overview.TODAY_ROUTE
+import no.pradhan.agentview.nativeapp.codex.plan.PLAN_ROUTE
+import no.pradhan.agentview.nativeapp.codex.plan.PlanLinks
+import no.pradhan.agentview.nativeapp.codex.plan.PlanPage
 import no.pradhan.agentview.nativeapp.codex.same.SAME_ROUTE
 import no.pradhan.agentview.nativeapp.codex.same.SamePage
 import no.pradhan.agentview.nativeapp.codex.search.SearchLinks
@@ -361,7 +365,8 @@ private fun loadingText(nav: CodexNav) = when {
 
 // Go through and the pages that have a name of their own.
 private val OWN_HEADER =
-    listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE, SAME_ROUTE, TOLD_ROUTE, TASKS_ROUTE)
+    listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE, SAME_ROUTE, TOLD_ROUTE, TASKS_ROUTE) +
+        PLAN_ROUTE
 
 private fun ownHeader(route: String?, st: CodexState) = route == GO_THROUGH ||
     (st.loaded && route != null && (route in DAY_ROUTES || OWN_HEADER.any { route.startsWith(it) }))
@@ -596,8 +601,14 @@ private fun ExtraPage(
         extra.startsWith(TOLD_ROUTE) -> ToldPage(hub, st, profile, extra, nav.push, nav.pop)
         extra in DAY_ROUTES -> {
             val add = { nav.add() }.takeUnless { hub.readOnly }
-            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop, add)
+            val plan = DayPlanning(hub.dayPlan, hub.shell.snackFloor).takeUnless { hub.readOnly }
+            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop, add, plan)
             DayPages(extra, st, profile, now, actions, links)
+        }
+        extra.startsWith(PLAN_ROUTE) -> {
+            val open = { r: Row -> if (r.table == "meetings") nav.push("meeting:${r.key}") else nav.openRow(r) }
+            val links = PlanLinks(open, nav.push, nav.pop, hub.shell.snackFloor)
+            PlanPage(extra, st, profile, now, hub.dayPlan, actions, links)
         }
         extra == MEETINGS.root -> {
             val start = MeetingStart({ takeNotes(hub, nav, profile, now) }, nav.onRefresh)

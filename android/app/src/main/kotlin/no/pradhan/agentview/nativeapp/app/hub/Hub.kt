@@ -66,6 +66,7 @@ import no.pradhan.agentview.nativeapp.codex.board.BoardPlace
 import no.pradhan.agentview.nativeapp.codex.board.SketchChanges
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.codex.overview.AskSend
+import no.pradhan.agentview.nativeapp.codex.plan.DayPlan
 import no.pradhan.agentview.nativeapp.codex.setup.SetupApi
 import no.pradhan.agentview.nativeapp.codex.setup.SetupState
 import no.pradhan.agentview.nativeapp.codex.thread.DraftChange
@@ -144,6 +145,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val priceScale = no.pradhan.agentview.nativeapp.finance.ScalePref(PrefsKeyValue(prefs))
 
     val board = BoardPlace(PrefsKeyValue(prefs))
+
+    val dayPlan = DayPlan(PrefsKeyValue(prefs))
 
     val sketchChanges = SketchChanges(drafts)
 

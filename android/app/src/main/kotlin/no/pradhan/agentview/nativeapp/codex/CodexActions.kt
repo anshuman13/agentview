@@ -160,6 +160,22 @@ class TaskActions(
         return failed.map { it.row }
     }
 
+    // Each task gets its time, with one Undo. A repeating one keeps its rule. Gives those that could not be saved.
+    fun giveTimes(
+        times: List<Pair<Row, Long>>,
+        said: (List<Pair<Row, Long>>, List<Pair<Row, Long>>) -> String
+    ): List<Pair<Row, Long>> {
+        val t = now()
+        val (saved, failed) = times.partition { (r, at) -> store.update(r, timePatch(at, t)) }
+        val applied = saved.map { (r, at) ->
+            timePatch(at, t).let { p -> Applied(r, p, p.keys.associateWith { r.col(it) }, null) }
+        }
+        if (saved.isNotEmpty()) snack(said(saved, failed)) { takeBack(applied) }
+        return failed
+    }
+
+    private fun timePatch(at: Long, t: Long) = mapOf("at" to at) + unrollFor(at, t)
+
     private fun movePatch(r: Row, at: Long?, t: Long) = buildMap {
         put("at", at)
         putAll(unrollFor(at, t))

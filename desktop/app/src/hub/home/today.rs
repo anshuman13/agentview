@@ -4,9 +4,8 @@ use std::collections::{HashMap, HashSet};
 use hubstore::sync::{Row, text};
 
 use super::day::{Day, day};
-use super::rules::has_time;
-use crate::hub::plan::{PlanTask, Span, plan_today, timed};
-use crate::hub::rows::{deleted, is_block, key, live, same_event, shown_title, title_of};
+use super::plan::Span;
+use crate::hub::rows::{deleted, is_block, key, live, same_event, title_of};
 use crate::hub::tasks::pages::{End, row_line, untimed_order};
 use crate::time::{MORNING, at_hour, at_time, day_end, day_start, hour_minute};
 
@@ -19,8 +18,8 @@ pub struct Today {
     pub lines: HashMap<String, String>,
     // Every meeting once, by start, without focus blocks and those that last all day.
     pub all: Vec<Row>,
-    // Open tasks due today or without a date, by due time.
-    pub todo: Vec<Row>,
+    // The tasks whose new time could not be saved.
+    pub unsaved: HashSet<String>,
     pub briefs: Vec<Row>,
 }
 
@@ -79,10 +78,6 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], now: i64) -> Today
     open.sort_by(|a, b| due_of(a).cmp(&due_of(b)).then_with(|| untimed_order(a, b)));
     let due = open.iter().filter_map(|r| Some((*r, due_of(r).filter(|t| *t < end)?)));
     let due: Vec<(&Row, i64)> = due.collect();
-    let todo = open.iter().filter(|r| match at_time(r.get("at")) {
-        Some(t) => t >= start && t < end,
-        None => text(r, "group_name").trim().is_empty(),
-    });
     let all: Vec<Row> = once(meetings)
         .into_iter()
         .filter(|m| {
@@ -99,36 +94,11 @@ pub fn today(items: &[Row], meetings: &[Row], briefs: &[Row], now: i64) -> Today
         lines: due.iter().filter_map(|(r, _)| Some((key(r), line(r)?))).collect(),
         day: day(due.iter().map(|(r, at)| (key(r), *at)).collect(), spans.collect(), now),
         tasks: due.iter().map(|(r, _)| (key(r), (*r).clone())).collect(),
-        todo: todo.map(|r| (*r).clone()).collect(),
+        unsaved: HashSet::new(),
         briefs: live(briefs)
             .filter(|b| text(b, "kind") == "morning" && at_time(b.get("from_at")) == Some(start))
             .cloned()
             .collect(),
         all,
     }
-}
-
-// Plan your day: slots for today's estimated tasks, as (task key, span) by start time.
-pub fn propose(meetings_today: &[Row], todo: &[Row], now: i64) -> Vec<(String, Span)> {
-    let titles: Vec<String> = todo.iter().map(shown_title).collect();
-    let tasks: Vec<PlanTask<String>> = todo
-        .iter()
-        .zip(&titles)
-        .map(|(r, title)| {
-            let due = due_of(r);
-            PlanTask {
-                task: key(r),
-                title,
-                due,
-                timed: has_time(due),
-            }
-        })
-        .collect();
-    let busy: Vec<Span> = meetings_today
-        .iter()
-        .filter_map(|m| timed(at_time(m.get("starts_at")), at_time(m.get("ends_at"))))
-        .collect();
-    let mut plan = plan_today(&tasks, &busy, now);
-    plan.sort_by_key(|p| p.1.0);
-    plan
 }
