@@ -87,7 +87,8 @@ internal fun UndoneLine(hub: Hub, chat: String, session: SessionInfo?) {
     val last by hub.store.state.select { lastReview(it.events) }
     if (session?.archived != null) return
     val ev = last
-    val at = Modifier.padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)
+    // As wide as the box.
+    val at = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)
     when {
         ev == null -> FindingsLine(hub, chat, offers = false, at)
         ev.result.isNotEmpty() -> {

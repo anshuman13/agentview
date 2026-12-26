@@ -49,6 +49,7 @@ import no.pradhan.agentview.nativeapp.ui.aboveSnacks
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.FindingRow
+import no.pradhan.agentview.nativeapp.workspace.ReadFindings
 import no.pradhan.agentview.nativeapp.workspace.findingKey
 import no.pradhan.agentview.nativeapp.workspace.langOf
 import no.pradhan.agentview.nativeapp.workspace.rememberFindings
@@ -83,19 +84,10 @@ internal fun FindingsPage(hub: Hub, chat: String, id: String, onBack: () -> Unit
     }
     val back = { if (over && one != null) list = false else onBack() }
     BackHandler(onBack = back)
-    when {
-        review != null -> AllFindings(hub, chat, review, back) {
-            at = findingKey(it)
-            list = false
-        }
-        else -> Column(Modifier.fillMaxSize()) {
-            PageHeader("All findings", back)
-            when {
-                read.failed -> Missing(NOT_LOADED, read.retry)
-                read.loading -> Loading("Loading\u2026", small = false)
-                else -> EmptyState(noFindings(0), small = false)
-            }
-        }
+    // A search begun while they load stays when they are there.
+    AllFindings(hub, chat, read, back, { list = true }) {
+        at = findingKey(it)
+        list = false
     }
 }
 
@@ -174,24 +166,50 @@ private fun Lines(f: Finding) {
 private fun AllFindings(
     hub: Hub,
     chat: String,
-    review: ReviewFindings,
+    read: ReadFindings,
     onBack: () -> Unit,
+    onSearch: () -> Unit,
     onOpen: (Finding) -> Unit
 ) = Column(Modifier.fillMaxSize()) {
     var query by rememberSaveable { mutableStateOf<String?>(null) }
     val close = { query = null }
     BackHandler(query != null, close)
     val typed = query
+    val review = read.review
+    if (review == null && read.failed) {
+        PageHeader("All findings", onBack)
+        return@Column Missing(NOT_LOADED, read.retry)
+    }
     if (typed == null) {
-        PageHeader("All findings", onBack) { IconBtn("search", "Search the findings", { query = "" }) }
+        val search = {
+            onSearch()
+            query = ""
+        }
+        PageHeader("All findings", onBack) { IconBtn("search", "Search the findings", search) }
     } else {
         PageHeader("All findings", close)
         SearchField(typed, { query = it }, "Search the findings", focus = true)
     }
-    val found = remember(review, typed) { findFindings(review.findings, typed.orEmpty()) }
+    when {
+        review != null -> FoundFindings(hub, chat, review, typed.orEmpty(), { query = "" }, onOpen)
+        read.loading -> Loading("Loading\u2026", small = false)
+        else -> EmptyState(noFindings(0), small = false)
+    }
+}
+
+@Composable
+private fun FoundFindings(
+    hub: Hub,
+    chat: String,
+    review: ReviewFindings,
+    typed: String,
+    onClear: () -> Unit,
+    onOpen: (Finding) -> Unit
+) {
+    val found = remember(review, typed) { findFindings(review.findings, typed) }
     when {
         review.findings.isEmpty() -> EmptyState(noFindings(review.done), small = false)
-        found.isEmpty() -> EmptyState("Nothing found", small = false) { Button("Clear search", { query = "" }) }
+        found.isEmpty() -> EmptyState("Nothing found", small = false) { Button("Clear search", onClear) }
         else -> LazyColumn(Modifier.fillMaxSize()) {
             items(found) { f ->
                 val leave = RowSwipe("Leave", "close") { hub.leaveFinding(chat, review, f) }
