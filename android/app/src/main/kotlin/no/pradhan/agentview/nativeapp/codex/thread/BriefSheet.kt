@@ -101,11 +101,11 @@ private fun Things(
 @Composable
 private fun Thing(line: BriefLine, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = Tokens.rowOne)
-        .padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
+        .padding(horizontal = Tokens.listPad, vertical = Tokens.sp8),
     horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
     verticalAlignment = Alignment.CenterVertically
 ) {
-    Column(Modifier.weight(1f)) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         Text(line.title, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg)
         if (line.why.isNotEmpty()) Text(line.why, style = Type.meta, color = av.fgMuted)
     }
@@ -136,5 +136,5 @@ private fun NotRead(hub: Hub, broken: Card.Broken, now: Long) = Column(
     }
     val why = hub.setup.failed?.takeIf { it.first == broken.row.id }?.second
     if (why != null) Text(why, style = Type.meta, color = av.err)
-    if (line.isNotEmpty()) Text(line, style = Type.meta, color = av.fgMuted)
+    if (line.isNotEmpty()) Text(line, style = Type.body, color = av.fgMuted)
 }
