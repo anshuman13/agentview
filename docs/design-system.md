@@ -304,7 +304,7 @@ Rules for the native app in `android/`. It keeps its own Material look and does 
 - **Sheet** opens with a title row (56dp, 20sp, an optional count and one trailing icon action), and its rows sit in Groups.
 - **Menu icons** are 24dp, and a menu opened from a kebab keeps 12dp from the screen edge.
 - **Show all and Copy**: a folded list ends in `ShowAll` or `MoreRow` (a muted line after the rows, never a row inside the Group). Copying goes through `rememberCopyText()`, which shows "<what> copied"; only `ui/` calls `setText` (`UiRulesTest`).
-- **Loading and EmptyState**: a loading page shows `Loading` (spinner and one line), and a chat and the pages of today `LoadingText` (the line alone). A page-level EmptyState has `small = false`, one line and one button, and starts a third down the window on every page. `FailedState` is the same for an error: what failed, one way on, and the raw text behind "Show details". A section's EmptyState is small and sits under its SectionHeader, never inside a Group.
+- **Loading and EmptyState**: a loading page shows `Loading` (spinner and one line), and a chat, Meetings and the pages of today `LoadingText` (the line alone). A page-level EmptyState has `small = false`, one line and one button, and starts a third down the window on every page. `FailedState` is the same for an error: what failed, one way on, and the raw text behind "Show details". A section's EmptyState is small and sits under its SectionHeader, never inside a Group.
 
 - **Separation** is by tone (see Colour below): `bg` page, `surface` for bars and cards, `raised` for menus and dialogs. Hairlines only sit between rows of a group.
 - **Reading width**: the Mordin tab and the list pages of More (Settings, MCP, Pull Requests, Deploy, Travel; `cappedRoute` in `app/Tabs.kt`) sit in a centred column of at most `pageMax` (760dp) on wider windows. Mordin caps its content inside `CodexScreen`, so the snackbar keeps the full width. Chat, Sessions, agent and work screens and the tools (Files, Source Control, Terminal, Sketches) use the full width.
@@ -446,7 +446,7 @@ never import material3.
   icon is a header's + with more than one thing to add. One `Filled` button per screen,
   the action the user most likely wants; every other is `Outlined` in the text colour, and `Danger` has a red label.
   `Raised` is an outlined one with a white fill in light and a card's faint edge, for a button on a grey box or sheet, on the pages
-  of today and on Memory. With `opens` it says what is chosen, with an arrow down. `Plain` is only its text in grey, for the
+  of today, on Memory and where meetings and decisions are searched. With `opens` it says what is chosen, with an arrow down. `Plain` is only its text in grey, for the
   lesser of two buttons in a row. No button is coloured
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `ButtonsAcross`: buttons side by side as wide as each other, or one under the other where large text needs it
@@ -456,7 +456,8 @@ never import material3.
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `ReadChip`: a round chip for what was read from typed words
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill.
-  `RaisedSearch` is the pill of All memories: a white fill in light with the faint edge of a `Raised` button
+  `RaisedSearch` is the pill of All memories, All meetings and All decisions: a white fill in light with the faint edge of a
+  `Raised` button, also while you type
 - `FilterSearch`: a `SearchField` with one filter icon beside it, in the text colour while a filter is on
 - `InlineField`: text edited where it stands on a page, with no box around it
 - `FieldLabel`: a muted label over a group of controls in a sheet

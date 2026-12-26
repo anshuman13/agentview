@@ -121,8 +121,8 @@ sealed interface RowLead {
 
     data class Time(val text: String) : RowLead
 
-    // What kind of thing the row opens, such as a source under an answer.
-    data class Icon(val name: String) : RowLead
+    // What kind of thing the row opens, such as a source under an answer. A fault is red.
+    data class Icon(val name: String, val fault: Boolean = false) : RowLead
 
     data object Blank : RowLead
 
@@ -302,7 +302,7 @@ private fun Lead(
             Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp6).width(wide)) { SideTime(lead.text) }
         }
         is RowLead.Icon -> Box(modifier.padding(start = Tokens.listPad, end = Tokens.sp8)) {
-            AvIcon(lead.name, null, Tokens.iconMd, tint = av.fgMuted)
+            AvIcon(lead.name, null, Tokens.iconMd, tint = if (lead.fault) av.err else av.fgMuted)
         }
         is RowLead.Tick -> LeadTap(onRing, ringLabel, Type.body, Tokens.sp4.takeIf { !lined }, modifier) {
             TickBox(lead.on, it)

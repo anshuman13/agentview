@@ -42,8 +42,8 @@ import no.pradhan.agentview.nativeapp.ui.ChoiceRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Hint
 import no.pradhan.agentview.nativeapp.ui.QuietHeading
+import no.pradhan.agentview.nativeapp.ui.RaisedSearch
 import no.pradhan.agentview.nativeapp.ui.RetryBox
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -107,7 +107,7 @@ internal fun AllMeetings(p: FindPage) {
             Arrangement.spacedBy(Tokens.gapXs),
             Alignment.CenterVertically
         ) {
-            SearchField(query, { query = it }, "Find a meeting", Modifier.weight(1f))
+            RaisedSearch(query, { query = it }, "Find a meeting", Modifier.weight(1f))
             FilterButton(asked.filter, p.now) { code = it.code }
         }
         val all = { keepWords: Boolean ->
@@ -181,7 +181,8 @@ private fun NothingFound(asked: Asked, now: Long, onAll: (keepWords: Boolean) ->
         NothingSaid(text)
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             if (asked.filter != HeldFilter.All) {
-                Button(if (words == 0) "Show all" else "Search all months", { onAll(true) })
+                val label = if (words == 0) "Show all" else "Search all months"
+                Button(label, { onAll(true) }, variant = ButtonVariant.Raised)
             }
             if (words > 0) Button("Clear", { onAll(false) }, variant = ButtonVariant.Plain)
         }
@@ -193,7 +194,13 @@ private fun NothingFound(asked: Asked, now: Long, onAll: (keepWords: Boolean) ->
 private fun FilterButton(filter: HeldFilter, now: Long, onPick: (HeldFilter) -> Unit) {
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     val close = { sheet = null }
-    Button(filter.label(now), { sheet = SHEET_FILTER }, size = ButtonSize.Sm)
+    Button(
+        filter.label(now),
+        { sheet = SHEET_FILTER },
+        variant = ButtonVariant.Raised,
+        size = ButtonSize.Sm,
+        opens = true
+    )
     val pick = { f: HeldFilter ->
         close()
         onPick(f)

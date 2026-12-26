@@ -174,9 +174,9 @@ internal fun NotLoaded(onRetry: () -> Unit) = EmptyState(
     small = false
 ) { Button("Try again", onRetry, variant = ButtonVariant.Filled) }
 
-// The header's menu: the pages behind Meetings, and what is open from all of them.
+// The header's menu: the pages behind Meetings, what is open from all of them, and a meeting to write in.
 @Composable
-internal fun MeetingsMenu(hub: Hub, push: (String) -> Unit, close: () -> Unit) {
+internal fun MeetingsMenu(hub: Hub, push: (String) -> Unit, onNotes: () -> Unit, close: () -> Unit) {
     val go = { run: () -> Unit ->
         {
             close()
@@ -188,6 +188,7 @@ internal fun MeetingsMenu(hub: Hub, push: (String) -> Unit, close: () -> Unit) {
     listOf(MeetingShow.Questions to "question", MeetingShow.People to "person").forEach { (v, icon) ->
         MenuItem(v.label, icon, go { hub.shell.meetingView.value = v })
     }
+    if (!hub.readOnly) MenuItem("Take notes", "add", go(onNotes))
 }
 
 // The long press of an action. Its ring and its page have the rest.

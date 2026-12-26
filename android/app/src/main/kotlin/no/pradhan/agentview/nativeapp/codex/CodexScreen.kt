@@ -335,13 +335,8 @@ private fun PageLoading(nav: CodexNav, st: CodexState) = when {
         PageHeading(if (nav.route == OLD_ROUTE) WAITING else routeTitle(nav.extra.orEmpty(), st))
         LoadingText()
     }
-    onThread(nav) || onTaskPages(nav) -> LoadingText()
-    else -> Loading(loadingText(nav))
-}
-
-private fun loadingText(nav: CodexNav) = when {
-    onMeetingPages(nav) -> "Loading meetings…"
-    else -> "Loading Mordin…"
+    onThread(nav) || onTaskPages(nav) || onMeetingPages(nav) -> LoadingText()
+    else -> Loading("Loading Mordin…")
 }
 
 // Go through and the pages that have a name of their own.
@@ -385,17 +380,19 @@ private fun CodexHeader(
         onMenu = hub::openMenu,
         profileLabel = filterKey.takeIf { it != "all" && nav.route == null }?.let { profileLabel(it) },
         onSearch = searchOf(nav),
-        menu = pageMenu(hub, nav),
+        menu = pageMenu(hub, nav, profile, now),
         area = page.key.takeIf { nav.route == null },
-        add = pageAdd(hub, nav, profile, now),
+        add = pageAdd(hub, nav),
     )
 }
 
-private fun pageMenu(hub: Hub, nav: CodexNav): (@Composable (() -> Unit) -> Unit)? =
+private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Composable (() -> Unit) -> Unit)? =
     when {
         nav.route != null -> null
         nav.page == Extra("wiki") -> { close -> LibraryMenu(hub, nav.push, close) }
-        nav.page == MEETINGS -> { close -> MeetingsMenu(hub, nav.push, close) }
+        nav.page == MEETINGS -> { close ->
+            MeetingsMenu(hub, nav.push, { takeNotes(hub, nav, profile, now) }, close)
+        }
         else -> null
     }
 
@@ -406,14 +403,13 @@ private fun takeNotes(hub: Hub, nav: CodexNav, profile: String?, now: Long) {
 }
 
 // The header's + on the pages that have something to add.
-private fun pageAdd(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Composable () -> Unit)? {
+private fun pageAdd(hub: Hub, nav: CodexNav): (@Composable () -> Unit)? {
     val ask = { what: PageAsk -> hub.shell.pageAsk.value = what }
     return when {
         hub.readOnly || nav.route != null -> null
         nav.page == Extra("jobs") -> { { IconBtn("add", "New routine", { ask(PageAsk.NewRoutine) }) } }
         nav.page == Extra("wiki") -> { { LibraryAdd(ask) } }
         nav.page == Tasks -> { { IconBtn("add", "Add task", { nav.add() }) } }
-        nav.page == MEETINGS -> { { IconBtn("add", "Take notes", { takeNotes(hub, nav, profile, now) }) } }
         else -> null
     }
 }

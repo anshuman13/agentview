@@ -25,13 +25,14 @@ import no.pradhan.agentview.nativeapp.codex.bolded
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
+import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.LeadLine
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.RaisedSearch
 import no.pradhan.agentview.nativeapp.ui.RowLead
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -74,11 +75,15 @@ internal fun LatestDecisions(p: FindPage) {
 private fun UnmadeRow(m: Row, p: FindPage, onRetry: (() -> Unit)?) = ItemRow(
     meetingTitle(m),
     { p.links.meeting(m) },
-    RowLead.Icon(if (onRetry == null) "history" else "warning"),
+    if (onRetry == null) RowLead.Icon("history") else RowLead.Icon("error", fault = true),
     line = if (onRetry == null) "The summary is not ready yet" else "The summary could not be made",
     time = m.startsAt?.let { shortDay(it, p.now) }.takeIf { onRetry == null },
     lined = true,
-    trailing = onRetry?.takeUnless { p.hub.readOnly }?.let { run -> { Button("Retry", run, size = ButtonSize.Sm) } }
+    trailing = onRetry?.takeUnless { p.hub.readOnly }?.let { run ->
+        {
+            Button("Retry", run, variant = ButtonVariant.Raised, size = ButtonSize.Sm)
+        }
+    }
 )
 
 // named has the meeting under the decision, marks the words of a search.
@@ -102,7 +107,7 @@ internal fun AllDecisions(p: FindPage) {
     val words = query.trim()
     val months = remember(log, words) { byMonth(findDecisions(log, words), p.now) { it.meeting.startsAt ?: 0L } }
     Column(Modifier.fillMaxSize()) {
-        SearchField(query, { query = it }, "Find a decision, a meeting or a person")
+        RaisedSearch(query, { query = it }, "Find a decision, a meeting or a person")
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = Tokens.sp16)) {
             val shown = if (words.isEmpty()) open else months.size
             monthRows(months, shown, { it.key }, { GroupHeading(it) }, { open++ }) { d ->
@@ -119,7 +124,7 @@ internal fun AllDecisions(p: FindPage) {
 private fun NoDecision(words: String, onClear: () -> Unit) =
     Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6)) {
         NothingSaid("No decision has ${if (' ' in words) "these words" else "this word"}.")
-        Button("Clear", onClear)
+        Button("Clear", onClear, variant = ButtonVariant.Raised)
     }
 
 // A decision that was changed later, over the one that took its place. key is its LoggedDecision.key.

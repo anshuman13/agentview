@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
@@ -307,7 +306,8 @@ fun SearchField(
     )
 }
 
-// The search pill in white, lighter grey in dark, with the faint edge of a raised button.
+// The search pill over a long list: white, lighter grey in dark, with the faint edge of a raised button, also while you
+// type.
 @Composable
 fun RaisedSearch(
     value: String,
@@ -317,15 +317,14 @@ fun RaisedSearch(
     focus: Boolean = false
 ) {
     val asks = remember { FocusRequester() }
-    var focused by remember { mutableStateOf(false) }
     if (focus) LaunchedEffect(Unit) { if (value.isEmpty()) asks.requestFocus() }
     Row(
         modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4).heightIn(min = Tokens.touch)
             .clip(CircleShape).background(av.raised)
-            .border(Tokens.hairline, if (focused) av.fg else av.borderCard, CircleShape)
+            .border(Tokens.hairline, av.borderCard, CircleShape)
             // A tap beside the words puts the cursor in them too.
             .pointerInput(Unit) { detectTapGestures { asks.requestFocus() } }
-            .padding(start = Tokens.sp6, end = if (value.isEmpty()) Tokens.sp6 else Tokens.gapXs),
+            .padding(horizontal = Tokens.sp6),
         Arrangement.spacedBy(Tokens.sp4),
         Alignment.CenterVertically
     ) {
@@ -333,11 +332,10 @@ fun RaisedSearch(
         InlineField(
             value,
             onValueChange,
-            Modifier.weight(1f).focusRequester(asks).onFocusChanged { focused = it.isFocused },
+            Modifier.weight(1f).focusRequester(asks),
             placeholder = placeholder,
             singleLine = true
         )
-        if (value.isNotEmpty()) IconBtn("close", "Clear", { onValueChange("") })
     }
 }
 
