@@ -706,6 +706,19 @@ pub fn failed(text: impl Into<SharedString>, retry: Option<Stateful<Div>>, c: &C
     card(c).child(Failed { line, raw, retry })
 }
 
+// The grey box of a line over the rows it is about, with its button at the end.
+pub fn notice(c: &Colors) -> Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap(tokens::SPACE_12)
+        .px(tokens::SPACE_12)
+        .py(tokens::SPACE_8)
+        .rounded(tokens::R_ROW)
+        .bg(c.field)
+}
+
 // How long a load may take before the page says so.
 const LOAD_WAIT: Duration = Duration::from_millis(300);
 

@@ -258,7 +258,7 @@ Both apps have the same pages with the same tasks in the same order (`desktop/ap
   `shared/fixtures/old-tasks.json`): with more than ten there is one line instead, "40 tasks were due while you were away", and
   Go through them. That page has them oldest first with ticks, Tick all, and Another day, Drop and Do today for the ticked
   ones. Do today asks once more above ten. One Undo takes the whole answer back, and those that could not be saved
-  stay with Retry
+  stay ticked with Retry
 - **Add task** is one line, "call the bank tomorrow 10". It reads a day and a time, a repeat ("every monday 9"), a length (30m)
   and #tags, and Work or Personal by the words, unless the page shows only one of them (`parse-when.json`, `quick-add.json`,
   `guess-profile.json`). Under the line stands what it read. A press on the time takes it off, and one on Work changes it

@@ -128,15 +128,7 @@ impl Home {
             None => fault_words(&r, None),
         };
         let act = self.setup.update(cx, |s, cx| s.act_quiet(&r, c, cx));
-        let notice = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(tokens::SPACE_12)
-            .px(tokens::SPACE_12)
-            .py(tokens::SPACE_8)
-            .rounded(tokens::R_ROW)
-            .bg(c.field)
+        let notice = kit::notice(c)
             .child(kit::icon("error", px(16.), c.err))
             .child(div().flex_1().min_w(NOTICE_W).text_color(c.fg_strong).child(head))
             .child(act);

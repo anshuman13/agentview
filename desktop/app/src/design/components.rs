@@ -89,7 +89,7 @@ pub const COMPONENTS: [Component; 18] = [
         slug: "failed",
         name: "Failed load",
         summary: "One line on what could not be loaded or saved, with Retry, and a raw reason behind Details; what the page already shows stays",
-        pieces: &["kit::failed"],
+        pieces: &["kit::failed", "kit::notice"],
         demo: demos::failed,
     },
     Component {

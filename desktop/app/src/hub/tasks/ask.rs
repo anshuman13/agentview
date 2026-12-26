@@ -68,13 +68,22 @@ impl Tasks {
         }
         if !failed.is_empty() {
             if self.is_old() {
-                self.told.failed = Some((answer, failed.iter().map(|c| key(&c.row)).collect()));
+                let keys: HashSet<String> = failed.iter().map(|c| key(&c.row)).collect();
+                // They stay ticked, unless others were ticked meanwhile.
+                self.picked.get_or_insert_with(|| keys.clone());
+                self.told.failed = Some((answer, keys));
             } else {
                 let titles: Vec<String> = failed.iter().map(|c| task_title(&c.row)).collect();
                 self.note.say(old::failed_words(&titles), Vec::new());
             }
         }
         cx.notify();
+    }
+
+    // Only those that could not be saved are ticked. Retry is their answer, so the bar of a selection is not there.
+    pub(super) fn only_failed(&self) -> bool {
+        let failed = self.told.failed.as_ref().map(|(_, keys)| keys);
+        failed.is_some() && self.picked.as_ref() == failed
     }
 
     // Do today for more than ten asks once more.
@@ -134,7 +143,7 @@ impl Tasks {
         .child(
             div()
                 .pt(tokens::SPACE_2)
-                .text_color(c.fg_muted)
+                .text_color(c.fg)
                 .child(old::question(row, now)),
         )
         .child(
@@ -204,7 +213,8 @@ impl Tasks {
                 let (answer, words) = (*answer, old::failed_words(&titles));
                 let retry = kit::button("tasks-old-retry", "Retry", &c)
                     .on_click(cx.listener(move |t, _, _, cx| t.answer(answer, &left, cx)));
-                return div().pb(tokens::SPACE_8).child(kit::failed(words, Some(retry), &c));
+                let words = div().flex_1().min_w(px(200.)).text_color(c.fg).child(words);
+                return div().pb(px(18.)).child(kit::notice(&c).child(words).child(retry));
             }
         }
         if self.view != View::Old(None) {

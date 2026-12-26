@@ -560,7 +560,7 @@ impl Tasks {
                     .child(list)
                     .children(note),
             )
-            .children(picked_n.map(|n| self.bulk_el(n, cx)))
+            .children(picked_n.filter(|_| !self.only_failed()).map(|n| self.bulk_el(n, cx)))
     }
 }
 
