@@ -95,7 +95,7 @@ internal fun ColumnScope.Conversation(hub: Hub, talk: ChatTalk, withChats: Boole
             LocalDensity provides transcriptDensity()
         ) { if (tasks == null) Messages(hub, talk) else OldTasks(hub, talk, tasks, tasksList) }
     }
-    if (tasks == null) ChatAsks(hub, talk)
+    if (tasks == null) ChatAsks(hub, talk, stops = talk.running)
     OverBox(hub, talk, asks = pending.isNotEmpty(), withChats)
     val archivedId = session?.takeIf { it.archived != null }?.let { live.sessionId ?: it.sessionId }
     if (archivedId != null) {
@@ -119,16 +119,16 @@ private fun ColumnScope.OverBox(hub: Hub, talk: ChatTalk, asks: Boolean, withCha
     if (asks && keyboardOpen()) return
     val paused = talk.build?.run?.takeIf { talk.build.view == null && !it.engine && !asks }
     if (paused != null) PausedLine(hub, paused)
-    if (talk.build?.view != BuildView.Tasks) Running(hub, talk, withChats)
+    if (!asks && talk.build?.view != BuildView.Tasks) Running(hub, talk, withChats)
     WaitingStrip(hub, talk.live.id, talk.session)
-    if (!asks) QuietLine(hub, talk.live.id)
     if (!asks) RestLines(hub, talk)
     WentBackLine(hub, talk.live.id, talk.session)
 }
 
-// How full the chat is, and the changes you undid.
+// The next chat that waits, how full this one is, and the changes you undid.
 @Composable
 private fun RestLines(hub: Hub, talk: ChatTalk) {
+    QuietLine(hub, talk.live.id)
     FullLine(hub, talk.session)
     if (!talk.view.part) UndoneLine(hub, talk.live.id, talk.session)
 }
@@ -142,11 +142,11 @@ private fun QuietLine(hub: Hub, chat: String) {
 
 // The questions and permission requests that wait in the chat. onPage: the ids of those the build's page shows itself.
 @Composable
-internal fun ChatAsks(hub: Hub, talk: ChatTalk, onPage: Set<String> = emptySet()) {
+internal fun ChatAsks(hub: Hub, talk: ChatTalk, onPage: Set<String> = emptySet(), stops: Boolean = false) {
     val all by hub.store.state.select { it.pending }
     val pending = remember(all, onPage) { all.filter { it.id !in onPage } }
     CompositionLocalProvider(LocalRunShell provides rememberRunShell(hub)) {
-        PendingList(pending, talk.mode, hub, talk.live.provider)
+        PendingList(pending, talk.mode, hub, talk.live.provider, stops)
     }
 }
 

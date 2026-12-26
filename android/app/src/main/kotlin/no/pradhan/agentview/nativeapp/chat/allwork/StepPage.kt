@@ -44,7 +44,7 @@ internal fun stepPage(events: List<ChatEvent>, step: String, cwd: String, runs: 
         result.isError -> "failed"
         else -> "done"
     }
-    val row = WorkRow(step, "command", stepWords(use, cwd), state, use.at, result?.at)
+    val row = WorkRow(step, "command", stepWords(use, cwd, result), state, use.at, result?.at)
     val command = use.input.s("command").takeIf { use.name == "Bash" }
     return StepPage(use, result, WorkPage(row, command, result?.text.orEmpty(), result?.cut == true))
 }
@@ -58,15 +58,15 @@ internal fun usesOf(item: Item): List<ChatEvent> = when (item) {
 }
 
 @Composable
-internal fun StepLines(uses: List<ChatEvent>, cwd: String, onOpen: (ChatEvent) -> Unit) = Column {
-    for (use in uses) {
+internal fun StepLines(item: Item, cwd: String, onOpen: (ChatEvent) -> Unit) = Column {
+    for (use in usesOf(item)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable { onOpen(use) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
         ) {
             OneLine(
-                stepWords(use, cwd),
+                stepWords(use, cwd, (item as? Item.Step)?.result),
                 Modifier.weight(1f, fill = false),
                 style = Type.subheadline,
                 color = av.fgMuted

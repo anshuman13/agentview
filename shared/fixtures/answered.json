@@ -1,0 +1,217 @@
+{
+  "denied": [
+    {
+      "name": "a command",
+      "tool": "Bash",
+      "input": {
+        "command": "bun add text-sender",
+        "description": "Install the package"
+      },
+      "result": "User denied this action",
+      "words": "You denied bun add text-sender"
+    },
+    {
+      "name": "a command of two lines, with a reason",
+      "tool": "Bash",
+      "input": {
+        "command": "cd app\n  bun test"
+      },
+      "result": "The user declined this and wrote: Not now",
+      "words": "You denied cd app bun test"
+    },
+    {
+      "name": "a command that deletes",
+      "tool": "Bash",
+      "input": {
+        "command": "rm -rf old-orders"
+      },
+      "result": "User denied this action",
+      "words": "You denied rm -rf old-orders"
+    },
+    {
+      "name": "an edit",
+      "tool": "Edit",
+      "input": {
+        "file_path": "/r/src/a.ts"
+      },
+      "result": "User denied this action",
+      "words": "You denied editing src/a.ts"
+    },
+    {
+      "name": "a page",
+      "tool": "WebFetch",
+      "input": {
+        "url": "https://example.com/"
+      },
+      "result": "The user doesn't want to proceed with this tool use.",
+      "words": "You denied fetching example.com"
+    },
+    {
+      "name": "a plan has its own line",
+      "tool": "ExitPlanMode",
+      "input": {
+        "plan": "# Plan"
+      },
+      "result": "User denied this action",
+      "words": null
+    },
+    {
+      "name": "a step that a new message ended",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "result": "The user sent a new message instead",
+      "words": null
+    },
+    {
+      "name": "a step that failed",
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "result": "No such file",
+      "words": null
+    }
+  ],
+  "answers": [
+    {
+      "name": "one",
+      "input": {
+        "questions": [
+          {
+            "question": "Which day?"
+          }
+        ]
+      },
+      "result": "Your questions have been answered: \"Which day?\"=\"Monday\". You can now continue with these answers in mind.",
+      "answers": [
+        [
+          "Which day?",
+          "Monday"
+        ]
+      ]
+    },
+    {
+      "name": "two, one with more than one answer",
+      "input": {
+        "questions": [
+          {
+            "question": "Which day?"
+          },
+          {
+            "question": "Which texts?"
+          }
+        ]
+      },
+      "result": "Your questions have been answered: \"Which day?\"=\"Monday\", \"Which texts?\"=\"Reminder, Thank you\". You can now continue with these answers in mind.",
+      "answers": [
+        [
+          "Which day?",
+          "Monday"
+        ],
+        [
+          "Which texts?",
+          "Reminder, Thank you"
+        ]
+      ]
+    },
+    {
+      "name": "in another order",
+      "input": {
+        "questions": [
+          {
+            "question": "Which day?"
+          },
+          {
+            "question": "Any texts?"
+          }
+        ]
+      },
+      "result": "Your questions have been answered: \"Any texts?\"=\"None\", \"Which day?\"=\"Monday\". You can now continue with these answers in mind.",
+      "answers": [
+        [
+          "Which day?",
+          "Monday"
+        ],
+        [
+          "Any texts?",
+          "None"
+        ]
+      ]
+    },
+    {
+      "name": "quotes in your own words",
+      "input": {
+        "questions": [
+          {
+            "question": "Which day?"
+          },
+          {
+            "question": "Which texts?"
+          }
+        ]
+      },
+      "result": "Your questions have been answered: \"Which day?\"=\"The \"first\", or later\", \"Which texts?\"=\"None\". You can now continue with these answers in mind.",
+      "answers": [
+        [
+          "Which day?",
+          "The \"first\", or later"
+        ],
+        [
+          "Which texts?",
+          "None"
+        ]
+      ]
+    },
+    {
+      "name": "one left out",
+      "input": {
+        "questions": [
+          {
+            "question": "Which day?"
+          },
+          {
+            "question": "Which texts?"
+          }
+        ]
+      },
+      "result": "Your questions have been answered: \"Which texts?\"=\"None\". You can now continue with these answers in mind.",
+      "answers": [
+        [
+          "Which texts?",
+          "None"
+        ]
+      ]
+    },
+    {
+      "name": "a preview and a note after it",
+      "input": {
+        "questions": [
+          {
+            "question": "Which day?"
+          }
+        ]
+      },
+      "result": "Your questions have been answered: \"Which day?\"=\"Monday\" selected preview:\nMon user notes: early. You can now continue with these answers in mind.",
+      "answers": [
+        [
+          "Which day?",
+          "Monday"
+        ]
+      ]
+    },
+    {
+      "name": "other words",
+      "input": {
+        "questions": [
+          {
+            "question": "Which day?"
+          }
+        ]
+      },
+      "result": "Monday",
+      "answers": []
+    }
+  ]
+}

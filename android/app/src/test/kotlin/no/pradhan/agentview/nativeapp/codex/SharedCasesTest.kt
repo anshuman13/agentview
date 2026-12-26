@@ -92,9 +92,11 @@ import no.pradhan.agentview.nativeapp.chat.transcript.TimelineInput
 import no.pradhan.agentview.nativeapp.chat.transcript.TimelineRow
 import no.pradhan.agentview.nativeapp.chat.transcript.agentGroup
 import no.pradhan.agentview.nativeapp.chat.transcript.agentMeta
+import no.pradhan.agentview.nativeapp.chat.transcript.answersOf
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.chat.transcript.buildView
 import no.pradhan.agentview.nativeapp.chat.transcript.chatTranscriptView
+import no.pradhan.agentview.nativeapp.chat.transcript.deniedWords
 import no.pradhan.agentview.nativeapp.chat.transcript.diagramSummary
 import no.pradhan.agentview.nativeapp.chat.transcript.editCount
 import no.pradhan.agentview.nativeapp.chat.transcript.exploreLabelOf
@@ -560,6 +562,22 @@ class SharedCasesTest {
             val l = lookedAt(c["result"]?.jsonPrimitive?.contentOrNull)
             val line = c.getValue("line").jsonArray.map { it.jsonPrimitive.content }
             assertEquals(c.str("name"), line, listOf(l.verb, l.obj))
+        }
+    }
+
+    @Test fun answered() {
+        val all = fixture("answered")
+        for (c in all.getValue("denied").jsonArray.map { it.jsonObject }) {
+            val use = ChatEvent("t", "tool_use", name = c.str("tool"), input = c.getValue("input").jsonObject)
+            val result = ChatEvent("r", "tool_result", text = c.str("result"), isError = true)
+            val words = c.nullable("words")?.jsonPrimitive?.content
+            assertEquals(c.str("name"), words, deniedWords(use, result, "/r"))
+        }
+        for (c in all.getValue("answers").jsonArray.map { it.jsonObject }) {
+            val use = ChatEvent("t", "tool_use", name = "AskUserQuestion", input = c.getValue("input").jsonObject)
+            val result = ChatEvent("r", "tool_result", text = c.str("result"))
+            val want = c.getValue("answers").jsonArray.map { a -> a.jsonArray.map { it.jsonPrimitive.content } }
+            assertEquals(c.str("name"), want, answersOf(use, result).map { listOf(it.question, it.answer) })
         }
     }
 

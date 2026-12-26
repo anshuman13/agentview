@@ -74,6 +74,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { tsRequest } from '../../server/src/workspace/language/tsserver';
 import { PyServer, pyQuery } from '../../server/src/workspace/language/pyright';
+import type { PendingRequest } from '../../shared/protocol';
 import { quoteSession } from '../../shared/finance/market';
 import type { PlanKind, TravelData } from '../../shared/travel/travel';
 import type { SetupRow, SignIn } from '../../shared/workspace/setup';
@@ -186,7 +187,8 @@ function liveChats() {
   const now = Date.now();
   const row = (c: (typeof live)[number], lastActive = now) => {
     const running = runs(c.id);
-    return { ...c, ...(IDLE && !running && { status: 'Idle' }), running, lastActive };
+    const asks = asksRow(talks.get(c.id)?.state.pending[0]);
+    return { ...c, ...(IDLE && !running && { status: 'Idle' }), running, lastActive, ...asks };
   };
   const [first, second] = live;
   const asking = waiting?.until
@@ -239,11 +241,18 @@ const newSaved = () =>
       lastModified: Date.now(),
     }));
 const talkRow = (id: string) => ({
+  pending: 0,
   title: talks.get(id)?.title || 'New chat',
   running: runs(id),
   status: runs(id) ? 'Working' : 'Idle',
   lastActive: Date.now(),
+  ...asksRow(talks.get(id)?.state.pending[0]),
 });
+// What the row of a chat says of its request, or of when it asks again.
+function asksRow(request?: PendingRequest) {
+  if (!request) return {};
+  return request.until ? { pending: 0, later: request.until } : { pending: 1, request };
+}
 function sendLive() {
   send({ type: 'live', chats: liveChats() });
 }
@@ -1540,7 +1549,12 @@ function sawFinished(u: URL) {
 }
 // The answer to the question of a waiting chat.
 function answered(body: string) {
-  const { type, id, until } = JSON.parse(body || '{}') as { type?: string; id?: string; until?: number };
+  const { type, id, until, answers } = JSON.parse(body || '{}') as {
+    type?: string;
+    id?: string;
+    until?: number;
+    answers?: Record<string, string>;
+  };
   if (!waiting || waiting.id !== id) return;
   if (type === 'later') {
     waiting = { ...waiting, until };
@@ -1548,6 +1562,20 @@ function answered(body: string) {
     return sendLive();
   }
   if (type !== 'answer') return;
+  const step = `${id}-step`;
+  const { questions } = waiting as { questions?: unknown };
+  const said = Object.entries(answers ?? {}).map(([question, answer]) => `"${question}"="${answer}"`);
+  const text = `Your questions have been answered: ${said.join(', ')}. You can now continue with these answers in mind.`;
+  const call = {
+    id: step,
+    kind: 'tool_use',
+    name: 'AskUserQuestion',
+    input: { questions },
+    summary: '',
+    at: Date.now(),
+  };
+  const result = { id: `${step}r`, kind: 'tool_result', toolUseId: step, text, isError: false, at: Date.now() };
+  if (viewed === 'c2') for (const event of [call, result]) send({ type: 'event', event });
   waiting = null;
   send({ type: 'resolved', id });
   sendLive();

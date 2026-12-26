@@ -5,6 +5,7 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use super::answered::denied_words;
 use super::rows::{Row, every, plain_tool, rows, said, step_label};
 use super::timeline;
 use crate::protocol::{ChatEvent, Sending};
@@ -34,7 +35,10 @@ pub fn small(text: impl Into<SharedString>, tone: Hsla) -> Div {
 }
 
 // "Changed src/a.ts", on one line. The phone's `stepWords` runs the same cases (`shared/fixtures/work-words.json`).
-pub fn step_words(e: &ChatEvent, cwd: &str) -> Option<String> {
+pub fn step_words(e: &ChatEvent, result: Option<&ChatEvent>, cwd: &str) -> Option<String> {
+    if let Some(denied) = denied_words(e, result, cwd) {
+        return Some(denied);
+    }
     let ChatEvent::ToolUse {
         name, input, summary, ..
     } = e
@@ -101,7 +105,7 @@ impl Log<'_> {
                 timeline::markdown(&format!("log-{}", row.key), &said(text)).into_any_element()
             }
             ChatEvent::ToolUse { id, .. } => {
-                let words = step_words(event, self.cwd)?;
+                let words = step_words(event, row.result.and_then(|r| self.events.get(r)), self.cwd)?;
                 match &self.step {
                     Some(open) => opens(id, words, open.clone(), c).pl(inset).into_any_element(),
                     None => line(words).into_any_element(),

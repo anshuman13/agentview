@@ -192,7 +192,7 @@ fn is_card(row: &Row, events: &[ChatEvent]) -> bool {
             | ChatEvent::System { error: true, .. }
             | ChatEvent::System { starts: true, .. }
             | ChatEvent::Result { .. }
-    ) || matches!(row.kind, Kind::File | Kind::Plan)
+    ) || matches!(row.kind, Kind::File | Kind::Plan | Kind::Denied | Kind::Answers)
         // What a chat saw of your page stays in sight.
         || matches!(&events[row.event], ChatEvent::ToolUse { name, .. } if name == LOOK_TOOL)
 }

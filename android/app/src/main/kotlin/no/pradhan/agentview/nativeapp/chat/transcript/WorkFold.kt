@@ -370,7 +370,11 @@ private fun isCard(item: Item, cards: Set<String>) = item is Item.Blocked || ite
     item is Item.Stopped ||
     (item is Item.System && (item.error || item.starts || isBuildLine(item.id))) ||
     (item is Item.File && item.error == null && (isSketchPath(item.path) || item.id in cards)) ||
-    (item is Item.Step && item.use.name in CARD_TOOLS)
+    (item is Item.Step && isCardStep(item))
+
+// It has a card of its own, you denied it, or it holds your answers.
+private fun isCardStep(it: Item.Step) = it.use.name in CARD_TOOLS ||
+    deniedWords(it.use, it.result, "") != null || answersOf(it.use, it.result).isNotEmpty()
 
 // An older turn: its prompt and cards, one fold with the rest, its reply.
 private fun turnRows(

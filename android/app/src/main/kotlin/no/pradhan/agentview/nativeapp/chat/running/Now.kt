@@ -54,7 +54,7 @@ fun doingNow(events: List<ChatEvent>, from: Long, cwd: String): Now? {
 }
 
 // A step as it happens: "Editing src/a.ts".
-private fun stepNow(use: ChatEvent, cwd: String): String =
+internal fun stepNow(use: ChatEvent, cwd: String): String =
     fileNow(use.name, use.input, cwd) ?: searchNow(use.name, use.input) ?: otherNow(use.name, use.input, use.doing)
 
 private fun fileNow(name: String, input: JsonObject, cwd: String): String? = when (name) {

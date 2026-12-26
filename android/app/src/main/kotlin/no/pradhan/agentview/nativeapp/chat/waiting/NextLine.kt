@@ -29,7 +29,7 @@ internal fun NextLine(hub: Hub, chat: String) {
     val next by hub.store.state.select(chat) { nextWaiting(it.live, chat) }
     val to = next?.takeIf { answered == chat } ?: return
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)
+        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)
             .clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
             .padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically,

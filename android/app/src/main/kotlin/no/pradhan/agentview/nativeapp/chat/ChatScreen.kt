@@ -2,8 +2,6 @@ package no.pradhan.agentview.nativeapp.chat
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -65,11 +63,7 @@ import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.LocalOpenFile
 import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.ChangesPager
@@ -161,7 +155,6 @@ fun ChatScreen(hub: Hub, onBack: (() -> Unit)? = null) {
     val hasEvents by store.select { it.events.isNotEmpty() }
     val feed by hub.transcript.view.collectAsStateWithLifecycle()
     val view = if (feed.chat == shownId) feed else ChatView.EMPTY
-    val connected by hub.connected.collectAsStateWithLifecycle()
     val live = rememberShownChat(hub, hasEvents)
     if (live == null) {
         Column(Modifier.fillMaxSize()) {
@@ -248,7 +241,6 @@ fun ChatScreen(hub: Hub, onBack: (() -> Unit)? = null) {
                 facts,
                 onBack
             )
-            if (!connected && hasEvents) OfflineLine()
             Conversation(hub, talk, withChats = onBack != null)
         }
     }
@@ -296,7 +288,6 @@ private fun TalkPage(
 ) {
     val id = page.chat
     val history by hub.history.collectAsStateWithLifecycle()
-    val connected by hub.connected.collectAsStateWithLifecycle()
     val talking = history.top.transcript
     // A plan that arrives while you type does not take the box away.
     LaunchedEffect(id) { if (typing) hub.showTranscript(id) }
@@ -312,7 +303,6 @@ private fun TalkPage(
         TranscriptUnread(hub, id)
         return kept.SaveableStateProvider("page") {
             PageView(page, chat, onBack) {
-                if (!connected) OfflineLine("Offline. This may be out of date.")
                 ChatAsks(hub, talk, rememberCarded(page))
             }
         }
@@ -322,7 +312,6 @@ private fun TalkPage(
 
 @Composable
 private fun TalkInPlace(hub: Hub, page: BuildPage, chat: PageChat, talk: ChatTalk, withChats: Boolean) {
-    val connected by hub.connected.collectAsStateWithLifecycle()
     val close = {
         talk.panels.find = false
         hub.closeTranscript(page.chat)
@@ -335,19 +324,9 @@ private fun TalkInPlace(hub: Hub, page: BuildPage, chat: PageChat, talk: ChatTal
         }
     }
     TalkView(page, chat, close) {
-        if (!connected) OfflineLine()
         CompositionLocalProvider(LocalOpenSaid provides said) { Conversation(hub, talk, withChats) }
     }
 }
-
-// The one row under the header.
-@Composable
-private fun OfflineLine(text: String = "Offline. Showing the saved transcript.") = Text(
-    text,
-    Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-    style = Type.footnote,
-    color = av.fgMuted
-)
 
 @Composable
 private fun rememberShownChat(hub: Hub, hasEvents: Boolean): LiveChat? {

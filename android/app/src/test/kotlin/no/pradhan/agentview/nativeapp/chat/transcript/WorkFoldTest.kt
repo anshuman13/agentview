@@ -178,7 +178,7 @@ class WorkFoldTest {
             )
         val first = fold(events).filterIsInstance<FoldRow.Fold>().first()
         assertEquals(
-            Work(5, 2, 1, 1, events.first { it.kind == "result" }.at - events[0].at, 0.3, add = 2, del = 2),
+            Work(4, 2, 1, 1, events.first { it.kind == "result" }.at - events[0].at, 0.3, add = 2, del = 2),
             first.work
         )
     }

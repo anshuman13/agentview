@@ -2,7 +2,9 @@
 use std::path::Path;
 use std::time::Duration;
 
-use gpui_kit::{AppContext, Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance, px, size};
+use gpui_kit::{
+    AppContext, Bounds, Entity, Modifiers, TestAppContext, VisualTestContext, WindowAppearance, point, px, size,
+};
 use serde_json::{Value, json};
 
 use super::ask::AskCard;
@@ -422,6 +424,26 @@ fn a_command_that_deletes_is_allowed_after_its_end(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn allow_waits_until_a_text_that_was_just_opened_is_laid_out(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let mut request = long_command("rm -r old");
+    request["cantUndo"] = json!({ "parts": [], "says": "This deletes files." });
+    page.show("c1", &json!([request]));
+    let card = page.card();
+    // The frame from before the click is looked at after it.
+    let waits = page.cx.update(|window, cx| {
+        card.update(cx, |a, cx| {
+            a.whole = true;
+            for _ in 0..3 {
+                a.laid_out(Bounds::default(), window, cx);
+            }
+            a.waits()
+        })
+    });
+    assert!(waits);
+}
+
+#[gpui_kit::test]
 fn one_click_allows_a_folded_command_that_can_be_undone(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     page.show("c1", &json!([long_command("echo done")]));
@@ -493,6 +515,46 @@ fn comments_on_a_plan_that_were_not_sent_are_kept(cx: &mut TestAppContext) {
         sent,
         json!({ "type": "permission", "id": "p1", "allow": false, "note": note })
     );
+}
+
+#[gpui_kit::test]
+fn a_click_on_the_words_of_a_plan_gives_its_comment_the_keys(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    let mut long = plan("p1");
+    let steps: Vec<String> = (1..=60).map(|n| format!("{n}. Step {n}")).collect();
+    long["input"]["plan"] = json!(steps.join("\n\n"));
+    page.show("c1", &json!([long]));
+    page.click("ask-Read");
+    std::thread::sleep(Duration::from_millis(550));
+    // On the words, which can be selected, and not beside them.
+    let part = page.cx.debug_bounds("read-part-1").unwrap();
+    let words = point(part.left() + px(30.), part.center().y);
+    page.cx.simulate_click(words, Modifiers::default());
+    page.cx.run_until_parked();
+    page.cx.simulate_input("Smaller");
+    let (_, replies) = page.card().read_with(page.cx, |c, _| c.filled());
+    assert_eq!(replies[1].typed, "Smaller");
+}
+
+#[gpui_kit::test]
+fn a_time_that_cant_be_read_says_why_on_enter(cx: &mut TestAppContext) {
+    let mut page = Page::new(cx);
+    page.show("c1", &json!([plan("p1")]));
+    let card = page.card();
+    page.cx
+        .update(|window, cx| card.update(cx, |a, cx| a.pick_time(window, cx)));
+    page.cx.run_until_parked();
+    page.cx.simulate_input("banana");
+    page.cx.simulate_keystrokes("enter");
+    // On the Mac, Enter also reaches the field as a change that changes nothing.
+    page.cx.update(|_, cx| card.update(cx, |a, cx| a.typed_on(cx)));
+    let why = |page: &mut Page| card.read_with(page.cx, |a, _| a.unset.clone());
+    assert_eq!(
+        why(&mut page).as_deref(),
+        Some("Write a day or a time, such as Fri 14:00")
+    );
+    page.cx.simulate_input("s");
+    assert_eq!(why(&mut page), None);
 }
 
 #[gpui_kit::test]

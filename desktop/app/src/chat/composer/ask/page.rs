@@ -112,7 +112,9 @@ impl AskCard {
             return self.close_comment(window, cx);
         }
         self.commenting = Some(part);
-        self.fields[part].update(cx, |f, cx| f.focus(window, cx));
+        // The clicked text takes the keys as the button comes up.
+        let field = self.fields[part].clone();
+        window.defer(cx, move |window, cx| field.update(cx, |f, cx| f.focus(window, cx)));
         self.list.remeasure();
         cx.notify();
     }

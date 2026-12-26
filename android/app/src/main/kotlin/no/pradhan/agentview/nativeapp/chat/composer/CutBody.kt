@@ -45,9 +45,10 @@ internal fun CommandBody(p: Pending.Permission, command: String, onEnd: () -> Un
     val ends = { whole || !long }
     Column(Modifier.onGloballyPositioned { if (ends() && it.endShows()) onEnd() }) {
         Box(
-            Modifier
-                .cut(whole) { long = it }
+            Modifier.clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken)
+                // Over the cut, so what fades is the last line that shows.
                 .then(if (ends()) Modifier else Modifier.bottomFade())
+                .cut(whole) { long = it }
         ) {
             CommandText(command, p.redParts())
         }
@@ -62,7 +63,7 @@ internal fun CommandBody(p: Pending.Permission, command: String, onEnd: () -> Un
 private fun CommandText(command: String, red: List<IntRange>) = SelectionContainer {
     Text(
         AnnotatedString(command).marked(red, SpanStyle(av.err, fontWeight = FontWeight.Bold)),
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.radiusLg)).background(av.sunken).padding(Tokens.sp6),
+        Modifier.fillMaxWidth().padding(Tokens.sp6),
         style = Mono,
         color = av.fg
     )

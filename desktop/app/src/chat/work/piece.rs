@@ -143,7 +143,10 @@ pub fn newest(had: Option<WorkPage>, got: WorkPage) -> WorkPage {
 // The page of a step of an agent, from what is loaded. runs: the agent does, and so does a step without a result.
 fn step_of(events: &[ChatEvent], step: &str, cwd: &str, runs: bool) -> Option<Piece> {
     let used = events.iter().find(|e| e.id() == Some(step))?;
-    let title = step_words(used, cwd)?;
+    let ended = events
+        .iter()
+        .rfind(|e| matches!(e, ChatEvent::ToolResult { tool_use_id, .. } if tool_use_id == step));
+    let title = step_words(used, ended, cwd)?;
     let ChatEvent::ToolUse { name, input, at, .. } = used else {
         return None;
     };

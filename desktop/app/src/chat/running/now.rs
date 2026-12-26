@@ -75,7 +75,7 @@ fn doing(events: &[ChatEvent], from: i64, cwd: &str) -> Option<(String, i64)> {
 }
 
 // A step as it happens: "Editing src/a.ts".
-fn step_now(name: &str, input: &Value, doing: Option<&str>, cwd: &str) -> String {
+pub fn step_now(name: &str, input: &Value, doing: Option<&str>, cwd: &str) -> String {
     let s = |k: &str| input.get(k).and_then(Value::as_str).unwrap_or_default();
     let object = || step_label(name, input, "", cwd).1;
     match name {

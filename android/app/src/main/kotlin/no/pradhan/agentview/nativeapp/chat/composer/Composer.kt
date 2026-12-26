@@ -455,9 +455,7 @@ private fun ComposerActions(
     onDictate?.takeIf { open || !stops }?.let { IconBtn("mic", "Dictate", it) }
     val canSend = typed && ready
     when {
-        stops -> SendCircle("Stop", !hub.readOnly, hub::interrupt) {
-            Box(Modifier.size(Tokens.sp6).background(c.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
-        }
+        stops -> StopCircle(hub)
         // Empty and in one row there is nothing to send, so the text gets the space.
         typed || open || onDictate == null -> SendCircle(
             if (running) "Queue" else "Send",
@@ -472,6 +470,11 @@ private fun ComposerActions(
             }.takeIf { running && hub.store.state.value.session?.capabilities?.steering != false }
         ) { AvIcon("arrow-up", null, Tokens.iconLg, tint = if (canSend) c.bg else c.fgFaint) }
     }
+}
+
+@Composable
+internal fun StopCircle(hub: Hub) = SendCircle("Stop", !hub.readOnly, hub::interrupt) {
+    Box(Modifier.size(Tokens.sp6).background(av.bg, RoundedCornerShape(STOP_CORNER_PERCENT)))
 }
 
 @Composable

@@ -97,7 +97,7 @@ pub struct AskCard {
     behind: usize,
     // It asks for more than 8 lines, and Show all was clicked.
     long: bool,
-    whole: bool,
+    pub(super) whole: bool,
     // The end of one that is read first was on screen.
     seen: bool,
     // It has a page of its own, whether that is open, and its rows.
@@ -122,7 +122,7 @@ pub struct AskCard {
     failed: Option<String>,
     // The field of Pick a time, and why it was not put off.
     picking: Option<put_off::Picking>,
-    unset: Option<String>,
+    pub(super) unset: Option<String>,
     _subs: Vec<Subscription>,
 }
 
@@ -316,13 +316,27 @@ impl AskCard {
     }
 
     // Allow is grey until the end was on screen.
-    fn waits(&self) -> bool {
+    pub(super) fn waits(&self) -> bool {
         (self.page || read_first(&self.request)) && !self.seen
+    }
+
+    // After each frame, with the place of the card in it. A click may have opened the text since: then it has no size yet, and
+    // nothing says where its end is.
+    pub(super) fn laid_out(&mut self, card: Bounds<Pixels>, window: &Window, cx: &mut Context<Self>) {
+        let sized = || self.scroll.bounds().size.height > px(0.);
+        if !self.scrolls() || (sized() && !self.fit(card, window, cx)) {
+            self.look(cx);
+        }
+    }
+
+    // How much of the text is below what shows.
+    fn left(&self) -> Pixels {
+        self.scroll.max_offset().y + self.scroll.offset().y
     }
 
     // Once it is laid out: whether its end is on screen.
     fn look(&mut self, cx: &mut Context<Self>) {
-        let left = self.scroll.max_offset().y + self.scroll.offset().y;
+        let left = self.left();
         let ended = match self.page {
             true => self.reading && !self.broken() && self.at_end(),
             false => !self.long || (self.whole && left <= px(1.)),
@@ -1186,6 +1200,7 @@ impl AskCard {
                 .debug_selector(|| "ask-back".into())
                 .h(tokens::H_CONTROL)
                 .ghost()
+                .text_color(Theme::of(cx).c.fg_muted)
                 .disabled(self.sent)
                 .on_click(cx.listener(|a, _, window, cx| a.turn_to(a.step.saturating_sub(1), window, cx)))
         });
@@ -1343,9 +1358,7 @@ impl Render for AskCard {
                 d.relative().on_prepaint(move |b, window, cx| {
                     window.defer(cx, move |window, cx| {
                         let _ = this.update(cx, |a, cx| {
-                            if !a.scrolls() || !a.fit(b, window, cx) {
-                                a.look(cx);
-                            }
+                            a.laid_out(b, window, cx);
                         });
                     });
                 })

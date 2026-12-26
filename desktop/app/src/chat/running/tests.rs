@@ -40,7 +40,7 @@ fn times_and_connector_steps_read_as_on_the_phone() {
     }
     for c in f["steps"].as_array().unwrap() {
         let event = json!({ "kind": "tool_use", "id": "t", "name": c["tool"], "input": c["input"], "at": 1 });
-        let words = step_words(&serde_json::from_value(event).unwrap(), "/r").unwrap();
+        let words = step_words(&serde_json::from_value(event).unwrap(), None, "/r").unwrap();
         assert_eq!(words, c["text"].as_str().unwrap());
     }
     for c in f["stoppedLast"].as_array().unwrap() {

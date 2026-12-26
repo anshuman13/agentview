@@ -161,7 +161,14 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   Open, in both apps. It names the chat that waits longest, in the order of Needs you, and is gone when no other chat waits
   or this one asks again. The app never opens it by itself (`nextWaiting` in `shared/chat/needsYou.ts`, `chat/next.rs`,
   phone `chat/waiting/NextLine.kt`, `needs-you.json`)
-- A step you denied is muted and says "Denied"; it does not count as failed (`DENIED` in `transcript/fold.rs`)
+- **What you said to a step** stays in sight outside the folds, in both apps. A step you denied is a muted line, "You denied bun
+  add text-sender", with your reason after it on the Mac; a click shows what it was, and it does not count as failed. Your
+  answers stay as a card with each question and what you answered (`transcript/answered.rs`, phone `Answered.kt` in
+  `chat/transcript/`, `answered.json`)
+- **While a request waits** no line with moving dots or a running time shows in the chat. On the phone the box is away then, so
+  Stop stands under the card while the chat works (`UnderAsk` in `chat/composer/Pending.kt`)
+- **No connection on the phone**: one line at the top says so, with Retry. While a card with an answer that was not sent has
+  its own Retry, the line has none (`OfflineBanner` in `app/Shell.kt`)
 - **Plan in the chat**: "Proposed plan" with its title, then "Approved", or "Not approved" and your reason. The line stays
   outside the folds, also in an older turn, and a click shows the plan as text (`plan_step` in `transcript/rows.rs`, `plan-step.json`)
 - **Question card**: several questions come one after the other, with "1 of 2" at the top. Each choice is a row to click, with a
@@ -276,7 +283,7 @@ the agents and memory lists, a running subagent's progress and the context panel
 ## Phone transcript
 
 - The header is one line: Back, the title over "Working · project", or "Needs you · project" while a request waits and only the project while the chat is idle, and the menu: New chat, Find in chat, Review changes when there are some, the
-  pull request when there is one, Chat settings and Archive. A build has [its own line, menu entries and two views](runs.md) there. At most one more row sits under it: offline. Archive and Close chat go Back from the chat
+  pull request when there is one, Chat settings and Archive. A build has [its own line, menu entries and two views](runs.md) there. Archive and Close chat go Back from the chat
 - Inside a turn whose prompt starts above the screen, the prompt takes the place of the state and project line unless a request waits, and a tap
   goes to the start of the turn. While you scroll down or the keyboard is open the header is one low line with that
   prompt, or the title when there is none, and the Running line hides. Scrolling up or reaching the end

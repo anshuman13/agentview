@@ -260,7 +260,8 @@ fun stepLabel(
 
 // "Changed repairs.ts", "Ran the tests": a step on the page of an agent. The desktop's `step_words` runs the same cases
 // (shared/fixtures/work-words.json).
-fun stepWords(use: ChatEvent, cwd: String): String {
+fun stepWords(use: ChatEvent, cwd: String, result: ChatEvent? = null): String {
+    deniedWords(use, result, cwd)?.let { return it }
     val label = stepLabel(use, cwd)
     val verb = if (label.verb == "Edited") "Changed" else label.verb
     return "$verb ${label.obj}".replace('\n', ' ').trim()
@@ -444,7 +445,7 @@ private fun itemsFrom(
                             itemsFrom(children[e.id] ?: emptyList(), results, children, resumed, progress, open + e.id)
                         }
                     )
-                } else if (count == null || path.isEmpty()) {
+                } else if (count == null || path.isEmpty() || deniedWords(e, result, "") != null) {
                     items += Item.Step(e.id, e, result)
                 } else {
                     val error = if (result?.isError == true) {

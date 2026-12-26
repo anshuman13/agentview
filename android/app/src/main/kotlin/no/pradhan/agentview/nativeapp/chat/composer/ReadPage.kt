@@ -1,12 +1,15 @@
 package no.pradhan.agentview.nativeapp.chat.composer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,7 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
@@ -42,10 +47,10 @@ import no.pradhan.agentview.nativeapp.ui.DialogBars
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.FailedState
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.OneLine
-import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -97,9 +102,21 @@ private fun FullScreen(
 ) = Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     DialogBars()
     Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
-        val under = @Composable { OneLine(chat, style = Type.subheadline, color = av.fgMuted) }
-        PageHeader(name, onBack, subtitle = under.takeIf { chat.isNotEmpty() })
+        ReadHead(name, chat, onBack)
         content()
+    }
+}
+
+// As a chat's header: Back, the name, and the chat under it.
+@Composable
+private fun ReadHead(name: String, chat: String, onBack: () -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(horizontal = Tokens.sp2, vertical = Tokens.gapXs),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+    Column(Modifier.weight(1f).heightIn(min = Tokens.touch).padding(Tokens.sp2), Arrangement.Center) {
+        OneLine(name, style = Type.headline.copy(fontWeight = FontWeight.Medium))
+        if (chat.isNotEmpty()) OneLine(chat, style = Type.footnote, color = av.fgMuted)
     }
 }
 
@@ -142,7 +159,7 @@ internal fun ChangePage(
     FullScreen(name, chat, onBack) {
         Box(Modifier.weight(1f)) {
             if (parts == null) {
-                Loading("Loading…")
+                Loading("Loading…", small = false)
             } else {
                 FailedState("This change could not be loaded. ${yes.label} waits until you can read it.", {
                     change.onRetry()

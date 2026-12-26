@@ -9,12 +9,14 @@ use super::{AskCard, field};
 use crate::chat::{later, note};
 use crate::protocol::ClientMessage;
 use crate::theme::menu::{self, Entry};
-use crate::theme::{Colors, tokens};
+use crate::theme::{Colors, Theme, tokens};
 use crate::time::{clock, now_ms};
 
 // The field of Pick a time, while it is open.
 pub(super) struct Picking {
     text: Entity<InputState>,
+    // What was typed when it could not be read. Enter also comes as a change that changes nothing.
+    refused: Option<String>,
     _sub: Subscription,
 }
 
@@ -44,32 +46,48 @@ impl AskCard {
             .debug_selector(|| "ask-later".into())
             .h(tokens::H_CONTROL)
             .ghost()
+            .text_color(Theme::of(cx).c.fg_muted)
             .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, _, _| {
                 menu::fill(m, &Self::later_entries(&card, deadline))
             })
     }
 
-    fn pick_time(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::chat::composer) fn pick_time(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let text = cx.new(|cx| InputState::new(window, cx).placeholder("Fri 14:00"));
         let sub = cx.subscribe_in(&text, window, |a: &mut Self, _, e: &InputEvent, _, cx| match e {
             InputEvent::PressEnter { .. } => a.put_off_typed(cx),
-            InputEvent::Change if a.unset.take().is_some() => cx.notify(),
+            InputEvent::Change => a.typed_on(cx),
             _ => {}
         });
         // After the menu gave the keys back.
         let shown = text.clone();
         window.defer(cx, move |window, cx| shown.update(cx, |t, cx| t.focus(window, cx)));
         self.unset = None;
-        self.picking = Some(Picking { text, _sub: sub });
+        self.picking = Some(Picking {
+            text,
+            refused: None,
+            _sub: sub,
+        });
         cx.notify();
     }
 
+    // The reason goes once the text is another.
+    pub(in crate::chat::composer) fn typed_on(&mut self, cx: &mut Context<Self>) {
+        let Some(picking) = &mut self.picking else { return };
+        if picking.refused.as_deref() != Some(picking.text.read(cx).value().as_str()) {
+            picking.refused = None;
+            self.unset = None;
+            cx.notify();
+        }
+    }
+
     fn put_off_typed(&mut self, cx: &mut Context<Self>) {
-        let Some(picking) = &self.picking else { return };
+        let Some(picking) = &mut self.picking else { return };
         let text = picking.text.read(cx).value().to_string();
         match later::typed(&text, now_ms(), self.request.deadline()) {
             Ok(at) => self.put_off(at, cx),
             Err(why) => {
+                picking.refused = Some(text);
                 self.unset = Some(why.to_owned());
                 cx.notify();
             }
@@ -125,6 +143,7 @@ impl AskCard {
                         .label("Cancel")
                         .h(tokens::H_CONTROL)
                         .ghost()
+                        .text_color(c.fg_muted)
                         .on_click(cx.listener(|a, _, _, cx| {
                             (a.picking, a.unset) = (None, None);
                             cx.notify();

@@ -13,7 +13,7 @@ use regex::Regex;
 use super::fold::{Fold, denied, duration};
 use super::found::Reveal;
 use super::marked::behind;
-use super::rows::{PlanStep, reason};
+use super::rows::PlanStep;
 use crate::chat::composer::file_rules::{mark_name, sent_files};
 use crate::chat::running::now::Now;
 use crate::chat::work::AllWork;
@@ -131,12 +131,7 @@ pub fn step(
     };
     let end = if error || refused {
         let text = detail.unwrap_or_default().trim();
-        let first = |t: &str| t.lines().next().unwrap_or_default().to_owned();
-        let first = match reason(text) {
-            Some(why) => format!("Denied: {}", first(why)),
-            None if text.starts_with("User denied this action") => "Denied".into(),
-            None => first(text),
-        };
+        let first = text.lines().next().unwrap_or_default().to_owned();
         div()
             .flex_none()
             .max_w(relative(0.5))

@@ -3,6 +3,7 @@ package no.pradhan.agentview.nativeapp.chat.composer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,11 +59,18 @@ import no.pradhan.agentview.nativeapp.workspace.DiffCodeLine
 import no.pradhan.agentview.nativeapp.workspace.Lang
 import no.pradhan.agentview.nativeapp.workspace.langOf
 
-// The oldest open request, and a quiet line when more wait behind it. The next one takes no taps at first.
+// The oldest open request, and a quiet line when more wait behind it. The next one takes no taps at first. stops: the
+// box is away and the chat runs, so Stop stands under the card.
 @Composable
-fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String? = null) {
+fun PendingList(
+    pending: List<Pending>,
+    mode: String,
+    hub: Hub,
+    provider: String? = null,
+    stops: Boolean = false
+) {
     val p = pending.firstOrNull() ?: return
-    Column(Modifier.padding(horizontal = Tokens.sp4, vertical = Tokens.sp2)) {
+    Column(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)) {
         key(p.id) {
             val still = remember(p) { p is Pending.Permission && p.toolName != "ExitPlanMode" && !ownPage(p) } &&
                 LocalConfiguration.current.screenHeightDp >= STILL_MIN
@@ -72,15 +80,26 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
                 PendingAsk(p, hub, auto, still)
             }
         }
-        moreAfter(pending.size - 1)?.let {
-            Text(
-                it,
-                Modifier.align(Alignment.CenterHorizontally).padding(vertical = Tokens.sp4),
-                style = Type.footnote,
-                color = av.fgMuted
-            )
-        }
+        val more = moreAfter(pending.size - 1)
+        if (more != null || stops) UnderAsk(more, hub, stops)
     }
+}
+
+@Composable
+private fun UnderAsk(
+    more: String?,
+    hub: Hub,
+    stops: Boolean
+) = Box(Modifier.fillMaxWidth().padding(top = Tokens.sp2)) {
+    more?.let {
+        Text(
+            it,
+            Modifier.align(Alignment.Center).padding(vertical = Tokens.sp4),
+            style = Type.body,
+            color = av.fgMuted
+        )
+    }
+    if (stops) Box(Modifier.align(Alignment.CenterEnd)) { StopCircle(hub) }
 }
 
 // On a tall screen a card has room for more before it scrolls.

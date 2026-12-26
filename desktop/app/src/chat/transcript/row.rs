@@ -8,7 +8,7 @@ use super::found::{Mark, Reveal};
 use super::output::Whole;
 use super::rows::{Kind, LOOK_TOOL, Row, looked_at, plan_step, said, step_label};
 use super::sketch::Sketch;
-use super::{timeline, undone};
+use super::{answered, timeline, undone};
 use crate::chat::build::lines;
 use crate::chat::{Transcript, head, note};
 use crate::hub::board::pictures::Pictures;
@@ -227,6 +227,13 @@ impl Render for RowView {
                 });
                 let text = self.text.as_ref().filter(|_| open);
                 timeline::plan(&this, &row.key, &plan_step(plan, answer), text, mark, &c)
+            }
+            _ if row.kind == Kind::Answers => answered::answers(answered::answers_of(event, result), &c),
+            ChatEvent::ToolUse { input, .. } if row.kind == Kind::Denied => {
+                let cwd = session.cwd.as_deref().unwrap_or_default();
+                let words = answered::denied_words(event, result, cwd).unwrap_or_default();
+                let input = open.then(|| serde_json::to_string_pretty(input).unwrap_or_default());
+                answered::denied(&this, &row.key, (words, result), input, mark, &c)
             }
             ChatEvent::ToolUse {
                 id,

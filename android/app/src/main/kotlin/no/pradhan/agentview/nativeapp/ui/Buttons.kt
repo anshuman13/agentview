@@ -51,7 +51,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -89,23 +88,21 @@ fun Button(
     fill: Boolean = false,
     trailingIcon: String? = null,
 ) {
-    val (bg, fg) = buttonColors(variant, av)
-    val (h, pad, sized) = when (size) {
-        ButtonSize.Sm -> Triple(Tokens.controlSm, Tokens.sp8, Type.callout)
-        ButtonSize.Md -> Triple(Tokens.buttonMd, Tokens.sp8, Type.body.copy(fontWeight = FontWeight.Medium))
-        ButtonSize.Lg -> Triple(Tokens.buttonLg, Tokens.sp12, Type.body.copy(fontWeight = FontWeight.SemiBold))
+    val grey = greyed(enabled, variant)
+    val (bg, fg) = if (grey) av.sunken to av.fgMuted else buttonColors(variant, av)
+    val (h, pad, style) = when (size) {
+        ButtonSize.Sm -> Triple(Tokens.controlSm, Tokens.sp8, Type.subheadline)
+        ButtonSize.Md -> Triple(Tokens.buttonMd, Tokens.sp8, Type.body)
+        ButtonSize.Lg -> Triple(Tokens.buttonLg, Tokens.sp12, Type.body)
     }
-    val style = weighed(sized, variant)
-    val gap = when (size) { ButtonSize.Sm -> Tokens.sp2
-        ButtonSize.Md -> Tokens.sp4
-        ButtonSize.Lg -> Tokens.sp4 }
+    val gap = if (size == ButtonSize.Sm) Tokens.sp2 else Tokens.sp4
     val shape = RoundedCornerShape(Tokens.radiusPill)
     Row(
         modifier.minimumInteractiveComponentSize().then(
             if (fill) Modifier.fillMaxWidth() else Modifier
         ).heightIn(
             min = h
-        ).alpha(if (enabled) 1f else DISABLED_ALPHA).clip(shape).background(bg).then(outline(variant, shape))
+        ).then(paled(enabled || grey)).clip(shape).background(bg).then(outline(variant.takeIf { !grey }, shape))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = pad),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
@@ -116,6 +113,11 @@ fun Button(
     }
 }
 
+// Off, a button is plain grey whatever it does. Plain has no ground, so it is only paler.
+private fun greyed(enabled: Boolean, variant: ButtonVariant) = !enabled && variant != ButtonVariant.Plain
+
+private fun paled(full: Boolean) = if (full) Modifier else Modifier.alpha(DISABLED_ALPHA)
+
 // The ground and the text.
 private fun buttonColors(variant: ButtonVariant, c: AvColors) = when (variant) {
     ButtonVariant.Filled -> c.primary to c.onPrimary
@@ -125,12 +127,9 @@ private fun buttonColors(variant: ButtonVariant, c: AvColors) = when (variant) {
     ButtonVariant.Danger -> Color.Transparent to c.err
 }
 
-private fun weighed(style: TextStyle, variant: ButtonVariant) =
-    if (variant == ButtonVariant.Plain) style.copy(fontWeight = FontWeight.Normal) else style
-
 @Composable
-private fun outline(variant: ButtonVariant, shape: Shape): Modifier = when (variant) {
-    ButtonVariant.Filled, ButtonVariant.Plain -> Modifier
+private fun outline(variant: ButtonVariant?, shape: Shape): Modifier = when (variant) {
+    null, ButtonVariant.Filled, ButtonVariant.Plain -> Modifier
     else -> Modifier.border(Tokens.hairline, av.fg.copy(alpha = OUTLINE_ALPHA), shape)
 }
 

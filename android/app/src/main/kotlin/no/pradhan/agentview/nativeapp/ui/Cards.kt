@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -111,6 +112,13 @@ fun <T> CardGrid(items: List<T>, modifier: Modifier = Modifier, card: @Composabl
     }
 }
 
+// A button of a card's title takes no more height than this. Its touch target reaches over the space around it.
+private fun Modifier.lowRow() = layout { inside, room ->
+    val button = inside.measure(room.copy(minHeight = 0))
+    val height = minOf(button.height, Tokens.controlMd.roundToPx())
+    layout(button.width, height) { button.place(0, (height - button.height) / 2) }
+}
+
 // The card a chat asks with (a permission, a plan, a question, an Auto mode block, a
 // review of changes). The Panel, one header line (the title, or a muted label with `muted`, then `meta` and `trailing`
 // at its end), then the body.
@@ -128,11 +136,11 @@ fun AskCard(
             Text(
                 title,
                 Modifier.weight(1f),
-                style = if (muted) Type.label else Type.headline,
+                style = if (muted) Type.label else Type.headline.copy(fontWeight = FontWeight.Medium),
                 color = if (muted) av.fgMuted else av.fg
             )
-            if (meta.isNotEmpty()) Text(meta, style = Type.label, color = av.fgMuted)
-            trailing?.invoke()
+            if (meta.isNotEmpty()) Text(meta, style = Type.body, color = av.fgMuted)
+            trailing?.let { Box(Modifier.lowRow()) { it() } }
         }
         content()
     }

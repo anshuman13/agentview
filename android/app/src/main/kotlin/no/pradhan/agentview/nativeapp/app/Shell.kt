@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -433,7 +434,7 @@ fun App(hub: Hub) {
                 ) {
                     if (rail) SideRail(dests)
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        if (offline && !saysOffline(route, twoPane)) OfflineBanner(onRetry = hub::retry)
+                        if (offline && !saysOffline(route, twoPane)) OfflineBanner(hub)
                         if (connected) ShellUpdateBanner(hub)
                         CompositionLocalProvider(
                             LocalNotice provides notify,
@@ -476,14 +477,17 @@ private fun saysOffline(route: String?, expanded: Boolean) =
     route == TOOLS_ROUTE || (route == Tab.Sessions.route && !expanded)
 
 @Composable
-private fun OfflineBanner(onRetry: () -> Unit) {
+private fun OfflineBanner(hub: Hub) {
+    val cardRetries by hub.shell.cardRetries.collectAsStateWithLifecycle()
     Row(
-        Modifier.fillMaxWidth().background(av.warnContainer).padding(start = Tokens.listPad, end = Tokens.sp4),
+        Modifier.fillMaxWidth().heightIn(
+            min = Tokens.touch
+        ).background(av.warnContainer).padding(start = Tokens.listPad, end = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text("Offline. Trying to reconnect…", color = av.onWarnContainer, style = Type.subheadline)
-        Button("Retry", onRetry, size = ButtonSize.Sm)
+        if (!cardRetries) Button("Retry", hub::retry, size = ButtonSize.Sm)
     }
 }
 

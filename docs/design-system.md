@@ -446,7 +446,8 @@ never import material3.
 - `Button`, `IconBtn`, `MoreButton`, `Fab`: the buttons; `Fab` is the floating add button, and `MoreButton` with the add
   icon is a header's + with more than one thing to add. One `Filled` button per screen,
   the action the user most likely wants; every other is `Outlined` in the text colour, or `Raised` on a grey card, which
-  adds a card's ground. `Danger` has a red label. `Plain` is only its muted text, for the lesser of two buttons in a row. No button is coloured
+  adds a card's ground. `Danger` has a red label. `Plain` is only its muted text, for the lesser of two buttons in a row. No button is coloured.
+  Text is regular weight, and a button that is off is plain grey
 - `ButtonRow`: buttons side by side between the page's edges, never stacked
 - `Chip`, `ChipRow`: a filter chip, and chips that scroll sideways at the screen margin
 - `Switch`, `Checkbox`, `TextField`, `SearchField`: on/off, a tick, a field with its label and error, a search pill. A `FieldLook` makes a field a grey box, a grey

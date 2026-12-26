@@ -39,6 +39,9 @@ class ShellState {
     // The Mac has been out of reach long enough to say so.
     val offline = MutableStateFlow(false)
 
+    // A card with an answer that did not arrive has Retry, so the offline row leaves it out.
+    val cardRetries = MutableStateFlow(false)
+
     // The Status sheet, opened from the thread's fault line and Tools.
     val status = MutableStateFlow(false)
     val snackFloor = SnackFloor()

@@ -156,11 +156,10 @@ private fun AgentPiece(
     val work = AgentWork(page.row.id, page.prompt, page.report, steps, page.row.live)
     val openAgent = { agent: String -> hub.openPiece(chat, agent) }
     AgentBody(hub, work, chat, openAgent, earlier = { Earlier(page, piece) }) { item ->
-        val uses = usesOf(item)
-        if (uses.isEmpty()) {
+        if (usesOf(item).isEmpty()) {
             ItemRow(hub, item, chat, cwd, !page.row.live, openAgent, readOnly = true)
         } else {
-            StepLines(uses, cwd) { if (item is Item.Agent) openAgent(it.id) else onStep(it.id) }
+            StepLines(item, cwd) { if (item is Item.Agent) openAgent(it.id) else onStep(it.id) }
         }
     }
 }

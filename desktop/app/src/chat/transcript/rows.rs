@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 
+use super::answered::{answers_of, denied_words};
 use super::fold::{Fold, folded};
 use super::undone::last_review;
 use crate::protocol::ChatEvent;
@@ -24,6 +25,10 @@ pub enum Kind {
     File,
     // A proposed plan, which stays as a line to open it again.
     Plan,
+    // A step you denied.
+    Denied,
+    // Your answers to its questions.
+    Answers,
 }
 
 pub const PLAN_TOOL: &str = "ExitPlanMode";
@@ -135,6 +140,10 @@ pub fn every(events: &[ChatEvent]) -> Vec<Row> {
                         Kind::File
                     } else if name == PLAN_TOOL {
                         Kind::Plan
+                    } else if denied_words(e, result.map(|r| &events[r]), "").is_some() {
+                        Kind::Denied
+                    } else if !answers_of(e, result.map(|r| &events[r])).is_empty() {
+                        Kind::Answers
                     } else {
                         Kind::Step
                     },

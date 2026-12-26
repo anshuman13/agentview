@@ -70,7 +70,10 @@ pub fn behind(mark: Option<&FocusHandle>, c: &Colors) -> Option<Div> {
 }
 
 fn opens(row: &Row) -> bool {
-    matches!(row.kind, Kind::Fold | Kind::Step | Kind::Plan | Kind::File)
+    matches!(
+        row.kind,
+        Kind::Fold | Kind::Step | Kind::Plan | Kind::File | Kind::Denied
+    )
 }
 
 // The next line that opens from the row `at`; without one, the nearest up from the row `last`.

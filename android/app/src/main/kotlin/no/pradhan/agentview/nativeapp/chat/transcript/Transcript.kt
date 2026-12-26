@@ -187,10 +187,14 @@ fun Transcript(
     val earlierDue = rememberEarlierDue(hub, chatId, view.replyCount, loading, earlier, settled, nearTop)
     val pin = remember(chatId) { mutableStateOf(false) }
     val waits by hub.store.state.select { waitedCommand(it.session) != null }
+    val asks by hub.store.state.select { it.pending.isNotEmpty() }
+    val connected by hub.connected.collectAsStateWithLifecycle()
     val works = (running || waits) && !view.part
+    // Nothing moves while it waits for you or the Mac is out of reach.
+    val moves = works && !asks && connected
     LoadLater(hub, chatId, view, listState)
     val open = remember(items, seen, works) { opensAt(items, view.ats, seen.first, works) }
-    val lead = (if (failed != null) 1 else 0) + (if (works) 1 else 0)
+    val lead = (if (failed != null) 1 else 0) + (if (moves) 1 else 0)
     TrackPrompt(listState, list, lead, atBottom, onPrompt)
     FollowNewest(hub, view, list, listState, stick, pin, atBottom, chatId, open, lead)
     NotePlace(hub.places, chatId, list, view.ats, listState, atBottom)
@@ -212,9 +216,11 @@ fun Transcript(
             Modifier.fillMaxSize(),
             state = listState,
             reverseLayout = true,
+            // A short chat starts under the header.
+            verticalArrangement = Arrangement.Top,
             contentPadding = PaddingValues(horizontal = side, vertical = Tokens.sp8),
         ) {
-            if (works) item(key = "working") { Working(hub, view, cwd) }
+            if (moves) item(key = "working") { Working(hub, view, cwd) }
             if (failed != null) {
                 item(key = "failed") {
                     var retried by remember(chatId, failed) { mutableStateOf(false) }
@@ -514,11 +520,16 @@ private fun AssistantRow(hub: Hub, chat: String, reply: ReplyInfo, ended: Boolea
 
 @Composable
 private fun StepItem(hub: Hub, it: Item.Step, cwd: String, settled: Boolean, session: String, startOpen: Boolean) {
+    val outputs = StepOutputs(hub.outputs, session)
+    val denied = remember(it, cwd) { deniedWords(it.use, it.result, cwd) }
+    if (denied != null) return DeniedRow(it, denied, outputs)
+    val answers = remember(it) { answersOf(it.use, it.result) }
+    if (answers.isNotEmpty()) return YourAnswers(answers)
     when (it.use.name) {
         ALARM_TOOL -> AlarmCard(it, !settled)
         BUILD_TOOL -> BuildCard(hub, it)
         OPEN_TOOL -> OpenFileCard(hub, it, cwd)
-        else -> StepRow(it, cwd, settled, StepOutputs(hub.outputs, session), startOpen)
+        else -> StepRow(it, cwd, settled, outputs, startOpen)
     }
 }
 

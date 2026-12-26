@@ -839,7 +839,12 @@ impl Render for Working {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         frames::drew("working", cx);
         let chats = &self.store.read(cx).chats;
-        let line = running::now::now_line(&chats.session, &chats.events, now_ms());
+        // The request says what it waits for.
+        let line = chats
+            .pending
+            .is_empty()
+            .then(|| running::now::now_line(&chats.session, &chats.events, now_ms()))
+            .flatten();
         let c = &Theme::of(cx).c;
         div()
             .id("working")
