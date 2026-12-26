@@ -10,8 +10,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.snippet
 import no.pradhan.agentview.nativeapp.codex.overview.transcriptHits
 import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
-import no.pradhan.agentview.nativeapp.codex.tasks.ranked
-import no.pradhan.agentview.nativeapp.codex.tasks.split
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -112,63 +110,10 @@ class CodexLogicTest {
         assertTrue(r.dirty)
     }
 
-    @Test fun splitSeparatesOverdueTodayAndLater() {
-        val items = listOf(
-            item(
-                "late",
-                at = ms(2026, 11, 6, 9)
-            ),
-            item("none"), item("now", at = ms(2026, 11, 7, 8)), item("soon", at = ms(2026, 11, 7, 15)),
-            item(
-                "tomorrow",
-                at = ms(2026, 11, 8, 9)
-            ),
-            item("doneToday", "done").copy(times = mapOf("status" to NOW - 1000)),
-            item("doneOld", "done").copy(times = mapOf("status" to ms(2026, 11, 5))), item("gone").copy(deleted = true),
-            item("other", profile = PERSONAL), item("ask", "suggested"),
-        )
-        val s = split(items, WORK, NOW)
-        assertEquals(listOf("late"), s.overdue.map { it.id })
-        assertEquals(listOf("none", "now"), s.today.map { it.id })
-        assertEquals(listOf("soon", "tomorrow"), s.later.map { it.id })
-        assertEquals(listOf("doneToday"), s.doneToday.map { it.id })
-        assertEquals(listOf("ask"), s.review.map { it.id })
-        assertEquals(
-            8,
-            split(items, null, NOW).let {
-                it.overdue.size + it.today.size + it.later.size + it.review.size + it.doneToday.size
-            }
-        )
-    }
-
-    @Test fun doneTodayKeepsSuggestedTasksTheDoneCheckDismissedToday() {
-        val today = mapOf("status" to NOW - 1000)
-        val items = listOf(
-            item("codex", "dismissed", extra = *arrayOf("tags" to "slack auto-done")).copy(times = today),
-            item("mine", "dismissed").copy(times = today),
-            item(
-                "older",
-                "dismissed",
-                extra = *arrayOf("tags" to "auto-done")
-            ).copy(times = mapOf("status" to ms(2026, 11, 5))),
-            item("nobody", "dismissed", extra = *arrayOf("tags" to "auto-done was-unassigned")).copy(times = today),
-        )
-        assertEquals(listOf("codex"), split(items, WORK, NOW).doneToday.map { it.id })
-        assertEquals(
-            mapOf("status" to "suggested", "tags" to "slack keep-open"),
-            reopenPatch("slack auto-done", "suggested")
-        )
-    }
-
-    @Test fun rankedRowsKeepTheirDraggedOrder() {
-        val rows =
-            listOf(
-                item("a", "open", 3),
-                item("b", "open", 1, WORK, "rank" to 2),
-                item("c", "open", 2, WORK, "rank" to 1)
-            )
-        assertEquals(listOf("c", "b", "a"), ranked(rows).map { it.id })
-    }
+    @Test fun aTaskOpenedAgainStaysOpen() = assertEquals(
+        mapOf("status" to "suggested", "tags" to "slack keep-open"),
+        reopenPatch("slack auto-done", "suggested")
+    )
 
     @Test fun nextNineSkipsTheWeekendForWork() {
         assertEquals(ms(2026, 11, 9, 9), nextNine(NOW, WORK))

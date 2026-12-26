@@ -35,7 +35,7 @@ use crate::held::Unsaved;
 use crate::hub::Hub;
 use crate::hub::ask::AskBar;
 use crate::hub::board::{self, Board, BuildProject};
-use crate::hub::home::{self, Go, Home, OpenMeeting, OpenTask, Said, Ticked};
+use crate::hub::home::{self, Go, Home, NewTask, OpenMeeting, OpenTask, Said, Ticked};
 use crate::hub::jobs::{self, Jobs};
 use crate::hub::meetings::{self, Meetings};
 use crate::hub::memory::{self, Memory, OpenSession};
@@ -524,9 +524,20 @@ impl Shell {
                 if s.page == Page::Home {
                     s.home.update(cx, |h, cx| h.to_top(window, cx));
                 }
+                if s.page == Page::Tasks {
+                    s.tasks.update(cx, |t, cx| t.to_top(window, cx));
+                }
                 if s.page == Page::Sketches {
                     s.sketches.update(cx, |k, cx| k.close(window, cx));
                 }
+            }),
+            cx.subscribe_in(&home, window, |s, _, _: &NewTask, window, cx| s.open_add(window, cx)),
+            cx.subscribe_in(&tasks, window, |s, _, _: &tasks::AllOfToday, window, cx| {
+                s.sidebar.update(cx, |b, cx| b.open_page(Page::Home, cx));
+                s.home.update(cx, |h, cx| h.show_today(window, cx));
+            }),
+            cx.subscribe_in(&tasks, window, |s, _, show: &ShowSettings, window, cx| {
+                s.show_settings(show.0, window, cx)
             }),
             cx.subscribe(&home, |s, _, ticked: &Ticked, cx| {
                 s.note.say(ticked.0.said.clone(), ticked.0.changes.clone());
@@ -770,8 +781,12 @@ impl Shell {
             (s.page, s.panel())
         };
         wake::showing(page, panel, cx);
-        if std::mem::replace(&mut self.page, page) == page {
+        let left = std::mem::replace(&mut self.page, page);
+        if left == page {
             return;
+        }
+        if left == Page::Home {
+            self.home.update(cx, |h, _| h.left());
         }
         self.note.clear();
         // The mic button goes off the screen with the chat, so the microphone closes.
@@ -1062,13 +1077,7 @@ impl Shell {
                 "settings" => self.open_settings(&OpenSettings, window, cx),
                 "newChat" => self.new_chat(&NewChat, window, cx),
                 "nextChat" => self.next_chat(&NextChat, window, cx),
-                "addTask" => {
-                    self.sidebar.update(cx, |s, cx| s.open_page(Page::Tasks, cx));
-                    // After the page took the focus.
-                    cx.defer_in(window, |s, window, cx| {
-                        s.tasks.update(cx, |t, cx| t.open_add(window, cx))
-                    });
-                }
+                "addTask" => self.open_add(window, cx),
                 "told" => {
                     self.sidebar.update(cx, |s, cx| s.open_page(Page::Home, cx));
                     self.home.update(cx, |h, cx| h.show_told(window, cx));
@@ -1078,6 +1087,14 @@ impl Shell {
                 _ => {}
             }
         }
+    }
+
+    fn open_add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.update(cx, |s, cx| s.open_page(Page::Tasks, cx));
+        // After the page took the focus.
+        cx.defer_in(window, |s, window, cx| {
+            s.tasks.update(cx, |t, cx| t.open_add(window, cx))
+        });
     }
 
     // Adds a task and stays on the page, which gets the line with its Undo.

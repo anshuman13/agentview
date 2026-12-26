@@ -197,6 +197,9 @@ private fun rememberTidy(hub: Hub, task: TaskCtx, latest: () -> Row): (() -> Uni
     }
 }
 
+// The day of the page it was opened from, unless another one was typed.
+private fun Capture.onDay(day: Long?) = if (at == null && title.isNotEmpty()) Capture(title, day, repeat) else this
+
 // Quick capture: "call the bank tomorrow 9" becomes a task due tomorrow 09:00; the sheet stays open to add more.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -204,6 +207,7 @@ fun AddSheet(
     hub: Hub,
     profile: String?,
     now: Long,
+    day: Long?,
     onDismiss: () -> Unit,
     onAdded: (String) -> Unit
 ) {
@@ -217,7 +221,9 @@ fun AddSheet(
     var added by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    val parsed = remember(title, picked, due) { parseCapture(title, if (picked) due else null, picked, now) }
+    val parsed = remember(title, picked, due) {
+        parseCapture(title, if (picked) due else null, picked, now).onDay(day.takeIf { !picked })
+    }
     val add = {
         val c = parsed
         if (c.title.isNotEmpty()) {

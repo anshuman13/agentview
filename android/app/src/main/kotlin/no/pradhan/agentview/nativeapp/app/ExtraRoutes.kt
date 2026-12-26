@@ -30,6 +30,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.PersonPage
 import no.pradhan.agentview.nativeapp.codex.meetings.SeriesPage
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
+import no.pradhan.agentview.nativeapp.codex.tasks.TASKS_ROUTE
 import no.pradhan.agentview.nativeapp.codex.wiki.LibraryNav
 import no.pradhan.agentview.nativeapp.codex.wiki.LibrarySheets
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewListPage
@@ -57,6 +58,7 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route == "jobs" -> "Routines"
     route.startsWith(CARD_ROUTE) -> "Task"
     route.startsWith(PROJECT_ROUTE) -> "Project"
+    route.startsWith(TASKS_ROUTE) -> "Tasks"
     route.startsWith("search") -> "Search"
     else -> jobTitle(route, st)
 }

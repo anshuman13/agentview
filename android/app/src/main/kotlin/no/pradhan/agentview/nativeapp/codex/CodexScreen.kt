@@ -77,12 +77,9 @@ import no.pradhan.agentview.nativeapp.codex.overview.AskBar
 import no.pradhan.agentview.nativeapp.codex.overview.DAY_ROUTES
 import no.pradhan.agentview.nativeapp.codex.overview.DayLinks
 import no.pradhan.agentview.nativeapp.codex.overview.DayPages
-import no.pradhan.agentview.nativeapp.codex.overview.GO_PEOPLE
 import no.pradhan.agentview.nativeapp.codex.overview.GO_THROUGH
 import no.pradhan.agentview.nativeapp.codex.overview.GoThroughPage
-import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.TODAY_ROUTE
-import no.pradhan.agentview.nativeapp.codex.overview.peopleNeeds
 import no.pradhan.agentview.nativeapp.codex.same.SAME_ROUTE
 import no.pradhan.agentview.nativeapp.codex.same.SamePage
 import no.pradhan.agentview.nativeapp.codex.search.SearchLinks
@@ -91,15 +88,16 @@ import no.pradhan.agentview.nativeapp.codex.search.SearchPage
 import no.pradhan.agentview.nativeapp.codex.search.SearchRecent
 import no.pradhan.agentview.nativeapp.codex.search.SearchShow
 import no.pradhan.agentview.nativeapp.codex.search.SearchWords
+import no.pradhan.agentview.nativeapp.codex.search.foundTask
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
-import no.pradhan.agentview.nativeapp.codex.tasks.TaskGroup
+import no.pradhan.agentview.nativeapp.codex.tasks.ALL_FIND
+import no.pradhan.agentview.nativeapp.codex.tasks.TASKS_ROUTE
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskLinks
 import no.pradhan.agentview.nativeapp.codex.tasks.TaskPicks
-import no.pradhan.agentview.nativeapp.codex.tasks.TaskSearch
 import no.pradhan.agentview.nativeapp.codex.tasks.TasksPage
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
-import no.pradhan.agentview.nativeapp.codex.tasks.split
+import no.pradhan.agentview.nativeapp.codex.tasks.routeOf
 import no.pradhan.agentview.nativeapp.codex.thread.BriefLinks
 import no.pradhan.agentview.nativeapp.codex.thread.BriefSheet
 import no.pradhan.agentview.nativeapp.codex.thread.CardDoes
@@ -153,17 +151,18 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
 
     var editKey by mutableStateOf<String?>(null)
     var adding by mutableStateOf(false)
+
+    // The day a new task is for, from the page of a day.
+    var addDay by mutableStateOf<Long?>(null)
     var chips by mutableStateOf(emptySet<String>())
-    var searching by mutableStateOf(false)
-    var query by mutableStateOf("")
     var picked by mutableStateOf<Set<String>?>(null)
 
     val board = BoardSheets()
 
     val extra get() = route ?: (page as? Extra)?.root
 
-    // The box is under the thread and under Tasks, not while you search or pick there.
-    val askShown get() = route == null && (page == Overview || (page == Tasks && !searching && picked == null))
+    // The box is under the thread and under Tasks, not while you pick there.
+    val askShown get() = route == null && (page == Overview || (page == Tasks && picked == null))
 
     // A task or a project you type in has no pull: the scroll to the cursor as the keyboard opens counts as one.
     val typed get() = route?.startsWith(CARD_ROUTE) == true || route?.startsWith(PROJECT_ROUTE) == true
@@ -171,25 +170,19 @@ private class CodexNav(val page: CodexPage, val route: String?, val push: (Strin
     fun toggleChip(c: String) { chips = if (c in chips) chips - c else chips + c }
     fun openRow(r: Row) { editKey = r.key }
 
-    // Closes what is open on the page, the picked rows first.
-    fun close() {
-        if (picked != null) {
-            picked = null
-        } else {
-            searching = false
-            query = ""
-        }
+    fun add(day: Long? = null) {
+        addDay = day
+        adding = true
     }
 
-    fun saved() = listOf(editKey.orEmpty(), chips.joinToString(","), query, "$adding", "$searching")
+    fun saved() = listOf(editKey.orEmpty(), chips.joinToString(","), "$adding", addDay?.toString().orEmpty())
 
     fun restored(s: List<String>) = apply {
         val next = s.iterator()::next
         editKey = next().ifEmpty { null }
         chips = next().split(',').filter { it.isNotEmpty() }.toSet()
-        query = next()
         adding = next().toBoolean()
-        searching = next().toBoolean()
+        addDay = next().toLongOrNull()
     }
 }
 
@@ -283,7 +276,7 @@ private fun OpenOnPage(hub: Hub, nav: CodexNav, filterKey: String, gone: Boolean
     val addRequest by hub.shell.addTask.collectAsStateWithLifecycle()
     LaunchedEffect(addRequest) {
         if (addRequest && onThread(nav)) {
-            nav.adding = true
+            nav.add()
             hub.shell.addTask.value = false
         }
     }
@@ -295,8 +288,8 @@ private fun OpenOnPage(hub: Hub, nav: CodexNav, filterKey: String, gone: Boolean
         }
     }
     LaunchedEffect(gone, nav.editKey) { if (gone) nav.editKey = null }
-    LaunchedEffect(nav.searching, filterKey) { nav.picked = null }
-    BackHandler(nav.picked != null || nav.searching, nav::close)
+    LaunchedEffect(filterKey, nav.route) { nav.picked = null }
+    BackHandler(nav.picked != null) { nav.picked = null }
 }
 
 @Composable
@@ -347,7 +340,7 @@ internal fun threadSaysOffline(st: CodexState) = st.loaded && st.error != null
 
 // The box stands under it already.
 @Composable
-private fun ThreadLoading() = Text(
+private fun TextLoading() = Text(
     "Loading…",
     Modifier.fillMaxWidth().padding(top = Tokens.loadingTop),
     style = Type.body,
@@ -356,33 +349,24 @@ private fun ThreadLoading() = Text(
 )
 
 @Composable
-private fun PageLoading(nav: CodexNav) = if (onThread(nav)) ThreadLoading() else Loading(loadingText(nav))
+private fun PageLoading(nav: CodexNav) =
+    if (onThread(nav) || nav.page == Tasks) TextLoading() else Loading(loadingText(nav))
 
 private fun loadingText(nav: CodexNav) = when {
-    onTasks(nav) -> "Loading tasks…"
     onMeetings(nav) -> "Loading meetings…"
     else -> "Loading Mordin…"
 }
 
 // Go through and the pages that have a name of their own.
 private val OWN_HEADER =
-    listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE, SAME_ROUTE, TOLD_ROUTE)
+    listOf("meeting:", "series:", "person:", "wiki:", CARD_ROUTE, PROJECT_ROUTE, SAME_ROUTE, TOLD_ROUTE, TASKS_ROUTE)
 
-private fun goesThrough(route: String?) = route == GO_THROUGH || route == GO_PEOPLE
-
-// Null for what the thread counts as needing you.
-@Composable
-private fun onlyOf(route: String?, st: CodexState, profile: String?, now: Long): List<Need>? =
-    remember(route, st.items, profile, now / MINUTE_MS) {
-        if (route == GO_PEOPLE) peopleNeeds(st.items, profile, now) else null
-    }
-
-private fun ownHeader(route: String?, st: CodexState) = goesThrough(route) ||
+private fun ownHeader(route: String?, st: CodexState) = route == GO_THROUGH ||
     (st.loaded && route != null && (route in DAY_ROUTES || OWN_HEADER.any { route.startsWith(it) }))
 
 private fun searchOf(nav: CodexNav): (() -> Unit)? = when {
     nav.route != null -> null
-    nav.page == Tasks -> if (nav.searching) null else ({ nav.searching = true })
+    nav.page == Tasks -> { { nav.push(ALL_FIND) } }
     nav.page == Overview -> { { nav.push("search") } }
     nav.page == MEETINGS -> { { nav.push(MEETING_SEARCH) } }
     else -> null
@@ -410,7 +394,7 @@ private fun CodexHeader(
             page == Overview -> "Mordin"
             else -> page.key.replaceFirstChar { it.uppercase() }
         },
-        back = if (nav.searching) nav::close else nav.pop.takeIf { nav.route != null },
+        back = nav.pop.takeIf { nav.route != null },
         onMenu = hub::openMenu,
         profileLabel = filterKey.takeIf { it != "all" && nav.route == null }?.let { profileLabel(it) },
         onSearch = searchOf(nav),
@@ -441,6 +425,7 @@ private fun pageAdd(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Com
         hub.readOnly || nav.route != null -> null
         nav.page == Extra("jobs") -> { { IconBtn("add", "New routine", { ask(PageAsk.NewRoutine) }) } }
         nav.page == Extra("wiki") -> { { LibraryAdd(ask) } }
+        nav.page == Tasks -> { { IconBtn("add", "Add task", { nav.add() }) } }
         nav.page == MEETINGS -> { { IconBtn("add", "Take notes", { takeNotes(hub, nav, profile, now) }) } }
         else -> null
     }
@@ -457,6 +442,9 @@ private fun LibraryAdd(onAsk: (PageAsk) -> Unit) = MoreButton("Add", icon = "add
         onAsk(PageAsk.ProposeClaim)
     })
 }
+
+// The Tasks tab and the pages over it with its lists.
+private fun onTaskPages(nav: CodexNav) = nav.extra?.startsWith(TASKS_ROUTE) ?: (nav.page == Tasks)
 
 @Composable
 private fun CodexBody(
@@ -497,22 +485,14 @@ private fun CodexBody(
             SearchLinks(nav::openRow, meeting, nav.push),
             hub.meetings::searchTranscripts
         )
-        goesThrough(extra) -> {
-            val only = onlyOf(extra, st, profile, now)
-            val from = if (only == null) 0 else TaskGroup.People.limit
-            GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav.pop, only = only, from = from)
+        extra == GO_THROUGH -> GoThroughPage(hub, st, profile, now, ops.replies, nav::openRow, nav.pop)
+        onTaskPages(nav) -> {
+            val found = { query: String, r: Row -> setRecent(foundTask(searchRecent, query, r.key)) }
+            val picks = TaskPicks(nav.picked) { nav.picked = it }
+            TasksPage(st, profile, now, actions, extra, picks, taskLinks(hub, nav, found))
         }
         extra != null -> ExtraPage(hub, st, nav, profile, now, actions, ops)
-        page == Overview -> MordinPage(hub, st, nav, profile, now, ops.replies)
-        else -> TasksPage(
-            st,
-            profile,
-            now,
-            actions,
-            TaskSearch(nav.searching, nav.query, { nav.query = it }, searchRecent, setRecent),
-            TaskPicks(nav.picked) { nav.picked = it },
-            taskLinks(nav) { nav.push("search#$it") }
-        )
+        else -> MordinPage(hub, st, nav, profile, now, ops.replies)
     }
 }
 
@@ -613,7 +593,8 @@ private fun ExtraPage(
         extra.startsWith(SAME_ROUTE) -> SamePage(hub, st, extra, ops.replies, nav.pop)
         extra.startsWith(TOLD_ROUTE) -> ToldPage(hub, st, profile, extra, nav.push, nav.pop)
         extra in DAY_ROUTES -> {
-            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop)
+            val add = { nav.add() }.takeUnless { hub.readOnly }
+            val links = DayLinks(nav::openRow, { nav.push("meeting:${it.key}") }, nav.push, nav.pop, add)
             DayPages(extra, st, profile, now, actions, links)
         }
         extra == MEETINGS.root -> {
@@ -637,11 +618,14 @@ private fun ExtraPage(
     }
 }
 
-private fun taskLinks(nav: CodexNav, searchAll: (String) -> Unit) = TaskLinks(
+private fun taskLinks(hub: Hub, nav: CodexNav, found: (String, Row) -> Unit) = TaskLinks(
     nav::openRow,
-    searchAll,
-    goThrough = { nav.push(GO_PEOPLE) },
-    retry = nav.onRefresh
+    { view -> routeOf(view, TODAY_ROUTE)?.let(nav.push) },
+    nav.pop,
+    { day: Long? -> nav.add(day) }.takeUnless { hub.readOnly },
+    { hub.link.value = DeepLink(page = "settings") },
+    found,
+    nav.onRefresh
 )
 
 @Composable
@@ -713,7 +697,7 @@ private fun CodexSheetsHost(
     }
     chatText?.let { text -> NewSessionSheet(hub, text) { chatText = null } }
     if (nav.adding) {
-        AddSheet(hub, profile, now, {
+        AddSheet(hub, profile, now, nav.addDay, {
             nav.adding = false
         }) { added ->
             scope.launch { show("Task · $added", null, SNACK_MS) }

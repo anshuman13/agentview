@@ -1,14 +1,13 @@
 // What the Tasks page does to tasks: each action gives the edits and the line that says what happened, so that the page,
 // the sheet, a selection and Home do the same and one Undo takes it back.
-use hubstore::sync::{Row, fields, new_capture, reopen_patch, restore_toast, text};
+use hubstore::sync::{Row, fields, new_capture, parse_times, reopen_patch, restore_toast, text};
 use serde_json::{Map, Value, json};
 
 use super::capture::Capture;
 use super::repeat::next_repeat;
-use super::rules::{self, drop_order, move_to, next_nine, snooze_later_at};
+use super::rules::{self, move_to, next_nine, snooze_later_at};
 use super::when::due_when;
-use crate::hub::rows::key;
-use crate::hub::undo::{Change, obj};
+use crate::hub::undo::Change;
 use crate::time::{at_time, day_end, day_start, hour_minute, today_at};
 
 #[derive(Clone, Debug)]
@@ -158,7 +157,10 @@ pub fn move_profile(row: &Row) -> Deed {
     let mut copy = row.clone();
     copy.insert("profile".into(), json!(to));
     copy.insert("version".into(), json!(0));
-    copy.insert("field_times".into(), json!("{}"));
+    // When it was written goes along, so No date still knows how old it is.
+    let made = parse_times(row.get("field_times")).get("source").copied();
+    let times = made.map_or_else(|| json!({}), |at| json!({ "source": at }));
+    copy.insert("field_times".into(), json!(times.to_string()));
     Deed {
         said: format!("Moved to {}", profile_label(to)),
         changes: vec![
@@ -200,53 +202,6 @@ pub fn bulk(kind: Bulk, picked: &[Row], rows: &[Row], now: i64) -> Deed {
     }
 }
 
-// A task dropped at `index` of a day's rows (`day` None is No date): the rows are ranked in their new order, and the task
-// gets the day at its own time of day. A drop within the day has nothing to say.
-pub fn drop_in(row: &Row, rows: &[Row], index: usize, day: Option<i64>, label: &str) -> Option<Deed> {
-    let at = at_time(row.get("at"));
-    let to = match day {
-        Some(d) => move_to(at, d).map(Some),
-        None => at.map(|_| None),
-    };
-    let keys: Vec<String> = rows.iter().map(key).collect();
-    let moving = key(row);
-    let order: Option<Vec<&Row>> = drop_order(&keys, &moving, index)
-        .iter()
-        .map(|k| {
-            if *k == moving {
-                Some(row)
-            } else {
-                rows.iter().find(|r| key(r) == *k)
-            }
-        })
-        .collect();
-    let order = order?;
-    let ranked = |r: &Row| r.get("rank").and_then(Value::as_f64);
-    let place = order.iter().position(|r| key(r) == moving)?;
-    // Tasks without a rank come after those with one and keep their order, so a rest without ranks is left alone.
-    let last = order.iter().rposition(|r| ranked(r).is_some()).unwrap_or(0).max(place);
-    let mut changes = Vec::new();
-    for (i, r) in order[..=last].iter().enumerate() {
-        let rank = i as f64 + 1.;
-        let mut patch = Map::new();
-        if ranked(r) != Some(rank) {
-            patch.insert("rank".into(), json!(rank));
-        }
-        if let Some(to) = to.filter(|_| i == place) {
-            patch.extend(obj(on_day(to)));
-        }
-        if !patch.is_empty() {
-            changes.push(edit(r, Value::Object(patch)));
-        }
-    }
-    let said = if to.is_some() {
-        format!("Moved to {label}")
-    } else {
-        String::new()
-    };
-    (!changes.is_empty()).then_some(Deed { said, changes })
-}
-
 pub fn drop_on_day(row: &Row, day: i64, label: &str) -> Option<Deed> {
     let at = move_to(at_time(row.get("at")), day)?;
     Some(one(row, on_day(Some(at)), format!("Moved to {label}")))
@@ -255,6 +210,7 @@ pub fn drop_on_day(row: &Row, day: i64, label: &str) -> Option<Deed> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hub::undo::obj;
     use crate::time::parse;
 
     fn at(s: &str) -> i64 {
@@ -298,31 +254,6 @@ mod tests {
             [json!(at("2026-11-03T00:00")), json!(now), json!(at("2026-11-03T16:00"))]
         );
         assert_eq!(due_today(None, now), now);
-    }
-
-    #[test]
-    fn a_dropped_task_takes_the_day_and_the_place() {
-        let day = [row("a", Some("2026-11-03T09:00")), row("b", Some("2026-11-03T10:00"))];
-        let moved = row("m", Some("2026-11-01T14:30"));
-        let deed = drop_in(&moved, &day, 1, Some(at("2026-11-03T00:00")), "Tue 3 Nov").unwrap();
-        let out: Vec<(&str, Value)> = deed
-            .changes
-            .iter()
-            .map(|c| (text(&c.row, "id"), json!(c.patch)))
-            .collect();
-        let m = json!({ "rank": 2.0, "at": at("2026-11-03T14:30"), "rolls": null, "rolled_from": null });
-        assert_eq!(out, [("a", json!({ "rank": 1.0 })), ("m", m)]);
-        let mut ranked = day.clone();
-        ranked[1].insert("rank".into(), json!(1.));
-        let all = drop_in(&moved, &ranked, 1, Some(at("2026-11-03T00:00")), "Tue 3 Nov").unwrap();
-        assert_eq!(all.changes[2].patch["rank"], json!(3.));
-        assert_eq!(deed.said, "Moved to Tue 3 Nov");
-        // Within its day a task keeps its time.
-        let same = drop_in(&day[1], &day, 0, Some(at("2026-11-03T00:00")), "Tue 3 Nov").unwrap();
-        assert_eq!(same.said, "");
-        assert!(same.changes.iter().all(|c| !c.patch.contains_key("at")));
-        let undated = drop_in(&day[0], &[row("n", None)], 1, None, "No date").unwrap();
-        assert_eq!(undated.changes[1].patch["at"], Value::Null);
     }
 
     #[test]

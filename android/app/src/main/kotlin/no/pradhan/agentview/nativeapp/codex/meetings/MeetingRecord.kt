@@ -11,11 +11,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import no.pradhan.agentview.nativeapp.codex.NOT_MINE
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
+import no.pradhan.agentview.nativeapp.codex.endText
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.nextNine
+import no.pradhan.agentview.nativeapp.codex.tasks.End
 import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
-import no.pradhan.agentview.nativeapp.codex.tasks.lateText
-import no.pradhan.agentview.nativeapp.codex.tasks.taskTime
+import no.pradhan.agentview.nativeapp.codex.tasks.isLive
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
 import no.pradhan.agentview.nativeapp.ui.ItemRow
@@ -27,7 +28,6 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.itemGroup
 import no.pradhan.agentview.nativeapp.ui.laterSwipe
-import no.pradhan.agentview.nativeapp.ui.stateLine
 
 // What a meeting left: its summary, the actions and the decisions.
 
@@ -99,13 +99,12 @@ private fun actionRing(r: Row) = when {
     else -> RingState.Task
 }
 
-@Composable
-private fun actionLine(r: Row, now: Long): CharSequence {
+private fun actionLine(r: Row): String {
     val who = r.str("assignee")?.ifBlank { null }?.let { firstName(displayName(it)) }
     return when {
         isDropped(r) -> DROPPED_META
         r.status == "suggested" -> listOfNotNull(TO_CONFIRM, who).joinToString(" · ")
-        else -> lateText(r, now)?.let { stateLine(it, av.err, who) } ?: who.orEmpty()
+        else -> who.orEmpty()
     }
 }
 
@@ -123,8 +122,8 @@ internal fun ActionRow(r: Row, c: MeetingCtx, from: String? = null) {
         actionTitle(r),
         { c.to.task(r) },
         RowLead.Ring(actionRing(r)),
-        line = from ?: actionLine(r, c.now),
-        time = taskTime(r, c.now),
+        line = from ?: actionLine(r),
+        time = if (isLive(r)) endText(r, End.Day, c.now) else null,
         onRing = main?.run,
         ringLabel = main?.label.orEmpty(),
         start = main.takeIf { r.status == "open" || r.status == "suggested" },

@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::ask_first::{AskFirst, to_ask};
 use super::{Home, Said};
-use crate::hub::rows::key;
+use crate::hub::rows::{key, who};
 use crate::store::UNDO;
 
 const NEEDS_YOU: &str = "needs-you";
@@ -171,7 +171,7 @@ impl Home {
                 self.sent.push(key(row));
                 self.forget_sent(key(row), cx);
                 cx.emit(Said {
-                    text: format!("Reply sent to {}", super::top::who(row)),
+                    text: format!("Reply sent to {}", who(row)),
                     back: None,
                 });
             }

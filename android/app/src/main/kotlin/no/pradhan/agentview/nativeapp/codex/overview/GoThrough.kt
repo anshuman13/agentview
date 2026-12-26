@@ -66,9 +66,6 @@ import no.pradhan.agentview.nativeapp.ui.select
 // The route of Go through; any page opens it with nav.push(GO_THROUGH), and back returns to that page.
 const val GO_THROUGH = "go"
 
-// The same for the group From people on Tasks: every row it counts.
-const val GO_PEOPLE = "go:people"
-
 // The pages, one for each thing that needed you when it opened and one after the last. What was done stays on its page
 // while the next slides in, and for a swipe back.
 private class Steps(val keys: List<String>, val pager: PagerState, private val scope: CoroutineScope) {
@@ -101,9 +98,9 @@ private class Steps(val keys: List<String>, val pager: PagerState, private val s
 }
 
 @Composable
-private fun rememberSteps(needs: List<Need>, from: Int): Steps {
+private fun rememberSteps(needs: List<Need>): Steps {
     val keys = rememberSaveable { ArrayList(needs.map { it.key }) }
-    val pager = rememberPagerState(if (from < keys.size) from else 0) { keys.size + 1 }
+    val pager = rememberPagerState { keys.size + 1 }
     val scope = rememberCoroutineScope()
     val steps = remember(pager, scope) { Steps(keys, pager, scope) }
     steps.show(needs)
@@ -131,8 +128,8 @@ private fun FullScreen(hub: Hub) {
 }
 
 // What needs you, one at a time in the thread's order. An action slides the next one in and can be undone, which slides
-// back; a swipe goes on without deciding. With only it goes through that list instead, such as what people asked for
-// or the memories to approve. from is the page it opens on, after the ones the list before it showed.
+// back; a swipe goes on without deciding. With only it goes through that list instead, such as the
+// memories to approve.
 @Composable
 fun GoThroughPage(
     hub: Hub,
@@ -143,15 +140,14 @@ fun GoThroughPage(
     onOpen: (Row) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    only: List<Need>? = null,
-    from: Int = 0
+    only: List<Need>? = null
 ) {
     FullScreen(hub)
     val live by hub.store.state.select { it.live }
     val needs = remember(only, live, st.items, profile, now / MINUTE_MS) {
         only ?: homeNeeds(live, st.items, profile, now)
     }
-    val steps = rememberSteps(needs, from)
+    val steps = rememberSteps(needs)
     val ops = rememberNeedOps(hub, steps)
     val shown = steps.need(steps.at)
     Column(modifier.fillMaxSize().noTaps(steps.sliding)) {

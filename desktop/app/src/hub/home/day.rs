@@ -6,6 +6,8 @@ use crate::time::{at_hour, day_end, day_start};
 const SHOWN: usize = 3;
 // Late tasks leave room for the day itself.
 const LATE_FIRST: usize = 2;
+// How many tasks without a time All of today has before the line to the rest.
+pub const ANY_FIRST: usize = 4;
 const NOON: i8 = 12;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -77,18 +79,14 @@ impl Day {
         parts.chain(self.any.iter().take(any)).collect()
     }
 
-    // The one row All of today has for them: "14 more without a time".
+    // The line under those All of today shows: "14 more without a time".
     pub fn untimed(&self) -> Option<String> {
-        let more = if self.is_only_any() { "" } else { " more" };
-        (!self.any.is_empty()).then(|| format!("{}{more} without a time", self.any.len()))
-    }
-
-    fn is_only_any(&self) -> bool {
-        self.late.is_empty() && self.before.is_empty() && self.after.is_empty()
+        let more = self.any.len().saturating_sub(ANY_FIRST);
+        (more > 0).then(|| format!("{more} more without a time"))
     }
 
     pub fn is_empty(&self) -> bool {
-        self.is_only_any() && self.any.is_empty()
+        self.late.is_empty() && self.before.is_empty() && self.after.is_empty() && self.any.is_empty()
     }
 }
 

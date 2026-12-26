@@ -15,16 +15,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import no.pradhan.agentview.nativeapp.codex.CodexState
+import no.pradhan.agentview.nativeapp.codex.LocalMeetingTitles
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.End
+import no.pradhan.agentview.nativeapp.codex.tasks.taskLine
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.codex.thread.Leads
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.GroupHeading
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ItemRow
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.PageHeader
@@ -50,7 +54,9 @@ class DayLinks(
     val onTask: (Row) -> Unit,
     val onMeeting: (Row) -> Unit,
     val push: (String) -> Unit,
-    val pop: () -> Unit
+    val pop: () -> Unit,
+    // Adds a task, null where nothing can be written.
+    val add: (() -> Unit)? = null
 )
 
 @Composable
@@ -63,7 +69,9 @@ internal fun DayPages(
     links: DayLinks
 ) = Column(Modifier.fillMaxSize()) {
     val full = st.full?.takeIf { it.until > now }
-    PageHeader(titleOf(route, full), links.pop)
+    PageHeader(titleOf(route, full), links.pop) {
+        links.add?.takeIf { route == TODAY_ROUTE }?.let { IconBtn("add", "Add task", it) }
+    }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = Tokens.sp16)) {
         if (route == WAITS_ROUTE) WaitRows(full) else DayRows(route, st, profile, now, actions, links)
     }
@@ -87,17 +95,18 @@ private fun DayRows(
     val day = remember(st.items, st.meetings, profile, now / MINUTE_MS) {
         homeDayOf(st.items, st.meetings, profile, now)
     }
-    val does = DayRowDoes({ if (it.table == "meetings") links.onMeeting(it) else links.onTask(it) }, actions)
+    val open = { r: Row -> if (r.table == "meetings") links.onMeeting(r) else links.onTask(r) }
+    val does = DayRowDoes(open, actions, lines = true)
     if (route == ANY_ROUTE) return AnyRows(day.any, st, now, does)
     val parts = listOf("Late" to day.late, "Before lunch" to day.before, "After lunch" to day.after)
     parts.filter { it.second.isNotEmpty() }.forEach { (label, entries) ->
         GroupHeading(label)
         DayEntries(entries, st, now, does)
     }
-    day.untimed?.let {
-        GroupHeading("Any time today")
-        ItemRow(it, { links.push(ANY_ROUTE) }, RowLead.Blank, trailing = { Leads() })
-    }
+    if (day.any.isEmpty()) return
+    GroupHeading("Any time today")
+    DayEntries(day.any.take(ANY_FIRST), st, now, does)
+    day.untimed?.let { ItemRow(it, { links.push(ANY_ROUTE) }, RowLead.Blank, trailing = { Leads() }) }
 }
 
 @Composable
@@ -108,8 +117,8 @@ private fun AnyRows(any: List<DayEntry>, st: CodexState, now: Long, does: DayRow
     if (left > 0) Button("Show the next $left", { shown += ANY_ROWS }, Modifier.padding(Tokens.listPad))
 }
 
-// What a tap on a row of the day opens, and what ticks a task off.
-class DayRowDoes(val open: (Row) -> Unit, val tasks: TaskActions)
+// What a tap on a row of the day opens, and what ticks a task off. lines says under a task what it is about.
+class DayRowDoes(val open: (Row) -> Unit, val tasks: TaskActions, val lines: Boolean = false)
 
 @Composable
 internal fun DayEntries(entries: List<DayEntry>, st: CodexState, now: Long, does: DayRowDoes) {
@@ -128,7 +137,9 @@ private fun DayRow(e: DayEntry, row: Row, now: Long, does: DayRowDoes) {
         else -> null
     }
     val done = { does.tasks.done(row, "${taskTitle(row)} is done") }
-    ItemRow(taskTitle(row), open, RowLead.Ring(RingState.Task), time = time, onRing = done, start = doneSwipe(done))
+    val line = if (does.lines) taskLine(row, End.Time, now, LocalMeetingTitles.current) else null
+    val start = doneSwipe(done)
+    ItemRow(taskTitle(row), open, RowLead.Ring(RingState.Task), line = line, time = time, onRing = done, start = start)
 }
 
 @Composable

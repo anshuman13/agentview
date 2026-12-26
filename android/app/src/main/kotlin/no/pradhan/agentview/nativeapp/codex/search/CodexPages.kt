@@ -95,20 +95,6 @@ internal fun queryTitle(q: String) = buildAnnotatedString {
     }
 }
 
-// web TaskChips: the filter chips, on when the token is in the query; a tap adds or removes it.
-@Composable
-internal fun TaskChips(query: String, onChange: (String) -> Unit) {
-    ChipRow {
-        TASK_CHIPS.forEach { (token, label) ->
-            Chip(
-                label,
-                { onChange(toggleToken(query, token)) },
-                on = hasToken(query, token)
-            )
-        }
-    }
-}
-
 @Composable
 private fun rememberGroups(
     st: CodexState,

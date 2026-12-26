@@ -8,6 +8,7 @@ use jiff::{ToSpan, Zoned};
 use regex::{Captures, Regex};
 
 use super::when::{WEEKDAYS, hour_of, ms, on};
+use crate::format::capital;
 use crate::time::{at_time, local};
 
 static RULE: LazyLock<Regex> = LazyLock::new(|| {
@@ -149,6 +150,17 @@ pub fn parse_repeat(typed: &str, now: &Zoned) -> Option<Repeat> {
 
 pub fn is_repeat(notes: &str) -> bool {
     notes.trim_start().starts_with("Repeats:")
+}
+
+// "Every Wednesday", for the rule at the top of the notes.
+pub fn repeat_words(notes: &str) -> String {
+    static EVERY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bevery\s+(\w+)").unwrap());
+    let line = notes.trim_start().lines().next().unwrap_or_default();
+    let Some(word) = EVERY.captures(line).map(|c| c[1].to_lowercase()) else {
+        return "Repeats".into();
+    };
+    let day = WEEKDAYS.contains(&word.as_str());
+    format!("Every {}", if day { capital(&word) } else { word })
 }
 
 fn rule_of(notes: &str, now: &Zoned) -> Option<Rule> {

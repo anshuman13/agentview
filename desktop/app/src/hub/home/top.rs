@@ -23,7 +23,7 @@ use crate::chat::{answered_line, decided_line};
 use crate::format::plural;
 use crate::hub::Full;
 use crate::hub::meetings::deeds::points_for;
-use crate::hub::rows::{deleted, key, meeting_title};
+use crate::hub::rows::{asked, deleted, key, meeting_title, person, who};
 use crate::hub::setup::rules::{Kind as Does, SetupRow};
 use crate::hub::tasks::actions;
 use crate::hub::tasks::parts::task_title;
@@ -54,16 +54,6 @@ pub enum Look {
     Danger,
 }
 
-// Who asks, by the first name when Slack gives the whole one.
-pub fn who(r: &Row) -> &str {
-    let name = people(r);
-    if text(r, "source") == "slack" {
-        name.split(' ').next().unwrap_or(name)
-    } else {
-        name
-    }
-}
-
 // Without a question of its own the title already names who asks.
 fn reply_to(r: &Row) -> String {
     if focus_of(r).is_some_and(|f| f.ask.is_some()) {
@@ -73,17 +63,9 @@ fn reply_to(r: &Row) -> String {
     }
 }
 
-fn people(r: &Row) -> &str {
-    text(r, "people").split(" · ").next().unwrap_or_default().trim()
-}
-
 // Something a person asked for in Slack or mail. A date moves it to its day, as with any other task.
 pub fn is_ask(r: &Row) -> bool {
-    matches!(text(r, "status"), "open" | "suggested")
-        && at_time(r.get("at")).is_none()
-        && matches!(text(r, "source"), "slack" | "gmail" | "mail")
-        && !text(r, "id").starts_with("said:")
-        && !people(r).is_empty()
+    matches!(text(r, "status"), "open" | "suggested") && at_time(r.get("at")).is_none() && asked(r)
 }
 
 fn need_of(r: &Row) -> Option<Need> {
@@ -592,7 +574,7 @@ impl Home {
                 let line = why.unwrap_or_else(|| format!("{} asks.", who(r)));
                 (f.ask.clone().unwrap_or_default(), line)
             }
-            None => asks(who(r), people(r), &task_title(r), text(r, "text")),
+            None => asks(who(r), person(r), &task_title(r), text(r, "text")),
         };
         let mine = |x: &&Row| key(x) == key(r);
         if let Some(s) = self.sending.as_ref().filter(|s| mine(&&s.row)) {

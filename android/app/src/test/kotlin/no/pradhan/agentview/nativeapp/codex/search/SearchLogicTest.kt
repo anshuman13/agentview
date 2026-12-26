@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.codex.search
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -125,30 +124,6 @@ class SearchLogicTest {
                 }
             )
         }
-    }
-
-    @Test fun finishedTasksByMonth() {
-        val fl = fx.getValue("finished").jsonObject
-        fun JsonObject.said(k: String) = getValue(k).jsonPrimitive.content
-        fun local(s: String) = java.time.LocalDateTime.parse(s).atZone(codexZone).toInstant().toEpochMilli()
-        val rows = fl.getValue("rows").jsonArray.map { it.jsonObject }.map { o ->
-            Row(
-                "items",
-                o.said("id"),
-                WORK,
-                updatedAt = o.getValue("updated_at").jsonPrimitive.long,
-                f = o,
-                times = mapOf("status" to local(o.said("finished")))
-            )
-        }
-        val now = local(fl.said("now"))
-        val query = fl.said("query")
-        assertEquals(
-            fl.getValue("months").jsonArray.map { it.jsonObject }.map { m ->
-                m.said("month") to m.getValue("ids").jsonArray.map { it.jsonPrimitive.content }
-            },
-            hitGroups(taskSearchRows(rows, WORK, query, now), query, now).map { (month, r) -> month to r.map { it.id } }
-        )
     }
 
     @Test fun matchHitsSharedHighlight() {

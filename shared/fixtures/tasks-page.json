@@ -1,0 +1,374 @@
+{
+  "about": "What the pages of Tasks show. A task is its id, a day and time (null without one) and what else it has: made is when it was written, its other times are field times. A page is its parts, each a heading, its rows as the id and the text at the end, and the line that leads on; then the lines under them. The Mac shows 5 tasks of a day in the week and the phone 2: cap says how many. closed is when a task was finished.",
+  "now": "2027-01-13T09:42:00",
+  "sets": {
+    "none": [],
+    "few": [
+      { "id": "milk", "at": "2027-01-13T18:00:00" },
+      { "id": "labels", "at": "2027-01-13T11:30:00" },
+      { "id": "plants", "at": "2027-01-18T00:00:00" },
+      { "id": "prices", "at": "2027-01-15T09:00:00" },
+      { "id": "chains", "at": "2027-01-14T10:00:00" },
+      { "id": "far", "at": "2027-01-28T10:00:00" }
+    ],
+    "later": [
+      { "id": "chains", "at": "2027-01-14T09:00:00" },
+      { "id": "old", "at": "2027-01-12T09:00:00", "status": "done", "closed": "2027-01-12T10:00:00" }
+    ],
+    "undated": [{ "id": "someday" }],
+    "finished": [{ "id": "old", "status": "done", "closed": "2027-01-12T10:00:00" }],
+    "twenty": [
+      { "id": "u2", "at": "2027-01-13T09:00:00", "rank": 2 },
+      { "id": "u1", "at": "2027-01-13T00:00:00", "rank": 1 },
+      { "id": "u3", "at": "2027-01-13T09:00:00" },
+      { "id": "ask", "at": "2027-01-13T09:00:00", "source": "slack", "people": "Ada Lovelace · DM", "rank": 9 },
+      { "id": "noon", "at": "2027-01-13T12:00:00" },
+      { "id": "early", "at": "2027-01-13T08:00:00" },
+      { "id": "late1", "at": "2027-01-12T15:00:00" },
+      { "id": "late2", "at": "2027-01-11T09:00:00" },
+      { "id": "late3", "at": "2026-12-20T09:00:00" },
+      { "id": "event", "at": "2027-01-13T10:00:00", "source": "calendar" },
+      { "id": "gone", "at": "2027-01-13T10:00:00", "status": "done", "closed": "2027-01-13T08:00:00" },
+      { "id": "f1", "at": "2027-01-15T09:00:00" },
+      { "id": "f2", "at": "2027-01-15T14:00:00" },
+      { "id": "f3", "at": "2027-01-15T10:00:00" },
+      { "id": "f4", "at": "2027-01-15T00:00:00", "rank": 1 },
+      { "id": "f5", "at": "2027-01-15T09:00:00", "rank": 3 },
+      { "id": "f6", "at": "2027-01-15T09:00:00", "rank": 2 },
+      { "id": "tue", "at": "2027-01-19T09:00:00" },
+      { "id": "wed", "at": "2027-01-20T00:00:00" }
+    ],
+    "late": [
+      { "id": "a", "at": "2027-01-12T09:00:00" },
+      { "id": "b", "at": "2027-01-11T09:00:00" },
+      { "id": "c", "at": "2027-01-10T09:00:00" },
+      { "id": "d", "at": "2027-01-09T09:00:00" },
+      { "id": "e", "at": "2027-01-08T09:00:00" },
+      { "id": "f", "at": "2027-01-07T09:00:00" },
+      { "id": "today", "at": "2027-01-13T09:00:00" }
+    ],
+    "rest": [
+      { "id": "jan", "at": "2027-01-28T10:00:00" },
+      { "id": "feb1", "at": "2027-02-02T09:00:00" },
+      { "id": "feb2", "at": "2027-02-03T09:00:00" },
+      { "id": "next", "at": "2028-01-05T09:00:00" },
+      { "id": "tablets", "made": "2026-11-20T10:00:00" },
+      { "id": "contract", "made": "2026-11-14T10:00:00" },
+      { "id": "unknown" },
+      { "id": "stand", "made": "2027-01-04T10:00:00" },
+      { "id": "paint", "made": "2026-12-09T10:00:00" },
+      { "id": "photos", "made": "2026-12-02T10:00:00" },
+      { "id": "home", "made": "2027-01-05T10:00:00", "profile": "personal" },
+      { "id": "monday", "source": "slack", "people": "Ada Lovelace · DM", "made": "2027-01-13T08:00:00" },
+      { "id": "numbers", "source": "gmail", "people": "Alan Turing", "made": "2027-01-11T08:00:00" },
+      { "id": "found", "status": "suggested", "source": "meeting", "made": "2027-01-12T08:00:00" },
+      { "id": "vans", "assignee": "Alan", "assigned": "2027-01-04T10:00:00", "made": "2027-01-02T10:00:00" },
+      { "id": "names", "assignee": "Lin", "assigned": "2027-01-11T10:00:00", "at": "2027-01-29T09:00:00" },
+      { "id": "login", "title": "Waiting on Ada: the login", "made": "2027-01-12T10:00:00" },
+      { "id": "brakes", "status": "done", "closed": "2027-01-13T08:00:00" },
+      { "id": "tent", "status": "done", "closed": "2027-01-12T08:00:00", "tags": "auto-done" },
+      { "id": "note", "status": "dismissed", "closed": "2027-01-10T08:00:00" },
+      { "id": "firm", "status": "dismissed", "closed": "2026-12-11T08:00:00", "tags": "auto-done" },
+      { "id": "jackets", "status": "done", "closed": "2026-11-03T08:00:00" }
+    ]
+  },
+  "pages": [
+    {
+      "name": "no tasks at all",
+      "set": "none",
+      "page": "first",
+      "out": { "note": "No tasks yet. Write the first one, or let Mordin find them in your mail and meetings.", "parts": [], "folds": [] }
+    },
+    {
+      "name": "all of today fits, so nothing leads to it",
+      "set": "few",
+      "page": "first",
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "Today", "rows": ["labels 11:30", "milk 18:00"], "leads": null },
+          { "label": "Coming up", "rows": ["chains Tomorrow 10:00", "prices Friday", "plants Monday"], "leads": null }
+        ],
+        "folds": ["The week", "All tasks"]
+      }
+    },
+    {
+      "name": "nothing is due, so what comes next stands alone",
+      "set": "later",
+      "page": "first",
+      "out": {
+        "note": "Nothing is due today.",
+        "parts": [{ "label": "Coming up", "rows": ["chains Tomorrow"], "leads": null }],
+        "folds": ["The week", "All tasks"]
+      }
+    },
+    {
+      "name": "only tasks without a date",
+      "set": "undated",
+      "page": "first",
+      "out": { "note": "Nothing is due today.", "parts": [], "folds": ["The week", "All tasks"] }
+    },
+    {
+      "name": "only finished tasks",
+      "set": "finished",
+      "page": "first",
+      "out": { "note": "Nothing is due today.", "parts": [], "folds": ["The week", "All tasks"] }
+    },
+    {
+      "name": "five of today: two late ones, the oldest first, then by time, then those without a time",
+      "set": "twenty",
+      "page": "first",
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "Late", "rows": ["late3 24 days", "late2 2 days"], "leads": null },
+          { "label": "Today", "rows": ["early 08:00", "noon 12:00", "ask"], "leads": null },
+          { "label": "Coming up", "rows": ["f3 Friday 10:00", "f2 Friday 14:00", "f4 Friday"], "leads": null }
+        ],
+        "folds": ["All of today", "The week", "All tasks"]
+      }
+    },
+    {
+      "name": "late tasks take the room today leaves",
+      "set": "late",
+      "page": "first",
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "Late", "rows": ["f 6 days", "e 5 days", "d 4 days", "c 3 days"], "leads": null },
+          { "label": "Today", "rows": ["today"], "leads": null }
+        ],
+        "folds": ["All of today", "The week", "All tasks"]
+      }
+    },
+    {
+      "name": "the week on the Mac",
+      "set": "twenty",
+      "page": "week",
+      "cap": 5,
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "Today", "rows": ["late3 24 days", "late2 2 days", "late1 1 day", "early 08:00", "noon 12:00"], "leads": "All of today" },
+          { "label": "Tomorrow", "rows": [], "leads": null },
+          { "label": "Friday", "rows": ["f3 10:00", "f2 14:00", "f4", "f6", "f5"], "leads": "All of Friday" },
+          { "label": "Saturday", "rows": [], "leads": null },
+          { "label": "Sunday", "rows": [], "leads": null },
+          { "label": "Monday", "rows": [], "leads": null },
+          { "label": "Tuesday", "rows": ["tue"], "leads": null }
+        ],
+        "folds": []
+      }
+    },
+    {
+      "name": "a day with exactly what fits leads nowhere",
+      "set": "few",
+      "page": "week",
+      "cap": 2,
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "Today", "rows": ["labels 11:30", "milk 18:00"], "leads": null },
+          { "label": "Tomorrow", "rows": ["chains 10:00"], "leads": null },
+          { "label": "Friday", "rows": ["prices"], "leads": null },
+          { "label": "Saturday", "rows": [], "leads": null },
+          { "label": "Sunday", "rows": [], "leads": null },
+          { "label": "Monday", "rows": ["plants"], "leads": null },
+          { "label": "Tuesday", "rows": [], "leads": null }
+        ],
+        "folds": []
+      }
+    },
+    {
+      "name": "nothing this week",
+      "set": "rest",
+      "page": "thisweek",
+      "out": { "note": "Nothing is due this week.", "parts": [], "folds": [] }
+    },
+    {
+      "name": "one day has all of its tasks",
+      "set": "twenty",
+      "page": "2027-01-15T00:00:00",
+      "out": { "note": null, "parts": [{ "label": "", "rows": ["f3 10:00", "f2 14:00", "f4", "f6", "f5", "f1"], "leads": null }], "folds": [] }
+    },
+    {
+      "name": "an empty day",
+      "set": "twenty",
+      "page": "2027-01-16T00:00:00",
+      "out": { "note": "Nothing on this day.", "parts": [], "folds": [] }
+    },
+    {
+      "name": "all tasks",
+      "set": "twenty",
+      "page": "open",
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "This week", "rows": ["late3 24 days", "late2 2 days", "late1 1 day", "early 08:00", "noon 12:00"], "leads": "All of this week" },
+          { "label": "Later", "rows": ["wed 20 Jan"], "leads": null }
+        ],
+        "folds": ["No date", "Finished"]
+      }
+    },
+    {
+      "name": "all tasks that come later",
+      "set": "rest",
+      "page": "open",
+      "out": {
+        "note": null,
+        "parts": [{ "label": "Later", "rows": ["jan 28 Jan", "names 29 Jan", "feb1 2 Feb"], "leads": "All that comes later" }],
+        "folds": ["No date", "Finished"]
+      }
+    },
+    {
+      "name": "this week, day by day",
+      "set": "twenty",
+      "page": "thisweek",
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "Today", "rows": ["late3 24 days", "late2 2 days", "late1 1 day", "early 08:00", "noon 12:00"], "leads": "All of today" },
+          { "label": "Friday", "rows": ["f3 10:00", "f2 14:00", "f4", "f6", "f5"], "leads": "All of Friday" },
+          { "label": "Tuesday", "rows": ["tue"], "leads": null }
+        ],
+        "folds": []
+      }
+    },
+    {
+      "name": "later, by month",
+      "set": "rest",
+      "page": "later",
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "January", "rows": ["jan 28 Jan", "names 29 Jan"], "leads": null },
+          { "label": "February", "rows": ["feb1 2 Feb", "feb2 3 Feb"], "leads": null },
+          { "label": "January 2028", "rows": ["next 5 Jan 2028"], "leads": null }
+        ],
+        "folds": []
+      }
+    },
+    {
+      "name": "from people, the newest first",
+      "set": "rest",
+      "page": "people",
+      "out": { "note": null, "parts": [{ "label": "", "rows": ["monday Today", "found Yesterday", "numbers 11 Jan"], "leads": null }], "folds": [] }
+    },
+    {
+      "name": "waiting on others, the longest first",
+      "set": "rest",
+      "page": "waiting",
+      "out": { "note": null, "parts": [{ "label": "", "rows": ["vans", "names", "login"], "leads": null }], "folds": [] }
+    },
+    {
+      "name": "without a date, the oldest first and those of an unknown age last",
+      "set": "rest",
+      "page": "nodate",
+      "out": {
+        "note": null,
+        "parts": [
+          {
+            "label": "",
+            "rows": ["contract Since 14 Nov 2026", "tablets Since 20 Nov 2026", "photos Since 2 Dec 2026", "paint Since 9 Dec 2026", "stand Since 4 Jan"],
+            "leads": "Show more"
+          }
+        ],
+        "folds": []
+      }
+    },
+    {
+      "name": "more of those without a date",
+      "set": "rest",
+      "page": "nodate",
+      "more": 1,
+      "out": {
+        "note": null,
+        "parts": [
+          {
+            "label": "",
+            "rows": ["contract Since 14 Nov 2026", "tablets Since 20 Nov 2026", "photos Since 2 Dec 2026", "paint Since 9 Dec 2026", "stand Since 4 Jan", "home Since 5 Jan", "unknown"],
+            "leads": null
+          }
+        ],
+        "folds": []
+      }
+    },
+    {
+      "name": "finished this month",
+      "set": "rest",
+      "page": "finished",
+      "out": {
+        "note": null,
+        "parts": [{ "label": "January", "rows": ["brakes Today", "tent Yesterday"], "leads": "December 2026 and before" }],
+        "folds": []
+      }
+    },
+    {
+      "name": "finished before that",
+      "set": "rest",
+      "page": "finished",
+      "more": 2,
+      "out": {
+        "note": null,
+        "parts": [
+          { "label": "January", "rows": ["brakes Today", "tent Yesterday"], "leads": null },
+          { "label": "December 2026", "rows": ["firm 11 Dec 2026"], "leads": null },
+          { "label": "November 2026", "rows": ["jackets 3 Nov 2026"], "leads": null }
+        ],
+        "folds": []
+      }
+    },
+    {
+      "name": "only personal ones",
+      "set": "rest",
+      "page": "personal",
+      "out": { "note": "No task has a date.", "parts": [], "folds": ["No date", "Finished"] }
+    },
+    {
+      "name": "nobody asked",
+      "set": "few",
+      "page": "people",
+      "out": { "note": "Nobody asks for anything.", "parts": [], "folds": [] }
+    },
+    {
+      "name": "no one is waited for",
+      "set": "few",
+      "page": "waiting",
+      "out": { "note": "You wait for nobody.", "parts": [], "folds": [] }
+    },
+    {
+      "name": "nothing finished",
+      "set": "few",
+      "page": "finished",
+      "out": { "note": "Nothing is finished yet.", "parts": [], "folds": [] }
+    },
+    {
+      "name": "every task has a date",
+      "set": "few",
+      "page": "nodate",
+      "out": { "note": "Every task has a date.", "parts": [], "folds": [] }
+    }
+  ],
+  "lines": [
+    { "name": "nothing to say", "row": {}, "line": null },
+    { "name": "who asks, by the first name from Slack", "row": { "source": "slack", "people": "Ada Lovelace · DM" }, "line": "Ada" },
+    { "name": "the sender of a mail", "row": { "source": "gmail", "people": "Alan Turing" }, "line": "Alan Turing" },
+    {
+      "name": "the answer is there",
+      "row": { "source": "slack", "people": "Ada Lovelace · DM", "source_url": "https://example.slack.com/archives/C1/p1", "draft": "Yes" },
+      "line": "Ada, the answer is ready to send"
+    },
+    { "name": "steps", "row": { "text": "- [x] a\n- [x] b\n- [ ] c\n- [ ] d" }, "line": "2 of 4 steps" },
+    { "name": "a weekly repeat", "row": { "text": "Repeats: every wednesday 09:00\nNotes" }, "line": "Every Wednesday" },
+    { "name": "a daily repeat with steps says how far it is", "row": { "text": "Repeats: every day 09:00\n- [ ] a" }, "line": "0 of 1 steps" },
+    { "name": "a monthly repeat", "row": { "text": "Repeats: every month on the 1st 09:00" }, "line": "Every month" },
+    { "name": "the meeting it came from", "row": { "source": "action", "meeting_id": "m1" }, "line": "Shop sync" },
+    { "name": "closed by Mordin", "row": { "status": "done", "tags": "auto-done", "text": "- [ ] a" }, "line": "Closed by Mordin" },
+    { "name": "done by you", "row": { "status": "done", "text": "- [ ] a" }, "line": null },
+    { "name": "waiting since a date", "waits": true, "row": { "assignee": "Alan", "assigned": "2027-01-04T10:00:00" }, "line": "Alan, since 4 January" },
+    { "name": "waiting since a day this week", "waits": true, "row": { "assignee": "Lin", "assigned": "2027-01-11T10:00:00" }, "line": "Lin, since Monday" },
+    { "name": "waiting since yesterday", "waits": true, "row": { "assignee": "Lin", "assigned": "2027-01-12T10:00:00" }, "line": "Lin, since yesterday" },
+    { "name": "waiting, only the title says so", "waits": true, "row": { "title": "Waiting on Ada: the login", "made": "2027-01-13T08:00:00" }, "line": "Since today" },
+    { "name": "waiting since nobody knows", "waits": true, "row": { "assignee": "Lin" }, "line": "Lin" }
+  ]
+}

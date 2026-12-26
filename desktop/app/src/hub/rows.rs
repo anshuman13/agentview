@@ -30,6 +30,15 @@ pub fn meeting_title(m: &Row) -> String {
         .to_string()
 }
 
+// The title of the meeting with this key.
+pub fn title_of(meetings: &[Row], key: &str) -> Option<String> {
+    let (profile, id) = key.split_once(':')?;
+    let m = meetings
+        .iter()
+        .find(|m| text(m, "id") == id && text(m, "profile") == profile && !deleted(m))?;
+    Some(meeting_title(m))
+}
+
 pub fn deleted(r: &Row) -> bool {
     num(r, "deleted") != 0
 }
@@ -41,6 +50,28 @@ pub fn live(rows: &[Row]) -> impl Iterator<Item = &Row> {
 
 pub fn is_block(id: &str) -> bool {
     id.starts_with("block:")
+}
+
+// The person a task from Slack or mail is about.
+pub fn person(r: &Row) -> &str {
+    text(r, "people").split(" · ").next().unwrap_or_default().trim()
+}
+
+// The same by the first name, when Slack gives the whole one.
+pub fn who(r: &Row) -> &str {
+    let name = person(r);
+    if text(r, "source") == "slack" {
+        name.split(' ').next().unwrap_or(name)
+    } else {
+        name
+    }
+}
+
+// A person asked for it in Slack or mail.
+pub fn asked(r: &Row) -> bool {
+    matches!(text(r, "source"), "slack" | "gmail" | "mail")
+        && !text(r, "id").starts_with("said:")
+        && !person(r).is_empty()
 }
 
 // Where and when the text in a field was written: "On the phone, 09:38".

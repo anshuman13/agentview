@@ -15,17 +15,13 @@ import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.search.attends
 import no.pradhan.agentview.nativeapp.codex.search.hitSnippet
 import no.pradhan.agentview.nativeapp.codex.search.hitState
-import no.pradhan.agentview.nativeapp.codex.search.overdue
 import no.pradhan.agentview.nativeapp.codex.search.parseQuery
 import no.pradhan.agentview.nativeapp.codex.search.searchMarks
 import no.pradhan.agentview.nativeapp.codex.search.searchMeetings
 import no.pradhan.agentview.nativeapp.codex.search.searchWikiJobs
 import no.pradhan.agentview.nativeapp.codex.search.taskSearchRows
 import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.tasks.Split
-import no.pradhan.agentview.nativeapp.codex.tasks.dueToday
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 
 // The pieces of the Mordin Overview.
@@ -63,16 +59,6 @@ fun calendarAccount(scan: SyncScan) = if (scan.scan == "calendar:personal") "mai
 fun actionsOf(items: List<Row>, m: Row) = items.filter {
     !it.deleted && it.meetingId == m.id && it.profile == m.profile
 }
-
-fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} done" else null
-
-// web todayDone: the "N of M done" badge Overview Today and the Tasks Today header share; undated tasks do not count.
-fun todayDone(s: Split, now: Long) = doneCount(
-    s.doneToday.count {
-        it.status == "done"
-    },
-    (dueToday(s, now) + s.overdue).filter { it.status == "open" && it.at != null }.distinctBy { it.key }.size
-)
 
 // A weekly goal is an item with status goal; the planning board replaced the goal pages, the rows stay and search
 // leaves them out of tasks.

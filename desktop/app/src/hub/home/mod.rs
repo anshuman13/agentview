@@ -18,6 +18,12 @@ mod told;
 mod top;
 mod trouble;
 
+pub use day::late_for;
+pub(crate) use list::{lined, part, row};
+pub use rules::has_time;
+pub use send::draft_of;
+pub use today::due_at;
+
 use std::collections::HashSet;
 use std::path::Path;
 use std::time::Duration;
@@ -55,6 +61,8 @@ use trouble::Trouble;
 actions!(home, [TickTask, StepOut]);
 
 pub const CONTEXT: &str = "Home";
+// How the trail knows that Tasks opened the page.
+const FROM_TASKS: &str = "tasks";
 // How long the line at the foot stands.
 const NOTE_FOR: Duration = Duration::from_secs(8);
 
@@ -79,6 +87,9 @@ pub struct Said {
 
 // Opens one meeting on the Meetings page, by its row key.
 pub struct OpenMeeting(pub String);
+
+// Adds a task on the Tasks page.
+pub struct NewTask;
 
 // Opens one task's sheet on the Tasks page.
 pub struct OpenTask(pub Row);
@@ -138,6 +149,8 @@ pub struct Home {
     store: Entity<Store>,
     kept: Kept,
     view: View,
+    // All of today was opened from Tasks, and leads back there.
+    from_tasks: bool,
     trouble: Trouble,
     // The name of Mordin's Mac was read since the app started.
     named: bool,
@@ -172,6 +185,7 @@ impl EventEmitter<Ticked> for Home {}
 impl EventEmitter<Said> for Home {}
 impl EventEmitter<OpenMeeting> for Home {}
 impl EventEmitter<OpenTask> for Home {}
+impl EventEmitter<NewTask> for Home {}
 
 impl Home {
     pub fn new(
@@ -214,6 +228,7 @@ impl Home {
             store,
             kept: Kept::open(dir),
             view: View::Now,
+            from_tasks: false,
             trouble: Trouble::default(),
             named: false,
             reply: Field::new(reply),
@@ -348,10 +363,33 @@ impl Home {
             self.any = list::ANY;
         }
         self.view = view;
+        self.from_tasks &= matches!(view, View::Today | View::Any);
         self.say_leaving(cx);
         Top::default().put(&self.scroll);
         self.focus.focus(window, cx);
         cx.notify();
+    }
+
+    // All of today, asked for on Tasks.
+    pub fn show_today(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.from_tasks = true;
+        self.show(View::Today, window, cx);
+    }
+
+    // Another page took the window: a page that Tasks opened does not wait here.
+    pub fn left(&mut self) {
+        if std::mem::take(&mut self.from_tasks) {
+            self.view = View::Now;
+        }
+    }
+
+    // One of the pages this one was opened from.
+    fn step_to(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
+        if view == View::Now && self.from_tasks {
+            cx.emit(Go(Page::Tasks));
+        } else {
+            self.show(view, window, cx);
+        }
     }
 
     // Home was asked for while one of its pages is open.
@@ -365,7 +403,7 @@ impl Home {
         } else if self.view == View::Now {
             cx.propagate();
         } else {
-            self.show(self.view.out(), window, cx);
+            self.step_to(self.view.out(), window, cx);
         }
     }
 
@@ -374,6 +412,7 @@ impl Home {
         let item: &[&str] = match self.view {
             View::Now => &[],
             View::Same | View::Rule => &[self.view.name(), &self.open],
+            view if self.from_tasks => &[view.name(), FROM_TASKS],
             view => &[view.name()],
         };
         Spot::new(item, Top::of(&self.scroll))
@@ -382,8 +421,10 @@ impl Home {
     pub fn go_to(&mut self, spot: &Spot, _: &mut Window, cx: &mut Context<Self>) -> bool {
         let named = |v: &View| spot.parts().first().is_some_and(|name| v.name() == *name);
         self.view = View::ALL.into_iter().find(named).unwrap_or(View::Now);
-        if let Some(open) = spot.parts().get(1) {
-            self.open = (*open).to_owned();
+        let open = spot.parts().get(1).copied();
+        self.from_tasks = open == Some(FROM_TASKS) && matches!(self.view, View::Today | View::Any);
+        if let Some(open) = open.filter(|_| !self.from_tasks) {
+            self.open = open.to_owned();
         }
         self.say_leaving(cx);
         spot.top.put(&self.scroll);
@@ -412,47 +453,25 @@ impl Home {
 
     // Where you are, and the pages it was opened from.
     fn crumbs(&self, name: String, c: &Colors, cx: &Context<Self>) -> Div {
-        let head = div()
-            .flex()
-            .flex_1()
-            .min_w_0()
-            .items_center()
-            .gap(tokens::SPACE_4)
-            .text_size(tokens::TEXT_SMALL);
         let mut over = Vec::new();
         let mut at = self.view;
         while at != View::Now {
             at = at.out();
             over.push(at);
         }
-        let (hover, strong, focus) = (c.card_hover, c.fg_strong, c.focus);
-        let backs = over.into_iter().rev().flat_map(|v| {
+        let backs = over.into_iter().rev().map(|v| {
             let label = match v {
+                View::Now if self.from_tasks => "Tasks",
                 View::Now => "Home",
                 View::Today => "All of today",
                 View::Told => told::TITLE,
                 _ => "",
             };
-            let back = div()
-                .id(("home-crumb", v as usize))
+            kit::crumb(("home-crumb", v as usize), label, c)
                 .debug_selector(|| format!("home-crumb-{}", v.name()))
-                .flex_none()
-                .px(tokens::SPACE_8)
-                .py(tokens::SPACE_4)
-                .rounded(tokens::R_CONTROL)
-                .tab_index(0)
-                .key_context(keys::CONTROL)
-                .focus_visible(move |d| d.bg(focus.opacity(0.1)))
-                .text_color(c.fg_muted)
-                .cursor_pointer()
-                .hover(move |d| d.bg(hover).text_color(strong))
-                .child(label)
-                .on_click(cx.listener(move |h, _, window, cx| h.show(v, window, cx)));
-            let arrow = kit::icon("chevron-right", px(12.), c.fg_muted).flex_none();
-            [back.into_any_element(), arrow.into_any_element()]
+                .on_click(cx.listener(move |h, _, window, cx| h.step_to(v, window, cx)))
         });
-        let here = kit::cut(name).min_w_0().px(tokens::SPACE_8).text_color(c.fg_strong);
-        head.children(backs).child(here)
+        kit::crumbs(backs, name, c)
     }
 }
 
@@ -485,10 +504,13 @@ impl Render for Home {
         let plan = (self.view == View::Today && !t.todo.is_empty()).then(|| {
             kit::button("plan-day", "Plan your day", &c).on_click(cx.listener(|h, _, _, cx| h.start_plan(cx)))
         });
+        let add = (self.view == View::Today && self.from_tasks)
+            .then(|| kit::button("today-add", "Add task", &c).on_click(cx.listener(|_, _, _, cx| cx.emit(NewTask))));
         let head = kit::bar(&c)
             .gap(tokens::SPACE_8)
             .child(self.crumbs(name, &c, cx))
             .children(plan)
+            .children(add)
             .children(end);
         let note = self.note.as_ref().map(|n| n.0.clone()).map(|n| {
             let close = kit::icon_button("home-note-close", "close", &c).on_click(cx.listener(|h, _, _, cx| {

@@ -78,8 +78,8 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
 - **Full accounts**: when every Claude account is at its limit Home says until when. Show what waits lists what the hub holds in
   the order it will run (`full` of the sync reply, `assistant/src/jobs/full.ts`). While one account has room nothing shows
 - **Three rows of today** stand under it: late tasks first, then meetings and timed tasks, then those without a time. All of today
-  has every row under Late, Before lunch and After lunch. Those without a time are one row, such as "14 more without a time", which
-  opens them eight at a time
+  has every row under Late, Before lunch and After lunch, then the first four without a time. The rest of those are one row, such
+  as "14 more without a time", which opens them eight at a time
   (`day.rs`, on the phone `HomeDay.kt`, `shared/fixtures/home-day.json`). A task due at 00:00 or 09:00 has only its day. Home
   itself never scrolls. A row opens its task or meeting, the ring ticks a task, and Escape goes back a page
 - While the chats and the setup are read, the rows of today that are stored on the Mac show under two loading bars, and
@@ -216,31 +216,31 @@ word (`Voice.kt`).
 
 ### Tasks
 
-What the clients show:
+Both apps have the same pages with the same tasks in the same order (`desktop/app/src/hub/tasks/pages.rs`, on the phone
+`codex/tasks/TaskPages.kt`, `shared/fixtures/tasks-page.json`). A heading has no number behind it.
 
-- On the desktop, the groups Overdue (Move all to today), Today, To review, This week, Later, No date and a folded Done with
-  what was finished today
-  (`shared/fixtures/task-days.json`). Asks from a thread come first in No date (`task-groups.json`)
-- On the desktop, a row's meta is the time, then at most one of Repeats, the checklist count or priority, or where the task came from:
-  the meeting's title or "Slack · <person>" (`task-origin.json`). A task Mordin's done check closed reads "Closed by
-  Mordin · <reason>" with its evidence, and one it could not prove reads "Maybe done"
+- **Tasks** shows at most five for today, then the three that come next. Late tasks count as today, the oldest first, and
+  take at most two of the five while today has others. Then come tasks with a time, then those without: what people ask
+  first, then by rank. When one is ticked off the next moves up
+- **All of today** is the page Home opens, **The week** and **All tasks** open from the lines under it. All of today has no line
+  when all of it is on the first page
+- **The week** is the next seven days. The desktop has them beside each other with five tasks a day, and under each other in a
+  narrow page. The phone lists the days that have something, with two tasks each. "All of Friday" opens the day
+- **All tasks** has one search and one filter: Open, From people, Waiting on others, No date, Finished, Work and Personal.
+  Open has five of this week and three of what comes later, and leads to the rest. The search covers the finished ones too
+- **No date** has the oldest first, with since when each is there. That is the first change of the task, and one from before
+  `source` kept its time comes last. **Finished** has a month at a time, and nothing is ever deleted by itself
+- **Waiting on others** holds a task with an `assignee` and an undated one that starts with "Waiting on" or "Waiting for"
+- A row is the ring, the title without its estimate, one line under it and at most one time. The line is the first of: who
+  asks, the steps, the repeat, the meeting it came from, the note. A late task says how late it is, in red
+- With no tasks at all the page offers Add task and Choose what Mordin reads. When nothing is due it says so
+- A search that leads to a task is kept in the recent searches of [Search](#search)
 - "- [ ]" lines in the notes are the checklist (`task-checklist.json`)
-- A finished task leaves the page the next day and is never deleted by itself. The search filter Finished (`is:done`) lists
-  them all under the month they were finished in, the newest first, with that day; its ring or Not done opens one again
-- Select with Done, Move to tomorrow, Snooze and Delete for all picked rows
-- Search over every task and note of the profile ([Search](#search))
 
-**Desktop** (`desktop/app/src/hub/tasks/`): the header has the number of open tasks, Search, the filter menu (All, Work or
-Personal), List or Week (`week-board.json`) and Add task. The keys are in [keyboard.md](keyboard.md); they act on the
-task of the open sheet, else only on a listed task.
+**Desktop** (`desktop/app/src/hub/tasks/`): the keys are in [keyboard.md](keyboard.md). They act on the task of the open
+sheet, else only on a listed task.
 
-- The strip over the list (`week-strip.json`) has the number of tasks per day, and a dot on a day with meetings. A click on
-  a day shows only that day, and the week marks it; a second click or Escape shows all again
-- The week takes the page's width. A day is at least 150 px wide, and in a narrower page the week scrolls sideways from
-  Today. Overdue tasks are in Today, with how late they are in red. The arrows move between its cards and Enter, `d`, `s` and
-  Delete act on the card, as in the list; Escape goes back to the card from its sheet
-- After No date comes Waiting on others: undated tasks whose title starts with "Waiting on" or "Waiting for". Overdue shows
-  5 rows and the other groups 7, then "Show all N"; Today always shows all
+- In the week a task is dragged to another day, or moved with ⌥← and ⌥→. It keeps its time of day
 - ⌘-click, `x` or Select in the row menu starts a selection. `d`, `s` and Delete then act on all picked rows, and taking out
   the last one ends it
 - A row opens the sheet on the right with no field focused, so a letter never lands in the title: `d`, `s` and Delete act
@@ -261,26 +261,13 @@ task of the open sheet, else only on a listed task.
 - Repeat has None, Daily, Weekdays, Weekly, Monthly and Skip to the next time. Done, also on Home and for a selection, adds
   the next copy, and a new due time moves the rule (`cadence.json`)
 - The row menu (the button at the row's end, or a right click) has Open, Select, Move to today when late, Snooze, Tomorrow, Not
-  done or Restore, Move to the other profile and Delete. The week's cards have it on a right click
-- An open task is dragged to another place in Today, a picked day or No date, to a day in the strip, or to a column of the
-  week. It keeps its time of day; within a day the parts of the day keep their order
-- The filter menu picks the profile for the list, the strip, the week and the search. While searching it also has the
-  filter words, such as `is:done`
-- The empty search field lists the recent searches, the same ones as on Search
+  done or Restore, Move to the other profile and Delete. The week's tasks have it on a right click
 - Every action shows a note with Undo, for the last action only; ⌘Z does the same. A task edited again since then keeps that edit
 
 It has no reminders, priority or tag fields, estimate suggestions, time log, focus timer, drafts or History.
 
 **Phone**:
 
-- The groups From earlier days, Today, From people, Coming up, No date and Waiting on others, without counts
-  (`TaskGroups.kt`). Every open task is in one of them. From earlier days and From people show 2 rows, the rest 3, then
-  "Show N more". What was done today is one muted line at the end, which opens
-- From people holds the asks you have not answered and every task that is not confirmed yet. A task with an `assignee` is
-  under Waiting on others, and an ask put off to a later day is under Coming up
-- A row is the ring, the title without its estimate, one muted line and at most one time. Late is counted in days, "6
-  days late"; a time that passed today is not late. "Move all to today" is on a long press of the From earlier days
-  heading and at the end of the opened group, and Confirm all and Dismiss all are on a long press of From people
 - A row swipes right for Done and left for the next morning. A long press has Mine and Not mine where they apply, Move to
   today, Snooze, Select, Move to the other profile and Delete. Putting off a task confirms it
 - The box at the bottom adds a task (Ask bar). The quick-add sheet, with title, description, date and profile, opens from

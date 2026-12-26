@@ -2,13 +2,11 @@ use hubstore::sync::{Row, text};
 use serde_json::{Value, json};
 
 use super::capture::parse_capture;
+use super::pages::{End, Page, Part, Show, View, page, row_end, row_line, week};
 use super::parts::{join_note, note_of};
 use super::repeat::{Cadence, cadence_line, cadence_of, move_rule, next_repeat, parse_repeat, skip_target};
-use super::rules::{
-    DayRow, TaskDay, add_check, closed_line, group_order, task_day, task_group, task_origin, toggle_check, week_board,
-    week_strip,
-};
-use super::search::{TASK_CHIPS, by_month, has_token, hit_state, match_hits, search_tasks, toggle_token};
+use super::rules::{add_check, task_origin, toggle_check};
+use super::search::{TASK_CHIPS, has_token, hit_state, match_hits, search_tasks, toggle_token};
 use super::when::{due_when, parse_when, strip_when};
 use crate::time::{local, parse};
 
@@ -23,18 +21,6 @@ fn ms(v: &Value) -> Option<i64> {
 
 fn list(v: &Value) -> &Vec<Value> {
     v.as_array().unwrap()
-}
-
-fn day_rows(v: &Value) -> Vec<DayRow> {
-    list(v)
-        .iter()
-        .map(|r| DayRow {
-            key: r["key"].as_str().unwrap().into(),
-            at: ms(&r["at"]),
-            status: r["status"].as_str().map(Into::into),
-            rank: r["rank"].as_f64(),
-        })
-        .collect()
 }
 
 #[test]
@@ -52,33 +38,6 @@ fn old_notes_say_mordin() {
 }
 
 #[test]
-fn closed_by_mordin() {
-    for c in list(&fixture("closed-by-codex")) {
-        let want = c["expected"].as_object().map(|e| match e["reason"].as_str().unwrap() {
-            "" => text(e, "label").to_string(),
-            reason => format!("{} · {reason}", text(e, "label")),
-        });
-        let out = closed_line(c["tags"].as_str().unwrap(), c["text"].as_str().unwrap());
-        assert_eq!(out, want, "{}", c["name"]);
-    }
-}
-
-#[test]
-fn task_days() {
-    for c in list(&fixture("task-days")["cases"]) {
-        let out = match task_day(ms(&c["at"]), ms(&c["now"]).unwrap()) {
-            TaskDay::NoDate => json!("nodate"),
-            TaskDay::Overdue => json!("overdue"),
-            TaskDay::Today => json!("today"),
-            TaskDay::Later => json!("later"),
-            TaskDay::Day(d) => json!(d),
-        };
-        let want = ms(&c["out"]).map_or(c["out"].clone(), |d| json!(d));
-        assert_eq!(out, want, "{}", c["name"]);
-    }
-}
-
-#[test]
 fn a_task_with_only_a_day_shows_no_clock_time() {
     let at = |s: &str| parse(s).unwrap();
     let now = at("2026-11-03T12:00");
@@ -90,71 +49,74 @@ fn a_task_with_only_a_day_shows_no_clock_time() {
     assert_eq!(said("2026-11-03T10:30"), "10:30");
 }
 
-#[test]
-fn week_strips() {
-    for c in list(&fixture("week-strip")["cases"]) {
-        let out = week_strip(
-            &day_rows(&c["tasks"]),
-            &day_rows(&c["meetings"]),
-            ms(&c["now"]).unwrap(),
-        );
-        let want: Vec<(i64, usize, usize)> = list(&c["out"])
-            .iter()
-            .map(|o| {
-                (
-                    ms(&o["day"]).unwrap(),
-                    o["tasks"].as_u64().unwrap() as usize,
-                    o["meetings"].as_u64().unwrap() as usize,
-                )
-            })
-            .collect();
-        assert_eq!(out, want, "{}", c["name"]);
+// A task of the cases as the hub has it: what a case leaves out, and when its fields were written.
+fn task(v: &Value) -> Row {
+    let mut r = json!({ "id": "t", "profile": "work", "title": v["id"], "status": "open", "source": "capture", "updated_at": 1 });
+    let mut times = json!({});
+    for (k, val) in v.as_object().unwrap() {
+        let field = match k.as_str() {
+            "made" => "source",
+            "closed" => "status",
+            "assigned" => "assignee",
+            _ => {
+                r[k] = if k == "at" { json!(ms(val)) } else { val.clone() };
+                continue;
+            }
+        };
+        times[field] = json!(ms(val));
     }
+    r["field_times"] = json!(times.to_string());
+    r.as_object().unwrap().clone()
 }
 
 #[test]
-fn week_boards() {
-    for c in list(&fixture("week-board")["cases"]) {
-        let b = week_board(
-            &day_rows(&c["tasks"]),
-            &day_rows(&c["meetings"]),
-            ms(&c["now"]).unwrap(),
-        );
-        let cols: Vec<Value> = b
-            .columns
-            .iter()
-            .map(|col| json!({ "day": col.day, "tasks": col.tasks, "meetings": col.meetings }))
-            .collect();
-        let want: Vec<Value> = list(&c["out"]["columns"])
-            .iter()
-            .map(|o| json!({ "day": ms(&o["day"]).unwrap(), "tasks": o["tasks"], "meetings": o["meetings"] }))
-            .collect();
-        assert_eq!(cols, want, "{}", c["name"]);
-        assert_eq!(
-            json!({ "later": b.later, "nodate": b.nodate }),
-            c["out"]["rest"],
-            "{}",
-            c["name"]
-        );
+fn what_each_page_shows() {
+    let fx = fixture("tasks-page");
+    let now = ms(&fx["now"]).unwrap();
+    for c in list(&fx["pages"]) {
+        let rows: Vec<Row> = list(&fx["sets"][c["set"].as_str().unwrap()]).iter().map(task).collect();
+        let name = c["page"].as_str().unwrap();
+        let view = match name {
+            "first" => View::First,
+            "week" => View::Week,
+            "thisweek" => View::ThisWeek,
+            "later" => View::Later,
+            "open" => View::All(Show::Open),
+            "people" => View::All(Show::People),
+            "waiting" => View::All(Show::Waiting),
+            "nodate" => View::All(Show::NoDate),
+            "finished" => View::All(Show::Finished),
+            "personal" => View::All(Show::Personal),
+            day => View::Day(parse(day).unwrap()),
+        };
+        let shown = match c["cap"].as_u64() {
+            // The phone's week has fewer rows a day.
+            Some(cap) if cap != super::pages::DAY_ROWS as u64 => Page {
+                parts: week(&rows.iter().collect::<Vec<_>>(), cap as usize, now),
+                ..Page::default()
+            },
+            _ => page(&rows, view, c["more"].as_u64().unwrap_or(0) as usize, now),
+        };
+        let row = |r: &Row, p: &Part| {
+            let end = row_end(r, p.end, now).map_or_else(String::new, |t| format!(" {t}"));
+            format!("{}{end}", text(r, "id"))
+        };
+        let part = |p: &Part| {
+            let rows: Vec<String> = p.rows.iter().map(|r| row(r, p)).collect();
+            json!({ "label": p.label, "rows": rows, "leads": p.leads.as_ref().map(|l| &l.0) })
+        };
+        let out = json!({
+            "note": shown.note,
+            "parts": shown.parts.iter().map(part).collect::<Vec<_>>(),
+            "folds": shown.folds.iter().map(|f| f.0).collect::<Vec<_>>(),
+        });
+        assert_eq!(out, c["out"], "{}", c["name"]);
     }
-}
-
-#[test]
-fn task_groups() {
-    for c in list(&fixture("task-groups")) {
-        if let Some(groups) = c["groups"].as_array() {
-            let names: Vec<String> = groups.iter().map(|g| g.as_str().unwrap().into()).collect();
-            assert_eq!(json!(group_order(&names)), c["expected"], "{}", c["name"]);
-            continue;
-        }
-        let t = &c["task"];
-        let out = task_group(
-            t["status"].as_str().unwrap_or(""),
-            t["at"].as_i64(),
-            t["group_name"].as_str(),
-            c["endOfToday"].as_i64().unwrap(),
-        );
-        assert_eq!(json!(out), c["expected"], "{}", c["name"]);
+    for c in list(&fx["lines"]) {
+        let end = if c["waits"] == true { End::Waits } else { End::Day };
+        let titles = |k: &str| (k == "work:m1").then(|| "Shop sync".to_owned());
+        let line = row_line(&task(&c["row"]), end, now, titles);
+        assert_eq!(json!(line), c["line"], "{}", c["name"]);
     }
 }
 
@@ -226,19 +188,6 @@ fn task_search() {
         let out = hit_state(row, s["now"].as_i64().unwrap(), |t| t.to_string(), |t| t.to_string());
         assert_eq!(json!(out), c["state"], "{}", c["name"]);
     }
-    let f = &fx["finished"];
-    let mut all = rows(&f["rows"]);
-    for r in &mut all {
-        let times = json!({ "status": ms(&r["finished"]).unwrap() });
-        r.insert("field_times".into(), json!(times.to_string()));
-    }
-    let now = ms(&f["now"]).unwrap();
-    let found = search_tasks(&all, f["query"].as_str().unwrap(), now);
-    let months: Vec<Value> = by_month(found.into_iter().cloned().collect(), now)
-        .iter()
-        .map(|(month, rows)| json!({ "month": month, "ids": ids(rows.iter().collect()) }))
-        .collect();
-    assert_eq!(json!(months), f["months"]);
     let labels: Vec<Value> = TASK_CHIPS
         .iter()
         .map(|(t, l)| json!({ "token": t, "label": l }))

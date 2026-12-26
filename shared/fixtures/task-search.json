@@ -71,23 +71,6 @@
       { "name": "is:unassigned with due:today gives nothing", "query": "is:unassigned due:today", "ids": [] }
     ]
   },
-  "finished": {
-    "query": "is:done bikes",
-    "now": "2026-12-03T10:00:00",
-    "rows": [
-      { "id": "old", "title": "Sell the bikes", "status": "done", "finished": "2025-11-20T10:00:00", "updated_at": 9 },
-      { "id": "text", "title": "Call the shop", "text": "about the bikes", "status": "done", "finished": "2026-12-02T10:00:00", "updated_at": 1 },
-      { "id": "open", "title": "Paint the bikes", "status": "open", "finished": "2026-12-01T10:00:00", "updated_at": 2 },
-      { "id": "edge", "title": "Count the bikes", "status": "done", "finished": "2026-11-30T23:30:00", "updated_at": 8 },
-      { "id": "first", "title": "Order bikes", "status": "done", "finished": "2026-12-01T00:30:00", "updated_at": 3 },
-      { "id": "mordin", "title": "Answer about bikes", "status": "dismissed", "tags": "auto-done", "finished": "2026-11-02T10:00:00", "updated_at": 7 }
-    ],
-    "months": [
-      { "month": "December", "ids": ["text", "first"] },
-      { "month": "November", "ids": ["edge", "mordin"] },
-      { "month": "November 2025", "ids": ["old"] }
-    ]
-  },
   "highlight": [
     { "name": "one word", "text": "Send invoice", "query": "invoice", "hits": [5, 6, 7, 8, 9, 10, 11] },
     { "name": "filters skipped, tag and person marked", "text": "Ola and Kari, #budget", "query": "is:open due:today @kari #budget", "hits": [8, 9, 10, 11, 15, 16, 17, 18, 19, 20] },

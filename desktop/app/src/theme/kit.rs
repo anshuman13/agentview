@@ -132,6 +132,39 @@ pub fn bar(c: &Colors) -> Div {
         .border_color(c.border)
 }
 
+// One of the pages this one was opened from, in its `bar`.
+pub fn crumb(id: impl Into<ElementId>, label: impl Into<SharedString>, c: &Colors) -> Stateful<Div> {
+    let (hover, strong, focus) = (c.card_hover, c.fg_strong, c.focus);
+    div()
+        .id(id)
+        .flex_none()
+        .px(tokens::SPACE_8)
+        .py(tokens::SPACE_4)
+        .rounded(tokens::R_CONTROL)
+        .tab_index(0)
+        .key_context(super::keys::CONTROL)
+        .focus_visible(move |d| d.bg(focus.opacity(0.1)))
+        .text_color(c.fg_muted)
+        .cursor_pointer()
+        .hover(move |d| d.bg(hover).text_color(strong))
+        .child(label.into())
+}
+
+// Where you are, at the left of a `bar`: the pages it was opened from, then its own name.
+pub fn crumbs(over: impl IntoIterator<Item = Stateful<Div>>, here: impl Into<SharedString>, c: &Colors) -> Div {
+    let arrow = || icon("chevron-right", px(12.), c.fg_muted).into_any_element();
+    let over = over.into_iter().flat_map(|back| [back.into_any_element(), arrow()]);
+    div()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .items_center()
+        .gap(tokens::SPACE_4)
+        .text_size(tokens::TEXT_SMALL)
+        .children(over)
+        .child(cut(here).min_w_0().px(tokens::SPACE_8).text_color(c.fg_strong))
+}
+
 // What a page under a `bar` is about, in its column.
 pub fn title(text: impl Into<SharedString>, c: &Colors) -> Div {
     div()

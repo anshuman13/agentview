@@ -20,11 +20,11 @@ fn page(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     state(shell, cx)["page"].clone()
 }
 
-// Adds a task for each line and gives them back as rows.
+// Adds a task for tomorrow for each line and gives them back as rows.
 fn add_tasks(lines: &[&str], shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<Row> {
     let (hub, tasks) = shell.read_with(cx, |s, _| (s.hub.clone(), s.tasks.clone()));
     for line in lines {
-        let deed = tasks.read_with(cx, |t, _| t.new_task(line));
+        let deed = tasks.read_with(cx, |t, _| t.new_task(&format!("{line} tomorrow")));
         hub.update(cx, |h, cx| h.apply(&deed.changes, cx));
         cx.run_until_parked();
     }

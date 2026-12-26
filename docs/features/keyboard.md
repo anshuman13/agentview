@@ -125,7 +125,8 @@ All other keys go to the shell.
 | Tab / ⇧Tab | A task's sheet | Next or previous field: title, description, new step |
 | Escape | A task's sheet | Leave the field and save, then close the sheet |
 | n | Tasks | Add a task |
-| w | Tasks | Week view |
+| w | Tasks | The week, and back |
+| Escape | Tasks | Back a page, after what is open or typed there |
 | ↑ / ↓, ← / → | Tasks, the week | Move within a day, go to the next day with tasks |
 | ⌥← / ⌥→ | Tasks, the week | Move the task a day |
 | ↑ / ↓, Enter | Source control | Move over the changed files, show the diff; the list keeps the keys |

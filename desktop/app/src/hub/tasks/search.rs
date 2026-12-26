@@ -3,7 +3,7 @@
 use hubstore::sync::{Row, num, text};
 
 use crate::hub::rows::{shown_title, status_time};
-use crate::time::{at_hour, at_time, month};
+use crate::time::{at_hour, at_time};
 
 pub const TASK_CHIPS: &[(&str, &str)] = &[
     ("is:open", "Open"),
@@ -192,19 +192,6 @@ pub fn search_tasks<'a>(rows: &'a [Row], query: &str, now: i64) -> Vec<&'a Row> 
         })
     });
     scored.into_iter().map(|s| s.0).collect()
-}
-
-// Finished tasks, the newest first, under the month they were finished in.
-pub fn by_month(rows: Vec<Row>, now: i64) -> Vec<(String, Vec<Row>)> {
-    let mut out: Vec<(String, Vec<Row>)> = Vec::new();
-    for r in rows {
-        let name = month(status_time(&r), now);
-        match out.last_mut().filter(|m| m.0 == name) {
-            Some(m) => m.1.push(r),
-            None => out.push((name, vec![r])),
-        }
-    }
-    out
 }
 
 // Char positions in `text` that a word, tag or person of the query covers.

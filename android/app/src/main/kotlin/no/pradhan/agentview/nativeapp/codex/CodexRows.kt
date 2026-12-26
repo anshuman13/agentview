@@ -277,5 +277,8 @@ fun rowFromCache(c: JsonObject): Row? =
 fun moved(row: Row, there: Row?, profile: String, now: Long, goal: String? = null): Row {
     val base = there ?: row.copy(profile = profile, version = 0, times = emptyMap(), deleted = false)
     val values = ITEM_FIELDS.associateWith { row.f[it] } + ("goal" to goal) + ("deleted" to false)
-    return edited(base, values, now)
+    // When it was written goes along, so No date still knows how old it is.
+    val made = row.times["source"]
+    val copy = edited(base, values, now)
+    return if (there == null && made != null) copy.copy(times = copy.times + ("source" to made)) else copy
 }

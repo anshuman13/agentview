@@ -11,10 +11,10 @@ use serde_json::json;
 
 use super::first::{focus_of, made_at};
 use super::send::{Stage, can_reply};
-use super::top::{Look, foot, is_ask, press, reply_card, shown, small, who};
+use super::top::{Look, foot, is_ask, press, reply_card, shown, small};
 use super::{Home, Said, View, list};
 use crate::format::plural;
-use crate::hub::rows::{deleted, key};
+use crate::hub::rows::{deleted, key, who};
 use crate::store::UNDO;
 use crate::theme::tokens::Colors;
 use crate::theme::{keys, kit, tokens};

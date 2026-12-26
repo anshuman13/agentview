@@ -24,7 +24,6 @@ import no.pradhan.agentview.nativeapp.codex.rowProfile
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.tagList
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
@@ -210,13 +209,6 @@ fun taskSearchRows(
 ): List<Row> =
     searchTasks(items.filter { isTask(it) && matchesProfile(profile, it) }, query, now)
 
-// The hits as Tasks lists them: finished tasks under the month they were finished in, all others without a heading.
-fun hitGroups(hits: List<Row>, query: String, now: Long): List<Pair<String?, List<Row>>> = when {
-    hits.isEmpty() -> emptyList()
-    parseQuery(query).onlyFinished -> hits.groupBy { dayIn(it.statusTime, now, "MMMM") }.toList()
-    else -> listOf(null to hits)
-}
-
 // What a search hit is, in the task row's words.
 fun hitState(
     row: Row,
@@ -336,8 +328,7 @@ val SEARCH_SCOPES = listOf(
 )
 const val SCOPE_PAGE = 50
 
-// The filter chips under the Tasks search field and on the Search start, in
-// order.
+// The filter chips on the Search start, in order.
 val TASK_CHIPS = listOf(
     "is:open" to "Open",
     "due:today" to "Due today",
@@ -398,22 +389,13 @@ fun rememberQuery(list: List<String>, q: String) = remember(list, q)
 
 fun rememberOpen(list: List<String>, key: String) = remember(list, key)
 
-// web rememberFound: a task opened from the Tasks search counts as a Search page open; key is "<profile>:<id>".
-// A blank Tasks / field lists the last stored queries under the chips.
-private const val RECENT_QUERIES = 5
-
-fun blankQueries(
-    queries: List<String>,
-    query: String,
-    picking: Boolean
-) = if (picking || query.isNotBlank()) emptyList() else queries.take(RECENT_QUERIES)
-
-fun clearQueries(r: SearchRecent) = r.copy(queries = emptyList())
-
+// A task opened from the search on Tasks counts as a Search page open; key is "<profile>:<id>".
 fun foundTask(r: SearchRecent, query: String, key: String) = SearchRecent(
     rememberQuery(r.queries, query),
     rememberOpen(r.opened, "task:$key")
 )
+
+fun clearQueries(r: SearchRecent) = r.copy(queries = emptyList())
 
 fun parseRecent(json: String?): SearchRecent = runCatching {
     val o = protocolJson.parseToJsonElement(json ?: "{}") as? JsonObject ?: return SearchRecent()

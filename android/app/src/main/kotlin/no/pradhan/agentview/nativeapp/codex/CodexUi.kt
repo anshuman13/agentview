@@ -35,7 +35,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
@@ -44,15 +43,16 @@ import no.pradhan.agentview.nativeapp.codex.search.checkLabel
 import no.pradhan.agentview.nativeapp.codex.search.matchHits
 import no.pradhan.agentview.nativeapp.codex.search.searchPlain
 import no.pradhan.agentview.nativeapp.codex.search.searchSnip
+import no.pradhan.agentview.nativeapp.codex.tasks.End
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.codex.tasks.isClosed
 import no.pradhan.agentview.nativeapp.codex.tasks.isLive
 import no.pradhan.agentview.nativeapp.codex.tasks.isRepeat
-import no.pradhan.agentview.nativeapp.codex.tasks.lateText
-import no.pradhan.agentview.nativeapp.codex.tasks.taskDetail
+import no.pradhan.agentview.nativeapp.codex.tasks.taskEnd
+import no.pradhan.agentview.nativeapp.codex.tasks.taskLate
+import no.pradhan.agentview.nativeapp.codex.tasks.taskLine
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.tasks.taskRing
-import no.pradhan.agentview.nativeapp.codex.tasks.taskTime
 import no.pradhan.agentview.nativeapp.codex.tasks.taskTitle
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -71,7 +71,6 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.doneSwipe
 import no.pradhan.agentview.nativeapp.ui.laterSwipe
-import no.pradhan.agentview.nativeapp.ui.stateLine
 import no.pradhan.agentview.nativeapp.ui.wordMarks
 
 // The task row: check circle, meta line, swipes and the long-press menu.
@@ -177,18 +176,16 @@ fun bolded(text: String, query: String): AnnotatedString {
 // Selection on a row: picking is on once any row is chosen, toggle chooses or drops this row.
 class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Unit)
 
-// One task on any page: its ring, its title without the estimate, one thing about it and a short time. A swipe right is
-// Done and left Later, and a long press has the rest.
+// One task on any page: its ring, its title without the estimate, one thing about it and what end says. A swipe
+// right is Done and left Later, and a long press has the rest. mark is a search whose words stand out.
 @Composable
 fun TaskRowView(
     row: Row,
     now: Long,
     actions: TaskActions,
-    inDay: Boolean = false,
+    end: End = End.Day,
     pick: RowPick? = null,
-    mark: String? = null,
-    todayLate: Boolean? = null,
-    showProfile: Boolean = false,
+    mark: String = "",
     onOpen: () -> Unit
 ) {
     val picking = pick?.takeIf { it.picking }
@@ -200,14 +197,14 @@ fun TaskRowView(
         if (picking != null) picking.toggle() else ringTapped(current, actions)
     }
     val menu: @Composable ColumnScope.(() -> Unit) -> Unit = { dismiss ->
-        TaskMenu(row, todayLate ?: isLateRow(row, now), dismiss, actions, pick?.toggle)
+        TaskMenu(row, isLateRow(row, now), dismiss, actions, pick?.toggle)
     }
     ItemRow(
         rowTitle(row, mark),
         picking?.toggle ?: onOpen,
         rowLead(row, picking),
-        line = rowLine(row, now, mark, showProfile),
-        time = if (mark != null && isClosed(row)) dayIn(row.statusTime, now) else taskTime(row, now, inDay),
+        line = rowLine(row, end, now, mark),
+        time = endText(row, end, now),
         onRing = ring.takeIf { row.status != "note" },
         ringLabel = checkLabel(row, isClosed(row), picking != null, picking?.selected == true),
         selected = picking?.selected == true,
@@ -232,20 +229,26 @@ private fun rowLead(row: Row, picking: RowPick?) = when {
 
 // mark is a search query: its plain words are bold in the title, or in a snippet on the line when the title has none.
 @Composable
-private fun rowTitle(row: Row, mark: String?): AnnotatedString {
-    val title = bolded(taskTitle(row), if (mark.isNullOrBlank()) "" else searchPlain(mark))
+private fun rowTitle(row: Row, mark: String): AnnotatedString {
+    val title = bolded(taskTitle(row), if (mark.isBlank()) "" else searchPlain(mark))
     if (!isClosed(row)) return title
     return buildAnnotatedString {
-        withStyle(SpanStyle(color = av.fgMuted, textDecoration = TextDecoration.LineThrough)) { append(title) }
+        withStyle(SpanStyle(color = av.fgMuted)) { append(title) }
     }
 }
 
 @Composable
-private fun rowLine(row: Row, now: Long, mark: String?, showProfile: Boolean): CharSequence {
-    val snip = if (mark.isNullOrBlank()) "" else searchSnip(row, mark)
-    if (snip.isNotEmpty()) return bolded(snip, searchPlain(mark.orEmpty()))
-    val detail = taskDetail(row, LocalMeetingTitles.current, showProfile)
-    return lateText(row, now)?.let { stateLine(it, av.err, detail) } ?: detail
+private fun rowLine(row: Row, end: End, now: Long, mark: String): CharSequence {
+    val snip = if (mark.isBlank()) "" else searchSnip(row, mark)
+    if (snip.isNotEmpty()) return bolded(snip, searchPlain(mark))
+    return taskLine(row, end, now, LocalMeetingTitles.current)
+}
+
+// The end of a task's row, red when it says how late the task is.
+@Composable
+fun endText(row: Row, end: End, now: Long): CharSequence? {
+    val text = taskEnd(row, end, now) ?: return null
+    return if (taskLate(row, now) == null) text else AnnotatedString(text, SpanStyle(color = av.err))
 }
 
 // The long press of a task. Its row opens it and its ring is Done, so neither is here.

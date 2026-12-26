@@ -3,7 +3,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use hubstore::sync::Row;
 
-use super::day::{Entry, late_for};
+use super::day::{ANY_FIRST, Entry, late_for};
 use super::rules::has_time;
 use super::today::Today;
 use super::{Home, OpenMeeting, OpenTask, TickTask, View};
@@ -26,17 +26,17 @@ pub fn lined(row: impl IntoElement, c: &Colors) -> AnyElement {
     div().border_b_1().border_color(c.border).child(row).into_any_element()
 }
 
-fn row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
+pub fn row(id: impl Into<ElementId>, c: &Colors) -> Stateful<Div> {
     kit::row(id, c).min_h(ROW).mx(-kit::ROW_PAD).rounded(tokens::R_ROW)
 }
 
-fn part(label: &'static str, c: &Colors) -> Div {
+pub fn part(label: impl Into<SharedString>, c: &Colors) -> Div {
     div()
         .pt(tokens::SPACE_24)
         .pb(tokens::SPACE_4)
         .text_color(c.fg_strong)
         .font_weight(FontWeight::MEDIUM)
-        .child(label)
+        .child(label.into())
 }
 
 impl Home {
@@ -62,8 +62,8 @@ impl Home {
             }))
     }
 
-    // Enter or a click opens it, and `d` ticks a task while it has the keys.
-    fn entry(e: &Entry, t: &Today, now: i64, cx: &mut Context<Self>) -> Option<AnyElement> {
+    // Enter or a click opens it, and `d` ticks a task while it has the keys. `lines` puts what it is about under it.
+    fn entry(e: &Entry, t: &Today, lines: bool, now: i64, cx: &mut Context<Self>) -> Option<AnyElement> {
         let c = Theme::of(cx).c;
         let id = |part: &str| ElementId::Name(format!("home-{part}-{}", e.key).into());
         if e.meeting {
@@ -82,10 +82,11 @@ impl Home {
         } else {
             has_time(Some(e.at)).then(|| (clock(e.at), c.fg_muted))
         };
+        let line = t.lines.get(&e.key).filter(|_| lines).cloned();
         let (ticked, open) = (r.clone(), r.clone());
         let row = keys::stop(row(id("task"), &c), &c, cx)
             .child(Self::check(id("done"), r, &c, cx))
-            .child(kit::cut(task_title(r)).flex_1().min_w_0())
+            .child(kit::lines(task_title(r), line, &c))
             .children(end.map(|(text, tone)| kit::end(text, tone)))
             .on_action(cx.listener(move |h, _: &TickTask, _, cx| h.tick(&ticked, cx)))
             .on_click(cx.listener(move |_, _, _, cx| cx.emit(OpenTask(open.clone()))));
@@ -95,10 +96,13 @@ impl Home {
     fn entries<'a>(
         list: impl IntoIterator<Item = &'a Entry>,
         t: &Today,
+        lines: bool,
         now: i64,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
-        list.into_iter().filter_map(|e| Self::entry(e, t, now, cx)).collect()
+        list.into_iter()
+            .filter_map(|e| Self::entry(e, t, lines, now, cx))
+            .collect()
     }
 
     pub(super) fn day_rows(&self, t: &Today, first: Option<&str>, now: i64, cx: &mut Context<Self>) -> Div {
@@ -106,7 +110,7 @@ impl Home {
             return div();
         }
         let c = Theme::of(cx).c;
-        let rows = Self::entries(t.day.rows(first), t, now, cx);
+        let rows = Self::entries(t.day.rows(first), t, false, now, cx);
         let all = Self::leads("home-all", "All of today".into(), View::Today, &c, cx);
         div().flex().flex_col().children(rows).child(all)
     }
@@ -123,14 +127,18 @@ impl Home {
             ("After lunch", &d.after),
         ] {
             if !list.is_empty() {
-                page = page.child(part(label, &c)).children(Self::entries(list, t, now, cx));
+                page = page
+                    .child(part(label, &c))
+                    .children(Self::entries(list, t, true, now, cx));
             }
         }
-        let Some(untimed) = d.untimed() else {
+        if d.any.is_empty() {
             return page;
-        };
+        }
+        let rest = d.untimed();
         page.child(part("Any time today", &c))
-            .child(Self::leads("home-any", untimed, View::Any, &c, cx))
+            .children(Self::entries(d.any.iter().take(ANY_FIRST), t, true, now, cx))
+            .children(rest.map(|label| Self::leads("home-any", label, View::Any, &c, cx)))
     }
 
     pub(super) fn any_page(&self, t: &Today, now: i64, cx: &mut Context<Self>) -> Div {
@@ -148,7 +156,7 @@ impl Home {
         });
         column()
             .child(kit::title("Any time today", &c).pb(tokens::SPACE_8))
-            .children(Self::entries(t.day.any.iter().take(self.any), t, now, cx))
+            .children(Self::entries(t.day.any.iter().take(self.any), t, true, now, cx))
             .children(next)
     }
 
