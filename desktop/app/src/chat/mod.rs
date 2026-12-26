@@ -992,6 +992,7 @@ impl Render for Transcript {
         let beside = (fit == Room::Beside).then(|| list(px(build::PANEL_W).into()));
         let room = total - beside.as_ref().map_or(px(0.), |_| px(build::PANEL_W));
         self.wide = room.min(tokens::CHAT_W);
+        self.composer.update(cx, |b, cx| b.stand_in(self.wide, cx));
         let line = !paged && self.build_line.view.read(cx).shows();
         let line = line.then(|| self.build_line.element(self.wide));
         let asks = self

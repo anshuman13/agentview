@@ -25,8 +25,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 
 use crate::chat::head::{
-    Model, account_choices, can, effort_choices, effort_label, mode_choices, mode_icon, mode_label, model_choices,
-    model_label, model_row, newest_models, next_mode, permission,
+    Model, account_choices, can, effort_choices, effort_label, mode_choices, mode_icon, mode_label, mode_short,
+    model_choices, model_label, model_row, newest_models, next_mode, permission,
 };
 use crate::chat::start::rules::permitted;
 use crate::chat::transcript::timeline::icon;
@@ -131,6 +131,8 @@ pub struct Composer {
     reads: Option<WeakEntity<AskCard>>,
     // What the chat changed, or what its review found, is open beside it.
     checks: bool,
+    // Too narrow for the whole name of the permission and the arrows.
+    narrow: bool,
     // The text for a new chat that is on its way, and the chat it was asked from.
     coming: Option<(String, String)>,
     // The transcript is scrolled up, so Jump to latest shows.
@@ -147,6 +149,8 @@ pub struct Composer {
 
 const USUAL: &str = "Write a message";
 const CHANGE: &str = "Say what to change";
+// Below this the longest permission does not fit beside a model with its effort.
+const NARROW: Pixels = px(520.);
 
 impl EventEmitter<Ask> for Composer {}
 
@@ -177,6 +181,14 @@ impl Composer {
             cx.notify();
         }
         changed
+    }
+
+    pub fn stand_in(&mut self, room: Pixels, cx: &mut Context<Self>) {
+        let narrow = room < NARROW;
+        if self.narrow != narrow {
+            self.narrow = narrow;
+            cx.notify();
+        }
     }
 
     pub fn scrolled(&mut self, up: bool, cx: &mut Context<Self>) {
@@ -235,6 +247,7 @@ impl Composer {
             away: false,
             reads: None,
             checks: false,
+            narrow: false,
             coming: None,
             up: false,
             voice: None,
@@ -846,7 +859,12 @@ impl Composer {
     fn more_button(&self, cx: &Context<Self>) -> AnyElement {
         let c = Theme::of(cx).c;
         let mode = self.permission(cx);
-        let label = mode_label(Some(&mode));
+        let label = mode_label(Some(&mode)).to_owned();
+        let shown = if self.narrow {
+            mode_short(&mode).to_owned()
+        } else {
+            label.clone()
+        };
         Button::new("chat-mode")
             .track_focus(&self.keys[Control::Mode as usize])
             .ghost()
@@ -854,15 +872,10 @@ impl Composer {
             .min_w_0()
             .flex_shrink(1.)
             .text_color(c.fg_muted)
+            .when(self.narrow, |b| b.tooltip(label.clone()).accessibility_label(label))
             .child(icon("shield", px(16.), c.fg_muted))
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .text_size(tokens::TEXT_SMALL)
-                    .child(label.to_owned()),
-            )
-            .child(icon("chevron-down", px(14.), c.fg_muted))
+            .child(div().min_w_0().truncate().text_size(tokens::TEXT_SMALL).child(shown))
+            .when(!self.narrow, |b| b.child(icon("chevron-down", px(14.), c.fg_muted)))
             .on_click(cx.listener(|_, _, _, cx| cx.emit(OpenMore)))
             .into_any_element()
     }
@@ -879,6 +892,12 @@ impl Composer {
         let session = self.store.read(cx).box_session();
         let provider = session.provider.clone();
         let mode = self.permission(cx);
+        let label = mode_label(Some(&mode)).to_owned();
+        let shown = if self.narrow {
+            mode_short(&mode).to_owned()
+        } else {
+            label.clone()
+        };
         let this = cx.entity().downgrade();
         let store = self.store.clone();
         let field = self.input.focus_handle(cx);
@@ -889,15 +908,10 @@ impl Composer {
             .min_w_0()
             .flex_shrink(1.)
             .text_color(c.fg_muted)
+            .when(self.narrow, |b| b.tooltip(label.clone()).accessibility_label(label))
             .child(icon(mode_icon(Some(&mode)), px(16.), c.fg_muted))
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .text_size(tokens::TEXT_SMALL)
-                    .child(mode_label(Some(&mode)).to_owned()),
-            )
-            .child(icon("chevron-down", px(14.), c.fg_muted))
+            .child(div().min_w_0().truncate().text_size(tokens::TEXT_SMALL).child(shown))
+            .when(!self.narrow, |b| b.child(icon("chevron-down", px(14.), c.fg_muted)))
             .dropdown_menu_with_anchor(Anchor::BottomLeft, move |m, _, _| {
                 // A closed menu gives the keys back to the text.
                 let m = m.action_context(field.clone());
@@ -960,7 +974,7 @@ impl Composer {
                     .text_color(c.fg_muted)
                     .child(l)
             }))
-            .child(icon("chevron-down", px(14.), c.fg_muted))
+            .when(!self.narrow, |b| b.child(icon("chevron-down", px(14.), c.fg_muted)))
             .dropdown_menu_with_anchor(Anchor::BottomRight, move |m, window, cx| {
                 let mut m = m.action_context(field.clone());
                 m = m.min_w(px(260.)).check_side(Side::Right);
@@ -1156,11 +1170,9 @@ impl Render for Composer {
                     if stops { c.stop(cx) } else { c.submit(false, window, cx) }
                 })
             });
-        // Beside a page there is not room for both names: the permission gives way first, then the model.
-        let gives = |first: bool| {
-            let share = if first { 1000. } else { 1. };
-            div().flex().flex_col().min_w(px(56.)).flex_shrink(share)
-        };
+        // Beside a page the permission stays whole and the model gives way. Else the permission gives way first.
+        let gives = |share: f32| div().flex().flex_col().min_w(px(56.)).flex_shrink(share);
+        let share = if self.narrow { 0. } else { 1000. };
         let foot = div()
             .flex()
             .items_center()
@@ -1169,9 +1181,9 @@ impl Render for Composer {
             .pr(tokens::SPACE_4)
             .pb(tokens::SPACE_4)
             .pl(px(2.))
-            .child(gives(true).child(mode))
+            .child(gives(share).debug_selector(|| "mode".into()).child(mode))
             .child(div().flex_1())
-            .child(gives(false).child(self.model_menu(cx)))
+            .child(gives(1.).child(self.model_menu(cx)))
             .when(attachments, |d| {
                 d.child(
                     toolbar(Control::Attach, "file-add")

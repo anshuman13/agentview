@@ -264,6 +264,7 @@ impl Transcript {
         let page = div().flex().flex_col().size_full().bg(c.surf_bg);
         let Some(words) = starting else {
             self.wide = self.room.min(WIDE);
+            self.composer.update(cx, |b, cx| b.stand_in(self.wide, cx));
             return page.justify_center().child(
                 div()
                     .flex()
@@ -286,6 +287,7 @@ impl Transcript {
             );
         };
         self.wide = self.room.min(tokens::CHAT_W);
+        self.composer.update(cx, |b, cx| b.stand_in(self.wide, cx));
         let said = div()
             .flex()
             .flex_col()

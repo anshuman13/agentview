@@ -231,7 +231,9 @@ In both apps the call shows in the transcript as "Looked at" and the page's name
   works, ⌘Enter stops and sends; the end button is Stop while the box is empty and Send once it has text. Attach, the mic
   and the end button have a tooltip, for Send and Stop with the key. Tab goes from
   the text to each control and Space or Enter presses it; a new chat's box has the keys, however it was started; after a click, a pick or a closed menu the text has the keys
-  again. Attach is hidden for providers that take no files. Text sent while a card waits is queued like any other.
+  again.
+  In a narrow chat on the Mac, as beside a page, the permission has a short name (Check, Edits) and it and the model go
+  without their arrow. Attach is hidden for providers that take no files. Text sent while a card waits is queued like any other.
   An empty box says "Write a message", also while the agent works, and "Say how it should go on" after you stopped a
   reply, as on the phone (`work-words.json`)
 - **A send that fails**: the prompt goes back in the box of the chat it was sent from, in front of anything typed since

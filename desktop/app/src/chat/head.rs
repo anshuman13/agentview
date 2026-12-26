@@ -86,6 +86,15 @@ pub fn mode_label(mode: Option<&str>) -> &str {
     }
 }
 
+// In a narrow chat, where the whole name does not fit beside the model.
+pub fn mode_short(mode: &str) -> &str {
+    match mode {
+        CHECK => "Check",
+        "acceptEdits" => "Edits",
+        mode => mode_label(Some(mode)),
+    }
+}
+
 pub fn mode_icon(mode: Option<&str>) -> &'static str {
     match mode.unwrap_or("default") {
         "acceptEdits" => "edit",

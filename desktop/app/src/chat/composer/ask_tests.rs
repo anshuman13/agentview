@@ -518,7 +518,7 @@ fn a_plan_starts_the_way_that_is_chosen(cx: &mut TestAppContext) {
 fn the_row_under_the_message_fits_beside_a_page(cx: &mut TestAppContext) {
     let mut page = Page::new(cx);
     let session = json!({
-        "id": "c1", "cwd": "/w", "permissionMode": "default", "reviewEdits": true,
+        "id": "c1", "cwd": "/w", "permissionMode": "auto", "reviewEdits": true,
         "model": "a-model-with-a-rather-long-name", "effort": "high",
     });
     page.say(&json!({ "type": "init", "state": { "session": session, "status": "", "events": [], "pending": [] } }));
@@ -530,4 +530,7 @@ fn the_row_under_the_message_fits_beside_a_page(cx: &mut TestAppContext) {
     page.cx.run_until_parked();
     let send = page.cx.debug_bounds("send").expect("send");
     assert!(send.right() <= px(334.), "{send:?}");
+    // The short name of the permission is whole.
+    let mode = page.cx.debug_bounds("mode").expect("mode");
+    assert!(mode.size.width >= px(66.), "{mode:?}");
 }
