@@ -759,7 +759,8 @@ impl Home {
             })
             .note(clock(at))
         });
-        some.then(|| menu::choices(id, "Later", entries.collect()).into_any_element())
+        let c = Theme::of(cx).c;
+        some.then(|| menu::choices(id, "Later", entries.collect(), &c).into_any_element())
     }
 }
 

@@ -8,6 +8,7 @@ use gpui_kit::component::{Icon, Selectable, Side, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::{Anchor, AnyElement, App, Context, Div, ElementId, Entity, Hsla, Pixels, SharedString, Window, div, px};
 
+use crate::theme::tokens::Colors;
 use crate::theme::{Theme, icons, kit, tokens};
 
 // What a tick at an item's end takes with its gap.
@@ -169,12 +170,15 @@ pub fn select(id: &'static str, chosen: &'static str, entries: Rc<Vec<Entry>>) -
 }
 
 // A button like `kit::button` that opens choices.
-pub fn choices(id: &'static str, label: &'static str, entries: Vec<Entry>) -> impl IntoElement {
+pub fn choices(id: &'static str, label: &'static str, entries: Vec<Entry>, c: &Colors) -> impl IntoElement {
     Button::new(id)
         .outline()
         .rounded(ButtonRounded::Size(tokens::R_CONTROL))
         .h(tokens::H_CONTROL)
         .px(tokens::SPACE_12)
+        .border_color(c.border_card)
+        .bg(c.surf_bg)
+        .text_color(c.fg_strong)
         .child(div().text_size(tokens::TEXT_SMALL).child(label))
         .dropdown_menu_with_anchor(Anchor::TopLeft, move |m, _, _| fill(m.min_w(px(220.)), &entries))
 }

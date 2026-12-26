@@ -715,7 +715,7 @@ pub fn notice(c: &Colors) -> Div {
         .gap(tokens::SPACE_12)
         .px(tokens::SPACE_12)
         .py(tokens::SPACE_8)
-        .rounded(tokens::R_ROW)
+        .rounded(px(10.))
         .bg(c.field)
 }
 

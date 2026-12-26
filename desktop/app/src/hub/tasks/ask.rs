@@ -172,7 +172,7 @@ impl Tasks {
                 .opacity(0.4)
                 .into_any_element()
         } else {
-            menu::choices("tasks-ask-day", "Another day", Self::days(&rows, cx)).into_any_element()
+            menu::choices("tasks-ask-day", "Another day", Self::days(&rows, cx), c).into_any_element()
         };
         [
             press("tasks-ask-drop", "Drop it", Answer::Drop),

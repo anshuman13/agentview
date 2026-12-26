@@ -274,7 +274,7 @@ impl Tasks {
             .items_center()
             .gap(tokens::SPACE_8)
             .child(kit::search(&self.search, &c).flex_1())
-            .child(menu::choices("tasks-show", shown.label(), choices.collect()))
+            .child(menu::choices("tasks-show", shown.label(), choices.collect(), &c))
     }
 
     // The page's rows in order, handed to the list with the row the cursor is on.

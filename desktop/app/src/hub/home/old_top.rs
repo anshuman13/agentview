@@ -59,7 +59,7 @@ impl Home {
                 let _ = home.update(cx, |h, cx| h.act(deed, cx));
             })
         });
-        let day = menu::choices("home-old-day", "Another day", days.collect()).into_any_element();
+        let day = menu::choices("home-old-day", "Another day", days.collect(), c).into_any_element();
         words(task_title(r), old::question(r, now), c).child(foot([
             answer("home-old-drop", "Drop it", Answer::Drop),
             day,
