@@ -69,7 +69,8 @@ taken out elsewhere is not saved back: the phone says so and offers Add again.
   meanwhile, Undo goes along: on the desktop in the note at the foot, on the phone over the next card. A request whose reply
   failed is a card of its own again, with the reason
 - **Its buttons**: an ask shows its drafted reply with Later, Edit and Send, and the reply goes out 5 seconds after Send, with Undo
-  meanwhile. A question with one or two short answers and a plain permission are answered there, others open the chat.
+  meanwhile. On the desktop one that failed says why under its title and has Copy it and Retry, and a press on its text
+  edits it. A question with one or two short answers and a plain permission are answered there, others open the chat.
   A reply that waits on a question to somebody has Ask Alan first in place of Edit (`home/ask_first.rs`,
   `shared/fixtures/ask-first.json`). Later asks until when: in an hour, this afternoon or evening, or tomorrow, and only times before the answer is needed. An ask or task is put off on every device, a chat or
   connection only on that one. The note after each has Undo, on the phone a line over the next card

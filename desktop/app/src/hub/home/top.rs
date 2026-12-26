@@ -63,6 +63,13 @@ pub fn who(r: &Row) -> &str {
     }
 }
 
+fn reply_to(r: &Row) -> String {
+    match who(r) {
+        "" => "Your reply".to_owned(),
+        name => format!("Your reply to {name}"),
+    }
+}
+
 fn people(r: &Row) -> &str {
     text(r, "people").split(" · ").next().unwrap_or_default().trim()
 }
@@ -581,13 +588,17 @@ impl Home {
             }
             None => asks(who(r), people(r), &task_title(r), text(r, "text")),
         };
-        let top = words(head, line, c).children(self.why_failed(std::iter::once(r), c));
         let mine = |x: &&Row| key(x) == key(r);
-        if self.sending.as_ref().map(|s| &s.row).filter(mine).is_some() {
-            return self.sending_el(top, r, c, cx);
+        if let Some(s) = self.sending.as_ref().filter(|s| mine(&&s.row)) {
+            let line = match &s.stage {
+                Stage::Failed(why) => format!("{} It is still here.", sentence(why)),
+                _ => line,
+            };
+            return self.sending_el(words(head, line, c), r, c, cx);
         }
+        let top = words(head, line, c).children(self.why_failed(std::iter::once(r), c));
         if self.writing.as_ref().filter(mine).is_some() {
-            return self.writing_el(top, c, window, cx);
+            return self.writing_el(top, r, c, window, cx);
         }
         let by = focus_of(r).and_then(|f| f.by);
         let later = self.later("home-later", Vec::new(), who(r).to_owned(), vec![r.clone()], by, cx);
@@ -631,10 +642,8 @@ impl Home {
         });
         let label = if decide {
             "Suggested reply, you decide".to_owned()
-        } else if focus.is_some() {
-            format!("Your reply to {}", who(r))
         } else {
-            "Your reply".to_owned()
+            reply_to(r)
         };
         let main = if decide { [send, edit] } else { [edit, send] };
         let asked = AskFirst::of(r).and_then(|a| a.asked_line(&draft, now_ms()));
@@ -643,7 +652,7 @@ impl Home {
             .child(foot(later.into_iter().chain(main)))
     }
 
-    fn writing_el(&self, top: Div, c: &Colors, _: &mut Window, cx: &mut Context<Self>) -> Div {
+    fn writing_el(&self, top: Div, r: &Row, c: &Colors, _: &mut Window, cx: &mut Context<Self>) -> Div {
         let empty = self.reply.text(cx).trim().is_empty();
         let cancel = press("home-cancel", "Cancel", Look::Plain, false, c, cx, |h, window, cx| {
             h.stop_writing(window, cx);
@@ -652,7 +661,7 @@ impl Home {
             h.send_written(window, cx);
         });
         let field = Textarea::new(&self.reply.input).appearance(false);
-        top.child(reply_card("Your reply", c).child(div().mx(-tokens::SPACE_12).child(field)))
+        top.child(reply_card(reply_to(r), c).child(div().mx(-tokens::SPACE_12).child(field)))
             .child(foot([cancel, send]))
     }
 
@@ -661,9 +670,19 @@ impl Home {
         // The question was not on the card before, so it can be read while Undo still stops it.
         let (label, text, to) = match &s.asks {
             Some(a) => (format!("Your question to {}", a.who), &a.question, a.who.as_str()),
-            None => ("Your reply".to_owned(), &s.text, who(r)),
+            None => (reply_to(r), &s.text, who(r)),
         };
-        let top = top.child(reply_card(label, c).child(shown(text)));
+        let words = shown(text);
+        let words = if matches!(s.stage, Stage::Failed(_)) {
+            // A press on the text writes it on; its buttons only copy it or send it again.
+            let wrote = r.clone();
+            words
+                .cursor_text()
+                .on_click(cx.listener(move |h, _, window, cx| h.write(&wrote, window, cx)))
+        } else {
+            words
+        };
+        let top = top.child(reply_card(label, c).child(words));
         match &s.stage {
             Stage::Waits => {
                 let undo = press("home-undo", "Undo", Look::Outlined, false, c, cx, |h, _, cx| {
@@ -674,36 +693,23 @@ impl Home {
                     .child(foot([undo]))
             }
             Stage::Goes | Stage::Sent => top.child(small("Sending", c.fg_muted).pt(tokens::SPACE_12)),
-            Stage::Failed(why) => {
-                let (row, body, wrote, asks) = (r.clone(), s.text.clone(), r.clone(), s.asks.is_some());
-                let edit = press(
-                    "home-write",
-                    "Edit",
-                    Look::Outlined,
-                    false,
-                    c,
-                    cx,
-                    move |h, window, cx| {
-                        h.write(&wrote, window, cx);
-                    },
-                );
-                let again = press(
-                    "home-send",
-                    "Send again",
-                    Look::Filled,
-                    false,
-                    c,
-                    cx,
-                    move |h, _, cx| {
-                        if asks {
-                            h.ask_first(row.clone(), body.clone(), cx);
-                        } else {
-                            h.send(row.clone(), body.clone(), cx);
-                        }
-                    },
-                );
-                top.child(small(why.clone(), c.err).pt(tokens::SPACE_12))
-                    .child(foot([edit, again]))
+            Stage::Failed(_) => {
+                let (row, body, asks, copied) = (r.clone(), s.text.clone(), s.asks.is_some(), text.clone());
+                let copy = press("home-copy", "Copy it", Look::Outlined, false, c, cx, move |_, _, cx| {
+                    cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+                    cx.emit(Said {
+                        text: "Copied".to_owned(),
+                        back: None,
+                    });
+                });
+                let again = press("home-send", "Retry", Look::Filled, false, c, cx, move |h, _, cx| {
+                    if asks {
+                        h.ask_first(row.clone(), body.clone(), cx);
+                    } else {
+                        h.send(row.clone(), body.clone(), cx);
+                    }
+                });
+                top.child(foot([copy, again]))
             }
         }
     }
